@@ -26,6 +26,7 @@
 #include "dsp_proc_entry.h"
 #include "dsp_misc.h"
 #include "resample.h"
+#include "resample_halfband.h"
 #include <string.h>
 
 /**
@@ -65,6 +66,8 @@ static void resample_flush_data(struct resample_data *data)
 {
     data->phase = 0;
     memset(&data->history, 0, sizeof (data->history));
+    if (halfband_active(data - resample_data))
+        halfband_flush();
 }
 
 static void resample_flush(struct dsp_proc_entry *this)
@@ -83,6 +86,7 @@ static bool resample_new_delta(struct resample_data *data,
     data->frequency = frequency;
     data->frequency_out = fout;
     data->delta = fp_div(frequency, fout, 16);
+    halfband_select(data - resample_data, data->delta);
 
     if (frequency == data->frequency_out)
     {
@@ -211,7 +215,9 @@ static void resample_process(struct dsp_proc_entry *this,
     {
         dst->bufcount = RESAMPLE_BUF_COUNT;
 
-        int consumed = resample_hermite(data, src, dst);
+        int consumed = halfband_active(data - resample_data) ?
+                       halfband_process(src, dst) :
+                       resample_hermite(data, src, dst);
 
         /* Advance src by consumed amount */
         if (consumed > 0)
