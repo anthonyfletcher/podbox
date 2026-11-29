@@ -1489,11 +1489,15 @@ void usb_set_iap2_mode(int mode)
 }
 
 /* The iPod Classic's are the 160 GB model's, which serial iAP reports where
- * USB has no setting; the iPhone 4's are those ipod-gadget answers cars with */
+ * USB has no setting; the iPhone 4's are those ipod-gadget answers cars with.
+ * Every Lightning iPhone reports 0x12a8, which head units that take only
+ * "iPhone 5 and later" (Uconnect 5) look for; its model number is an iPhone 5's
+ * part number with the iPhone 4's model ID, as no source gives a Lightning one */
 static const struct usb_identity identities[] = {
     [USB_IDENTITY_OWN]          = { 0,      0x00130200, "MC293" },
     [USB_IDENTITY_IPOD_CLASSIC] = { 0x1261, 0x00130200, "MC293" },
     [USB_IDENTITY_IPHONE_4]     = { 0x1297, 0x00111349, "MC676" },
+    [USB_IDENTITY_IPHONE_5]     = { 0x12a8, 0x00111349, "MD297" },
 };
 static int identity = USB_IDENTITY_OWN;
 
