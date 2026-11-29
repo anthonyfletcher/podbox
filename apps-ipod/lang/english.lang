@@ -29248,3 +29248,45 @@
     *: "Room Tail"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_BOOT_STARTING
+  desc: boot screen caption from power-on until the fonts are loaded
+  user: core
+  <source>
+    *: "Starting up..."
+  </source>
+  <dest>
+    *: "Starting up..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_LIBRARY
+  desc: boot screen caption while the directory cache and database are loaded
+  user: core
+  <source>
+    *: "Loading library..."
+  </source>
+  <dest>
+    *: "Loading library..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_AUDIO
+  desc: boot screen caption while the playback engine starts
+  user: core
+  <source>
+    *: "Starting audio..."
+  </source>
+  <dest>
+    *: "Starting audio..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>

@@ -198,8 +198,8 @@ int main(void)
  *
  * Captions are sticky: pass NULL to leave the current one up. They draw in the
  * built-in fixed font, so they need neither the disk nor the theme and are
- * available from the first paint; the earliest stages simply have nothing to
- * say yet and pass NULL.
+ * available from the first paint. Stages too quick to read share a caption,
+ * so each one names a wait the owner can actually see.
  *
  * Boot only. INIT_ATTR memory is reclaimed once root_menu() starts, so calling
  * this after that point jumps into whatever was laid over it. Errors keep
@@ -454,6 +454,8 @@ static void library_progress(int done, int total)
 static void init_library_files(void) INIT_ATTR;
 static void init_library_files(void)
 {
+    const char *caption = boot_caption;
+
     if (!library_files_need_upgrade())
     {
         library_files_init(NULL);
@@ -461,7 +463,7 @@ static void init_library_files(void)
     }
     boot_progress(BOOT_LIBRARY, 0, 0, str(LANG_LIBRARY_UPGRADE));
     library_files_init(library_progress);
-    boot_caption = NULL;
+    boot_caption = caption;
 }
 
 /* dircache_wait() blocks, which would leave the bar dead for the length of a
@@ -537,7 +539,8 @@ static void init_tagcache(void)
 {
     bool committed = false;
 
-    boot_progress(BOOT_TAGCACHE, 0, 0, str(LANG_WAIT));
+    /* Again, in case Scanning disk replaced it */
+    boot_progress(BOOT_TAGCACHE, 0, 0, str(LANG_BOOT_LIBRARY));
 
     tagcache_init();
     file_index_init();
@@ -635,15 +638,13 @@ static void init(void)
     /* Before the first paint: the boot palette is chosen from the clock. */
     rtc_init();
 
-    /* Bare, and as early as possible. Nothing can be written under the bar
-     * yet -- not for want of a font, since the caption uses the built-in one,
-     * but because language_strings[] is not filled in until lang_init() below.
-     * The first caption goes up at the stage after that. */
-    CHART(">show_boot_screen");
-    boot_progress(BOOT_STORAGE, 0, 0, NULL);
-    CHART("<show_boot_screen");
+    /* As early as possible. The caption is the built-in English: the owner's
+     * language is not loaded until settings_apply(). */
     lang_init(core_language_builtin, language_strings,
               LANG_LAST_INDEX_IN_ARRAY);
+    CHART(">show_boot_screen");
+    boot_progress(BOOT_STORAGE, 0, 0, str(LANG_BOOT_STARTING));
+    CHART("<show_boot_screen");
 
 #ifdef DEBUG
     debug_init();
@@ -770,7 +771,7 @@ static void init(void)
     CHART(">settings_apply(true)");
     settings_apply(true);
     CHART("<settings_apply(true)");
-    boot_progress(BOOT_DIRCACHE, 0, 0, NULL);
+    boot_progress(BOOT_DIRCACHE, 0, 0, str(LANG_BOOT_LIBRARY));
     CHART(">init_dircache(false)");
     init_dircache(false);
     CHART("<init_dircache(false)");
@@ -800,7 +801,7 @@ static void init(void)
         usb_audio_alloc_buffers();
 #endif
 
-    boot_progress(BOOT_AUDIO, 0, 0, str(LANG_WAIT));
+    boot_progress(BOOT_AUDIO, 0, 0, str(LANG_BOOT_AUDIO));
     CHART(">audio_init");
     audio_init();
     CHART("<audio_init");
@@ -832,8 +833,7 @@ static void init(void)
     lineout_set(global_settings.lineout_active);
     /* The last stage, and a slow one -- parsing the WPS and SBS, then loading
      * their backdrops, bitmaps and fonts. It gets its own caption because the
-     * bar sits nearly full for the whole of it, and LANG_WAIT left over from
-     * audio_init() does not explain the pause. */
+     * bar sits nearly full for the whole of it. */
     boot_progress(BOOT_SKINS, 0, 0, str(LANG_APPLYING_THEME));
     CHART("<settings_apply_skins");
     settings_apply_skins();
