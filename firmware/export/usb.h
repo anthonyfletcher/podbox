@@ -414,6 +414,7 @@ enum {
     USB_IDENTITY_OWN,           /* the player's own product ID */
     USB_IDENTITY_IPOD_CLASSIC,
     USB_IDENTITY_IPHONE_4,
+    USB_IDENTITY_IPHONE_5,     /* Lightning iPhones: 5 and later */
 };
 struct usb_identity {
     uint16_t    product_id;     /* 0 for the player's own */

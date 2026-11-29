@@ -24205,6 +24205,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_IAP_IDENTITY_IPHONE5
+  desc: in Identify As: a Lightning iPhone, the iPhone 5 or later
+  user: core
+  <source>
+    *: "iPhone 5 or later"
+  </source>
+  <dest>
+    *: "iPhone 5 or later"
+  </dest>
+  <voice>
+    *: "i Phone 5 or later"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_DEBUG_LOG_TAGCACHE
   desc: in Debug Logs: the database's switch
   user: core
