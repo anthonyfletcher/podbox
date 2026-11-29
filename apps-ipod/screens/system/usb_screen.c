@@ -7,13 +7,14 @@
  * The USB connection screen shown while the device is mounted: the theme's
  * "usb image" with the message under it, or without one a plain message box
  * over whatever was on screen; plus HID keypad handling, and the wheel as
- * volume while the player is a sound card.
+ * volume while the player is a sound card, with a bar showing it.
  *
  * The skin never draws this screen. See usb_screen_fix_viewports().
  ****************************************************************************/
 
 #include <stdio.h>
 #include <stdbool.h>
+#include <limits.h>
 #include "kernel.h"
 #include "input/action.h"
 #include "font.h"
@@ -26,6 +27,7 @@
 #include "system/appevents.h"
 #include "usb_screen.h"
 #include "draw/viewport.h"
+#include "draw/scrollbar.h"
 #include "draw/transition.h"
 #include "skin/skin_engine.h"   /* skin_inhibit_flush, skin_flush_dirty */
 #include "playlist/playlist.h"
@@ -33,6 +35,7 @@
 #include "system/shutdown.h"
 #include "widgets/splash.h"
 #include "system/volume.h"      /* adjust_volume */
+#include "sound.h"              /* sound_min, sound_max */
 #include "system/app_util.h"    /* core_load_bmp */
 #include "system/debug_log.h"
 #include "core_alloc.h"
@@ -66,6 +69,57 @@ void usb_screen_image_init(void)
         usb_image = core_free(usb_image);
     }
 }
+
+#ifdef USB_ENABLE_AUDIO
+/* While the computer has the sound card's stream open, a bar near the foot
+ * of the screen shows the volume, empty while it is muted. Polled from the
+ * event loop, so a change made on the computer shows within half a second. */
+#define VOLUME_NONE  INT_MIN        /* no bar on screen */
+#define VOLUME_BAR_H 8
+static int volume_shown = VOLUME_NONE;
+
+static void volume_bar_update(void)
+{
+    const int min = sound_min(SOUND_VOLUME), max = sound_max(SOUND_VOLUME);
+    int level = !usb_audio_get_active() ? VOLUME_NONE
+              : usb_audio_get_muted()   ? min
+              : global_status.volume;
+
+    if (level == volume_shown)
+        return;
+    volume_shown = level;
+
+    FOR_NB_SCREENS(i)
+    {
+        struct screen *screen = &screens[i];
+        struct viewport vp, *last;
+        int w, x, y;
+
+        vp.buffer = NULL;
+        vp.flags  = VP_DEFAULT_FLAGS;
+        viewport_set_fullscreen(&vp, screen->screen_type);
+        last = screen->set_viewport(&vp);
+        w = vp.width * 2 / 3;
+        x = (vp.width - w) / 2;
+        y = vp.height - 3 * VOLUME_BAR_H;
+
+        screen->set_drawinfo(DRMODE_SOLID,
+                             dynamic_colors_resolve(global_settings.fg_color),
+                             dynamic_colors_resolve(global_settings.bg_color));
+        if (level == VOLUME_NONE)
+        {
+            screen->set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
+            screen->fillrect(x, y, w, VOLUME_BAR_H);
+        }
+        else
+            gui_scrollbar_draw(screen, x, y, w, VOLUME_BAR_H,
+                               max - min, 0, level - min, HORIZONTAL);
+        screen->set_drawmode(DRMODE_SOLID);
+        screen->update_viewport_rect(x, y, w, VOLUME_BAR_H);
+        screen->set_viewport(last);
+    }
+}
+#endif
 
 static int handle_usb_events(void)
 {
@@ -120,6 +174,9 @@ static int handle_usb_events(void)
                 break;
 #endif
         }
+#ifdef USB_ENABLE_AUDIO
+        volume_bar_update();
+#endif
 
     }
 
@@ -218,6 +275,9 @@ static void usb_screens_draw(void)
     {
         FOR_NB_SCREENS(i)
             usb_image_draw(&screens[i]);
+#ifdef USB_ENABLE_AUDIO
+        volume_shown = VOLUME_NONE;     /* painted over; the splash is not */
+#endif
     }
     else if (usb_mode_name())
         splashf(0, "%s\n%s\n%s", str(LANG_USB_CONNECTED),
@@ -238,6 +298,9 @@ void gui_usb_screen_run(bool early_usb, intptr_t seqnum)
 
     usb_hid = global_settings.usb_hid;
     usb_keypad_mode = global_settings.usb_keypad_mode;
+#ifdef USB_ENABLE_AUDIO
+    volume_shown = VOLUME_NONE;
+#endif
 
     FOR_NB_SCREENS(i)
     {

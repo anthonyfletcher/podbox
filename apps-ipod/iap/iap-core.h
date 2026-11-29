@@ -179,6 +179,8 @@ extern long iap_connected_tick;
  * seconds the specification gives, so a slow one is not failed */
 #define IAP_AUTH_STEP_TIMEOUT (5 * HZ)
 
+bool iap_docked(void);
+
 /* Provisional authentication: every lingo-authenticated command is open
  * once AckDevAuthenticationInfo has acked the certificate, which is when
  * the state reaches AUST_CERTDONE, through the background challenge that

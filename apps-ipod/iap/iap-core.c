@@ -818,6 +818,14 @@ bool iap_accessory_present(void)
            TIME_BEFORE(current_tick, last_frame_tick + 5*HZ);
 }
 
+/* A serial accessory is docked: a frame within the last minute, since a
+ * docked one can stay quiet for longer than iap_accessory_present() allows */
+bool iap_docked(void)
+{
+    return last_frame_tick &&
+           TIME_BEFORE(current_tick, last_frame_tick + 60 * HZ);
+}
+
 /* Off, the serial line is ignored and an attached accessory forgotten, with
  * whatever it left in the buffer and any seek it held */
 void iap_enable(bool enable)
@@ -1434,13 +1442,12 @@ void iap_periodic(void)
     static bool docked;
 
     iap_restore_modes();
-    bool present = last_frame_tick
-                   && TIME_BEFORE(current_tick, last_frame_tick + 60 * HZ);
+    bool present = iap_docked();
 
     /* A dock that browsed leaves its lists behind; undocking frees them
-     * unless a USB accessory holds them too. A
-     * minute's silence rather than iap_accessory_present()'s five seconds,
-     * so a quiet dock is not made to rebuffer playback each time it browses */
+     * unless a USB accessory holds them too. iap_docked()'s minute rather
+     * than iap_accessory_present()'s five seconds, so a quiet dock is not
+     * made to rebuffer playback each time it browses */
     if (present)
         iap_library_claim(IAP_LIBRARY_SERIAL);
     else if (docked)

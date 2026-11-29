@@ -40,6 +40,9 @@
 #ifdef HAVE_USB_HOST_AUDIO
 #include "usb_host_audio.h"
 #endif
+#ifdef IPOD_ACCESSORY_PROTOCOL
+#include "iap/iap-core.h"   /* iap_docked */
+#endif
 #include "signal_path.h"
 
 #define MAX_CHANGES 12
@@ -75,6 +78,11 @@ static const char *sink_words(void)
         return "USB DAC";
 #endif
     default:
+#ifdef IPOD_ACCESSORY_PROTOCOL
+        /* A serial dock takes the built-in output's line out */
+        if (iap_docked())
+            return "dock, line out";
+#endif
         return "headphones";
     }
 }
