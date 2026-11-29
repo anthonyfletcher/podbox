@@ -318,6 +318,27 @@ transients and can dull drums; longer lets the initial hit through.
 How quickly it lets go again. Too short pumps audibly on bass notes; too long
 leaves quiet material compressed after the loud part has passed.
 
+[usb dac sound]
+Which sound settings reach a USB DAC: the headphones', a set of its own, or
+none. Set up its own with Edit USB DAC Sound, below this. ReplayGain and
+crossfade apply whichever you choose.
+
+[action: Edit USB DAC Sound]
+The EQ and effects the USB DAC gets when USB DAC Sound is Own. You can set
+them up with or without the DAC attached, and you hear them on whatever is
+playing while you do. While the DAC plays, Sound Settings changes them too.
+
+[dock and car sound]
+Which sound settings reach a dock, receiver or car playing over USB. Off,
+the default, sends the music flat, so the amplifier's or car's own EQ is not
+stacked on yours. Own gives it a set of its own, set up with Edit Dock and
+Car Sound.
+
+[action: Edit Dock and Car Sound]
+The EQ and effects a dock or car gets when Dock and Car Sound is Own. You
+can set them up with or without it attached, and you hear them on whatever
+is playing while you do. While it plays, Sound Settings changes them too.
+
 [replaygain noclip]
 Backs the gain off when applying it would push the track into clipping, rather
 than clipping it.

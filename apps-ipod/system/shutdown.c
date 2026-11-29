@@ -56,6 +56,7 @@
 #include "app_util.h"
 #include "shutdown.h"
 #include "output_pause.h"
+#include "output_sound.h"
 
 /* Long enough for a background pass to finish the file it is writing: the
  * slowest step between its checks is one cover decode. */
@@ -483,6 +484,10 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
         case SYS_OUTPUT_RESUME:
             output_pause_resume();
             return SYS_OUTPUT_RESUME;
+
+        case SYS_OUTPUT_CHANGED:
+            output_sound_changed();
+            return SYS_OUTPUT_CHANGED;
 
         case SYS_ANNOUNCE_TRACK:
         case SYS_ANNOUNCE_DONE:

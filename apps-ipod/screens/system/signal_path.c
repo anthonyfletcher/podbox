@@ -34,6 +34,7 @@
 #include "dsp_misc.h"
 #include "pga.h"
 #include "resample_halfband.h"
+#include "room.h"                   /* ROOM_OFF */
 #include "settings/settings.h"
 #include "widgets/list.h"
 #include "input/action.h"
@@ -45,7 +46,7 @@
 #endif
 #include "signal_path.h"
 
-#define MAX_CHANGES 12
+#define MAX_CHANGES 16
 
 struct path
 {
@@ -124,6 +125,13 @@ static void volume_words(struct path *p)
     }
 }
 
+/* Enabled, and not skipped for the output that is playing */
+static bool in_path(struct dsp_config *dsp, enum dsp_proc_ids id)
+{
+    return dsp_proc_enabled(dsp, id) &&
+           !(dsp_proc_bypassed(dsp) & BIT_N(id));
+}
+
 /* Everything between the decoder and the output that alters the samples,
  * in the order the chain applies it */
 static void collect(struct path *p)
@@ -146,20 +154,24 @@ static void collect(struct path *p)
         add(p, p->rate);
     }
 
-    if (dsp_proc_enabled(dsp, DSP_PROC_CROSSFEED))
+    if (in_path(dsp, DSP_PROC_CROSSFEED))
         add(p, str(LANG_CROSSFEED));
-    if (dsp_proc_enabled(dsp, DSP_PROC_EQUALIZER))
+    /* Room stays active once used, passing the sound through when Off */
+    if (global_settings.room != ROOM_OFF &&
+        !(dsp_proc_bypassed(dsp) & BIT_N(DSP_PROC_ROOM)))
+        add(p, str(LANG_ROOM));
+    if (in_path(dsp, DSP_PROC_EQUALIZER))
         add(p, str(LANG_EQUALIZER));
-    if (dsp_proc_enabled(dsp, DSP_PROC_PBE))
+    if (in_path(dsp, DSP_PROC_PBE))
         add(p, str(LANG_PBE));
-    if (dsp_proc_enabled(dsp, DSP_PROC_AFR))
+    if (in_path(dsp, DSP_PROC_AFR))
         add(p, str(LANG_AFR));
-    if (dsp_proc_enabled(dsp, DSP_PROC_SURROUND))
+    if (in_path(dsp, DSP_PROC_SURROUND))
         add(p, str(LANG_SURROUND));
-    if (dsp_proc_enabled(dsp, DSP_PROC_CHANNEL_MODE))
+    if (in_path(dsp, DSP_PROC_CHANNEL_MODE))
         add(p, global_settings.channel_config == SOUND_CHAN_CUSTOM ?
                str(LANG_STEREO_WIDTH) : str(LANG_CHANNEL_CONFIGURATION));
-    if (dsp_proc_enabled(dsp, DSP_PROC_COMPRESSOR))
+    if (in_path(dsp, DSP_PROC_COMPRESSOR))
         add(p, str(LANG_COMPRESSOR));
 
     if (dsp_dither_active())

@@ -10,6 +10,8 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <limits.h>
 #include "config.h"
 #include "sound.h"
@@ -27,6 +29,44 @@
 #include "system/volume.h"
 #include "sound_settings.h"
 #include "sound_profiles.h"
+#include "system/output_sound.h"
+#include "root_menu.h"              /* GO_TO_PREVIOUS */
+
+#ifdef HAVE_OUTPUT_SOUND
+/* While an external output plays, rows that do nothing there are hidden:
+ * the codec's own controls, and on a dock or car the player's volume */
+static int codec_row_callback(int action,
+                              const struct menu_item_ex *this_item,
+                              struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM
+        && output_sound_playing() != OUTPUT_TO_HEADPHONES)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+static bool volume_hidden(int action)
+{
+    return action == ACTION_REQUEST_MENUITEM
+           && output_sound_playing() == OUTPUT_TO_DOCK;
+}
+
+static int volume_callback(int action,
+                           const struct menu_item_ex *this_item,
+                           struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    return volume_hidden(action) ? ACTION_EXIT_MENUITEM : action;
+}
+#define CODEC_ROW codec_row_callback
+#define VOLUME_ROW volume_callback
+#else
+#define CODEC_ROW NULL
+#define VOLUME_ROW NULL
+#endif /* HAVE_OUTPUT_SOUND */
 
 static const char* vol_limit_format(char* buffer, size_t buffer_size, int value,
                       const char* unit)
@@ -70,6 +110,10 @@ static int volume_limit_callback(int action,
     (void)this_item;
     (void)this_list;
 
+#ifdef HAVE_OUTPUT_SOUND
+    if (volume_hidden(action))
+        return ACTION_EXIT_MENUITEM;
+#endif
     switch (action)
     {
         case ACTION_ENTER_MENUITEM:
@@ -83,27 +127,85 @@ static int volume_limit_callback(int action,
     return action;
 }
 
+#ifdef HAVE_OUTPUT_SOUND
+/* The top row while an external output plays: which it is and its choice,
+ * and the choice itself on select */
+static int *playing_choice(void)
+{
+#ifdef HAVE_OUTPUT_SOUND_DAC
+    if (output_sound_playing() == OUTPUT_TO_USB_DAC)
+        return &global_settings.usb_dac_sound;
+#endif
+#ifdef HAVE_OUTPUT_SOUND_DOCK
+    return &global_settings.dock_sound;
+#else
+    return &global_settings.usb_dac_sound;
+#endif
+}
+
+static int playing_to(void)
+{
+    const struct settings_list *s = find_setting(playing_choice());
+
+    option_screen(s, NULL, false, ID2P(s->lang_id));
+    return 0;
+}
+
+static char *playing_to_name(int selected_item, void *data,
+                             char *buffer, size_t buffer_len)
+{
+    static const int choices[] = {
+        [OUTPUT_SOUND_SAME] = LANG_OUTPUT_SOUND_SAME,
+        [OUTPUT_SOUND_OWN]  = LANG_OUTPUT_SOUND_OWN,
+        [OUTPUT_SOUND_OFF]  = LANG_OFF,
+    };
+    int to = output_sound_playing() == OUTPUT_TO_USB_DAC ?
+             LANG_PLAYING_TO_USB_DAC : LANG_PLAYING_TO_DOCK_CAR;
+
+    (void)selected_item;
+    (void)data;
+    snprintf(buffer, buffer_len, "%s: %s", str(to),
+             str(choices[*playing_choice()]));
+    return buffer;
+}
+
+static int playing_to_callback(int action,
+                               const struct menu_item_ex *this_item,
+                               struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM
+        && output_sound_playing() == OUTPUT_TO_HEADPHONES)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_FUNCTION_DYNTEXT(playing_to_item, 0, playing_to, playing_to_name,
+                          NULL, NULL, playing_to_callback, Icon_NOICON);
+#endif /* HAVE_OUTPUT_SOUND */
+
 /** Sound menu **/
-MENUITEM_SETTING(volume, &global_status.volume, NULL);
+MENUITEM_SETTING(volume, &global_status.volume, VOLUME_ROW);
 MENUITEM_SETTING(volume_limit, &global_settings.volume_limit, volume_limit_callback);
 MENUITEM_FUNCTION(sound_profiles, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_SOUND_PROFILES), sound_profiles_screen,
                   NULL, Icon_NOICON);
 MENUITEM_SETTING(bass, &global_settings.bass,
-    NULL
+    CODEC_ROW
 );
 
-MENUITEM_SETTING(bass_cutoff, &global_settings.bass_cutoff, NULL);
+MENUITEM_SETTING(bass_cutoff, &global_settings.bass_cutoff, CODEC_ROW);
 
 
 MENUITEM_SETTING(treble, &global_settings.treble,
-    NULL
+    CODEC_ROW
 );
 
-MENUITEM_SETTING(treble_cutoff, &global_settings.treble_cutoff, NULL);
+MENUITEM_SETTING(treble_cutoff, &global_settings.treble_cutoff, CODEC_ROW);
 
 
-MENUITEM_SETTING(balance, &global_settings.balance, NULL);
+MENUITEM_SETTING(balance, &global_settings.balance, CODEC_ROW);
 MENUITEM_SETTING(channel_config, &global_settings.channel_config,
     lowlatency_callback
 );
@@ -133,14 +235,15 @@ MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
                      &global_settings.dithering_enabled, lowlatency_callback);
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
     MENUITEM_SETTING(codec_supply_full,
-                     &global_settings.codec_supply_full, NULL);
+                     &global_settings.codec_supply_full, CODEC_ROW);
 #endif
 #ifdef HAVE_WM8758
     MENUITEM_SETTING(codec_reference,
-                     &global_settings.codec_reference, NULL);
+                     &global_settings.codec_reference, CODEC_ROW);
 #endif
 #ifdef HAVE_CS42L55
-    MENUITEM_SETTING(hp_amp_supply, &global_settings.hp_amp_supply, NULL);
+    MENUITEM_SETTING(hp_amp_supply, &global_settings.hp_amp_supply,
+                     CODEC_ROW);
 #endif
     MENUITEM_SETTING(afr_enabled,
                      &global_settings.afr_enabled, lowlatency_callback);
@@ -203,9 +306,82 @@ MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
               &compressor_threshold, &compressor_gain, &compressor_ratio,
               &compressor_knee, &compressor_attack, &compressor_release);
 
+#ifdef HAVE_OUTPUT_SOUND
+/* An output's own set, edited with or without the output attached: the
+ * listening rows, working on that set for as long as the menu is open */
+MAKE_MENU(edit_usb_dac_menu, ID2P(LANG_EDIT_USB_DAC_SOUND), NULL, Icon_Audio,
+          &channel_config, &stereo_width, &spatial_menu, &equalizer_menu,
+          &pbe_menu, &afr_enabled, &compressor_menu);
+MAKE_MENU(edit_dock_menu, ID2P(LANG_EDIT_DOCK_CAR_SOUND), NULL, Icon_Audio,
+          &channel_config, &stereo_width, &spatial_menu, &equalizer_menu,
+          &pbe_menu, &afr_enabled, &compressor_menu);
 
+static int edit_sound(void *param)
+{
+    enum output_sound_to to = (intptr_t)param;
+    int ret;
+
+    output_sound_edit_begin(to);
+    ret = do_menu(to == OUTPUT_TO_USB_DAC ? &edit_usb_dac_menu
+                                          : &edit_dock_menu,
+                  NULL, NULL, false);
+    output_sound_edit_end();
+    settings_save();
+    /* Back returns to the output's menu; Menu and USB go on up */
+    return ret == GO_TO_PREVIOUS ? 0 : ret;
+}
+
+/* Edit is offered only while the output is set to Own */
+static bool own_hidden(int action, int choice)
+{
+    return action == ACTION_REQUEST_MENUITEM && choice != OUTPUT_SOUND_OWN;
+}
+#endif /* HAVE_OUTPUT_SOUND */
+
+#ifdef HAVE_OUTPUT_SOUND_DAC
+static int edit_usb_dac_callback(int action,
+                                 const struct menu_item_ex *this_item,
+                                 struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    return own_hidden(action, global_settings.usb_dac_sound) ?
+           ACTION_EXIT_MENUITEM : action;
+}
+
+MENUITEM_SETTING(usb_dac_sound, &global_settings.usb_dac_sound, NULL);
+MENUITEM_FUNCTION_W_PARAM(edit_usb_dac, MENU_FUNC_CHECK_RETVAL,
+                          ID2P(LANG_EDIT_USB_DAC_SOUND), edit_sound,
+                          (void *)OUTPUT_TO_USB_DAC, edit_usb_dac_callback,
+                          Icon_NOICON);
+MAKE_MENU(usb_dac_sound_menu, ID2P(LANG_USB_DAC_SOUND), NULL, Icon_NOICON,
+          &usb_dac_sound, &edit_usb_dac);
+#endif
+
+#ifdef HAVE_OUTPUT_SOUND_DOCK
+static int edit_dock_callback(int action,
+                              const struct menu_item_ex *this_item,
+                              struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    return own_hidden(action, global_settings.dock_sound) ?
+           ACTION_EXIT_MENUITEM : action;
+}
+
+MENUITEM_SETTING(dock_sound, &global_settings.dock_sound, NULL);
+MENUITEM_FUNCTION_W_PARAM(edit_dock, MENU_FUNC_CHECK_RETVAL,
+                          ID2P(LANG_EDIT_DOCK_CAR_SOUND), edit_sound,
+                          (void *)OUTPUT_TO_DOCK, edit_dock_callback,
+                          Icon_NOICON);
+MAKE_MENU(dock_sound_menu, ID2P(LANG_DOCK_CAR_SOUND), NULL, Icon_NOICON,
+          &dock_sound, &edit_dock);
+#endif
 
 MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
+#ifdef HAVE_OUTPUT_SOUND
+          &playing_to_item,
+#endif
           &volume
           ,&volume_limit
           ,&sound_profiles
@@ -226,4 +402,10 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
 #endif
           ,&pbe_menu, &afr_enabled
           ,&compressor_menu
+#ifdef HAVE_OUTPUT_SOUND_DAC
+          ,&usb_dac_sound_menu
+#endif
+#ifdef HAVE_OUTPUT_SOUND_DOCK
+          ,&dock_sound_menu
+#endif
          );

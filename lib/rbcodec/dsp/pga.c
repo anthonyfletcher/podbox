@@ -36,10 +36,12 @@ static struct pga_data
     int32_t gain;                 /* 00h: Final gain in s8.23 format */
     uint32_t enabled;             /* Mask of enabled gains */
     int32_t gains[PGA_NUM_GAINS]; /* Individual gains in s7.24 format */
+    uint32_t bypassed;            /* Mask of gains left out */
 } pga_data =
 {
     .gain = DEFAULT_PGA_GAIN,
     .enabled = 0,
+    .bypassed = 0,
     .gains[0 ... PGA_NUM_GAINS-1] = PGA_UNITY,
 };
 
@@ -52,7 +54,8 @@ static void pga_update(void)
     /* Multiply all gains with one another to get overall amp gain */
     for (int i = 0; i < PGA_NUM_GAINS; i++)
     {
-        if (pga_data.enabled & BIT_N(i)) /* Only enabled gains factor in */
+        /* Only enabled gains factor in */
+        if ((pga_data.enabled & ~pga_data.bypassed) & BIT_N(i))
             gain = fp_mul(gain, pga_data.gains[i], 24);
     }
 
@@ -97,7 +100,18 @@ void pga_enable_gain(enum pga_gain_ids id, bool enable)
 /* Whether the specified gain stage is applied */
 bool pga_gain_enabled(enum pga_gain_ids id)
 {
-    return pga_data.enabled & BIT_N(id);
+    return (pga_data.enabled & ~pga_data.bypassed) & BIT_N(id);
+}
+
+void pga_bypass_gain(enum pga_gain_ids id, bool bypass)
+{
+    uint32_t bit = BIT_N(id);
+
+    if (bypass != !(pga_data.bypassed & bit))
+        return;
+
+    pga_data.bypassed ^= bit;
+    pga_update();
 }
 
 

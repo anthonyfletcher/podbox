@@ -65,6 +65,7 @@
 #include "metadata/art_cache.h"
 #include "hang_catch.h"
 #include "system/output_pause.h"
+#include "system/output_sound.h"
 #include "files/file_index.h"
 #include "metadata/name_index.h"
 #include "system/bg_task.h"
@@ -814,6 +815,7 @@ static void init(void)
     car_adapter_mode_init();
     announce_init();
     output_pause_init();
+    output_sound_init();
     iap_setup(global_settings.serial_bitrate);
 #ifdef HAVE_USBSTACK
     usb_log_file_init();

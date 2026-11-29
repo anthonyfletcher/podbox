@@ -416,6 +416,7 @@ audio/sound_feedback.c
 system/format_time.c
 system/shutdown.c
 system/output_pause.c
+system/output_sound.c
 system/strutil.c
 system/volume.c
 

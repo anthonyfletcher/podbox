@@ -52,6 +52,7 @@ struct dsp_config
     uint32_t slot_free_mask;        /* Mask of free slots for this DSP */
     uint32_t proc_mask_enabled;     /* Mask of enabled stages */
     uint32_t proc_mask_active;      /* Mask of active stages */
+    uint32_t proc_mask_bypass;      /* Stages skipped while active */
     struct dsp_proc_slot
     {
         struct dsp_proc_entry proc_entry; /* This enabled stage */
@@ -294,8 +295,9 @@ void dsp_proc_activate(struct dsp_config *dsp, enum dsp_proc_ids id,
     if (activate)
     {
         dsp->proc_mask_active |= mask;
-        s->mask &= ~NACT_BIT;
-    }        
+        if (!(dsp->proc_mask_bypass & mask))
+            s->mask &= ~NACT_BIT;
+    }
     else
     {
         dsp->proc_mask_active &= ~mask;
@@ -307,6 +309,30 @@ void dsp_proc_activate(struct dsp_config *dsp, enum dsp_proc_ids id,
 bool dsp_proc_active(struct dsp_config *dsp, enum dsp_proc_ids id)
 {
     return (dsp->proc_mask_active & BIT_N(id)) != 0;
+}
+
+/* Skip the stages in mask (BIT_N of their ids) whatever their own
+ * activation says, and run the rest as they ask. A stage keeps its
+ * settings, buffers and history while skipped, and resumes from them. */
+void dsp_proc_bypass(struct dsp_config *dsp, uint32_t mask)
+{
+    dsp->proc_mask_bypass = mask;
+
+    for (struct dsp_proc_slot *s = dsp->proc_slots; s; s = s->next)
+    {
+        uint32_t m = BIT_N(proc_db_entry(s)->id);
+
+        if ((mask & m) || !(dsp->proc_mask_active & m))
+            s->mask |= NACT_BIT;
+        else
+            s->mask &= ~NACT_BIT;
+    }
+}
+
+/* The stages dsp_proc_bypass() skips */
+uint32_t dsp_proc_bypassed(struct dsp_config *dsp)
+{
+    return dsp->proc_mask_bypass;
 }
 
 /* Force the specified stage to receive a format update before the next

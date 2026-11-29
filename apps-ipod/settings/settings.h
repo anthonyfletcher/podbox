@@ -23,6 +23,7 @@
 #include "button.h"
 #include "audio.h"
 #include "dsp_proc_settings.h"
+#include "system/output_sound.h" /* HAVE_OUTPUT_SOUND_* */
 
 struct opt_items {
     unsigned const char* string;
@@ -384,6 +385,7 @@ enum {
     SETTINGS_SAVE_RESUMEINFO,
     SETTINGS_SAVE_THEME_OVERLAY,
     SETTINGS_SAVE_SOUND_PROFILE,    /* sound and EQ, without the volume */
+    SETTINGS_SAVE_LISTENING,        /* an output's own set */
 };
 bool settings_save_config(int options);
 /* As above, leaving the path written in filename. False if the user
@@ -399,8 +401,13 @@ void sound_settings_apply(void);
 /* Every DSP stage and playback setting a sound profile carries, from
  * global_settings; settings_apply() runs it too. */
 void settings_apply_dsp(void);
+/* The DSP stages that shape the sound for the listener, not the track's
+ * levels or the output's rate; settings_apply_dsp() runs it too. */
+void settings_apply_listening(void);
 /* Write a sound profile to `path`, whole; false if the write failed. */
 bool settings_write_sound_profile(const char *path);
+/* Write the listening settings an output's own set holds to `path` */
+bool settings_write_listening(const char *path);
 
 /* call this after loading a .wps/.rwps or other skin files, so that the
  * skin buffer is reset properly
@@ -1139,6 +1146,13 @@ struct user_settings
     int room_reflections;       /* ROOM_REFLECT_* */
     /* The sound profile last loaded or saved, its name without ".cfg" */
     char sound_profile[MAX_FILENAME+1];
+    /* Which sound settings reach each external output: OUTPUT_SOUND_* */
+#ifdef HAVE_OUTPUT_SOUND_DAC
+    int usb_dac_sound;
+#endif
+#ifdef HAVE_OUTPUT_SOUND_DOCK
+    int dock_sound;
+#endif
 
     int pbe;
     int pbe_precut;

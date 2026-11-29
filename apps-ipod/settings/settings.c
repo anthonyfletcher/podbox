@@ -113,6 +113,7 @@ static long lasttime = 0;
 #include "system/debug_log.h"
 #include "pcm_sampr.h"
 #include "screens/settings/eq_settings.h"  /* eq_apply */
+#include "system/output_sound.h"
 
 #ifdef LOGF_ENABLE
 static char *debug_get_flags(uint32_t flags);
@@ -996,8 +997,22 @@ static bool settings_write_config(const char* filename, int options)
     for(i=0; i<nb_settings; i++)
     {
         const struct settings_list *setting = &settings[i];
+        struct settings_list held;
         if (!setting->cfg_name || (setting->flags & F_DEPRECATED))
             continue;
+
+        /* config.cfg keeps the headphones' sound while an output plays a
+         * set of its own */
+        if (options == SETTINGS_SAVE_CHANGED || options == SETTINGS_SAVE_ALL)
+        {
+            const void *hp = output_sound_headphones_value(setting->setting);
+            if (hp)
+            {
+                held = *setting;
+                held.setting = (void *)hp;
+                setting = &held;
+            }
+        }
 
         switch (options)
         {
@@ -1031,6 +1046,10 @@ static bool settings_write_config(const char* filename, int options)
             case SETTINGS_SAVE_SOUND_PROFILE:
                 if (!(setting->flags & (F_SOUNDSETTING|F_EQSETTING))
                     || (setting->flags & F_RESUMESETTING))
+                    continue;
+                break;
+            case SETTINGS_SAVE_LISTENING:
+                if (!output_sound_is_listening(setting->setting))
                     continue;
                 break;
             case SETTINGS_SAVE_ALL:
@@ -1147,6 +1166,11 @@ int settings_save(void)
 bool settings_write_sound_profile(const char *path)
 {
     return settings_write_config(path, SETTINGS_SAVE_SOUND_PROFILE);
+}
+
+bool settings_write_listening(const char *path)
+{
+    return settings_write_config(path, SETTINGS_SAVE_LISTENING);
 }
 
 bool settings_save_config(int options)
@@ -1380,6 +1404,12 @@ void settings_apply_dsp(void)
     audio_set_playback_frequency(global_settings.play_frequency);
     audio_set_crossfade(global_settings.crossfade);
     replaygain_update();
+    dsp_dither_enable(global_settings.dithering_enabled);
+    settings_apply_listening();
+}
+
+void settings_apply_listening(void)
+{
     dsp_set_crossfeed_type(global_settings.crossfeed);
     dsp_set_crossfeed_direct_gain(global_settings.crossfeed_direct_gain);
     dsp_set_crossfeed_cross_params(global_settings.crossfeed_cross_gain,
@@ -1393,7 +1423,6 @@ void settings_apply_dsp(void)
     /* Configure software equalizer, hardware eq is handled in audio_init() */
     eq_apply();
 
-    dsp_dither_enable(global_settings.dithering_enabled);
     dsp_surround_set_balance(global_settings.surround_balance);
     dsp_surround_set_cutoff(global_settings.surround_fx1, global_settings.surround_fx2);
     dsp_surround_mix(global_settings.surround_mix);

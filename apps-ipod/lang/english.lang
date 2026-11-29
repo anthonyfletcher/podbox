@@ -29290,3 +29290,115 @@
     *: ""
   </voice>
 </phrase>
+<phrase>
+  id: LANG_USB_DAC_SOUND
+  desc: Sound Settings: which sound settings reach a USB DAC
+  user: core
+  <source>
+    *: "USB DAC Sound"
+  </source>
+  <dest>
+    *: "USB DAC Sound"
+  </dest>
+  <voice>
+    *: "USB DAC Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DOCK_CAR_SOUND
+  desc: Sound Settings: which sound settings reach a dock or car playing over USB
+  user: core
+  <source>
+    *: "Dock and Car Sound"
+  </source>
+  <dest>
+    *: "Dock and Car Sound"
+  </dest>
+  <voice>
+    *: "Dock and Car Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_SOUND_SAME
+  desc: USB DAC Sound, Dock and Car Sound: the headphones' sound settings
+  user: core
+  <source>
+    *: "Same as Headphones"
+  </source>
+  <dest>
+    *: "Same as Headphones"
+  </dest>
+  <voice>
+    *: "Same as Headphones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_SOUND_OWN
+  desc: USB DAC Sound, Dock and Car Sound: a set of sound settings of its own
+  user: core
+  <source>
+    *: "Own"
+  </source>
+  <dest>
+    *: "Own"
+  </dest>
+  <voice>
+    *: "Own"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_USB_DAC
+  desc: Sound Settings, top row while a USB DAC plays: followed by its choice
+  user: core
+  <source>
+    *: "Playing to USB DAC"
+  </source>
+  <dest>
+    *: "Playing to USB DAC"
+  </dest>
+  <voice>
+    *: "Playing to USB DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_DOCK_CAR
+  desc: Sound Settings, top row while a dock or car plays: followed by its choice
+  user: core
+  <source>
+    *: "Playing to Dock or Car"
+  </source>
+  <dest>
+    *: "Playing to Dock or Car"
+  </dest>
+  <voice>
+    *: "Playing to Dock or Car"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_USB_DAC_SOUND
+  desc: USB DAC Sound: opens the sound settings of the DAC's own set
+  user: core
+  <source>
+    *: "Edit USB DAC Sound"
+  </source>
+  <dest>
+    *: "Edit USB DAC Sound"
+  </dest>
+  <voice>
+    *: "Edit USB DAC Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_DOCK_CAR_SOUND
+  desc: Dock and Car Sound: opens the sound settings of the dock and car's own set
+  user: core
+  <source>
+    *: "Edit Dock and Car Sound"
+  </source>
+  <dest>
+    *: "Edit Dock and Car Sound"
+  </dest>
+  <voice>
+    *: "Edit Dock and Car Sound"
+  </voice>
+</phrase>

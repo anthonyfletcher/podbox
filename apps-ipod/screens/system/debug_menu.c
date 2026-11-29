@@ -113,6 +113,7 @@
 
 #include "speech/talk.h"
 #include "system/library_files.h"
+#include "system/output_sound.h"
 
 
 /* The SysCfg and bootflash screens below, and this header, reach the 6G's NOR
@@ -2113,6 +2114,26 @@ static bool dbg_bootflash_dump(void) {
 #endif
 
 
+#ifdef HAVE_OUTPUT_SOUND
+/* The sound settings, their menus and Signal Path act as though a USB DAC
+ * or a dock were playing, while the sound stays where it is: Off and Own
+ * can then be heard on headphones, and checked in the simulator */
+static bool dbg_pretend_output(void)
+{
+    /* In enum output_sound_to's order */
+    MENUITEM_STRINGLIST(menu, "Pretend output", NULL,
+                        "Nothing (real output)", "USB DAC", "Dock or car");
+    int sel = output_sound_pretending();
+    int choice = do_menu(&menu, &sel, NULL, false);
+
+    if (choice == MENU_ATTACHED_USB || choice == GO_TO_ROOT)
+        return true;
+    if (choice >= OUTPUT_TO_HEADPHONES && choice <= OUTPUT_TO_DOCK)
+        output_sound_pretend(choice);
+    return false;
+}
+#endif
+
 /** The menu **/
 /* Grouped, in this order: playback, library, display, accessories, hardware.
  * A saved shortcut names its screen by desc, so renaming one strands it. */
@@ -2166,6 +2187,9 @@ static const struct {
 #endif
 #ifdef IPOD_ACCESSORY_PROTOCOL
         { "Serial iAP", dbg_iap, false, NULL },
+#endif
+#ifdef HAVE_OUTPUT_SOUND
+        { "Pretend output", dbg_pretend_output, false, NULL },
 #endif
 
 #if (CONFIG_BATTERY_MEASURE != 0) && !defined(SIMULATOR)

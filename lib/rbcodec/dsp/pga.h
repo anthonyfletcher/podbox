@@ -33,5 +33,8 @@ enum pga_gain_ids
 void pga_set_gain(enum pga_gain_ids id, int32_t value);
 void pga_enable_gain(enum pga_gain_ids id, bool enable);
 bool pga_gain_enabled(enum pga_gain_ids id);
+/* Leave an enabled gain out of the product, or put it back; enabling and
+ * disabling it meanwhile still take effect once it is back */
+void pga_bypass_gain(enum pga_gain_ids id, bool bypass);
 
 #endif /* PGA_H */

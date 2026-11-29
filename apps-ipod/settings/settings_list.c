@@ -72,6 +72,7 @@
 #include "audio/voice_thread.h"
 #include "audio/spoken_speed.h"         /* spoken_speed_set */
 #include "room.h"                       /* dsp_room_set_* */
+#include "system/output_sound.h"
 
 
 #define UNUSED {.RESERVED=NULL}
@@ -1584,6 +1585,21 @@ const struct settings_list settings[] = {
                    ID2P(LANG_ROOM_REFLECT_6), ID2P(LANG_ROOM_REFLECT_4)),
     /* Remembered: the sound profile last loaded or saved, by name */
     TEXT_SETTING(0, sound_profile, "sound profile", "", NULL, NULL),
+#ifdef HAVE_OUTPUT_SOUND_DAC
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, usb_dac_sound,
+                   LANG_USB_DAC_SOUND, OUTPUT_SOUND_SAME,
+                   "usb dac sound", "same,own,off", output_sound_choice_set, 3,
+                   ID2P(LANG_OUTPUT_SOUND_SAME), ID2P(LANG_OUTPUT_SOUND_OWN),
+                   ID2P(LANG_OFF)),
+#endif
+#ifdef HAVE_OUTPUT_SOUND_DOCK
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, dock_sound,
+                   LANG_DOCK_CAR_SOUND, OUTPUT_SOUND_OFF,
+                   "dock and car sound", "same,own,off",
+                   output_sound_choice_set, 3,
+                   ID2P(LANG_OUTPUT_SOUND_SAME), ID2P(LANG_OUTPUT_SOUND_OWN),
+                   ID2P(LANG_OFF)),
+#endif
 
     /* equalizer */
     OFFON_SETTING(F_EQSETTING, eq_enabled, LANG_EQUALIZER_ENABLED, false,
