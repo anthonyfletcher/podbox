@@ -211,3 +211,15 @@ void dsp_dither_enable(int mode)
 
     data->output_version = 0; /* Force format update */
 }
+
+/* Whether the audio DSP's last block was dithered: always under
+   DITHER_ALWAYS, never under DITHER_OFF, which rounds */
+bool dsp_dither_active(void)
+{
+    return dither_data.mode == DITHER_ALWAYS || dither_data.dithering;
+}
+
+int dsp_dither_mode(void)
+{
+    return dither_data.mode;
+}

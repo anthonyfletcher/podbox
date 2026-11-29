@@ -35,6 +35,7 @@
 #include "widgets/splash.h"
 #include "screens/system/debug_menu.h"
 #include "screens/system/bg_task_info.h"
+#include "screens/system/signal_path.h"
 #include "screens/system/about.h"
 #include "version.h"
 #include "time.h"
@@ -460,9 +461,18 @@ MENUITEM_FUNCTION(bg_task_info, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_BG_TASK_INFO),
                   bg_task_info_item, NULL, Icon_NOICON);
 
+static int signal_path_item_fn(void)
+{
+    return signal_path_screen() ? MENU_ATTACHED_USB : 0;
+}
+
+MENUITEM_FUNCTION(signal_path_item, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_SIGNAL_PATH),
+                  signal_path_item_fn, NULL, Icon_NOICON);
+
 MAKE_MENU(info_menu, ID2P(LANG_SYSTEM), 0, Icon_System_menu,
-          &show_about_item, &show_info_item, &show_credits_item,
-          &bg_task_info, &show_license_item,
+          &show_about_item, &show_info_item, &signal_path_item,
+          &show_credits_item, &bg_task_info, &show_license_item,
           &debug_menu_item);
 
 MENUITEM_FUNCTION(main_menu_config_item, 0, ID2P(LANG_MAIN_MENU_SETTINGS),

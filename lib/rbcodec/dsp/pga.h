@@ -32,5 +32,6 @@ enum pga_gain_ids
 
 void pga_set_gain(enum pga_gain_ids id, int32_t value);
 void pga_enable_gain(enum pga_gain_ids id, bool enable);
+bool pga_gain_enabled(enum pga_gain_ids id);
 
 #endif /* PGA_H */

@@ -28549,6 +28549,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_SIGNAL_PATH
+  desc: in the System menu: what happens to the sound on its way out
+  user: core
+  <source>
+    *: "Signal Path"
+  </source>
+  <dest>
+    *: "Signal Path"
+  </dest>
+  <voice>
+    *: "Signal path"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_CAROUSEL_WHEEL_GLIDE
   desc: in carousel settings: a flick of the wheel coasts on
   user: core

@@ -94,6 +94,12 @@ void pga_enable_gain(enum pga_gain_ids id, bool enable)
     pga_update();
 }
 
+/* Whether the specified gain stage is applied */
+bool pga_gain_enabled(enum pga_gain_ids id)
+{
+    return pga_data.enabled & BIT_N(id);
+}
+
 
 /** DSP interface **/
 

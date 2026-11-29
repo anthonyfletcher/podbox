@@ -33,6 +33,8 @@ enum dither_modes
 };
 
 void dsp_dither_enable(int mode); /* in dsp_sample_output.c */
+bool dsp_dither_active(void);     /* the last block was dithered */
+int dsp_dither_mode(void);
 
 enum replaygain_types
 {
