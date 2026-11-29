@@ -1542,6 +1542,12 @@ static void usb_host_probe_dac_lines(void)
                        (unsigned long)a->rate_set,
                        (unsigned long)a->rate_read);
     simplelist_addline("  Volume: %d dB", a->gain_cb / 10);
+    if (a->dac_volume)
+        simplelist_addline("  DAC volume %d dB, samples %d dB",
+                           a->dac_cb / 10, a->sample_cb / 10);
+    else
+        simplelist_addline("  No DAC volume, samples %d dB",
+                           a->sample_cb / 10);
     simplelist_addline("  Feedback: %lu Hz (%u ok, %u bad) %08lx",
                        (unsigned long)(((uint64_t)iso.feedback * 8000) >> 16),
                        iso.fb_ok, iso.fb_bad, (unsigned long)iso.fb_raw);

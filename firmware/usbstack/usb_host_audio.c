@@ -27,9 +27,12 @@
  * and sends silence while nothing plays. The DAC's clock follows the sink's
  * sample rate.
  *
- * Volume is the player's own, applied to the samples and capped at 0 dB;
- * the DAC's own is unmuted and turned to its maximum. Balance and the tone
- * controls, which the headphone codec does in hardware, do not apply
+ * Volume is capped at 0 dB. Where the DAC has a volume control the USB
+ * thread sets it to the player's volume and the samples go out untouched;
+ * the samples are scaled, with dither, only by what the DAC's control does
+ * not give: below its range, or for the moment before it is set. A DAC
+ * with no control has the whole volume in the samples. Balance and the
+ * tone controls, which the headphone codec does in hardware, do not apply
  * here. */
 
 #include <string.h>
@@ -102,11 +105,27 @@ static int dev_addr;                /* the DAC's, from the enumeration */
 static int fu_unit;
 static uint8_t fu_ctl[3];
 
+/* A volume control's range in 1/256 dB: its lowest value, its highest at
+ * or below 0 dB, and its step (0 for any value) */
+struct vol_range {
+    int low, high, step;
+};
+
+/* The feature unit's volume as the player drives it: the channels it is
+ * set on (bit 0 master, 1 and 2 left and right), the range, and the value
+ * last set */
+static struct {
+    int channels;
+    struct vol_range range;
+    int value;
+} dac_vol;
+
 static const int16_t *src;          /* the mixer buffer being sent */
 static size_t src_frames;           /* stereo frames left in it */
 static bool playing;
 static int locked;
 static int32_t gain;                /* 16.16 */
+static uint32_t dither_rnd;         /* last random value of the dither */
 
 /* Samples per start-of-(micro)frame, 16.16 */
 static uint32_t nominal(unsigned long rate)
@@ -235,17 +254,16 @@ static bool step_at_0db(int low, int high, unsigned step, int *target)
     return true;
 }
 
-/* The highest volume step at or below 0 dB: a DAC's maximum can be above it,
- * and the player applies its own volume, so more clips. Class 1 needs only
- * GET_MAX, and without GET_MIN and GET_RES sets MIN(max, 0 dB); class 2 takes
- * the best step across the RANGE's subranges. A control that answers
- * otherwise is left as it is. */
-static bool dac_safe_volume(int ch, uint8_t value[2])
+/* The volume control's range, its high end the highest step at or below
+ * 0 dB: a DAC's maximum can be above it, and more clips. Class 1 needs only
+ * GET_MAX, and without GET_MIN and GET_RES has the single value MIN(max,
+ * 0 dB); class 2 takes the subrange of the RANGE with the best high end. A
+ * control that answers otherwise is left as it is. */
+static bool dac_volume_range(int ch, struct vol_range *r)
 {
     int index = (fu_unit << 8) | status.ac_iface;
     int selector = (UAC1_FU_VOLUME << 8) | ch;
     int type = USB_DIR_IN | USB_TYPE_CLASS | USB_RECIP_INTERFACE;
-    int target = 0;
     bool found = false;
     if (status.uac == 1)
     {
@@ -253,15 +271,19 @@ static bool dac_safe_volume(int ch, uint8_t value[2])
         if (usb_drv_host_control(dev_addr, type, UAC1_GET_MAX, selector,
                                  index, hi, 2) != 2)
             return false;
+        r->step = 0;
         if (usb_drv_host_control(dev_addr, type, UAC1_GET_MIN, selector,
                                  index, lo, 2) == 2
             && usb_drv_host_control(dev_addr, type, UAC1_GET_RES, selector,
                                     index, res, 2) == 2)
-            found = step_at_0db(get_le16s(lo), get_le16s(hi),
-                                res[0] | res[1] << 8, &target);
+        {
+            r->low = get_le16s(lo);
+            r->step = res[0] | res[1] << 8;
+            found = step_at_0db(r->low, get_le16s(hi), r->step, &r->high);
+        }
         else
         {
-            target = MIN(get_le16s(hi), 0);
+            r->low = r->high = MIN(get_le16s(hi), 0);
             found = true;
         }
     }
@@ -273,30 +295,49 @@ static bool dac_safe_volume(int ch, uint8_t value[2])
         int n = got >= 2 ? b[0] | b[1] << 8 : 0;
         for (int i = 0; i < n && 2 + 6 * i + 6 <= got; i++)
         {
-            const uint8_t *r = &b[2 + 6 * i];
-            int t;
-            if (step_at_0db(get_le16s(r), get_le16s(r + 2),
-                            r[4] | r[5] << 8, &t) && (!found || t > target))
+            const uint8_t *p = &b[2 + 6 * i];
+            int t, step = p[4] | p[5] << 8;
+            if (step_at_0db(get_le16s(p), get_le16s(p + 2), step, &t) &&
+                (!found || t > r->high))
             {
-                target = t;
+                r->low = get_le16s(p);
+                r->high = t;
+                r->step = step;
                 found = true;
             }
         }
     }
-    if (!found)
-        return false;
-    value[0] = (unsigned)target & 0xff;
-    value[1] = ((unsigned)target >> 8) & 0xff;
-    return true;
+    return found;
 }
 
-/* A feature unit can start muted or low: unmute it and set its volume by
- * dac_safe_volume(). Each control is set on the master channel where the
- * unit has it there, and on channels 1 and 2 where it does not. A volume is
- * read back, and the log says whether it took. */
+/* SET_CUR of a volume on one channel, read back */
+static bool dac_set_channel_volume(int ch, int value)
+{
+    int index = (fu_unit << 8) | status.ac_iface;
+    int selector = (UAC1_FU_VOLUME << 8) | ch;
+    int get_cur = status.uac == 1 ? UAC1_GET_CUR : UAC2_CUR;
+    uint8_t b[2] = { (unsigned)value & 0xff, ((unsigned)value >> 8) & 0xff };
+    uint8_t actual[2];
+
+    return usb_drv_host_control(dev_addr, USB_DIR_OUT | USB_TYPE_CLASS |
+                                USB_RECIP_INTERFACE, UAC2_CUR, selector,
+                                index, b, 2) == 2 &&
+           usb_drv_host_control(dev_addr, USB_DIR_IN | USB_TYPE_CLASS |
+                                USB_RECIP_INTERFACE, get_cur, selector,
+                                index, actual, 2) == 2 &&
+           memcmp(b, actual, 2) == 0;
+}
+
+/* A feature unit can start muted or low: unmute it and set its volume to
+ * the top of dac_volume_range(). Each control is set on the master channel
+ * where the unit has it there, and on channels 1 and 2 where it does not.
+ * A volume is read back, and the log says whether it took; the channels it
+ * took on are the ones the player's volume then drives. */
 static void dac_unmute(void)
 {
     int index = (fu_unit << 8) | status.ac_iface;
+    struct vol_range range;
+    memset(&dac_vol, 0, sizeof dac_vol);
     if (fu_unit == 0)
         return;
     for (int bit = 0; bit < 2; bit++)
@@ -316,22 +357,17 @@ static void dac_unmute(void)
                 usb_log(USB_LOG_HOST_ENUM, n == 1, ch,
                         (uintptr_t)"dac unmute", usb_drv_host_last_status());
             }
-            else if (dac_safe_volume(ch, b))
+            else if (dac_volume_range(ch, &range))
             {
-                int selector = (UAC1_FU_VOLUME << 8) | ch;
-                uint8_t actual[2];
-                n = usb_drv_host_control(dev_addr, USB_DIR_OUT |
-                                         USB_TYPE_CLASS | USB_RECIP_INTERFACE,
-                                         UAC2_CUR, selector, index, b, 2);
-                int get_cur = status.uac == 1 ? UAC1_GET_CUR : UAC2_CUR;
-                bool verified = n == 2 &&
-                    usb_drv_host_control(dev_addr, USB_DIR_IN |
-                                          USB_TYPE_CLASS | USB_RECIP_INTERFACE,
-                                          get_cur,
-                                          selector, index, actual, 2) == 2 &&
-                    memcmp(b, actual, 2) == 0;
+                bool verified = dac_set_channel_volume(ch, range.high);
                 usb_log(USB_LOG_HOST_ENUM, verified, ch,
-                        (uintptr_t)"dac volume", b[0] | b[1] << 8);
+                        (uintptr_t)"dac volume", range.high & 0xffff);
+                if (verified)
+                {
+                    dac_vol.channels |= 1 << ch;
+                    dac_vol.range = range;
+                    dac_vol.value = range.high;
+                }
             }
             else
                 usb_log(USB_LOG_HOST_ENUM, 0, ch,
@@ -354,23 +390,106 @@ static int volume_cb(int value)
     return value;
 }
 
+/* Whether the DAC's volume can follow the player's: set on some channel,
+ * with more than one value */
+static bool dac_volume_follows(void)
+{
+    return dac_vol.channels && dac_vol.range.low < dac_vol.range.high;
+}
+
+/* The control's value nearest to cb, and in *served the player volume that
+ * value stands for: cb itself within the range, the range's end outside
+ * it */
+static int dac_volume_for(int cb, int *served)
+{
+    const struct vol_range *r = &dac_vol.range;
+    int value = cb * 256 / 10;
+
+    if (value >= r->high)
+    {
+        *served = r->high * 10 / 256;
+        return r->high;
+    }
+    if (value <= r->low)
+    {
+        *served = r->low * 10 / 256;
+        return r->low;
+    }
+    *served = cb;
+    if (r->step)
+        value = r->low + (value - r->low + r->step / 2) / r->step * r->step;
+    return MIN(value, r->high);
+}
+
+/* Held from a rate's SET_CUR to the stream's nominal: the USB thread's sink
+ * switch and the audio thread's rate change can both arrive here, and the
+ * driver releases its own lock between transfers. A volume's SET_CUR holds
+ * it too. */
+static struct mutex rate_mutex;
+
+/* USB thread. The samples are scaled meanwhile by what the DAC's volume
+ * does not yet give, so turning down is heard at once. */
+void usb_host_audio_volume(void)
+{
+    int served, value;
+    bool ok = true;
+
+    if (!dac_volume_follows())
+        return;
+    value = dac_volume_for(status.gain_cb, &served);
+    if (value != dac_vol.value)
+    {
+        mutex_lock(&rate_mutex);
+        for (int ch = 0; ch < 3; ch++)
+            if (dac_vol.channels & (1 << ch))
+                ok = dac_set_channel_volume(ch, value) && ok;
+        mutex_unlock(&rate_mutex);
+        if (!ok)
+        {
+            usb_log(USB_LOG_HOST_ENUM, 0, 0, (uintptr_t)"dac volume",
+                    value & 0xffff);
+            return;
+        }
+        dac_vol.value = value;
+    }
+    status.dac_cb = served;
+}
+
 /* Stream interrupt: skipped while the PCM core holds the lock, and the one
- * place the volume is read. */
+ * place the volume is read. A change asks the USB thread to move the DAC's
+ * volume. */
 static bool sink_begin(void)
 {
-    int cb, min_cb;
+    int cb, sample_cb, min_cb;
 
     if (locked)
         return false;
     cb = volume_cb(sound_current(SOUND_VOLUME));
-    if (cb != status.gain_cb || gain == 0)
+    if (cb != status.gain_cb && status.dac_volume)
+        usb_host_volume_changed();
+    sample_cb = MIN(status.dac_volume ? cb - status.dac_cb : cb, 0);
+    if (cb != status.gain_cb || sample_cb != status.sample_cb || gain == 0)
     {
         min_cb = volume_cb(sound_min(SOUND_VOLUME));
         status.gain_cb = cb;
-        gain = cb <= min_cb ? 0 :
-               cb >= 0 ? 1 << 16 : fp_factor(((long)cb << 16) / 10, 16);
+        status.sample_cb = sample_cb;
+        gain = cb <= min_cb ? 0 : sample_cb == 0 ? 1 << 16 :
+               fp_factor(((long)sample_cb << 16) / 10, 16);
     }
     return true;
+}
+
+/* A sample scaled by gain below unity, rounded with high-pass triangular
+ * dither and clipped */
+static int32_t scaled(int32_t s)
+{
+    uint32_t r = dither_rnd * 1664525u + 1013904223u;
+    int32_t x = s * gain + 0x8000 +
+                (int32_t)(r >> 16) - (int32_t)(dither_rnd >> 16);
+
+    dither_rnd = r;
+    x >>= 16;
+    return MAX(-32768, MIN(x, 32767));
 }
 
 /* Stream interrupt: stereo 16-bit from the mixer into the DAC's subslots,
@@ -399,8 +518,9 @@ static void sink_fill(uint8_t *dst, int frames)
 
         for (int ch = 0; ch < status.channels; ch++)
         {
-            uint32_t v = ch < 2 ? (uint32_t)((src[ch] * gain) >> 16) << 16
-                                : 0;
+            int32_t s = ch >= 2 || gain == 0 ? 0 :
+                        gain == 1 << 16 ? src[ch] : scaled(src[ch]);
+            uint32_t v = (uint32_t)s << 16;
             for (int b = 4 - status.subslot; b < 4; b++)
                 *dst++ = v >> (8 * b);
         }
@@ -429,11 +549,6 @@ static bool set_dac_rate_idle(unsigned long rate)
     ok = set_dac_rate(rate);
     return set_interface(status.alt) && ok;
 }
-
-/* Held from a rate's SET_CUR to the stream's nominal: the USB thread's sink
- * switch and the audio thread's rate change can both arrive here, and the
- * driver releases its own lock between transfers */
-static struct mutex rate_mutex;
 
 static void sink_init(void)
 {
@@ -795,6 +910,10 @@ bool usb_host_audio_start(void)
      * this session's rate table, which can be shorter. */
     usb_host_pcm_sink.configured_freq = DEFAULT_FREQ;
     dac_unmute();
+    status.dac_volume = dac_volume_follows();
+    status.dac_cb = dac_vol.range.high * 10 / 256;
+    status.gain_cb = volume_cb(sound_current(SOUND_VOLUME));
+    usb_host_audio_volume();
 
     memset(&iso, 0, sizeof iso);
     iso.addr = dev_addr;
@@ -838,6 +957,8 @@ void usb_host_audio_stop(void)
     usb_host_hub_watch(false);
     if (pcm_current_sink() == PCM_SINK_USB_HOST)
         mixer_switch_sink(PCM_SINK_BUILTIN);
+    status.dac_volume = false;
+    memset(&dac_vol, 0, sizeof dac_vol);
     usb_drv_host_iso_get_stats(&st);
     if (st.running)
     {

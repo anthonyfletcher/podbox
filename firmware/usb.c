@@ -656,6 +656,11 @@ void usb_host_stream(bool on)
     queue_post(&usb_queue, USB_HOST_STREAM, on);
 }
 
+void usb_host_volume_changed(void)
+{
+    queue_post(&usb_queue, USB_HOST_VOLUME, 0);
+}
+
 bool usb_dac_searching(void)
 {
     return usb_dac_requested || usb_dac_polls > 0;
@@ -1003,6 +1008,9 @@ static void NORETURN_ATTR usb_thread(void)
                 usb_host_audio_start();
             else
                 usb_host_audio_stop();
+            break;
+        case USB_HOST_VOLUME:
+            usb_host_audio_volume();
             break;
 #endif
 

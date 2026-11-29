@@ -125,6 +125,7 @@ enum
     USB_HOST_DAC,            /* Event - data: DAC output on now, or off */
     USB_HOST_HUB,            /* Event - read the hub port a DAC is on */
     USB_HOST_STREAM,         /* Event - data: stream to the probe's DAC, or stop */
+    USB_HOST_VOLUME,         /* Event - set the DAC's volume to the player's */
 #endif
 #ifdef USB_ENABLE_IAP
     USB_CAR_RECONNECT,       /* Event - a car: again without the sound card */
@@ -312,6 +313,9 @@ bool usb_dac_searching(void);
  * thread, which owns the role. For the host probe's debug screen. */
 void usb_host_stream(bool on);
 bool usb_dac_playing(void);
+/* The player's volume moved while a DAC plays: set the DAC's to match, on
+ * the USB thread. Safe from an interrupt. */
+void usb_host_volume_changed(void);
 /* While a DAC behind a hub plays, read its hub port once a second: taking
  * the DAC off the hub leaves the player's own port connected. */
 void usb_host_hub_watch(bool on);
