@@ -80,6 +80,7 @@
 #include "widgets/yesno.h"
 #include "system/bg_task.h"         /* tagcache_task: Update after a delete */
 #include "screens/settings/exported_settings.h"
+#include "screens/settings/sound_profiles.h"
 #include "draw/icon_bitmaps.h"
 #include "playlist/save_screen.h"
 #include "playlist/catalog.h"
@@ -3109,6 +3110,12 @@ static const struct hotkey_assignment hotkey_items[] = {
     { .action = HOTKEY_SCRUB,
       .lang_id = LANG_HOTKEY_SCRUB,
       .func = HOTKEY_FUNC(NULL, NULL),
+      .return_code = ONPLAY_OK,
+      .flags = HOTKEY_FLAG_WPS,
+      .icon = Icon_NOICON },
+    { .action = HOTKEY_NEXT_SOUND_PROFILE,
+      .lang_id = LANG_SOUND_PROFILE_NEXT,
+      .func = HOTKEY_FUNC(sound_profile_next, NULL),
       .return_code = ONPLAY_OK,
       .flags = HOTKEY_FLAG_WPS,
       .icon = Icon_NOICON },

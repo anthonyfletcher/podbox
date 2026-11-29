@@ -10,6 +10,8 @@ dsp/pbe.c
 dsp/pbe_delay.c
 dsp/afr.c
 dsp/surround.c
+dsp/room.c
+dsp/room_frames.c
 dsp/dsp_filter.c
 dsp/dsp_misc.c
 dsp/dsp_sample_io.c
@@ -33,6 +35,7 @@ dsp/dsp_cf.S
 dsp/dsp_arm.S
 dsp/eq_filter_arm.S
 dsp/pbe_delay_arm.S
+dsp/room_arm.S
 dsp/dither_arm.S
 dsp/resample_halfband_arm.S
 #  if ARM_ARCH >= 6

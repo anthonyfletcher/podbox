@@ -28833,3 +28833,340 @@
     *: "无法写入索引"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CODEC_REFERENCE
+  desc: in sound settings, iPod Video: the audio chip's mid-rail reference
+  user: core
+  <source>
+    *: none
+    codec_reference: "Codec Reference"
+  </source>
+  <dest>
+    *: none
+    codec_reference: "编解码器参考电压"
+  </dest>
+  <voice>
+    *: none
+    codec_reference: "编解码器参考电压"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CODEC_REFERENCE_LOW_POWER
+  desc: Codec Reference setting value: the low-power divider
+  user: core
+  <source>
+    *: none
+    codec_reference: "Low Power"
+  </source>
+  <dest>
+    *: none
+    codec_reference: "低功耗"
+  </dest>
+  <voice>
+    *: none
+    codec_reference: "低功耗"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY
+  desc: in sound settings, iPod Classic: the headphone amplifier's supply
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Headphone Amp Supply"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "耳机放大器供电"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "耳机放大器供电"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY_ADAPTIVE
+  desc: Headphone Amp Supply setting value: follows the signal
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Adaptive"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "自适应"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "自适应"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY_FULL
+  desc: Headphone Amp Supply setting value: always the higher rail
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Full"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "全电压"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "全电压"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH
+  desc: in the System menu: what happens to the sound on its way out
+  user: core
+  <source>
+    *: "Signal Path"
+  </source>
+  <dest>
+    *: "信号路径"
+  </dest>
+  <voice>
+    *: "信号路径"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SPATIAL
+  desc: Sound Settings: the menu of Crossfeed, Room and Haas Surround
+  user: core
+  <source>
+    *: "Spatial"
+  </source>
+  <dest>
+    *: "空间"
+  </dest>
+  <voice>
+    *: "空间"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM
+  desc: Sound Settings: the Room effect, and its menu
+  user: core
+  <source>
+    *: "Room"
+  </source>
+  <dest>
+    *: "房间"
+  </dest>
+  <voice>
+    *: "房间"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_SMALL
+  desc: Room: a small room
+  user: core
+  <source>
+    *: "Small"
+  </source>
+  <dest>
+    *: "小"
+  </dest>
+  <voice>
+    *: "小"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_MEDIUM
+  desc: Room: a medium room
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "中"
+  </dest>
+  <voice>
+    *: "中"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_LARGE
+  desc: Room: a large room
+  user: core
+  <source>
+    *: "Large"
+  </source>
+  <dest>
+    *: "大"
+  </dest>
+  <voice>
+    *: "大"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_LEVEL
+  desc: Room: how loud the reflections are
+  user: core
+  <source>
+    *: "Room Level"
+  </source>
+  <dest>
+    *: "房间强度"
+  </dest>
+  <voice>
+    *: "房间强度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECTIONS
+  desc: Room: how many reflections each ear hears
+  user: core
+  <source>
+    *: "Room Reflections"
+  </source>
+  <dest>
+    *: "房间反射"
+  </dest>
+  <voice>
+    *: "房间反射"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_8
+  desc: Room Reflections: eight
+  user: core
+  <source>
+    *: "8"
+  </source>
+  <dest>
+    *: "8"
+  </dest>
+  <voice>
+    *: "8"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_8_HALF
+  desc: Room Reflections: eight, worked out at half the sample rate
+  user: core
+  <source>
+    *: "8, Half Rate"
+  </source>
+  <dest>
+    *: "8，半速率"
+  </dest>
+  <voice>
+    *: "8，半速率"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_6
+  desc: Room Reflections: six
+  user: core
+  <source>
+    *: "6"
+  </source>
+  <dest>
+    *: "6"
+  </dest>
+  <voice>
+    *: "6"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_4
+  desc: Room Reflections: four
+  user: core
+  <source>
+    *: "4"
+  </source>
+  <dest>
+    *: "4"
+  </dest>
+  <voice>
+    *: "4"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILES
+  desc: Sound Settings: the saved sound setups, one per pair of headphones
+  user: core
+  <source>
+    *: "Sound Profiles"
+  </source>
+  <dest>
+    *: "声音配置"
+  </dest>
+  <voice>
+    *: "声音配置"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_SAVE
+  desc: Sound Profiles: save everything but the volume as a new profile
+  user: core
+  <source>
+    *: "Save Current Sound..."
+  </source>
+  <dest>
+    *: "保存当前声音..."
+  </dest>
+  <voice>
+    *: "保存当前声音"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_SAVE_HERE
+  desc: Sound Profiles context menu: overwrite this profile with the current sound
+  user: core
+  <source>
+    *: "Save Current Sound Here"
+  </source>
+  <dest>
+    *: "在此保存当前声音"
+  </dest>
+  <voice>
+    *: "在此保存当前声音"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_NEXT
+  desc: Now Playing button action: load the next sound profile
+  user: core
+  <source>
+    *: "Next Sound Profile"
+  </source>
+  <dest>
+    *: "下一个声音配置"
+  </dest>
+  <voice>
+    *: "下一个声音配置"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_NONE
+  desc: Splash: Next Sound Profile found no profiles
+  user: core
+  <source>
+    *: "No sound profiles"
+  </source>
+  <dest>
+    *: "没有声音配置"
+  </dest>
+  <voice>
+    *: "没有声音配置"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_TAIL
+  desc: Room: the room's fading echo after the reflections
+  user: core
+  <source>
+    *: "Room Tail"
+  </source>
+  <dest>
+    *: "房间混响"
+  </dest>
+  <voice>
+    *: "房间混响"
+  </voice>
+</phrase>

@@ -383,6 +383,7 @@ enum {
     SETTINGS_SAVE_EQPRESET,
     SETTINGS_SAVE_RESUMEINFO,
     SETTINGS_SAVE_THEME_OVERLAY,
+    SETTINGS_SAVE_SOUND_PROFILE,    /* sound and EQ, without the volume */
 };
 bool settings_save_config(int options);
 /* As above, leaving the path written in filename. False if the user
@@ -395,6 +396,11 @@ void reset_setting(const struct settings_list *setting, void *var);
 void reset_setting_by_user(const struct settings_list *setting);
 void settings_reset(void);
 void sound_settings_apply(void);
+/* Every DSP stage and playback setting a sound profile carries, from
+ * global_settings; settings_apply() runs it too. */
+void settings_apply_dsp(void);
+/* Write a sound profile to `path`, whole; false if the write failed. */
+bool settings_write_sound_profile(const char *path);
 
 /* call this after loading a .wps/.rwps or other skin files, so that the
  * skin buffer is reset properly
@@ -1126,6 +1132,13 @@ struct user_settings
     int surround_fx2;
     bool surround_method2;
     int surround_mix;
+
+    int room;                   /* ROOM_OFF.. ROOM_LARGE */
+    int room_level;             /* percent */
+    bool room_tail;
+    int room_reflections;       /* ROOM_REFLECT_* */
+    /* The sound profile last loaded or saved, its name without ".cfg" */
+    char sound_profile[MAX_FILENAME+1];
 
     int pbe;
     int pbe_precut;

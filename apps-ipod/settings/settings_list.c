@@ -71,6 +71,7 @@
 
 #include "audio/voice_thread.h"
 #include "audio/spoken_speed.h"         /* spoken_speed_set */
+#include "room.h"                       /* dsp_room_set_* */
 
 
 #define UNUSED {.RESERVED=NULL}
@@ -1559,6 +1560,31 @@ const struct settings_list settings[] = {
                        "crossfeed hf cutoff", UNIT_HERTZ, 500, 2000, 100,
                        NULL, NULL, crossfeed_cross_set),
 
+    /* room */
+    CHOICE_SETTING(F_SOUNDSETTING, room, LANG_ROOM, ROOM_OFF, "room",
+                   "off,small,medium,large", dsp_room_set_preset, 4,
+                   ID2P(LANG_OFF), ID2P(LANG_ROOM_SMALL),
+                   ID2P(LANG_ROOM_MEDIUM), ID2P(LANG_ROOM_LARGE)),
+    INT_SETTING_NOWRAP(F_SOUNDSETTING, room_level, LANG_ROOM_LEVEL, 50,
+                       "room level", UNIT_PERCENT, 0, 100, 5,
+                       NULL, NULL, dsp_room_set_level),
+    OFFON_SETTING(F_SOUNDSETTING, room_tail, LANG_ROOM_TAIL, false,
+                  "room tail", dsp_room_set_tail),
+    /* The 5G's CPU has well under half the 6G's speed: it starts lighter.
+     * The player's budget, not the headphones': no sound profile carries it */
+    CHOICE_SETTING(0, room_reflections, LANG_ROOM_REFLECTIONS,
+#if defined(IPOD_VIDEO)
+                   ROOM_REFLECT_6,
+#else
+                   ROOM_REFLECT_8,
+#endif
+                   "room reflections", "8,8 half rate,6,4",
+                   dsp_room_set_reflections, 4,
+                   ID2P(LANG_ROOM_REFLECT_8), ID2P(LANG_ROOM_REFLECT_8_HALF),
+                   ID2P(LANG_ROOM_REFLECT_6), ID2P(LANG_ROOM_REFLECT_4)),
+    /* Remembered: the sound profile last loaded or saved, by name */
+    TEXT_SETTING(0, sound_profile, "sound profile", "", NULL, NULL),
+
     /* equalizer */
     OFFON_SETTING(F_EQSETTING, eq_enabled, LANG_EQUALIZER_ENABLED, false,
                   "eq enabled", eq_enabled_option_callback),
@@ -1566,7 +1592,7 @@ const struct settings_list settings[] = {
     INT_SETTING_NOWRAP(F_EQSETTING, eq_precut, LANG_EQUALIZER_PRECUT, 0,
                        "eq precut", UNIT_DB, 0, 240, 1, eq_precut_format,
                        get_precut_talkid, dsp_set_eq_precut),
-    OFFON_SETTING(0, eq_auto_headroom, LANG_EQUALIZER_AUTO_HEADROOM, true,
+    OFFON_SETTING(F_EQSETTING, eq_auto_headroom, LANG_EQUALIZER_AUTO_HEADROOM, true,
                   "eq auto headroom", eq_enabled_option_callback),
     /* Remembered: the mode the curve editor last showed. */
     INT_SETTING(F_BANFROMQS, eq_editor_mode, -1, 0, "eq editor mode",

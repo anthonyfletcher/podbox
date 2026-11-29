@@ -562,6 +562,9 @@ boosts that never clip**
   - `Settings > Sound > Equalizer > EQ Presets`
 - Boosting does not clip: Auto Headroom (on by default) turns the equalizer down by its highest
   boost, and shows by how much
+- Sound Profiles save the whole sound setup but the volume, one per pair of headphones, and a
+  Now Playing button switches between them
+  - `Settings > Sound > Sound Profiles`
 
 </details>
 

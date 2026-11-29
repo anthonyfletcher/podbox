@@ -24,7 +24,7 @@
 #include "settings.h"
 #include "dsp_proc_entry.h"
 #include "dsp_filter.h"
-#include "core_alloc.h"
+#include <string.h>
 
 static int surround_balance = 0;
 static bool surround_side_only = false;
@@ -59,29 +59,16 @@ static int b0_r=0,b0_w=0,
            bb_r=0,bb_w=0,
            hh_r=0,hh_w=0,
            cl_r=0,cl_w=0;
-static int handle = -1;
 
 #define SURROUND_BUFSIZE ((B0_DLY + B2_DLY + BB_DLY + HH_DLY + CL_DLY)*sizeof (int32_t))
 
-static int surround_buffer_alloc(void)
-{
-    handle = core_alloc(SURROUND_BUFSIZE);
-    return handle;
-}
-
-static void surround_buffer_free(void)
-{
-    if (handle < 0)
-        return;
-
-    core_free(handle);
-    handle = -1;
-}
+/* Static, not core_alloc(): an allocation while music plays stops it and
+   rebuffers the track, which switching Surround on would do every time */
+static int32_t surround_buffer[SURROUND_BUFSIZE / sizeof (int32_t)];
 
 static void dsp_surround_flush(void)
 {
-    if (handle >= 0)
-        memset(core_get_data(handle), 0, SURROUND_BUFSIZE);
+    memset(surround_buffer, 0, SURROUND_BUFSIZE);
 }
 
 static void surround_update_filter(unsigned int fout)
@@ -124,8 +111,7 @@ void dsp_surround_set_cutoff(int frq_l, int frq_h)
 
 static void surround_set_delay(int surround_delay_ms)
 {
-    if (handle >= 0)
-        dsp_surround_flush();
+    dsp_surround_flush();
 
     dly_size =  ((DLY_1US * surround_delay_ms) /1000);
 
@@ -175,7 +161,7 @@ static void surround_process(struct dsp_proc_entry *this,
     /*only need to buffer right channel */
     static int32_t *b0, *b2, *bb, *hh, *cl;
 
-    b0 = core_get_data(handle);
+    b0 = surround_buffer;
     b2 = b0 + B0_DLY;
     bb = b2 + B2_DLY;
     hh = bb + BB_DLY;
@@ -306,21 +292,12 @@ static intptr_t surround_configure(struct dsp_proc_entry *this,
     {
     case DSP_PROC_INIT:
         /* Coming online; was disabled */
-        retval = surround_buffer_alloc();
-        if (retval < 0)
-            break;
-
         this->process = surround_process;
 
         dsp_surround_flush();
 
         /* Wouldn't have been getting frequency updates */
         surround_update_filter(dsp_get_output_frequency(dsp));
-        break;
-
-    case DSP_PROC_CLOSE:
-        /* Being disabled (called also if init fails) */
-        surround_buffer_free();
         break;
 
     case DSP_FLUSH:

@@ -29010,3 +29010,241 @@
     *: "Scrub"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SPATIAL
+  desc: Sound Settings: the menu of Crossfeed, Room and Haas Surround
+  user: core
+  <source>
+    *: "Spatial"
+  </source>
+  <dest>
+    *: "Spatial"
+  </dest>
+  <voice>
+    *: "Spatial"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM
+  desc: Sound Settings: the Room effect, and its menu
+  user: core
+  <source>
+    *: "Room"
+  </source>
+  <dest>
+    *: "Room"
+  </dest>
+  <voice>
+    *: "Room"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_SMALL
+  desc: Room: a small room
+  user: core
+  <source>
+    *: "Small"
+  </source>
+  <dest>
+    *: "Small"
+  </dest>
+  <voice>
+    *: "Small"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_MEDIUM
+  desc: Room: a medium room
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Medium"
+  </dest>
+  <voice>
+    *: "Medium"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_LARGE
+  desc: Room: a large room
+  user: core
+  <source>
+    *: "Large"
+  </source>
+  <dest>
+    *: "Large"
+  </dest>
+  <voice>
+    *: "Large"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_LEVEL
+  desc: Room: how loud the reflections are
+  user: core
+  <source>
+    *: "Room Level"
+  </source>
+  <dest>
+    *: "Room Level"
+  </dest>
+  <voice>
+    *: "Room Level"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECTIONS
+  desc: Room: how many reflections each ear hears
+  user: core
+  <source>
+    *: "Room Reflections"
+  </source>
+  <dest>
+    *: "Room Reflections"
+  </dest>
+  <voice>
+    *: "Room Reflections"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_8
+  desc: Room Reflections: eight
+  user: core
+  <source>
+    *: "8"
+  </source>
+  <dest>
+    *: "8"
+  </dest>
+  <voice>
+    *: "8"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_8_HALF
+  desc: Room Reflections: eight, worked out at half the sample rate
+  user: core
+  <source>
+    *: "8, Half Rate"
+  </source>
+  <dest>
+    *: "8, Half Rate"
+  </dest>
+  <voice>
+    *: "8, Half Rate"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_6
+  desc: Room Reflections: six
+  user: core
+  <source>
+    *: "6"
+  </source>
+  <dest>
+    *: "6"
+  </dest>
+  <voice>
+    *: "6"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_4
+  desc: Room Reflections: four
+  user: core
+  <source>
+    *: "4"
+  </source>
+  <dest>
+    *: "4"
+  </dest>
+  <voice>
+    *: "4"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILES
+  desc: Sound Settings: the saved sound setups, one per pair of headphones
+  user: core
+  <source>
+    *: "Sound Profiles"
+  </source>
+  <dest>
+    *: "Sound Profiles"
+  </dest>
+  <voice>
+    *: "Sound Profiles"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_SAVE
+  desc: Sound Profiles: save everything but the volume as a new profile
+  user: core
+  <source>
+    *: "Save Current Sound..."
+  </source>
+  <dest>
+    *: "Save Current Sound..."
+  </dest>
+  <voice>
+    *: "Save Current Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_SAVE_HERE
+  desc: Sound Profiles context menu: overwrite this profile with the current sound
+  user: core
+  <source>
+    *: "Save Current Sound Here"
+  </source>
+  <dest>
+    *: "Save Current Sound Here"
+  </dest>
+  <voice>
+    *: "Save Current Sound Here"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_NEXT
+  desc: Now Playing button action: load the next sound profile
+  user: core
+  <source>
+    *: "Next Sound Profile"
+  </source>
+  <dest>
+    *: "Next Sound Profile"
+  </dest>
+  <voice>
+    *: "Next Sound Profile"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_NONE
+  desc: Splash: Next Sound Profile found no profiles
+  user: core
+  <source>
+    *: "No sound profiles"
+  </source>
+  <dest>
+    *: "No sound profiles"
+  </dest>
+  <voice>
+    *: "No sound profiles"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_TAIL
+  desc: Room: the room's fading echo after the reflections
+  user: core
+  <source>
+    *: "Room Tail"
+  </source>
+  <dest>
+    *: "Room Tail"
+  </dest>
+  <voice>
+    *: "Room Tail"
+  </voice>
+</phrase>

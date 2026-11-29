@@ -350,6 +350,11 @@ void dsp_set_crossfeed_cross_params(long lf_gain, long hf_gain, long cutoff)
 void dsp_set_crossfeed_direct_gain(int gain) { (void)gain; }
 void dsp_set_crossfeed_type(int type) { (void)type; }
 void dsp_set_eq_precut(int precut) { (void)precut; }
+void dsp_room_set_preset(int preset) { (void)preset; }
+void dsp_room_set_level(int percent) { (void)percent; }
+void dsp_room_set_reflections(int choice) { (void)choice; }
+void dsp_room_set_tail(bool on) { (void)on; }
+void wm8758_set_vmid_normal(bool normal) { (void)normal; }
 void dsp_surround_enable(int var) { (void)var; }
 void dsp_surround_mix(int var) { (void)var; }
 void dsp_surround_set_balance(int delay_ms) { (void)delay_ms; }

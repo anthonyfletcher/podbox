@@ -28852,3 +28852,340 @@
     *: "Impossible d'écrire l'index"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CODEC_REFERENCE
+  desc: in sound settings, iPod Video: the audio chip's mid-rail reference
+  user: core
+  <source>
+    *: none
+    codec_reference: "Codec Reference"
+  </source>
+  <dest>
+    *: none
+    codec_reference: "Référence du codec"
+  </dest>
+  <voice>
+    *: none
+    codec_reference: "Référence du codec"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CODEC_REFERENCE_LOW_POWER
+  desc: Codec Reference setting value: the low-power divider
+  user: core
+  <source>
+    *: none
+    codec_reference: "Low Power"
+  </source>
+  <dest>
+    *: none
+    codec_reference: "Basse consommation"
+  </dest>
+  <voice>
+    *: none
+    codec_reference: "Basse consommation"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY
+  desc: in sound settings, iPod Classic: the headphone amplifier's supply
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Headphone Amp Supply"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "Alimentation de l'ampli casque"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "Alimentation de l'ampli casque"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY_ADAPTIVE
+  desc: Headphone Amp Supply setting value: follows the signal
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Adaptive"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "Adaptative"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "Adaptative"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY_FULL
+  desc: Headphone Amp Supply setting value: always the higher rail
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Full"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "Pleine"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "Pleine"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH
+  desc: in the System menu: what happens to the sound on its way out
+  user: core
+  <source>
+    *: "Signal Path"
+  </source>
+  <dest>
+    *: "Chemin du signal"
+  </dest>
+  <voice>
+    *: "Chemin du signal"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SPATIAL
+  desc: Sound Settings: the menu of Crossfeed, Room and Haas Surround
+  user: core
+  <source>
+    *: "Spatial"
+  </source>
+  <dest>
+    *: "Spatialisation"
+  </dest>
+  <voice>
+    *: "Spatialisation"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM
+  desc: Sound Settings: the Room effect, and its menu
+  user: core
+  <source>
+    *: "Room"
+  </source>
+  <dest>
+    *: "Pièce"
+  </dest>
+  <voice>
+    *: "Pièce"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_SMALL
+  desc: Room: a small room
+  user: core
+  <source>
+    *: "Small"
+  </source>
+  <dest>
+    *: "Petite"
+  </dest>
+  <voice>
+    *: "Petite"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_MEDIUM
+  desc: Room: a medium room
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Moyenne"
+  </dest>
+  <voice>
+    *: "Moyenne"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_LARGE
+  desc: Room: a large room
+  user: core
+  <source>
+    *: "Large"
+  </source>
+  <dest>
+    *: "Grande"
+  </dest>
+  <voice>
+    *: "Grande"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_LEVEL
+  desc: Room: how loud the reflections are
+  user: core
+  <source>
+    *: "Room Level"
+  </source>
+  <dest>
+    *: "Niveau de la pièce"
+  </dest>
+  <voice>
+    *: "Niveau de la pièce"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECTIONS
+  desc: Room: how many reflections each ear hears
+  user: core
+  <source>
+    *: "Room Reflections"
+  </source>
+  <dest>
+    *: "Réflexions de la pièce"
+  </dest>
+  <voice>
+    *: "Réflexions de la pièce"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_8
+  desc: Room Reflections: eight
+  user: core
+  <source>
+    *: "8"
+  </source>
+  <dest>
+    *: "8"
+  </dest>
+  <voice>
+    *: "8"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_8_HALF
+  desc: Room Reflections: eight, worked out at half the sample rate
+  user: core
+  <source>
+    *: "8, Half Rate"
+  </source>
+  <dest>
+    *: "8, demi-fréquence"
+  </dest>
+  <voice>
+    *: "8, demi-fréquence"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_6
+  desc: Room Reflections: six
+  user: core
+  <source>
+    *: "6"
+  </source>
+  <dest>
+    *: "6"
+  </dest>
+  <voice>
+    *: "6"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_REFLECT_4
+  desc: Room Reflections: four
+  user: core
+  <source>
+    *: "4"
+  </source>
+  <dest>
+    *: "4"
+  </dest>
+  <voice>
+    *: "4"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILES
+  desc: Sound Settings: the saved sound setups, one per pair of headphones
+  user: core
+  <source>
+    *: "Sound Profiles"
+  </source>
+  <dest>
+    *: "Profils sonores"
+  </dest>
+  <voice>
+    *: "Profils sonores"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_SAVE
+  desc: Sound Profiles: save everything but the volume as a new profile
+  user: core
+  <source>
+    *: "Save Current Sound..."
+  </source>
+  <dest>
+    *: "Enregistrer le son actuel..."
+  </dest>
+  <voice>
+    *: "Enregistrer le son actuel"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_SAVE_HERE
+  desc: Sound Profiles context menu: overwrite this profile with the current sound
+  user: core
+  <source>
+    *: "Save Current Sound Here"
+  </source>
+  <dest>
+    *: "Enregistrer le son actuel ici"
+  </dest>
+  <voice>
+    *: "Enregistrer le son actuel ici"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_NEXT
+  desc: Now Playing button action: load the next sound profile
+  user: core
+  <source>
+    *: "Next Sound Profile"
+  </source>
+  <dest>
+    *: "Profil sonore suivant"
+  </dest>
+  <voice>
+    *: "Profil sonore suivant"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SOUND_PROFILE_NONE
+  desc: Splash: Next Sound Profile found no profiles
+  user: core
+  <source>
+    *: "No sound profiles"
+  </source>
+  <dest>
+    *: "Aucun profil sonore"
+  </dest>
+  <voice>
+    *: "Aucun profil sonore"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_TAIL
+  desc: Room: the room's fading echo after the reflections
+  user: core
+  <source>
+    *: "Room Tail"
+  </source>
+  <dest>
+    *: "Réverbération de la pièce"
+  </dest>
+  <voice>
+    *: "Réverbération de la pièce"
+  </voice>
+</phrase>

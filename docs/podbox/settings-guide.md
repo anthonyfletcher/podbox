@@ -52,6 +52,7 @@ Settings
 |---|---|---|---|
 | Volume | Output level, and the same value the volume buttons move. Shown in decibels below maximum, so -25 dB is quieter than -10 dB. | -25 dB |  |
 | Maximum Volume Limit | A ceiling the volume control cannot pass. Useful with sensitive earphones, where the usable range is squeezed into the bottom of the scale. | 12 dB (iPod Classic), 6 dB (iPod Video) |  |
+| Sound Profiles | Saves everything in Sound Settings except the volume under a name, so each pair of headphones keeps its own EQ, crossfeed and room. Pick one to load it; its context menu saves over it, renames or deletes it. Set Select Action to Next Sound Profile to switch between them while listening. | — |  |
 | Bass | Lifts or cuts the low end. Bass Cutoff decides how far up it reaches. | 0 dB |  |
 | Bass Cutoff | The frequency Bass works below. A lower number lifts only the deepest notes; a higher one reaches up into the lower mids and can muddy voices. Only does anything while Bass is set away from zero. | 2 (iPod Classic), 1 (iPod Video) | **Adv** |
 | Treble | Lifts or cuts the high end. Treble Cutoff decides how far down it reaches. | 0 dB |  |
@@ -63,7 +64,7 @@ Settings
 | Full Codec Voltage | Powers the audio chip at 3.0 V, as Apple's firmware does, instead of 2.5 V. On paper that is a little less hiss and a little more headroom before loud music distorts. Changed while a track is playing or paused, it takes effect the next time the player starts. | No | **Adv** |
 | Auditory Fatigue Reduction | Tames the harshness that makes long listening tiring, mostly in the upper mids. If you can hear it working, it is set too high. | Off |  |
 
-### Sound Settings — Crossfeed
+### Sound Settings — Spatial — Crossfeed
 
 | Setting | What it does | Default | |
 |---|---|---|---|
@@ -73,15 +74,16 @@ Settings
 | High-Frequency Attenuation | How much the crossed-over sound is dulled. A real head blocks high frequencies far more than low ones, so this is what makes the effect sound natural rather than like an echo. | -16.0 dB | **Adv** |
 | High-Frequency Cutoff | The frequency above which the crossfed signal -- the part bled into the opposite ear -- starts being dulled. Lower values roll it off earlier and give a warmer, more distant effect. | 700 Hz | **Adv** |
 
-### Sound Settings — Equalizer
+### Sound Settings — Spatial — Room
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Enable EQ | Master switch for the ten-band equaliser. Changing a band in Edit EQ, or choosing a preset, switches it on. | No |  |
-| Auto Headroom | Sets Precut from the curve: the equaliser is turned down by as much as its highest boost, so a boosted preset does not clip. Off leaves Precut where you set it; the curve editor then shows by how much the curve clips. | Yes | **Adv** |
-| Precut | Attenuates everything before the equaliser runs, to leave room for bands you have boosted. Boosting a band without precut can push the signal past what the output can represent, which clips and sounds harsh. While Auto Headroom is on it is set for you and reads Auto; turn Auto Headroom off to set it yourself. | 0 dB | **Adv** |
+| Room | Adds the reflections of a small room around a pair of speakers in front of you, so the music sounds in front and at a distance rather than inside your head. Use it with Crossfeed on. Larger rooms sound further away. | Off |  |
+| Room Level | How much room you hear against the music: at 100% as much as the music itself, at 50% a quarter of it. The overall volume is kept the same, so higher levels sound further away, not louder. | 50% | **Adv** |
+| Room Tail | Adds the room's fading echo after the reflections, so it sounds more like a real space. It can blur fast, busy music a little and uses more battery. Has no effect while Room is Off. | Off |  |
+| Room Reflections | How many reflections each ear hears. Fewer cost less battery. 8, Half Rate gives all eight for about the cost of four by working them out at half the sample rate, which can soften the very top of the reflections. It belongs to the player, so a sound profile leaves it as it is. | 8 (iPod Classic), 6 (iPod Video) | **Adv** |
 
-### Sound Settings — Haas Surround
+### Sound Settings — Spatial — Haas Surround
 
 | Setting | What it does | Default | |
 |---|---|---|---|
@@ -91,6 +93,14 @@ Settings
 | f(x2) | The lower frequency limit of the Haas effect. Bass carries most of the energy and almost none of the directional information, so leaving it out of the effect keeps the low end solid. | 320 Hz | **Adv** |
 | Side Only | Applies the effect only to the difference between the channels, leaving anything mixed to the centre -- usually the voice -- untouched. | No | **Adv** |
 | Dry / Wet Mix | How much of the effect is blended with the untouched signal. Lower values keep the original intact and add a suggestion of width. | 50% | **Adv** |
+
+### Sound Settings — Equalizer
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Enable EQ | Master switch for the ten-band equaliser. Changing a band in Edit EQ, or choosing a preset, switches it on. | No |  |
+| Auto Headroom | Sets Precut from the curve: the equaliser is turned down by as much as its highest boost, so a boosted preset does not clip. Off leaves Precut where you set it; the curve editor then shows by how much the curve clips. | Yes | **Adv** |
+| Precut | Attenuates everything before the equaliser runs, to leave room for bands you have boosted. Boosting a band without precut can push the signal past what the output can represent, which clips and sounds harsh. While Auto Headroom is on it is set for you and reads Auto; turn Auto Headroom off to set it yourself. | 0 dB | **Adv** |
 
 ### Sound Settings — Perceptual Bass Enhancement
 
@@ -197,7 +207,7 @@ Settings
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Default Browser | Which browser the root and the now-playing screen return to: Music, Files or Playlists. | Music |  |
-| Select Action | What a press of Select does on the now-playing screen: go back to the previous screen as Menu Action does, or to the browser last used, to Music, Album Covers or Files, open the lyrics, the liner notes, the queue, Theme Options or Spoken Word Speed, or one of the now-playing menu's other actions. Go to Album opens the playing track's album on that track, where Go to Album Via says; a podcast or book kept apart opens in its own menu. Theme Options says Unavailable when the theme has none. Theme Toggle is offered once a theme option has been assigned to a button in Theme Options, or the theme names one. Scrub makes the wheel move through the song, as Select does on Apple's firmware: the music jumps there once the wheel rests, Select or five seconds untouched end it, and Menu leaves as usual. Holding Select always opens the now-playing menu. | Previous Browser | **Adv** |
+| Select Action | What a press of Select does on the now-playing screen: go back to the previous screen as Menu Action does, or to the browser last used, to Music, Album Covers or Files, open the lyrics, the liner notes, the queue, Theme Options or Spoken Word Speed, or one of the now-playing menu's other actions. Go to Album opens the playing track's album on that track, where Go to Album Via says; a podcast or book kept apart opens in its own menu. Theme Options says Unavailable when the theme has none. Theme Toggle is offered once a theme option has been assigned to a button in Theme Options, or the theme names one. Scrub makes the wheel move through the song, as Select does on Apple's firmware: the music jumps there once the wheel rests, Select or five seconds untouched end it, and Menu leaves as usual. Next Sound Profile loads the next of the Sound Profiles. Holding Select always opens the now-playing menu. | Previous Browser | **Adv** |
 | Select + Play Action | What pressing Select and Play together does on the now-playing screen: any of the actions Select offers, or the whole now-playing menu, or nothing. | Lyrics |  |
 | Menu Action | Where Menu goes from the now-playing screen. Previous Screen goes back to the list the music was started from, in the same place -- a Music list, Files, Playlists, Podcasts, the queue, Album Covers or Artist Portraits -- and Menu from there reaches the main menu. Music started anywhere else goes back to the main menu. Main Menu goes straight there. Menu can also go anywhere else Select can -- Music, Files, Go to Album -- or stop playback. | Previous Screen |  |
 | Long Press Play Action | What a long press of Play does on the now-playing screen: open Album Covers over it, stop playback, or any of the actions Select offers. | Album Covers |  |

@@ -104,6 +104,7 @@ static long lasttime = 0;
 #define SYSTEM_STATUS_UPDATE_TICKS (HZ * 60 * 5) /* flush every 5 minutes */
 
 #include "dsp_proc_settings.h"
+#include "room.h"
 #include "audio/playback.h"
 #include "screens/browse/browser.h"    /* browser_albumart_invalidate */
 #include "screens/covers/album_covers.h" /* the year sort carry-over */
@@ -1027,6 +1028,11 @@ static bool settings_write_config(const char* filename, int options)
                 if (!is_tweaked(setting))
                     continue;
                 break;
+            case SETTINGS_SAVE_SOUND_PROFILE:
+                if (!(setting->flags & (F_SOUNDSETTING|F_EQSETTING))
+                    || (setting->flags & F_RESUMESETTING))
+                    continue;
+                break;
             case SETTINGS_SAVE_ALL:
             {
                 /*only save sound settings (volume) from F_RESUMESETTING items */
@@ -1136,6 +1142,11 @@ int settings_save(void)
     unregister_storage_idle_func(flush_global_status_callback, false);
     register_storage_idle_func(flush_config_block_callback);
     return 0;
+}
+
+bool settings_write_sound_profile(const char *path)
+{
+    return settings_write_config(path, SETTINGS_SAVE_SOUND_PROFILE);
 }
 
 bool settings_save_config(int options)
@@ -1363,6 +1374,37 @@ void tv_standard_set(int standard)
 #endif
 #endif /* HAVE_COMPOSITE_VIDEO_OUT */
 
+void settings_apply_dsp(void)
+{
+    /* before crossfade */
+    audio_set_playback_frequency(global_settings.play_frequency);
+    audio_set_crossfade(global_settings.crossfade);
+    replaygain_update();
+    dsp_set_crossfeed_type(global_settings.crossfeed);
+    dsp_set_crossfeed_direct_gain(global_settings.crossfeed_direct_gain);
+    dsp_set_crossfeed_cross_params(global_settings.crossfeed_cross_gain,
+                                   global_settings.crossfeed_hf_attenuation,
+                                   global_settings.crossfeed_hf_cutoff);
+    dsp_room_set_level(global_settings.room_level);
+    dsp_room_set_reflections(global_settings.room_reflections);
+    dsp_room_set_tail(global_settings.room_tail);
+    dsp_room_set_preset(global_settings.room);
+
+    /* Configure software equalizer, hardware eq is handled in audio_init() */
+    eq_apply();
+
+    dsp_dither_enable(global_settings.dithering_enabled);
+    dsp_surround_set_balance(global_settings.surround_balance);
+    dsp_surround_set_cutoff(global_settings.surround_fx1, global_settings.surround_fx2);
+    dsp_surround_mix(global_settings.surround_mix);
+    dsp_surround_side_only(global_settings.surround_method2);
+    dsp_surround_enable(global_settings.surround_enabled);
+    dsp_afr_enable(global_settings.afr_enabled);
+    dsp_pbe_precut(global_settings.pbe_precut);
+    dsp_pbe_enable(global_settings.pbe);
+    dsp_set_compressor(&global_settings.compressor_settings);
+}
+
 void settings_apply(bool read_disk)
 {
     logf("%s", __func__);
@@ -1531,29 +1573,7 @@ void settings_apply(bool read_disk)
 
     set_albumart_mode(global_settings.album_art);
 
-    /* before crossfade */
-    audio_set_playback_frequency(global_settings.play_frequency);
-    audio_set_crossfade(global_settings.crossfade);
-    replaygain_update();
-    dsp_set_crossfeed_type(global_settings.crossfeed);
-    dsp_set_crossfeed_direct_gain(global_settings.crossfeed_direct_gain);
-    dsp_set_crossfeed_cross_params(global_settings.crossfeed_cross_gain,
-                                   global_settings.crossfeed_hf_attenuation,
-                                   global_settings.crossfeed_hf_cutoff);
-
-    /* Configure software equalizer, hardware eq is handled in audio_init() */
-    eq_apply();
-
-    dsp_dither_enable(global_settings.dithering_enabled);
-    dsp_surround_set_balance(global_settings.surround_balance);
-    dsp_surround_set_cutoff(global_settings.surround_fx1, global_settings.surround_fx2);
-    dsp_surround_mix(global_settings.surround_mix);
-    dsp_surround_enable(global_settings.surround_enabled);
-    dsp_afr_enable(global_settings.afr_enabled);
-    dsp_pbe_precut(global_settings.pbe_precut);
-    dsp_pbe_enable(global_settings.pbe);
-    dsp_set_compressor(&global_settings.compressor_settings);
-
+    settings_apply_dsp();
 
     set_backlight_filter_keypress(global_settings.bl_filter_first_keypress);
     set_selective_backlight_actions(global_settings.bl_selective_actions,

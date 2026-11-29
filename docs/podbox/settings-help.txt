@@ -184,6 +184,12 @@ below maximum, so -25 dB is quieter than -10 dB.
 A ceiling the volume control cannot pass. Useful with sensitive earphones,
 where the usable range is squeezed into the bottom of the scale.
 
+[action: Sound Profiles]
+Saves everything in Sound Settings except the volume under a name, so each
+pair of headphones keeps its own EQ, crossfeed and room. Pick one to load it;
+its context menu saves over it, renames or deletes it. Set Select Action to
+Next Sound Profile to switch between them while listening.
+
 [bass]
 Lifts or cuts the low end. Bass Cutoff decides how far up it reaches.
 
@@ -236,6 +242,27 @@ than like an echo.
 The frequency above which the crossfed signal -- the part bled into the
 opposite ear -- starts being dulled. Lower values roll it off earlier and give
 a warmer, more distant effect.
+
+[room]
+Adds the reflections of a small room around a pair of speakers in front of
+you, so the music sounds in front and at a distance rather than inside your
+head. Use it with Crossfeed on. Larger rooms sound further away.
+
+[room level]
+How much room you hear against the music: at 100% as much as the music
+itself, at 50% a quarter of it. The overall volume is kept the same, so
+higher levels sound further away, not louder.
+
+[room tail]
+Adds the room's fading echo after the reflections, so it sounds more like a
+real space. It can blur fast, busy music a little and uses more battery.
+Has no effect while Room is Off.
+
+[room reflections]
+How many reflections each ear hears. Fewer cost less battery. 8, Half Rate
+gives all eight for about the cost of four by working them out at half the
+sample rate, which can soften the very top of the reflections. It belongs to
+the player, so a sound profile leaves it as it is.
 
 [eq enabled]
 Master switch for the ten-band equaliser. Changing a band in Edit EQ, or
@@ -1511,8 +1538,8 @@ Unavailable when the theme has none. Theme Toggle is offered once a theme
 option has been assigned to a button in Theme Options, or the theme names
 one. Scrub makes the wheel move through the song, as Select does on Apple's
 firmware: the music jumps there once the wheel rests, Select or five seconds
-untouched end it, and Menu leaves as usual. Holding Select always opens the
-now-playing menu.
+untouched end it, and Menu leaves as usual. Next Sound Profile loads the
+next of the Sound Profiles. Holding Select always opens the now-playing menu.
 
 [context_wps]
 What pressing Select and Play together does on the now-playing screen: any

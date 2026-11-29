@@ -103,6 +103,12 @@ static const struct tag_row tag_rows[] = {
 { "crossfeed hf attenuation",TAG_ADVANCED|TAG_SOUND,             "crossfeed" },
 { "crossfeed hf cutoff",     TAG_ADVANCED|TAG_SOUND,             "crossfeed" },
 
+/* room: the first row turns it on */
+{ "room",                TAG_SOUND,                              "spatial reverb reflections speakers front" },
+{ "room level",          TAG_ADVANCED|TAG_SOUND,                 "room reflections" },
+{ "room tail",           TAG_SOUND|TAG_BATTERY,                  "room reverb echo decay" },
+{ "room reflections",    TAG_ADVANCED|TAG_SOUND|TAG_BATTERY,     "room cpu" },
+
 /* equalizer. The per-band filters carry no lang_id, so they are not here:
  * search would have no name to show for them. */
 { "eq enabled",          TAG_SOUND,                              "eq equalizer equaliser" },

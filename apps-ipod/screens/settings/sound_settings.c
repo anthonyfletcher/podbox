@@ -26,6 +26,7 @@
 #include "widgets/option_select.h"
 #include "system/volume.h"
 #include "sound_settings.h"
+#include "sound_profiles.h"
 
 static const char* vol_limit_format(char* buffer, size_t buffer_size, int value,
                       const char* unit)
@@ -85,6 +86,9 @@ static int volume_limit_callback(int action,
 /** Sound menu **/
 MENUITEM_SETTING(volume, &global_status.volume, NULL);
 MENUITEM_SETTING(volume_limit, &global_settings.volume_limit, volume_limit_callback);
+MENUITEM_FUNCTION(sound_profiles, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_SOUND_PROFILES), sound_profiles_screen,
+                  NULL, Icon_NOICON);
 MENUITEM_SETTING(bass, &global_settings.bass,
     NULL
 );
@@ -161,6 +165,21 @@ MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
     MAKE_MENU(surround_menu,ID2P(LANG_SURROUND), NULL, Icon_NOICON,
               &surround_enabled,&surround_balance,&surround_fx1,&surround_fx2,&surround_method2,&surround_mix);
 
+    /* Room Submenu */
+    MENUITEM_SETTING(room, &global_settings.room, lowlatency_callback);
+    MENUITEM_SETTING(room_level, &global_settings.room_level,
+                     lowlatency_callback);
+    MENUITEM_SETTING(room_tail, &global_settings.room_tail,
+                     lowlatency_callback);
+    MENUITEM_SETTING(room_reflections, &global_settings.room_reflections,
+                     lowlatency_callback);
+    MAKE_MENU(room_menu, ID2P(LANG_ROOM), NULL, Icon_NOICON,
+              &room, &room_level, &room_tail, &room_reflections);
+
+    /* Spatial Submenu: in the order they are meant to be added */
+    MAKE_MENU(spatial_menu, ID2P(LANG_SPATIAL), NULL, Icon_NOICON,
+              &crossfeed_menu, &room_menu, &surround_menu);
+
     /* compressor submenu */
     MENUITEM_SETTING(compressor_threshold,
                      &global_settings.compressor_settings.threshold,
@@ -189,12 +208,13 @@ MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
 MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
           &volume
           ,&volume_limit
+          ,&sound_profiles
           ,&bass
           ,&bass_cutoff
           ,&treble
           ,&treble_cutoff
           ,&balance,&channel_config,&stereo_width
-          ,&crossfeed_menu, &equalizer_menu, &dithering_enabled
+          ,&spatial_menu, &equalizer_menu, &dithering_enabled
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
           ,&codec_supply_full
 #endif
@@ -204,6 +224,6 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
 #ifdef HAVE_CS42L55
           ,&hp_amp_supply
 #endif
-          ,&surround_menu, &pbe_menu, &afr_enabled
+          ,&pbe_menu, &afr_enabled
           ,&compressor_menu
          );

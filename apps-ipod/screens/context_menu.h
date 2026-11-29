@@ -78,6 +78,7 @@ enum hotkey_action {
     HOTKEY_NOTES,
     HOTKEY_SPOKEN_SPEED,
     HOTKEY_SCRUB,       /* wps.c's own: the wheel moves the play position */
+    HOTKEY_NEXT_SOUND_PROFILE,
     /* Append here, never insert: these values are packed HK_CTX_BITS at a
        time into the saved hotkey integers, so renumbering one repoints every
        hotkey the user has already configured. */

@@ -63,6 +63,7 @@
 #include "sound.h"
 #include "screens/context_menu.h"
 #include "screens/settings/exported_settings.h"  /* theme_toggle_press */
+#include "screens/settings/sound_profiles.h"
 #include "audio/ab_repeat.h"
 #include "audio/playback.h"
 #include "widgets/splash.h"
@@ -1035,6 +1036,13 @@ long gui_wps_show(void)
                 if (act == HOTKEY_THEME_TOGGLE)
                 {
                     theme_toggle_press();
+                    update = true;
+                    break;
+                }
+                /* So too a sound profile, which only changes the sound */
+                if (act == HOTKEY_NEXT_SOUND_PROFILE)
+                {
+                    sound_profile_next();
                     update = true;
                     break;
                 }
