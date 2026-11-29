@@ -12,6 +12,14 @@ accessory_supply
 codec_supply
 #endif
 
+#if defined(HAVE_WM8758)
+codec_reference
+#endif
+
+#if defined(HAVE_CS42L55)
+hp_amp_supply
+#endif
+
 #if defined(HAVE_AGC)
 agc
 #endif

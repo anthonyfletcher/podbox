@@ -28464,6 +28464,91 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_CODEC_REFERENCE
+  desc: in sound settings, iPod Video: the audio chip's mid-rail reference
+  user: core
+  <source>
+    *: none
+    codec_reference: "Codec Reference"
+  </source>
+  <dest>
+    *: none
+    codec_reference: "Codec Reference"
+  </dest>
+  <voice>
+    *: none
+    codec_reference: "Codec reference"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CODEC_REFERENCE_LOW_POWER
+  desc: Codec Reference setting value: the low-power divider
+  user: core
+  <source>
+    *: none
+    codec_reference: "Low Power"
+  </source>
+  <dest>
+    *: none
+    codec_reference: "Low Power"
+  </dest>
+  <voice>
+    *: none
+    codec_reference: "Low power"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY
+  desc: in sound settings, iPod Classic: the headphone amplifier's supply
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Headphone Amp Supply"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "Headphone Amp Supply"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "Headphone amp supply"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY_ADAPTIVE
+  desc: Headphone Amp Supply setting value: follows the signal
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Adaptive"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "Adaptive"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "Adaptive"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HP_AMP_SUPPLY_FULL
+  desc: Headphone Amp Supply setting value: always the higher rail
+  user: core
+  <source>
+    *: none
+    hp_amp_supply: "Full"
+  </source>
+  <dest>
+    *: none
+    hp_amp_supply: "Full"
+  </dest>
+  <voice>
+    *: none
+    hp_amp_supply: "Full"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_CAROUSEL_WHEEL_GLIDE
   desc: in carousel settings: a flick of the wheel coasts on
   user: core

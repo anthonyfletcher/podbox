@@ -822,6 +822,13 @@ static void init(void)
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
     codec_supply_set(global_settings.codec_supply_full);
 #endif
+    /* Kept until the codec's postinit, which may not have run yet */
+#ifdef HAVE_WM8758
+    wm8758_set_vmid_normal(global_settings.codec_reference == 1);
+#endif
+#ifdef HAVE_CS42L55
+    cs42l55_set_hp_supply_full(global_settings.hp_amp_supply == 1);
+#endif
     lineout_set(global_settings.lineout_active);
     /* The last stage, and a slow one -- parsing the WPS and SBS, then loading
      * their backdrops, bitmaps and fonts. It gets its own caption because the

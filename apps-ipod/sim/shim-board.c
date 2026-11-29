@@ -157,7 +157,21 @@ void audiohw_idle_powerup(void)
 void audiohw_idle_powerdown(void)
 {
 }
+
+/* The headphone amplifier's supply setting; there is no amplifier */
+void cs42l55_set_hp_supply_full(bool full)
+{
+    (void)full;
+}
 #endif /* HAVE_CS42L55 */
+
+#ifdef HAVE_WM8758
+/* The 5G codec's reference setting; there is no codec */
+void wm8758_set_vmid_normal(bool normal)
+{
+    (void)normal;
+}
+#endif
 
 /* The audio path. Both are target driver entry points, reached from
  * audio_set_source(); the sim has one fixed path and nothing to switch. */

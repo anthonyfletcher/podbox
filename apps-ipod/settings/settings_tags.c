@@ -86,6 +86,12 @@ static const struct tag_row tag_rows[] = {
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
 { "codec supply full",   TAG_ADVANCED|TAG_SOUND,                 "voltage noise headroom" },
 #endif
+#ifdef HAVE_WM8758
+{ "codec reference",     TAG_ADVANCED|TAG_SOUND,                 "vmid noise hiss" },
+#endif
+#ifdef HAVE_CS42L55
+{ "headphone amp supply", TAG_ADVANCED|TAG_SOUND|TAG_BATTERY,    "class h rail distortion" },
+#endif
 { "afr enabled",         TAG_SOUND,                              "fatigue harsh listening" },
 { "volume adjustment mode",     TAG_ADVANCED|TAG_SOUND|TAG_SYSTEM, "perceptual steps" },
 { "perceptual volume step count", TAG_ADVANCED|TAG_SOUND|TAG_SYSTEM, "steps" },

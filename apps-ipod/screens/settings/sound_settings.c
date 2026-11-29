@@ -131,6 +131,13 @@ MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
     MENUITEM_SETTING(codec_supply_full,
                      &global_settings.codec_supply_full, NULL);
 #endif
+#ifdef HAVE_WM8758
+    MENUITEM_SETTING(codec_reference,
+                     &global_settings.codec_reference, NULL);
+#endif
+#ifdef HAVE_CS42L55
+    MENUITEM_SETTING(hp_amp_supply, &global_settings.hp_amp_supply, NULL);
+#endif
     MENUITEM_SETTING(afr_enabled,
                      &global_settings.afr_enabled, lowlatency_callback);
     MENUITEM_SETTING(pbe,
@@ -190,6 +197,12 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
           ,&crossfeed_menu, &equalizer_menu, &dithering_enabled
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
           ,&codec_supply_full
+#endif
+#ifdef HAVE_WM8758
+          ,&codec_reference
+#endif
+#ifdef HAVE_CS42L55
+          ,&hp_amp_supply
 #endif
           ,&surround_menu, &pbe_menu, &afr_enabled
           ,&compressor_menu

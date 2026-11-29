@@ -41,6 +41,11 @@ AUDIOHW_SETTING(MIC_GAIN,    "dB", 1,  1,   0,  63,  16, ((val) * 15) / 2 - 120)
 
 void audiohw_enable_lineout(bool enable);
 
+/* wm8758-vmid.c: VMID's divider while playing, normal rather than the
+ * low-power one. The second is postinit's, and marks the codec powered. */
+void wm8758_set_vmid_normal(bool normal);
+int wm8758_playback_vmid(void);
+
 #define RESET                   0x00
 #define RESET_RESET             0x0
 

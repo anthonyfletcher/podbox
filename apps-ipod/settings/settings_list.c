@@ -732,6 +732,20 @@ static void codec_supply_callback(bool full)
 }
 #endif
 
+#ifdef HAVE_WM8758
+static void codec_reference_callback(int level)
+{
+    wm8758_set_vmid_normal(level == 1);
+}
+#endif
+
+#ifdef HAVE_CS42L55
+static void hp_amp_supply_callback(int level)
+{
+    cs42l55_set_hp_supply_full(level == 1);
+}
+#endif
+
 static void albumart_callback(int mode)
 {
     set_albumart_mode(mode);
@@ -1603,6 +1617,19 @@ const struct settings_list settings[] = {
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
     OFFON_SETTING(0, codec_supply_full, LANG_CODEC_SUPPLY_FULL, false,
                   "codec supply full", codec_supply_callback),
+#endif
+#ifdef HAVE_WM8758
+    CHOICE_SETTING(0, codec_reference, LANG_CODEC_REFERENCE, 0,
+                   "codec reference", "low power,normal",
+                   codec_reference_callback, 2,
+                   ID2P(LANG_CODEC_REFERENCE_LOW_POWER), ID2P(LANG_NORMAL)),
+#endif
+#ifdef HAVE_CS42L55
+    CHOICE_SETTING(0, hp_amp_supply, LANG_HP_AMP_SUPPLY, 0,
+                   "headphone amp supply", "adaptive,full",
+                   hp_amp_supply_callback, 2,
+                   ID2P(LANG_HP_AMP_SUPPLY_ADAPTIVE),
+                   ID2P(LANG_HP_AMP_SUPPLY_FULL)),
 #endif
     /* surround */
      TABLE_SETTING(F_TIME_SETTING | F_SOUNDSETTING, surround_enabled,

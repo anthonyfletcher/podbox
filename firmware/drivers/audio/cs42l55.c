@@ -109,7 +109,7 @@ void audiohw_preinit(void)
  * unmuted output with no I2S data hisses. */
 void audiohw_postinit(void)
 {
-    cscodec_write(CLSHCTL, CLSHCTL_ADPTPWR_SIGNAL);
+    cscodec_write(CLSHCTL, cs42l55_hp_supply());
 }
 
 /* Called once the I2S data is flowing */

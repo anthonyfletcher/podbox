@@ -1042,6 +1042,12 @@ struct user_settings
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
     bool codec_supply_full; /* codec at 3.0V rather than 2.5V */
 #endif
+#ifdef HAVE_WM8758
+    int codec_reference;    /* 0 VMID on the low-power divider, 1 normal */
+#endif
+#ifdef HAVE_CS42L55
+    int hp_amp_supply;      /* 0 class H adaptive, 1 the full rail */
+#endif
     bool lineout_active;
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
     int tv_out_size;      /* 0 the LCD pixel for pixel, 1 doubled */
