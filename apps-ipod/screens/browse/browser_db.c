@@ -5874,6 +5874,12 @@ int browser_db_enter(struct browser_context* c, bool is_visible)
                     break;
                 }
                 c->dirlevel--;
+                /* The track already playing goes on where it is */
+                if (browser_db_entry_is_playing(c, c->selected_item))
+                {
+                    rc = 2;
+                    break;
+                }
                 /* about to create a new current playlist...
                  allow user to cancel the operation */
                 char path[MAX_PATH];
