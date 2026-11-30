@@ -1574,7 +1574,9 @@ takes control but plays nothing: some judge what a player can do by its model.
 Changes over USB take effect at the next connection. A computer with Apple's
 drivers may not show the disk with iPhone 4 or iPhone 5 or later. iPhone 5
 or later is for head units that accept only Lightning iPhones, such as
-Uconnect 5. Shown only while Accessory Protocol is on.
+Uconnect 5. Any model but This Player also gives Apple's maker and product
+names, which some head units look for to find the player's sound card.
+Shown only while Accessory Protocol is on.
 
 [accessory browsing]
 Lets a receiver, car or dock browse artists, albums, genres, composers and

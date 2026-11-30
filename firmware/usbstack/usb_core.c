@@ -170,6 +170,17 @@ USB_STRING_INITIALIZER(u"PodBox media player");
 static const struct usb_string_descriptor usb_string_iap_config =
 USB_STRING_INITIALIZER(u"iPod USB Interface");
 #define USB_STRING_INDEX_IAP_CONFIG USB_STRING_INDEX_MAX
+
+/* Identify As: the names an Apple product gives. A head unit's sound card is
+ * named from the product string, and a Uconnect 5 opened no audio from a
+ * player that answered iAP2 as an iPhone but called itself PodBox. */
+static const struct usb_string_descriptor usb_string_apple =
+USB_STRING_INITIALIZER(u"Apple Inc.");
+static const struct usb_string_descriptor usb_string_ipod =
+USB_STRING_INITIALIZER(u"iPod");
+static const struct usb_string_descriptor usb_string_iphone =
+USB_STRING_INITIALIZER(u"iPhone");
+
 #endif
 
 static struct usb_string_descriptor usb_string_iSerial =
@@ -908,6 +919,20 @@ static void control_request_handler_drivers(struct usb_ctrlrequest* req, uint8_t
     }
 }
 
+#ifdef USB_ENABLE_IAP
+static const struct usb_string_descriptor* identity_string(int index)
+{
+    uint16_t id = usb_identity()->product_id;
+    if(!drivers[USB_DRIVER_IAP]->enabled || !id)
+        return NULL;
+    if(index == USB_STRING_INDEX_MANUFACTURER)
+        return &usb_string_apple;
+    if(index == USB_STRING_INDEX_PRODUCT)
+        return id == 0x1261 ? &usb_string_ipod : &usb_string_iphone;
+    return NULL;
+}
+#endif
+
 static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, uint8_t* reqdata, size_t reqdata_size)
 {
     int size;
@@ -992,6 +1017,13 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
             if((unsigned)index < USB_STRING_INDEX_MAX) {
                 size = usb_strings[index]->bLength;
                 ptr = usb_strings[index];
+#ifdef USB_ENABLE_IAP
+                const struct usb_string_descriptor* s = identity_string(index);
+                if(s) {
+                    size = s->bLength;
+                    ptr = s;
+                }
+#endif
             }
 #ifdef USB_ENABLE_IAP
             else if(index == USB_STRING_INDEX_IAP_CONFIG) {
