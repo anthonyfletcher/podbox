@@ -428,25 +428,36 @@ IAPBool iap_platform_get_shuffle_setting(struct IAPContext* iap_ctx, uint8_t* st
     return iap_true;
 }
 
-IAPBool iap_platform_set_shuffle_setting(struct IAPContext* iap_ctx, uint8_t status) {
-    (void)iap_ctx;
+static void apply_shuffle(bool shuffle, bool save) {
+    global_settings.playlist_shuffle = shuffle;
+    if(save) {
+        settings_save();
+    }
+    if(audio_status() & AUDIO_STATUS_PLAY) {
+        if(shuffle) {
+            playlist_randomise(NULL, current_tick, true);
+        } else {
+            playlist_sort(NULL, true);
+        }
+    }
+}
+
+IAPBool iap_platform_set_shuffle_setting(struct IAPContext* iap_ctx, uint8_t status, IAPBool restore_on_exit) {
+    struct Platform* plt = iap_ctx->platform;
 
     if(iap_library_queue_lent()) {
         return iap_false;
     }
-    if(status == IAPIPodStateShuffleSettingState_Tracks && !global_settings.playlist_shuffle) {
-        global_settings.playlist_shuffle = true;
-        settings_save();
-        if(audio_status() & AUDIO_STATUS_PLAY) {
-            playlist_randomise(NULL, current_tick, true);
-        }
-    } else if(status == IAPIPodStateShuffleSettingState_Off && global_settings.playlist_shuffle) {
-        global_settings.playlist_shuffle = false;
-        settings_save();
-        if(audio_status() & AUDIO_STATUS_PLAY) {
-            playlist_sort(NULL, true);
-        }
+    const bool shuffle = status == IAPIPodStateShuffleSettingState_Tracks;
+    if(status > IAPIPodStateShuffleSettingState_Tracks || shuffle == global_settings.playlist_shuffle) {
+        return iap_true;
     }
+    if(!restore_on_exit) {
+        plt->saved_shuffle = -1; /* a lasting change replaces the owner's */
+    } else if(plt->saved_shuffle < 0) {
+        plt->saved_shuffle = global_settings.playlist_shuffle;
+    }
+    apply_shuffle(shuffle, !restore_on_exit);
     return iap_true;
 }
 
@@ -456,8 +467,18 @@ IAPBool iap_platform_get_repeat_setting(struct IAPContext* iap_ctx, uint8_t* sta
     return iap_true;
 }
 
-IAPBool iap_platform_set_repeat_setting(struct IAPContext* iap_ctx, uint8_t status) {
-    (void)iap_ctx;
+static void apply_repeat(int mode, bool save) {
+    global_settings.repeat_mode = mode;
+    if(save) {
+        settings_save();
+    }
+    if(audio_status() & AUDIO_STATUS_PLAY) {
+        audio_flush_and_reload_tracks();
+    }
+}
+
+IAPBool iap_platform_set_repeat_setting(struct IAPContext* iap_ctx, uint8_t status, IAPBool restore_on_exit) {
+    struct Platform* plt = iap_ctx->platform;
 
     /* there are more repeat options in Rockbox rather than iAP.
      * e.g. RB Repeat One and AB are both mapped to iAP Repeat One.
@@ -474,12 +495,37 @@ IAPBool iap_platform_set_repeat_setting(struct IAPContext* iap_ctx, uint8_t stat
         [IAPIPodStateRepeatSettingState_All] = REPEAT_ALL,
     };
     check_act(status < ARRAY_SIZE(table), return iap_false);
-    global_settings.repeat_mode = table[status];
-    settings_save();
-    if(audio_status() & AUDIO_STATUS_PLAY) {
-        audio_flush_and_reload_tracks();
+    /* a Volvo XC40 sets repeat all, restored on exit, whenever it starts
+     * playback: kept to the session rather than saved */
+    if(!restore_on_exit) {
+        plt->saved_repeat_mode = -1; /* a lasting change replaces the owner's */
+    } else if(plt->saved_repeat_mode < 0) {
+        plt->saved_repeat_mode = global_settings.repeat_mode;
     }
+    apply_repeat(table[status], !restore_on_exit);
     return iap_true;
+}
+
+void iap_platform_restore_on_exit(struct Platform* plt) {
+    bool restored = false;
+    if(plt->saved_repeat_mode >= 0) {
+        if(global_settings.repeat_mode != plt->saved_repeat_mode) {
+            apply_repeat(plt->saved_repeat_mode, false);
+            restored = true;
+        }
+        plt->saved_repeat_mode = -1;
+    }
+    if(plt->saved_shuffle >= 0) {
+        if(global_settings.playlist_shuffle != plt->saved_shuffle) {
+            apply_shuffle(plt->saved_shuffle, false);
+            restored = true;
+        }
+        plt->saved_shuffle = -1;
+    }
+    /* anything saved during the session stored the session's values */
+    if(restored) {
+        settings_save();
+    }
 }
 
 IAPBool iap_platform_get_date_time(struct IAPContext* iap_ctx, struct IAPDateTime* time) {

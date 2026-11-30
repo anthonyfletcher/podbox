@@ -112,13 +112,13 @@ static void handle_remote_buttons(struct IAPContext* ctx, uint8_t bits[4], unsig
     if(released.shuffle_advance) {
         uint8_t current;
         if(iap_platform_get_shuffle_setting(ctx, &current)) {
-            iap_platform_set_shuffle_setting(ctx, (current + 1) % IAPIPodStateShuffleSettingState_Albums);
+            iap_platform_set_shuffle_setting(ctx, (current + 1) % IAPIPodStateShuffleSettingState_Albums, iap_false);
         }
     }
     if(released.repeat_advance) {
         uint8_t current;
         if(iap_platform_get_repeat_setting(ctx, &current)) {
-            iap_platform_set_repeat_setting(ctx, (current + 1) % IAPIPodStateRepeatSettingState_All);
+            iap_platform_set_repeat_setting(ctx, (current + 1) % IAPIPodStateRepeatSettingState_All, iap_false);
         }
     }
 }
@@ -310,9 +310,9 @@ static int32_t put_artwork_times(struct IAPContext* ctx, struct IAPSpan* request
     if(request->artwork_index == 0 && request->artwork_count != 0 &&
        swap_16(request->format_id) == IAP_ARTWORK_FORMAT_ID &&
        iap_platform_track_has_art(ctx, swap_32(request->track_index))) {
-        uint32_t* time = iap_span_alloc(response_span, sizeof(*time));
-        check_ret(time != NULL, -IAPAckStatus_EOutOfResource);
-        *time = 0;
+        /* the response span is byte-aligned: a uint32_t store through it
+         * data-aborts on ARM */
+        check_ret(iap_span_write_32(response_span, 0), -IAPAckStatus_EOutOfResource);
     }
     return 0;
 }
@@ -759,13 +759,13 @@ static int32_t handle_command(struct IAPContext* ctx, uint8_t lingo, uint16_t co
                 /* tracks for albums too: the player has no album shuffle */
                 read_request(IAPIPodStateShuffleSettingPayload);
                 check_ret(request->shuffle_state <= IAPIPodStateShuffleSettingState_Albums, -IAPAckStatus_EBadParameter);
-                check_ret(iap_platform_set_shuffle_setting(ctx, request->shuffle_state ? IAPIPodStateShuffleSettingState_Tracks : IAPIPodStateShuffleSettingState_Off), -IAPAckStatus_ECommandFailed);
+                check_ret(iap_platform_set_shuffle_setting(ctx, request->shuffle_state ? IAPIPodStateShuffleSettingState_Tracks : IAPIPodStateShuffleSettingState_Off, iap_false), -IAPAckStatus_ECommandFailed);
                 return ipod_ack(command, IAPAckStatus_Success, response_span, IAPDisplayRemoteCommandID_IPodAck);
             } break;
             case IAPIPodStateType_RepeatSetting: {
                 read_request(IAPIPodStateRepeatSettingPayload);
                 check_ret(request->repeat_state <= IAPIPodStateRepeatSettingState_All, -IAPAckStatus_EBadParameter);
-                check_ret(iap_platform_set_repeat_setting(ctx, request->repeat_state), -IAPAckStatus_ECommandFailed);
+                check_ret(iap_platform_set_repeat_setting(ctx, request->repeat_state, iap_false), -IAPAckStatus_ECommandFailed);
                 return ipod_ack(command, IAPAckStatus_Success, response_span, IAPDisplayRemoteCommandID_IPodAck);
             } break;
             case IAPIPodStateType_DateTimeSetting:
@@ -1262,10 +1262,13 @@ static int32_t handle_command(struct IAPContext* ctx, uint8_t lingo, uint16_t co
             return IAPExtendedInterfaceCommandID_ReturnShuffle;
         } break;
         case IAPExtendedInterfaceCommandID_SetShuffle: {
-            read_request(IAPSetShufflePayload);
+            /* restore_on_exit is optional, so the payload may be one byte */
+            uint8_t mode, restore_on_exit = 0;
+            check_ret(iap_span_read_8(request_span, &mode), -IAPAckStatus_EBadParameter);
+            iap_span_read_8(request_span, &restore_on_exit);
             /* off or tracks; the player has no album shuffle */
-            check_ret(request->mode <= IAPIPodStateShuffleSettingState_Tracks, -IAPAckStatus_EBadParameter);
-            check_ret(iap_platform_set_shuffle_setting(ctx, request->mode), -IAPAckStatus_ECommandFailed);
+            check_ret(mode <= IAPIPodStateShuffleSettingState_Tracks, -IAPAckStatus_EBadParameter);
+            check_ret(iap_platform_set_shuffle_setting(ctx, mode, restore_on_exit != 0), -IAPAckStatus_ECommandFailed);
             return ipod_ack_ext(command, IAPAckStatus_Success, response_span);
         } break;
         case IAPExtendedInterfaceCommandID_GetRepeat: {
@@ -1274,9 +1277,11 @@ static int32_t handle_command(struct IAPContext* ctx, uint8_t lingo, uint16_t co
             return IAPExtendedInterfaceCommandID_ReturnRepeat;
         } break;
         case IAPExtendedInterfaceCommandID_SetRepeat: {
-            read_request(IAPSetRepeatPayload);
-            check_ret(request->mode <= IAPIPodStateRepeatSettingState_All, -IAPAckStatus_EBadParameter);
-            check_ret(iap_platform_set_repeat_setting(ctx, request->mode), -IAPAckStatus_ECommandFailed);
+            uint8_t mode, restore_on_exit = 0;
+            check_ret(iap_span_read_8(request_span, &mode), -IAPAckStatus_EBadParameter);
+            iap_span_read_8(request_span, &restore_on_exit);
+            check_ret(mode <= IAPIPodStateRepeatSettingState_All, -IAPAckStatus_EBadParameter);
+            check_ret(iap_platform_set_repeat_setting(ctx, mode, restore_on_exit != 0), -IAPAckStatus_ECommandFailed);
             return ipod_ack_ext(command, IAPAckStatus_Success, response_span);
         } break;
         case IAPExtendedInterfaceCommandID_SetDisplayImage: {

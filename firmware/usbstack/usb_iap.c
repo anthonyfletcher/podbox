@@ -309,7 +309,9 @@ static struct {
 } hid;
 
 static struct mutex    iap_ctx_mutex;
-static struct Platform platform;
+static struct Platform platform = {
+    .saved_repeat_mode = -1, .saved_shuffle = -1,
+};
 static struct timeout  tick_tmo;
 static bool            iap_ctx_mutex_initialized = false;
 
@@ -512,6 +514,8 @@ static int usb_iap_init_connection(void) {
     platform.control_pending = false;
     platform.track_key       = 0;
     platform.track_caps      = 0;
+    platform.saved_repeat_mode = -1;
+    platform.saved_shuffle     = -1;
 
     /* register timer */
     timeout_register(&tick_tmo, tick_callback, HZ / 10, 0);
@@ -608,6 +612,7 @@ static void usb_iap_disconnect(void) {
         playback_release_aa_slot(platform.aa_slot);
     }
     struct IAPContext* ctx = _iap_acquire_ctx(true);
+    iap_platform_restore_on_exit(&platform);
     check_act(iap_deinit_ctx(ctx), );
     _iap_release_ctx();
     check_act(iap_audio_deinit(), );

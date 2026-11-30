@@ -41,7 +41,15 @@ struct Platform {
     /* the playing track as last told to the accessory */
     uint64_t track_key;
     uint32_t track_caps;
+
+    /* the owner's settings, put back when the accessory detaches, for a
+     * change it asked to have restored on exit (-1: nothing to restore) */
+    int8_t saved_repeat_mode;
+    int8_t saved_shuffle;
 };
+
+/* At disconnect: the settings the accessory changed for its session only */
+void iap_platform_restore_on_exit(struct Platform* plt);
 
 void iap_platform_seek_tick(struct IAPContext* ctx);
 void iap_platform_seek_stop(struct IAPContext* ctx);

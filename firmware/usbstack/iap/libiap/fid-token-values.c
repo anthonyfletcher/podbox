@@ -134,9 +134,18 @@ int _iap_hanlde_set_fid_token_values(struct IAPSpan* request, struct IAPSpan* re
             check_ret(token != NULL, -IAPAckStatus_EBadParameter);
             pack_accepted(IAPFIDTokenValuesMicrophoneCapsAck);
         } break;
-        default:
+        default: {
+            /* refused alone: failing the whole message fails identification */
             warn("unknown fid %04X", token_header->type << 8 | token_header->subtype);
-            return -IAPAckStatus_EBadParameter;
+            struct IAPFIDTokenValuesAckHead {
+                uint8_t length;
+                uint8_t type;
+                uint8_t subtype;
+                uint8_t status;
+            } __attribute__((packed));
+            pack_accepted(IAPFIDTokenValuesAckHead);
+            ack->status = IAPFIDTokenValuesIdentifyAckStatus_NotSupported;
+        } break;
         }
     }
     return 0;
