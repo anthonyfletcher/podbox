@@ -2252,12 +2252,14 @@ void carousel_caption_layout(bool two_lines, struct pf_caption *out)
         space = pf_height - top;
     }
 
-    /* Under a reflection the caption hangs just below it, since its faded tail
-     * already reads as a gap. Not less than PF_ROW_MARGIN, which is how far
+    /* Under a reflection the two-line block hangs just below it, since its
+     * faded tail already reads as a gap, and a one-line caption is centred
+     * where that block would be. Not less than PF_ROW_MARGIN, which is how far
      * past it the covers' rows are counted: closer, and every caption step
      * would redraw the covers too. */
-    if (pf_reflect && !pf_draw_y_shift && space >= block + PF_REFLECT_GAP)
-        out->y1 = top + PF_REFLECT_GAP;
+    if (pf_reflect && !pf_draw_y_shift
+        && space >= caption_block(true) + PF_REFLECT_GAP)
+        out->y1 = top + PF_REFLECT_GAP + (caption_block(true) - block) / 2;
     else
         out->y1 = (space > block) ? top + (space - block) / 2 : top;
     out->y2 = out->y1 + caption_line2();
