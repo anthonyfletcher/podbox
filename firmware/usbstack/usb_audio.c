@@ -404,7 +404,7 @@ static bool sent_fb_this_frame = false;
 int fb_startframe = 0;
 bool send_fb = false;
 /* A feedback packet the host has not collected yet. Priming the next one
-   waits for the controller with interrupts off, for up to 250 ms on the 5G,
+   waits for the controller with interrupts off, for up to 1 ms on the 5G,
    and every OUT packet in that time is lost, so the next is skipped. After
    FB_PATIENCE skips one is sent anyway: the 6G's controller stops offering
    a packet the host leaves untaken, and only a new one starts it again. */

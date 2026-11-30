@@ -1698,7 +1698,15 @@ static int prime_transfer(int ep_num, void* ptr, int len, bool send, bool wait)
     unsigned int us;
     struct transfer_descriptor *new_td, *cur_td, *prev_td;
 
+    const bool iso = pipe_is_iso(ep_num, send);
     int oldlevel = disable_irq_save();
+
+    /* A packet the host has not taken holds an isochronous IN endpoint, and
+     * priming over it never completes: it is flushed for the new one. */
+    if (iso && send && (REG_ENDPTSTATUS & mask)) {
+        REG_ENDPTFLUSH = mask;
+        while (REG_ENDPTFLUSH & mask);
+    }
 /*
     if (send && ep_num > EP_CONTROL) {
         logf("usb: sent %d bytes", len);
@@ -1737,14 +1745,15 @@ static int prime_transfer(int ep_num, void* ptr, int len, bool send, bool wait)
     }
 
     /* Interrupts are off, so current_tick does not advance: count the
-     * timeout (at least 250ms) in microsecond delays instead. */
+     * timeout (at least 250ms) in microsecond delays instead. An isochronous
+     * pipe waits at most 1ms, since a stream loses every packet meanwhile. */
     for (us = 0; (REG_ENDPTPRIME & mask); us++) {
         if (REG_USBSTS & USBSTS_RESET) {
             rc = -1;
             goto pt_error;
         }
 
-        if (us >= 250000) {
+        if (us >= (iso ? 1000u : 250000u)) {
             logf("prime timeout");
             rc = -2;
             goto pt_error;
@@ -1772,7 +1781,7 @@ static int prime_transfer(int ep_num, void* ptr, int len, bool send, bool wait)
         goto pt_error;
     }
 
-    if (pipe_is_iso(ep_num, send) && iso_starts_logged[pipe] < ISO_LOG_MAX) {
+    if (iso && iso_starts_logged[pipe] < ISO_LOG_MAX) {
         iso_starts_logged[pipe]++;
         usb_log(USB_LOG_ISO_XFER, ep_num | (send ? USB_DIR_IN : 0),
                 usb_drv_get_frame_number(), REG_ENDPTSTATUS,
