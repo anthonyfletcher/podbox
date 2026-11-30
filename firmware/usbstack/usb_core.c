@@ -566,7 +566,10 @@ void usb_core_exit(void)
 }
 
 /* for sending/receiving control data */
-static uint8_t usb_control_data[256] USB_DEVBSS_ATTR;
+/* 1024: iAP's HID reports run to 768 bytes, which hosts may read with
+ * GET_REPORT, and a Uconnect 5 head unit sends its iAP2 certificate in
+ * 257-byte SET_REPORTs; with 256 these stalled and the car gave up */
+static uint8_t usb_control_data[1024] USB_DEVBSS_ATTR;
 
 void usb_core_handle_transfer_completion(
     struct usb_transfer_completion_event_data* event)
