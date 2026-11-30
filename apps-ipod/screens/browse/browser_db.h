@@ -74,6 +74,10 @@ bool browser_db_ready(void);
 int browser_db_enter(struct browser_context* c, bool is_visible);
 void browser_db_exit(struct browser_context* c, bool is_visible);
 int browser_db_load(struct browser_context* c);
+/* The level on screen is being left for Now Playing: the next load of it
+ * reuses what is loaded, unless the level, the database or the settings
+ * have changed by then */
+void browser_db_keep_loaded(struct browser_context* c);
 /* True when BACK should leave the browser rather than pop a level: the
  * current level is the one a main-menu shortcut entered at, and the menu it
  * would pop to is the one the shortcut existed to skip. */

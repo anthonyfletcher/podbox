@@ -240,4 +240,25 @@ void img_filter_render(fb_data *dst, int dw, int dh,
                        const fb_data *src, int sw, int sh,
                        const struct img_filter *f);
 
+/* img_filter_render() a band of rows at a time, for a caller that has a
+ * screen to keep moving. The start shrinks and blurs the source, the small
+ * part, and is false for a chain it cannot split (no blur, block stages, a
+ * destination too large): render that one whole. Each band writes the next
+ * `rows` rows of dst and returns 1 once the last is written, 0 before. The
+ * shrunk picture is shared with every other render, so a band after any of
+ * them returns -1 and writes nothing: start again.
+ *
+ * The source is read only by the start; dst, dw, dh and f must be the same
+ * for every band. */
+struct img_render_job {
+    int y, div, cw, ch;
+    unsigned owner;
+};
+bool img_filter_render_start(struct img_render_job *job, int dw, int dh,
+                             const fb_data *src, int sw, int sh,
+                             const struct img_filter *f);
+int img_filter_render_band(struct img_render_job *job, fb_data *dst,
+                           int dw, int dh, int rows,
+                           const struct img_filter *f);
+
 #endif /* _IMG_FILTER_H_ */

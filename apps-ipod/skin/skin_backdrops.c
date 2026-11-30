@@ -31,6 +31,12 @@ static struct skin_backdrop {
 } backdrops[NB_BDROPS];
 
 static int current_lcd_backdrop[NB_SCREENS];
+static unsigned generation;
+
+unsigned skin_backdrop_generation(void)
+{
+    return generation;
+}
 
 bool skin_backdrop_get_debug(int index, char **path, int *ref_count, size_t *size)
 {
@@ -172,6 +178,7 @@ bool skin_backdrops_preload(void)
                     }
                     else
                     {
+                        generation++;
                         backdrops[i].loaded = true;
                         /* Bugfix themes which don't use %VB properly */
                         extern struct frame_buffer_t lcd_framebuffer_default;
@@ -245,6 +252,7 @@ void skin_backdrop_unload(int backdrop_id)
     backdrops[backdrop_id].ref_count--;
     if (backdrops[backdrop_id].ref_count <= 0)
     {
+        generation++;
         core_free(backdrops[backdrop_id].buflib_handle);
         backdrops[backdrop_id].buffer = NULL;
         backdrops[backdrop_id].buflib_handle = -1;

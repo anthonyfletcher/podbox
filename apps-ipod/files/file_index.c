@@ -135,11 +135,19 @@ const char *file_index_games(void)
     return FILE_INDEX_GAMES;
 }
 
+/* file_index_has_games()'s answer, read once per walk: the main menu asks
+ * each time it is built, and a read then waits behind whatever playback has
+ * the disk doing. -1 until read. */
+static int fi_has_games = -1;
+
 bool file_index_has_games(void)
 {
     struct libfile_header h;
-    return libfile_peek(FILE_INDEX_GAMES, LIB_PATHS_MAGIC, LIB_PATHS_VERSION,
-                        &h) && h.count > 0;
+
+    if (fi_has_games < 0)
+        fi_has_games = libfile_peek(FILE_INDEX_GAMES, LIB_PATHS_MAGIC,
+                                    LIB_PATHS_VERSION, &h) && h.count > 0;
+    return fi_has_games;
 }
 
 /* A line of a list: the file's time (FAT date and time) in eight hex
@@ -350,6 +358,7 @@ static void fi_run_scan(void)
     path_list_write_close(&fi_docs, completed);
     path_list_write_close(&fi_images, completed);
     path_list_write_close(&fi_games, completed);
+    fi_has_games = -1;
 
     fi_busy = false;
     /* interrupted, or asked for again while walking: walk again later */

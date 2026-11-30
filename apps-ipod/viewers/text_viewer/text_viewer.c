@@ -1882,8 +1882,17 @@ static int tv_places_open(struct libfile_header *h)
     return fd;
 }
 
+/* The newest record's path, kept for text_viewer_last_document(): the main
+ * menu asks each time it is built, and a read then waits behind whatever
+ * playback has the disk doing. TV_LAST_UNREAD until read, and again once the
+ * file is rewritten. */
+enum { TV_LAST_UNREAD, TV_LAST_NONE, TV_LAST_KNOWN };
+static char tv_last_path[MAX_PATH];
+static int tv_last_state;
+
 static bool tv_places_begin(struct libfile_writer *w)
 {
+    tv_last_state = TV_LAST_UNREAD;
     return libfile_begin(w, TV_RESUME_FILE, LIB_READING_MAGIC,
                          LIB_READING_VERSION, sizeof(struct tv_place), NULL);
 }
@@ -2102,22 +2111,31 @@ bool text_viewer_mark_place(const char *path, int state)
  * about it. */
 bool text_viewer_last_document(char *buf, size_t bufsize)
 {
-    struct libfile_header h;
-    struct tv_place p;
-    bool found = false;
-    int fd = tv_places_open(&h);
-
-    if (fd < 0)
-        return false;
-
-    if (h.count >= 1 && tv_place_read(fd, &p) && p.path[0] != '\0')
+    if (tv_last_state == TV_LAST_UNREAD)
     {
-        strmemccpy(buf, p.path, bufsize);
-        found = true;
-    }
+        struct libfile_header h;
+        struct tv_place p;
+        int fd = tv_places_open(&h);
 
-    close(fd);
-    return found;
+        tv_last_state = TV_LAST_NONE;
+        if (fd < 0)
+            return false;
+        if (h.count >= 1 && tv_place_read(fd, &p) && p.path[0] != '\0')
+        {
+            strmemccpy(tv_last_path, p.path, sizeof(tv_last_path));
+            tv_last_state = TV_LAST_KNOWN;
+        }
+        close(fd);
+    }
+    if (tv_last_state != TV_LAST_KNOWN)
+        return false;
+    strmemccpy(buf, tv_last_path, bufsize);
+    return true;
+}
+
+void text_viewer_places_changed(void)
+{
+    tv_last_state = TV_LAST_UNREAD;
 }
 
 /* The text file held lines of "<offset> <size> <path>", newest first, the

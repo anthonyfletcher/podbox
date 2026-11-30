@@ -53,6 +53,9 @@ bool text_viewer_has_find(void);
  * may since have been deleted; the caller checks. */
 bool text_viewer_last_document(char *buf, size_t bufsize);
 
+/* The computer has had the disk: the answer above is read again */
+void text_viewer_places_changed(void);
+
 /* Writes the reading places an older firmware kept as text into their
  * libfile, at the first boot of a new layout */
 bool text_viewer_convert_places(const char *text_file);

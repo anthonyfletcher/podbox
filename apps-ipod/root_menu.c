@@ -639,7 +639,13 @@ static int wpsscrn(void* param)
         return GO_TO_PREVIOUS;
     }
 #endif
-    push_current_activity(ACTIVITY_WPS);
+    /* Playing, the WPS opens at once and clears the screen for its first
+     * frame, so a render of the bar for the new activity would be thrown
+     * away; the other two ways in can show a splash or a question first */
+    if (audstatus)
+        push_activity_without_refresh(ACTIVITY_WPS);
+    else
+        push_current_activity(ACTIVITY_WPS);
 
     if (audstatus)
     {

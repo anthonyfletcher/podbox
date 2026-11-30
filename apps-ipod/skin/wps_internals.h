@@ -214,6 +214,11 @@ struct skin_viewport {
      * viewport overlaps it, or a line in it scrolls -- so they are drawn
      * every pass, never held (skin_render_viewport()) */
     bool no_hold;
+    /* A %VB viewport holds something a hashed run would step twice, so it
+     * always redraws; else vb_key is the hash of what it last drew into the
+     * backdrop buffer, 0 for none (skin_render.c, the backdrop layer kept) */
+    bool vb_unkeepable;
+    uint32_t vb_key;
     struct gradient_config start_gradient;
     unsigned int dc_orig_fg; /* original parsed fg for dynamic colors */
     unsigned int dc_orig_bg; /* original parsed bg for dynamic colors */
@@ -303,8 +308,8 @@ struct skin_albumart {
      * `filtered_gen` is which run of art it belongs to. A handle id on its
      * own is not enough of an answer: buflib hands the same id back for the
      * next track's art often enough, and the render is then skipped and the
-     * previous cover drawn. skin_albumart_gen() counts track changes, and a
-     * buffer stamped with an older count is stale whatever its handle says. */
+     * previous cover drawn. skin_albumart_gen() stamps each handle's opens,
+     * and a buffer stamped with another is stale whatever its handle says. */
     int filter_handle;
     int filtered_art;
     unsigned filtered_gen;

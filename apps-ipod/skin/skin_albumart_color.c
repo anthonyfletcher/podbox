@@ -1219,15 +1219,27 @@ static bool palette_from_cache(void)
 static volatile int filtered_art[AA_FILTERED_MAX];
 static int filtered_next;
 
-/* Which run of art the guards in struct skin_albumart refer to. Bumped
- * whenever art is loaded, which is what makes a repeated handle id harmless:
- * a guard stamped with an older count is stale however well its handle
- * matches. */
-static unsigned filter_gen = 1;
+/* When each art handle was last opened, as a count of opens: the stamp a
+ * blurring %Cl keeps beside the handle it rendered. A handle id on its own is
+ * not enough, since buflib reissues them, and the count of the latest open of
+ * any handle is too much -- the next track's cover, buffered ahead, would
+ * make every blur stale. Per handle, a blur goes stale only when its own id
+ * is opened again for another picture. Sized like filtered_art; a handle
+ * that has fallen out answers 0, which no render is stamped with, and is
+ * rendered again. */
+static volatile int opened_hid[AA_FILTERED_MAX];
+static volatile unsigned opened_count[AA_FILTERED_MAX];
+static int opened_next;
+static unsigned open_count;
 
-unsigned skin_albumart_gen(void)
+unsigned skin_albumart_gen(int handle)
 {
-    return filter_gen;
+    if (handle <= 0)
+        return 0;
+    for (int i = 0; i < AA_FILTERED_MAX; i++)
+        if (opened_hid[i] == handle)
+            return opened_count[i];
+    return 0;
 }
 
 static bool art_filtered(int handle)
@@ -1262,14 +1274,26 @@ void skin_albumart_art_opened(int handle)
 
     /* The blurring tier renders into a destination of its own, so nothing
      * there is rewritten twice and its guard asks a different question: is
-     * what I rendered still the cover on screen? Counting loads rather than
+     * what I rendered still the cover on screen? Stamping loads rather than
      * track changes is what stops it re-rendering the same art once per track
      * of an album.
      *
      * Never 0, which is what a skin's art carries before it has rendered
-     * anything -- so a freshly parsed %Cl cannot match the current run. */
-    if (++filter_gen == 0)
-        filter_gen = 1;
+     * anything. The count is written before the id, so the UI thread never
+     * pairs a new id with an old count. */
+    if (++open_count == 0)
+        open_count = 1;
+    for (int i = 0; i < AA_FILTERED_MAX; i++)
+        if (opened_hid[i] == handle)
+        {
+            opened_count[i] = open_count;
+            return;
+        }
+    opened_hid[opened_next] = 0;
+    opened_count[opened_next] = open_count;
+    opened_hid[opened_next] = handle;
+    if (++opened_next == AA_FILTERED_MAX)
+        opened_next = 0;
 }
 
 /* Fit a source of sw x sh inside a bw x bh box, keeping its aspect -- the
@@ -1316,15 +1340,61 @@ static void render_filtered(struct skin_albumart *aa, int handle,
     aa->filtered_width = (short)dw;
     aa->filtered_height = (short)dh;
     aa->filtered_art = handle;
-    aa->filtered_gen = filter_gen;
+    aa->filtered_gen = skin_albumart_gen(handle);
 }
+
+/* What text over this art will be drawn in, for an adaptive chain: the colour
+ * `scrim:rrggbb` named, else the album's accent when dynamic colours are on
+ * and have a palette, the theme's own foreground otherwise. Reading the
+ * setting through the palette rather than the accent directly is what makes
+ * the last two one line.
+ *
+ * A scrim is cut for one text colour, and the palette can move without the
+ * art changing -- on a dynamic-colours toggle, or when extraction lands later
+ * than the first render -- so a blurring chain cut for another is forgotten
+ * and rendered again. Only the blurring tier can do that: it renders into a
+ * destination of its own from a source nothing has touched. An in-place chain
+ * has already rewritten the buffered pixels and a second pass would darken
+ * them twice over, so that tier holds the scrim it has until the art is
+ * buffered afresh. */
+static void filter_note_avoid(struct skin_albumart *aa, bool resizes)
+{
+    const struct img_filter *filter = &aa->filter;
+    int avoid;
+
+    if (!filter->has_adaptive)
+        return;
+    avoid = filter->text_lum >= 0 ? filter->text_lum : color_luminance(
+                dynamic_colors_resolve(global_settings.fg_color));
+    if (resizes && avoid != aa->filter_avoid)
+        aa->filtered_art = -1;
+    aa->filter_avoid = (short)avoid;
+}
+
+/* An adaptive chain names no amount and is not fit to run until it has seen
+ * the picture, so its table is folded here, once per buffered image. The
+ * levels come off the art as buffered -- which is the unfiltered picture, and
+ * for a blurring chain is already the decimated one. */
+static void filter_adapt(struct skin_albumart *aa, const struct bitmap *bmp)
+{
+    struct img_levels lv;
+
+    if (!aa->filter.has_adaptive)
+        return;
+    img_filter_measure((const fb_data *)bmp->data,
+                       bmp->width, bmp->height, &lv);
+    img_filter_adapt(&aa->filter, &lv, aa->filter_avoid);
+}
+
+static bool prefilter_finish(struct skin_albumart *aa, int handle,
+                             const struct bitmap *bmp);
 
 void skin_albumart_filter(int aa_slot, struct skin_albumart *aa)
 {
     struct img_filter *filter = aa ? &aa->filter : NULL;
     const bool resizes = filter && (filter->stages & IMG_CLASS_RESIZE);
     struct bitmap *bmp;
-    int handle, avoid = -1;
+    int handle;
 
     /* An adaptive chain that folded to nothing for the last picture still has
      * work to do for the next one, so its stages are not the test for whether
@@ -1338,39 +1408,17 @@ void skin_albumart_filter(int aa_slot, struct skin_albumart *aa)
     if (handle < 0)
         return;                                  /* not buffered yet */
 
-    /* What text over this art will be drawn in: the colour `scrim:rrggbb`
-     * named, else the album's accent when dynamic colours are on and have a
-     * palette, the theme's own foreground otherwise. Reading the setting
-     * through the palette rather than the accent directly is what makes the
-     * last two one line. */
-    if (filter->has_adaptive)
-    {
-        avoid = filter->text_lum >= 0 ? filter->text_lum : color_luminance(
-                    dynamic_colors_resolve(global_settings.fg_color));
-
-        /* A scrim is cut for one text colour, and the palette can move
-         * without the art changing -- on a dynamic-colours toggle, or when
-         * extraction lands later than the first render. Render it again.
-         *
-         * Only the blurring tier can do that: it renders into a destination
-         * of its own from a source nothing has touched, so it can be run
-         * twice. An in-place chain has already rewritten the buffered pixels
-         * and a second pass would darken them twice over, so that tier holds
-         * the scrim it has until the art is buffered afresh. */
-        if (resizes && avoid != aa->filter_avoid)
-            aa->filtered_art = -1;
-        aa->filter_avoid = (short)avoid;
-    }
+    filter_note_avoid(aa, resizes);
 
     if (resizes ? (aa->filtered_art == handle
-                   && aa->filtered_gen == filter_gen)
+                   && aa->filtered_gen == skin_albumart_gen(handle))
                 : art_filtered(handle))
         return;                                  /* already done */
 
     /* The bitmap lives in the audio buffer and is movable, and this reads it
      * unpinned -- the same bargain extract_colors() makes. Nothing between
      * bufgetdata() and the last read may yield, allocate or touch the disk.
-     * Neither of the two calls below does any of the three.
+     * Neither of the calls below does any of the three.
      *
      * Width and height rather than the drawing stride: a levels filter is
      * per-pixel and cares only that it covers the whole buffer. A positional
@@ -1378,22 +1426,12 @@ void skin_albumart_filter(int aa_slot, struct skin_albumart *aa)
     if (bufgetdata(handle, 0, (void *)&bmp) <= 0)
         return;
 
-    /* An adaptive chain names no amount and is not fit to run until it has
-     * seen the picture, so its table is folded here, once per buffered image.
-     * The levels come off the art as buffered -- which is the unfiltered
-     * picture, and for a blurring chain is already the decimated one. */
-    if (filter->has_adaptive)
-    {
-        struct img_levels lv;
-
-        img_filter_measure((const fb_data *)bmp->data,
-                           bmp->width, bmp->height, &lv);
-        img_filter_adapt(filter, &lv, avoid);
-    }
+    filter_adapt(aa, bmp);
 
     if (resizes)
     {
-        render_filtered(aa, handle, bmp);
+        if (!prefilter_finish(aa, handle, bmp))
+            render_filtered(aa, handle, bmp);
     }
     else
     {
@@ -1401,6 +1439,153 @@ void skin_albumart_filter(int aa_slot, struct skin_albumart *aa)
                          filter);
         remember_filtered(handle);
     }
+}
+
+/* A skin that is not on screen -- the bar, under Now Playing -- would blur
+ * a new cover in its first render after it, which the user waits for. This
+ * does it beforehand, a band of rows per call, for the caller to space out
+ * between its own frames. The job remembers the art it started on and is
+ * dropped when that moves on; a render of the same %Cl that comes first
+ * finishes it. */
+#define PREFILTER_ROWS 48
+
+static struct {
+    struct skin_albumart *aa;           /* NULL for no job */
+    struct wps_data *data;
+    int handle;
+    unsigned gen;
+    short avoid;                        /* the text the scrim was cut for */
+    int dw, dh;
+    struct img_render_job job;
+} pre;
+
+/* The %Cl is still one of this skin's: a skin reload frees it */
+static bool prefilter_aa_live(struct wps_data *data, struct skin_albumart *aa)
+{
+    char *buf = get_skin_buffer(data);
+    struct skin_token_list *node = SKINOFFSETTOPTR(buf, data->albumart);
+
+    for (; node; node = SKINOFFSETTOPTR(buf, node->next))
+        if (skin_albumart_of(buf, node) == aa)
+            return true;
+    return false;
+}
+
+static bool prefilter_start(struct wps_data *data)
+{
+    char *buf = get_skin_buffer(data);
+    struct skin_token_list *node = SKINOFFSETTOPTR(buf, data->albumart);
+
+    for (; node; node = SKINOFFSETTOPTR(buf, node->next))
+    {
+        struct skin_albumart *aa = skin_albumart_of(buf, node);
+        struct bitmap *bmp;
+        int handle, dw, dh;
+
+        if (!aa || !(aa->filter.stages & IMG_CLASS_RESIZE)
+            || aa->filter_handle <= 0
+            || aa->slot < 0 || aa->slot >= AA_FILTER_SLOTS)
+            continue;
+        handle = playback_current_aa_hid(aa->slot);
+        if (handle < 0)
+            continue;
+        filter_note_avoid(aa, true);
+        if (aa->filtered_art == handle
+            && aa->filtered_gen == skin_albumart_gen(handle))
+            continue;
+        if (bufgetdata(handle, 0, (void *)&bmp) <= 0)
+            continue;
+
+        /* The start reads the source, unpinned, and nothing else does */
+        filter_adapt(aa, bmp);
+        fit_inside(bmp->width, bmp->height, aa->width, aa->height, &dw, &dh);
+        if (!img_filter_render_start(&pre.job, dw, dh,
+                                     (const fb_data *)bmp->data,
+                                     bmp->width, bmp->height, &aa->filter))
+            continue;               /* not splittable: the render does it */
+
+        pre.aa = aa;
+        pre.data = data;
+        pre.handle = handle;
+        pre.gen = skin_albumart_gen(handle);
+        pre.avoid = aa->filter_avoid;
+        pre.dw = dw;
+        pre.dh = dh;
+        return true;
+    }
+    return false;
+}
+
+/* A render that needs the art the job is part way through takes the rest
+ * of its rows rather than starting over. False when the job is not for this
+ * art at this size, or its shrunk picture has since been overwritten. */
+static bool prefilter_finish(struct skin_albumart *aa, int handle,
+                             const struct bitmap *bmp)
+{
+    fb_data *dst;
+    int dw, dh, done;
+
+    if (pre.aa != aa || pre.handle != handle
+        || pre.gen != skin_albumart_gen(handle)
+        || pre.avoid != aa->filter_avoid)
+        return false;
+    fit_inside(bmp->width, bmp->height, aa->width, aa->height, &dw, &dh);
+    pre.aa = NULL;
+    if (dw != pre.dw || dh != pre.dh)
+        return false;
+
+    core_pin(aa->filter_handle);
+    dst = core_get_data(aa->filter_handle);
+    done = img_filter_render_band(&pre.job, dst, dw, dh, dh, &aa->filter);
+    core_unpin(aa->filter_handle);
+    if (done <= 0)
+        return false;
+
+    aa->filtered_width = (short)dw;
+    aa->filtered_height = (short)dh;
+    aa->filtered_art = handle;
+    aa->filtered_gen = pre.gen;
+    return true;
+}
+
+bool skin_albumart_prefilter(struct wps_data *data)
+{
+    struct skin_albumart *aa = pre.aa;
+    fb_data *dst;
+    int done;
+
+    /* Not while playback is filling the new cover: that fill is what puts
+     * the art on Now Playing, and it shares the processor with this */
+    if (playback_art_pending())
+        return true;
+
+    if (aa && (pre.data != data || pre.gen != skin_albumart_gen(pre.handle)
+               || !prefilter_aa_live(data, aa)
+               || pre.avoid != aa->filter_avoid
+               || playback_current_aa_hid(aa->slot) != pre.handle
+               || (aa->filtered_art == pre.handle
+                   && aa->filtered_gen == pre.gen)))
+        aa = pre.aa = NULL;
+
+    if (!aa)
+        return prefilter_start(data);
+
+    core_pin(aa->filter_handle);
+    dst = core_get_data(aa->filter_handle);
+    done = img_filter_render_band(&pre.job, dst, pre.dw, pre.dh,
+                                  PREFILTER_ROWS, &aa->filter);
+    core_unpin(aa->filter_handle);
+
+    if (done > 0)
+    {
+        aa->filtered_width = (short)pre.dw;
+        aa->filtered_height = (short)pre.dh;
+        aa->filtered_art = pre.handle;
+        aa->filtered_gen = pre.gen;
+    }
+    if (done != 0)
+        pre.aa = NULL;
+    return true;
 }
 
 static void track_change_cb(unsigned short id, void *param)

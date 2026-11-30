@@ -29,6 +29,19 @@ void sb_skin_update(enum screen_type screen, bool force);
 /* Render now and take any UI viewport switch, before a screen draws into it. */
 void sb_skin_settle(enum screen_type screen);
 
+/* Leaving a full-screen skin for a list, every screen passed on the way back
+ * would redraw the bar for itself. sb_skin_hold() makes those refreshes owed
+ * instead: sb_skin_owe() is true for a refresh that is to be skipped, and the
+ * bar's next update, or sb_skin_release() before a list draws, pays them once
+ * for the screen arrived at. */
+void sb_skin_hold(void);
+bool sb_skin_owe(void);
+void sb_skin_release(void);
+
+/* One band of the bar's blurred cover while another screen covers it; true
+ * while there is more to do. See skin_albumart_prefilter(). */
+bool sb_skin_prefilter(void);
+
 void sb_skin_set_update_delay(int delay);
 void sb_skin_force_next_update(void);
 /* Any of the four background index/cache passes is running -- what %lb shows. */

@@ -26,6 +26,7 @@ static int current_activity_top = 0;
 static void push_current_activity_refresh(enum current_activity screen, bool refresh)
 {
     current_activity[current_activity_top++] = screen;
+    refresh = refresh && !sb_skin_owe();
     FOR_NB_SCREENS(i)
     {
         skinlist_set_cfg(i, NULL);
@@ -43,6 +44,7 @@ static void push_current_activity_refresh(enum current_activity screen, bool ref
 static void pop_current_activity_refresh(bool refresh)
 {
     current_activity_top--;
+    refresh = refresh && !sb_skin_owe();
     FOR_NB_SCREENS(i)
     {
         skinlist_set_cfg(i, NULL);

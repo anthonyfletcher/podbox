@@ -13,7 +13,8 @@
  *     %LH, %Lm, %Lb), recorded as it is parsed
  *   - sb_process(): a bar loaded or unloaded
  *   - the UI viewport (%Vi) other screens draw into, and its switches
- *   - sb_skin_update(): the bar's refresh, throttled by update_delay
+ *   - sb_skin_update(): the bar's refresh, throttled by update_delay, and
+ *     the hold that defers refreshes while leaving a full-screen skin
  *   - the busy indicators (%lh, %lb, %lw) and the tick that animates them
  *     on an otherwise still screen
  *   - sb_create_from_settings(): the built-in bar for no .sbs
@@ -255,6 +256,36 @@ int sb_get_backdrop(enum screen_type screen)
         return -1;
 }
 static bool force_waiting = false;
+static bool holding, owed;
+
+void sb_skin_hold(void)
+{
+    holding = true;
+}
+
+bool sb_skin_owe(void)
+{
+    if (!holding)
+        return false;
+    owed = true;
+    return true;
+}
+
+void sb_skin_release(void)
+{
+    if (!holding)
+        return;
+    FOR_NB_SCREENS(i)
+        sb_skin_update(i, true);
+}
+
+bool sb_skin_prefilter(void)
+{
+    struct wps_data *data = skin_get_gwps(CUSTOM_STATUSBAR, SCREEN_MAIN)->data;
+
+    return data->wps_loaded && skin_albumart_prefilter(data);
+}
+
 /* A scrolling %wt's next step is due: sb_busy_tick() woke the UI for it */
 static bool textbox_waiting = false;
 /* The main screen's bar, as the UI thread last found it, for the tick to read:
@@ -267,6 +298,14 @@ void sb_skin_update(enum screen_type screen, bool force)
     int i = screen;
     if (screen == SCREEN_MAIN)
         sb_main_data = data;
+    /* The first update after a hold is the screen arrived at: it pays what
+     * the hold owes, whatever it was asked for */
+    if (holding)
+    {
+        holding = false;
+        force |= owed;
+        owed = false;
+    }
     if (!data->wps_loaded)
         return;
     /* A step of the box alone, not the bar, unless the bar is due as well */

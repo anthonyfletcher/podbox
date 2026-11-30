@@ -185,7 +185,9 @@ int viewport_get_nb_lines(const struct viewport *vp)
 
 static void viewportmanager_redraw(unsigned short id, void* data)
 {
-    (void)id;
+    /* A theme toggle's redraw, not the update before a flush */
+    if (id == GUI_EVENT_ACTIONREDRAW && sb_skin_owe())
+        return;
     FOR_NB_SCREENS(i)
     {
         if (viewportmanager_theme_enabled(i))

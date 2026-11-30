@@ -1017,7 +1017,7 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
      * alignment below are the same either way. */
     const bool blurred = aa->filter_handle > 0
                       && aa->filtered_art == handle_id
-                      && aa->filtered_gen == skin_albumart_gen();
+                      && aa->filtered_gen == skin_albumart_gen(handle_id);
     const fb_data *pixels;
     struct bitmap *bmp;
     short src_w, src_h;

@@ -94,6 +94,9 @@ void skin_backdrop_load_setting(void);
 void skin_backdrop_unload(int backdrop_id);
 #define BACKDROP_BUFFERNAME "#backdrop_buffer#"
 void skin_backdrop_set_buffer(int backdrop_id, struct skin_viewport *svp);
+/* Moves each time a backdrop buffer is loaded or freed, after which no %VB
+ * viewport may keep what it last drew there */
+unsigned skin_backdrop_generation(void);
 
 /* do the button loop as often as required for the peak meters to update
  * with a good refresh rate.

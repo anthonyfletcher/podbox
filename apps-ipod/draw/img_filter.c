@@ -33,6 +33,7 @@
  */
 
 #include <ctype.h>
+#include <stddef.h>                  /* offsetof */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -529,6 +530,8 @@ static void fold_levels(struct img_filter *f, const struct img_levels *lv)
 #define LUM_FULL       65025L           /* white, in relative luminance */
 #define LUM_5PCT       3251L            /* the 0.05 term in the WCAG ratio */
 
+static void cap_lum_init(void);
+
 static void fold_cap(struct img_filter *f, int avoid)
 {
     bool scrim = false;
@@ -561,6 +564,7 @@ static void fold_cap(struct img_filter *f, int avoid)
     }
     f->cap_knee = knee;
     f->stages |= IMG_STAGE_CAP;
+    cap_lum_init();
 }
 
 void img_filter_adapt(struct img_filter *f, const struct img_levels *lv,
@@ -1068,6 +1072,28 @@ static void levels_dither_pass(fb_data *px, int w, int h,
  * is of the colour, not of its field widths. */
 #define FIELD_TO_8(v, m)  (((v) * ((255 * 256 + (m) / 2) / (m)) + 128) >> 8)
 
+/* The three terms of that sum per field level, laid out as the levels table
+ * is, and filled by fold_cap() before any cap can run. One term from each
+ * channel sums to the same 32-bit value the multiplies give, so the
+ * luminance is exact. */
+static uint32_t cap_lum[IMG_FILTER_LUT_SIZE];
+#define CAP_LUM_R(v)  cap_lum[channels[0].offset + (v)]
+#define CAP_LUM_G(v)  cap_lum[channels[1].offset + (v)]
+#define CAP_LUM_B(v)  cap_lum[channels[2].offset + (v)]
+
+static void cap_lum_init(void)
+{
+    for (uint32_t v = 0; v <= LCD_MAX_RED; v++)
+        CAP_LUM_R(v) = FIELD_TO_8(v, LCD_MAX_RED)
+                     * FIELD_TO_8(v, LCD_MAX_RED) * 13933;
+    for (uint32_t v = 0; v <= LCD_MAX_GREEN; v++)
+        CAP_LUM_G(v) = FIELD_TO_8(v, LCD_MAX_GREEN)
+                     * FIELD_TO_8(v, LCD_MAX_GREEN) * 46871;
+    for (uint32_t v = 0; v <= LCD_MAX_BLUE; v++)
+        CAP_LUM_B(v) = FIELD_TO_8(v, LCD_MAX_BLUE)
+                     * FIELD_TO_8(v, LCD_MAX_BLUE) * 4732;
+}
+
 /* `rnd` rounds the scaled fields the way the colour stage rounds its shift.
  * Trap: this has to run on finished pixels, never on the blur's small copy --
  * there a field rounded to a whole level is a whole block of the upscale, and
@@ -1078,10 +1104,7 @@ static FORCE_INLINE unsigned cap_pixel(unsigned p, const struct img_filter *f,
     unsigned r = RGB_UNPACK_RED_LCD(p);
     unsigned g = RGB_UNPACK_GREEN_LCD(p);
     unsigned b = RGB_UNPACK_BLUE_LCD(p);
-    uint32_t r8 = FIELD_TO_8(r, LCD_MAX_RED);
-    uint32_t g8 = FIELD_TO_8(g, LCD_MAX_GREEN);
-    uint32_t b8 = FIELD_TO_8(b, LCD_MAX_BLUE);
-    uint32_t lum = (r8 * r8 * 13933 + g8 * g8 * 46871 + b8 * b8 * 4732) >> 16;
+    uint32_t lum = (CAP_LUM_R(r) + CAP_LUM_G(g) + CAP_LUM_B(b)) >> 16;
     unsigned s;
 
     if ((long)lum <= f->cap_knee)
@@ -1403,6 +1426,9 @@ void img_filter_apply_banded(fb_data *px, int w, int h,
 #define BLUR_MAX_H BLUR_MAX_W
 
 static fb_data blur_buf[BLUR_MAX_W * BLUR_MAX_H];
+/* Moves whenever a render takes blur_buf, so a banded job can tell that what
+ * it left there has been overwritten */
+static unsigned blur_owner;
 
 int img_filter_source_divisor(const struct img_filter *f, int w, int h)
 {
@@ -1433,6 +1459,13 @@ int img_filter_source_divisor(const struct img_filter *f, int w, int h)
 static void decimate(fb_data *dst, int cw, int ch,
                      const fb_data *src, int sw, int sh)
 {
+    /* Playback already scaled the art to this size for a blurring %Cl, and
+     * then every block is one pixel: a copy, without the divisions */
+    if (sw == cw && sh == ch)
+    {
+        memcpy(dst, src, (size_t)cw * ch * sizeof(*dst));
+        return;
+    }
     for (int oy = 0; oy < ch; oy++)
     {
         const int y0 = oy * sh / ch;
@@ -1561,19 +1594,149 @@ static FORCE_INLINE unsigned finish_pixel(unsigned p,
  * faint lattice bilinear leaves at the source-pixel boundaries, but flattens
  * the middle of each source pixel into blockiness instead. The lattice is
  * cured by a blur before the upscale, which is what box_blur() already is. */
-static void upscale(fb_data *dst, int dw, int dh, const fb_data *small,
-                    int cw, int ch, int div, const struct img_filter *f)
+/* The chains a themed backdrop uses -- a cap, a table that never jitters its
+ * input, a dither -- have a row loop of their own, which gives exactly the
+ * pixels finish_pixel() does. The general loop below pays a multiply per
+ * blend, a test per stage and three multiplies per jitter on every pixel;
+ * this one pays none of them. */
+static bool upscale_row_fast_ok(const struct img_filter *f)
+{
+    if (f->stages & (IMG_CLASS_COLOUR | IMG_CLASS_SPATIAL))
+        return false;
+    return !(f->stages & IMG_CLASS_LEVELS)
+           || (!f->levels_complement && f->lut_span[0] <= 1
+               && f->lut_span[1] <= 1 && f->lut_span[2] <= 1);
+}
+
+#if defined(CPU_ARM) && LCD_PIXELFORMAT == RGB565
+/* upscale_row_fast() at a divisor of 4 over whole groups of eight pixels, by
+ * img_filter_arm.S, which reads this at fixed offsets. It always runs every
+ * stage: a missing cap as a knee no pixel passes, missing levels as the
+ * identity table, which rounds every pixel back to itself. */
+struct blur_row
+{
+    fb_data *out, *end;
+    const uint32_t *line, *lum;
+    const unsigned short *lut, *scale;
+    long knee;
+    uint32_t dun[8], rnd[8];
+};
+_Static_assert(offsetof(struct blur_row, knee) == 24
+               && offsetof(struct blur_row, dun) == 28
+               && offsetof(struct blur_row, rnd) == 60,
+               "img_filter_arm.S reads struct blur_row by these offsets");
+_Static_assert(LCD_MAX_RED == 31 && LCD_MAX_GREEN == 63 && LCD_MAX_BLUE == 31,
+               "img_filter_arm.S finds each channel's table at a fixed offset");
+
+void blur_row_div4_arm(const struct blur_row *s);
+
+static const unsigned short *identity_lut(void)
+{
+    static unsigned short lut[IMG_FILTER_LUT_SIZE];
+
+    if (lut[1] == 0)
+        for (int c = 0; c < 3; c++)
+            for (unsigned v = 0; v <= channels[c].max; v++)
+                lut[channels[c].offset + v] = v << IMG_FILTER_LUT_FRAC;
+    return lut;
+}
+#endif
+
+/* One row from its line of vertically blended source pixels. A blend is
+ * a + (b - a) * w, which modulo 2^32 is the a * (32 - w) + b * w of LERP()
+ * and so the same word, and w steps by 32 / div across a source pixel:
+ * an add per output pixel. */
+static void upscale_row_fast(fb_data *o, int dw, const uint32_t *line,
+                             int cw, int div, const unsigned char *brow,
+                             const struct img_filter *f, bool dither)
+{
+    const unsigned short *lr = f->lut + channels[0].offset;
+    const unsigned short *lg = f->lut + channels[1].offset;
+    const unsigned short *lb = f->lut + channels[2].offset;
+    const bool cap = (f->stages & IMG_STAGE_CAP) != 0;
+    const bool levels = (f->stages & IMG_CLASS_LEVELS) != 0;
+    const long knee = f->cap_knee;
+    const uint32_t wstep = 32 / div;
+    uint32_t dun[8];
+    unsigned rnd[8];
+    int x = 0;
+
+    for (int j = 0; j < 8; j++)
+    {
+        dun[j] = (uint32_t)(brow[j] >> 1) * SPREAD_UNIT;
+        rnd[j] = dither ? BAYER_ROUND(brow[j]) : 128;
+    }
+
+#if defined(CPU_ARM) && LCD_PIXELFORMAT == RGB565
+    if (div == 4 && (dw & 7) == 0)
+    {
+        struct blur_row s = {
+            .out = o, .end = o + dw, .line = line, .lum = cap_lum,
+            .lut = levels ? lr : identity_lut(), .scale = f->cap_scale,
+            .knee = cap ? knee : 0x7fffffffL,
+        };
+
+        memcpy(s.dun, dun, sizeof(dun));
+        memcpy(s.rnd, rnd, sizeof(rnd));
+        blur_row_div4_arm(&s);
+        return;
+    }
+#endif
+
+    for (int i = 0; i < cw && x < dw; i++)
+    {
+        uint32_t acc = line[i] << 5;
+        const uint32_t delta = (line[i + 1] - line[i]) * wstep;
+
+        for (int k = 0; k < div && x < dw; k++, x++, acc += delta)
+        {
+            unsigned p = COLLAPSE(((acc + dun[x & 7]) >> 5) & SMASK);
+            unsigned rn = rnd[x & 7];
+            unsigned r = RGB_UNPACK_RED_LCD(p);
+            unsigned g = RGB_UNPACK_GREEN_LCD(p);
+            unsigned b = RGB_UNPACK_BLUE_LCD(p);
+
+            if (cap)
+            {
+                uint32_t lum = (CAP_LUM_R(r) + CAP_LUM_G(g)
+                                + CAP_LUM_B(b)) >> 16;
+
+                if ((long)lum > knee)
+                {
+                    unsigned s = f->cap_scale[MIN(lum, (uint32_t)LUM_FULL)
+                                              >> 8];
+
+                    r = (r * s + rn) >> 8;
+                    g = (g * s + rn) >> 8;
+                    b = (b * s + rn) >> 8;
+                }
+            }
+            if (levels)
+            {
+                r = (lr[r] + rn) >> IMG_FILTER_LUT_FRAC;
+                g = (lg[g] + rn) >> IMG_FILTER_LUT_FRAC;
+                b = (lb[b] + rn) >> IMG_FILTER_LUT_FRAC;
+            }
+            o[x] = FB_SCALARPACK_LCD(LCD_RGBPACK_LCD(r, g, b));
+        }
+    }
+}
+
+static void upscale(fb_data *dst, int dw, int y0, int y1,
+                    const fb_data *small, int cw, int ch, int div,
+                    const struct img_filter *f)
 {
     const bool dither = (f->stages & IMG_CLASS_SCREEN) != 0;
+    const bool fast = upscale_row_fast_ok(f);
     const int sr = f->lut_span[0], sg = f->lut_span[1], sb = f->lut_span[2];
     uint32_t line[BLUR_MAX_W + 1];
     unsigned wt[BLUR_MAX_DIV];
-    int sy = 0, fy = 0;
+    int sy = y0 / div, fy = y0 % div;
 
     for (int k = 0; k < div; k++)
         wt[k] = (unsigned)(k * 32 / div);
 
-    for (int y = 0; y < dh; y++)
+    for (int y = y0; y < y1; y++)
     {
         const fb_data *r0 = small + (size_t)sy * cw;
         const fb_data *r1 = (sy + 1 < ch) ? r0 + cw : r0;
@@ -1591,7 +1754,9 @@ static void upscale(fb_data *dst, int dw, int dh, const fb_data *small,
                            vrow[i & 7] >> 1);
         line[cw] = line[cw - 1];
 
-        for (int i = 0; i < cw && x < dw; i++)
+        if (fast)
+            upscale_row_fast(o, dw, line, cw, div, brow, f, dither);
+        for (int i = 0; !fast && i < cw && x < dw; i++)
         {
             const uint32_t a = line[i], b = line[i + 1];
 
@@ -1639,6 +1804,7 @@ void img_filter_render(fb_data *dst, int dw, int dh,
         return;
     }
 
+    blur_owner++;
     decimate(blur_buf, cw, ch, src, sw, sh);
     box_blur(blur_buf, cw, ch, f->blur_radius);
 
@@ -1651,9 +1817,43 @@ void img_filter_render(fb_data *dst, int dw, int dh,
         struct img_filter resize_only = *f;
 
         resize_only.stages = IMG_CLASS_RESIZE;
-        upscale(dst, dw, dh, blur_buf, cw, ch, div, &resize_only);
+        upscale(dst, dw, 0, dh, blur_buf, cw, ch, div, &resize_only);
         img_filter_apply(dst, dw, dh, f);
     }
     else
-        upscale(dst, dw, dh, blur_buf, cw, ch, div, f);
+        upscale(dst, dw, 0, dh, blur_buf, cw, ch, div, f);
+}
+
+bool img_filter_render_start(struct img_render_job *job, int dw, int dh,
+                             const fb_data *src, int sw, int sh,
+                             const struct img_filter *f)
+{
+    if (!job || !src || !f || dw <= 0 || dh <= 0 || sw <= 0 || sh <= 0
+        || !(f->stages & IMG_CLASS_RESIZE) || (f->stages & IMG_CLASS_SPATIAL))
+        return false;
+
+    job->div = img_filter_source_divisor(f, dw, dh);
+    job->cw = (dw + job->div - 1) / job->div;
+    job->ch = (dh + job->div - 1) / job->div;
+    if (job->cw > BLUR_MAX_W || job->ch > BLUR_MAX_H)
+        return false;
+
+    job->owner = ++blur_owner;
+    job->y = 0;
+    decimate(blur_buf, job->cw, job->ch, src, sw, sh);
+    box_blur(blur_buf, job->cw, job->ch, f->blur_radius);
+    return true;
+}
+
+int img_filter_render_band(struct img_render_job *job, fb_data *dst,
+                           int dw, int dh, int rows,
+                           const struct img_filter *f)
+{
+    int y1 = MIN(dh, job->y + rows);
+
+    if (job->owner != blur_owner)
+        return -1;
+    upscale(dst, dw, job->y, y1, blur_buf, job->cw, job->ch, job->div, f);
+    job->y = y1;
+    return y1 >= dh;
 }

@@ -111,9 +111,17 @@ static int play_unplayed(struct browser_context *c);
 static int play_shuffled_albums(struct browser_context *c);
 static bool under_artist_level(struct browser_context* c);
 
-/* reuse of browser_db data after browser_db_play_folder(), with the two
- * things retrieve_entries() works out that a reuse does not rebuild */
+/* reuse of browser_db data after browser_db_play_folder() or a trip to Now
+ * Playing, with the things retrieve_entries() works out that a reuse does
+ * not rebuild. The level and the marks below are checked as well as the
+ * buffers: rows can show play figures, and settings decide what is listed. */
 static uint32_t loaded_entries_crc = 0;
+static struct tagcache_marks loaded_marks;
+static uint32_t loaded_settings_crc;
+static int loaded_table, loaded_extra, loaded_level;
+static const struct search_instruction *loaded_si;
+static unsigned menu_parses;    /* each tagnavi parse, for the reuse check */
+static bool loaded_unchanged(struct browser_context* c);
 static int loaded_head_rows;
 static bool loaded_years_valid;
 static bool loaded_count_down;
@@ -558,16 +566,48 @@ static struct buflib_callbacks ops = {
     .shrink_callback = NULL,
 };
 
+/* What the level on screen was built from and shows: the menus as parsed,
+ * the search that reached it, and the rows loaded with their names and
+ * years. Bounded by these, not by the buffers: hashed whole, the menus and
+ * the rows' buffers take ~150 ms on a 5G, longer than reloading an album. A
+ * name outside the name buffer is a constant. */
 static uint32_t browser_db_data_crc(struct browser_context* c)
 {
-    char* buf;
+    const char *names, *names_end;
+    const struct tagentry *e;
+    int n = MIN(current_entry_count, c->cache.max_entries);
     uint32_t crc;
-    buf = core_get_data(browser_db_handle); /* data for the search clauses etc */
-    crc = crc_32(buf, browser_db_buf_used, c->dirlength);
-    buf = core_get_data(c->cache.name_buffer_handle); /* names */
-    crc = crc_32(buf, c->cache.name_buffer_size, crc);
-    buf = core_get_data(c->cache.entries_handle); /* tagentries */
-    crc = crc_32(buf, c->cache.max_entries * sizeof(struct tagentry), crc);
+
+    crc = crc_32(&menu_parses, sizeof(menu_parses), c->dirlength);
+    if (csi)
+    {
+        crc = crc_32(csi, sizeof(*csi), crc);
+        for (int i = 0; i < MAX_TAGS; i++)
+            for (int j = 0; j < csi->clause_count[i]; j++)
+            {
+                const struct tagcache_search_clause *cl = csi->clause[i][j];
+
+                crc = crc_32(cl, sizeof(*cl), crc);
+                if (cl->str)
+                    crc = crc_32(cl->str, strlen(cl->str), crc);
+            }
+    }
+    browser_lock_cache(c);
+    names = core_get_data(c->cache.name_buffer_handle);
+    names_end = names + c->cache.name_buffer_size;
+    e = core_get_data(c->cache.entries_handle);
+    crc = crc_32(e, n * sizeof(*e), crc);
+    crc = crc_32(e + c->cache.max_entries, n * sizeof(int16_t), crc);
+    for (int i = 0; i < n; i++)
+    {
+        const char *end;
+
+        if (e[i].name < names || e[i].name >= names_end)
+            continue;
+        end = memchr(e[i].name, '\0', names_end - e[i].name);
+        crc = crc_32(e[i].name, (end ? end : names_end) - e[i].name, crc);
+    }
+    browser_unlock_cache(c);
     logf("%s 0x%x", __func__, crc);
     return crc;
 }
@@ -1987,6 +2027,7 @@ static bool add_builtin_menus(void)
 
 static bool initialize_browser_db(void) /* also used when user selects 'Reload' in 'custom menu'*/
 {
+    menu_parses++;
     max_history_level = 0;
     format_count = 0;
     menu_count = 0;
@@ -5162,21 +5203,18 @@ int browser_db_load(struct browser_context* c)
         case TABLE_NAVIBROWSE:
             logf("navibrowse...");
 
-            if (loaded_entries_crc != 0)
+            if (loaded_unchanged(c))
             {
-                if (loaded_entries_crc == browser_db_data_crc(c))
-                {
-                    count = c->dirlength;
-                    head_rows = loaded_head_rows;
-                    album_years_valid = loaded_years_valid;
-                    tracks_count_down = loaded_count_down;
-                    tracks_unnumbered = loaded_unnumbered;
-                    podcast_shows = loaded_podcast_shows;
-                    show_unplayed = loaded_show_unplayed;
-                    split_paged = loaded_split_paged;
-                    logf("Reusing %d entries", count);
-                    break;
-                }
+                count = c->dirlength;
+                head_rows = loaded_head_rows;
+                album_years_valid = loaded_years_valid;
+                tracks_count_down = loaded_count_down;
+                tracks_unnumbered = loaded_unnumbered;
+                podcast_shows = loaded_podcast_shows;
+                show_unplayed = loaded_show_unplayed;
+                split_paged = loaded_split_paged;
+                logf("Reusing %d entries", count);
+                break;
             }
 
             cpu_boost(true);
@@ -6444,9 +6482,20 @@ static int playlist_track_index(uint64_t track, int hint)
 }
 
 /* What browser_db_load() reuses if this list is asked for again unchanged. */
+static uint32_t settings_crc(void)
+{
+    return crc_32(&global_settings, sizeof(global_settings), 0xffffffff);
+}
+
 static void remember_loaded(struct browser_context* c)
 {
     loaded_entries_crc = browser_db_data_crc(c);
+    tagcache_get_marks(&loaded_marks);
+    loaded_settings_crc = settings_crc();
+    loaded_table = c->currtable;
+    loaded_extra = c->currextra;
+    loaded_level = c->dirlevel;
+    loaded_si = csi;
     loaded_head_rows = head_rows;
     loaded_years_valid = album_years_valid;
     loaded_count_down = tracks_count_down;
@@ -6454,6 +6503,30 @@ static void remember_loaded(struct browser_context* c)
     loaded_podcast_shows = podcast_shows;
     loaded_show_unplayed = show_unplayed;
     loaded_split_paged = split_paged;
+}
+
+static bool loaded_unchanged(struct browser_context* c)
+{
+    struct tagcache_marks now;
+
+    if (loaded_entries_crc == 0 || c->currtable != loaded_table
+        || c->currextra != loaded_extra || c->dirlevel != loaded_level
+        || csi != loaded_si)
+        return false;
+    tagcache_get_marks(&now);
+    return now.commitid == loaded_marks.commitid
+        && now.serial == loaded_marks.serial
+        && now.deleted_ct == loaded_marks.deleted_ct
+        && now.generation == loaded_marks.generation
+        && settings_crc() == loaded_settings_crc
+        && browser_db_data_crc(c) == loaded_entries_crc;
+}
+void browser_db_keep_loaded(struct browser_context* c)
+{
+    if (c->currtable == TABLE_NAVIBROWSE
+        || c->currtable == TABLE_ALLSUBENTRIES
+        || c->currtable == TABLE_ALLSUBENTRIES_SORTED_BY_ALBUMS)
+        remember_loaded(c);
 }
 
 bool browser_db_counts_down(struct browser_context *c)

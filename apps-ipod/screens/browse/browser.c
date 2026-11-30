@@ -396,6 +396,26 @@ static void browser_aa_reset(void)
     browser_aa_no_hash_next = 0;
 }
 
+/* After the list reloads. Its rows' slots are keyed by position, which has
+ * moved; the album header's is keyed by album-table row, which holds until
+ * the database changes, and is kept so the cover is not read again. */
+static void browser_aa_reset_rows(void)
+{
+    static int32_t seen_commit = -1;
+    static uint32_t seen_generation;
+    bool db_same = tagcache_commit_id() == seen_commit
+                   && tagcache_generation() == seen_generation;
+
+    seen_commit = tagcache_commit_id();
+    seen_generation = tagcache_generation();
+    for (int i = 0; i < TREE_AA_SLOTS; i++)
+        if (!db_same || browser_aa_slot[i].item >= 0)
+            browser_aa_slot[i].item = -1;
+    for (int i = 0; i < TREE_AA_NO_HASH; i++)
+        browser_aa_no_hash[i] = -1;
+    browser_aa_no_hash_next = 0;
+}
+
 void browser_albumart_invalidate(void)
 {
     browser_aa_reset();
@@ -817,6 +837,22 @@ static int browser_get_file_position(char * filename)
  * will not necessarily redraw. */
 static bool db_showing_art;
 
+/* Each change below settles the bar, a whole render of it. update_dir()
+ * changes several at once, so it holds them and settles once, before the
+ * list is laid out. */
+static bool settle_held, settle_owed;
+
+static void browser_settle(void)
+{
+    if (settle_held)
+    {
+        settle_owed = true;
+        return;
+    }
+    FOR_NB_SCREENS(i)
+        sb_skin_settle(i);
+}
+
 bool browser_showing_art(void)
 {
     return db_showing_art;
@@ -831,8 +867,7 @@ void browser_set_showing_art(bool on)
     if (on != db_showing_art)
     {
         db_showing_art = on;
-        FOR_NB_SCREENS(i)
-            sb_skin_settle(i);
+        browser_settle();
     }
 }
 
@@ -850,8 +885,7 @@ static void browser_set_showing_episodes(bool on)
     if (on != db_showing_episodes)
     {
         db_showing_episodes = on;
-        FOR_NB_SCREENS(i)
-            sb_skin_settle(i);
+        browser_settle();
     }
 }
 
@@ -865,8 +899,7 @@ static void browser_set_header(bool on)
     if (on != db_showing_header)
     {
         db_showing_header = on;
-        FOR_NB_SCREENS(i)
-            sb_skin_settle(i);
+        browser_settle();
     }
 }
 
@@ -973,7 +1006,7 @@ static int update_dir(void)
     /* the list's contents moved under us, so cached thumbnails (keyed by item
      * index) no longer describe the rows they sit in */
     if (changed)
-        browser_aa_reset();
+        browser_aa_reset_rows();
     /* if selected item is undefined */
     if (tc.selected_item == -1)
     {
@@ -994,6 +1027,7 @@ static int update_dir(void)
         }
     }
 
+    settle_held = true;
     browser_set_header(id3db && browser_db_album_header(&tc, &db_header));
 
     if (id3db)
@@ -1074,8 +1108,7 @@ static int update_dir(void)
         if (strncmp(t, last_title, sizeof(last_title) - 1))
         {
             strlcpy(last_title, t, sizeof(last_title));
-            FOR_NB_SCREENS(i)
-                sb_skin_settle(i);
+            browser_settle();
         }
     }
 
@@ -1157,6 +1190,13 @@ static int update_dir(void)
         int top_item = (*tc.dirfilter == SHOW_ID3DB)
                            ? browser_db_take_pending_top_item()
                            : browser_disk_take_pending_top_item();
+
+        settle_held = false;
+        if (settle_owed)
+        {
+            settle_owed = false;
+            browser_settle();
+        }
         /* Laid out first in the viewport the skin has just chosen (an
          * album's header shortens the list), or the draw would lay it out
          * again and put the row above the cursor back. */
@@ -1347,6 +1387,8 @@ void set_current_file(const char *path)
 
 static int exit_to_new_screen(int screen)
 {
+    if (*tc.dirfilter == SHOW_ID3DB && screen == GO_TO_WPS)
+        browser_db_keep_loaded(&tc);
     gui_synclist_scroll_stop(&browser_lists);
     list_select_end();
     return screen;

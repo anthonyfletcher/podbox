@@ -1816,7 +1816,7 @@ static int parse_albumart_load(struct skin_element* element,
 
     aa->filter_handle = -1;
     aa->filtered_art = -1;
-    aa->filtered_gen = 0;       /* skin_albumart_gen() never returns 0 */
+    aa->filtered_gen = 0;       /* no render is stamped 0 */
     aa->filter_avoid = -1;
     aa->slot = -1;
     aa->label = PTRTOSKINOFFSET(skin_buffer, NULL);
@@ -2527,6 +2527,8 @@ static int convert_viewport(struct wps_data *data, struct skin_element* element)
     viewport_set_defaults(&skin_vp->vp, curr_screen);
 
     skin_vp->output_to_backdrop_buffer = false;
+    skin_vp->vb_unkeepable = false;
+    skin_vp->vb_key = 0;
     skin_vp->start_gradient.start = global_settings.lss_color;
     skin_vp->start_gradient.end = global_settings.lse_color;
     skin_vp->start_gradient.text = global_settings.lst_color;

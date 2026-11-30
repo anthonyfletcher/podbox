@@ -49,11 +49,18 @@ void dynamic_colors_check_extraction(int aa_slot);
 struct skin_albumart;
 void skin_albumart_filter(int aa_slot, struct skin_albumart *aa);
 
-/* Which run of buffered art the filter guards refer to. It moves whenever the
- * art changes, so `filtered_gen == skin_albumart_gen()` is the question "is
- * what I rendered still this track's cover?" -- one a handle id cannot answer
- * on its own, since buflib reissues ids. Compared, never interpreted. */
-unsigned skin_albumart_gen(void);
+/* The same for a skin that is not on screen, ahead of its next render, a band
+ * of rows per call: true while there is more to do, false once every blurring
+ * %Cl it has is current. For the bar under Now Playing, so leaving it finds
+ * the cover already blurred. UI thread only. */
+struct wps_data;
+bool skin_albumart_prefilter(struct wps_data *data);
+
+/* When `handle` was last opened, as a count of art loads; 0 for one not
+ * remembered. A blur whose handle matches and whose stamp equals this is
+ * still that cover -- a question a handle id cannot answer on its own, since
+ * buflib reissues ids. Compared, never interpreted. */
+unsigned skin_albumart_gen(int handle);
 
 /* Playback has loaded a new art bitmap, and `handle` is where it put it. Two
  * things follow: the chain owes that buffer a pass, and any record of having

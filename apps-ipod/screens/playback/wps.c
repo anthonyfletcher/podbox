@@ -756,6 +756,7 @@ static void leave_for_list(void)
 {
     transition_begin(TRANSITION_BACK);
     transition_whole_screen();
+    sb_skin_hold();
     gwps_leave_wps(true);
 }
 
@@ -958,7 +959,10 @@ long gui_wps_show(void)
         if (button && !IS_SYSEVENT(button) )
             storage_spin();
 
-        button = skin_wait_for_action(WPS, CONTEXT_WPS|ALLOW_SOFTLOCK, HZ/5);
+        /* The bar's blurred cover, a band per pass with a short wait between,
+         * so that leaving finds it done */
+        button = skin_wait_for_action(WPS, CONTEXT_WPS|ALLOW_SOFTLOCK,
+                                      sb_skin_prefilter() ? HZ/20 : HZ/5);
 
         /* Exit if audio has stopped playing. This happens e.g. at end of
            playlist or if using the sleep timer. */
