@@ -466,10 +466,12 @@ void usb_drv_startup(void)
 #endif
 
 /* Isochronous transfers logged per pipe since its endpoint was set up: the
- * first few starts, and errors, each up to ISO_LOG_MAX. */
+ * first few starts, and errors, each up to ISO_LOG_MAX. Untaken packets
+ * flushed are counted, and the first few and every 64th logged. */
 #define ISO_LOG_MAX 8
 static uint8_t iso_starts_logged[USB_NUM_ENDPOINTS*2];
 static uint8_t iso_errors_logged[USB_NUM_ENDPOINTS*2];
+static uint32_t iso_flushes[USB_NUM_ENDPOINTS*2];
 
 static bool pipe_is_iso(int ep_num, bool send)
 {
@@ -516,6 +518,7 @@ static void init_endpoint(int ep, int type, int mps) {
     int pipe = ep_num * 2 + (ep_dir == DIR_IN ? 1 : 0);
     iso_starts_logged[pipe] = 0;
     iso_errors_logged[pipe] = 0;
+    iso_flushes[pipe] = 0;
     usb_log(USB_LOG_EP_INIT, ep, type, mps, qh->max_pkt_length);
 }
 
@@ -1706,6 +1709,9 @@ static int prime_transfer(int ep_num, void* ptr, int len, bool send, bool wait)
     if (iso && send && (REG_ENDPTSTATUS & mask)) {
         REG_ENDPTFLUSH = mask;
         while (REG_ENDPTFLUSH & mask);
+        if (++iso_flushes[pipe] <= ISO_LOG_MAX || iso_flushes[pipe] % 64 == 0)
+            usb_log(USB_LOG_ISO_FLUSH, ep_num | USB_DIR_IN,
+                    usb_drv_get_frame_number(), iso_flushes[pipe], 0);
     }
 /*
     if (send && ep_num > EP_CONTROL) {

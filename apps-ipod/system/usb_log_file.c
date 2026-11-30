@@ -412,6 +412,11 @@ static void format_entry(const struct usb_log_entry *e, uint64_t us,
             snprintf(p, size, "ep %02x iso ERROR %08lx, %lu bytes",
                      e->a, (unsigned long)e->c, (unsigned long)e->d);
             break;
+        case USB_LOG_ISO_FLUSH:
+            snprintf(p, size, "ep %02x iso: untaken packet dropped, "
+                     "frame %d, %lu so far",
+                     e->a, e->b, (unsigned long)e->c);
+            break;
         case USB_LOG_ISO_PARITY:
             if (e->c)
                 snprintf(p, size, "ep %02x iso: host took a packet on %s "

@@ -51,6 +51,9 @@ enum usb_log_type
     USB_LOG_XFER_FAIL,   /* a transfer the controller would not start:
                           * a = endpoint, b = error, c, d = registers */
     USB_LOG_ISO_ERROR,   /* a = endpoint, c = status, d = length */
+    USB_LOG_ISO_FLUSH,   /* a packet the host left untaken, dropped for the
+                          * next: a = endpoint, b = frame, c = how many so
+                          * far on that endpoint */
     USB_LOG_ISO_PARITY,  /* a high-speed isochronous IN endpoint's microframe
                           * parity: a = endpoint, b = 1 odd; c = 0 switched
                           * away from it, or 1 the host took a packet on it;
