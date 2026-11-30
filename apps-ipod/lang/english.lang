@@ -29402,3 +29402,31 @@
     *: "Edit Dock and Car Sound"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_REMEMBER_LIST_POSITIONS
+  desc: in Settings -> Appearance -> Menus: lists and menus open on the row they were left on
+  user: core
+  <source>
+    *: "Remember List Positions"
+  </source>
+  <dest>
+    *: "Remember List Positions"
+  </dest>
+  <voice>
+    *: "Remember List Positions"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MENU_RETURNS_TO_TOP
+  desc: in Settings -> Appearance -> Menus: the Menu button opens the main menu on its first row
+  user: core
+  <source>
+    *: "Menu Returns to Top"
+  </source>
+  <dest>
+    *: "Menu Returns to Top"
+  </dest>
+  <voice>
+    *: "Menu Returns to Top"
+  </voice>
+</phrase>

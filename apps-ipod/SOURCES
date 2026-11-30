@@ -124,6 +124,7 @@ widgets/dialog_prose.c
 widgets/edit_line.c
 widgets/keyboard.c
 widgets/list.c
+widgets/list_memory.c
 widgets/list_render.c
 widgets/list_skinned.c
 widgets/list_select.c

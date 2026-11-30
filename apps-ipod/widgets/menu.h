@@ -129,6 +129,10 @@ void do_setting_from_menu_standalone(const struct menu_item_ex *item,
  * past its own first row; see the definition. */
 void menu_set_pending_top_item(int item);
 
+/* The row `menu` was last left on, under Remember List Positions. False when
+ * the setting is off or the menu has not been opened since power-on. */
+bool menu_recall(const struct menu_item_ex *menu, int *selected);
+
 /* Rows its owner lets be hidden from a context menu -- a menu flagged
  * MENU_EXITAFTERTHISMENU, and no other. Installed while the owner's menu is
  * up, NULL otherwise. A hidden row is left out of the list; a row that can be

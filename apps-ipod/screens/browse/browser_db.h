@@ -78,6 +78,9 @@ int browser_db_load(struct browser_context* c);
  * reuses what is loaded, unless the level, the database or the settings
  * have changed by then */
 void browser_db_keep_loaded(struct browser_context* c);
+/* The browser is being left: where the level on screen was, for Remember
+ * List Positions */
+void browser_db_store_position(struct browser_context *c);
 /* True when BACK should leave the browser rather than pop a level: the
  * current level is the one a main-menu shortcut entered at, and the menu it
  * would pop to is the one the shortcut existed to skip. */

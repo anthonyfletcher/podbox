@@ -1387,8 +1387,12 @@ void set_current_file(const char *path)
 
 static int exit_to_new_screen(int screen)
 {
-    if (*tc.dirfilter == SHOW_ID3DB && screen == GO_TO_WPS)
-        browser_db_keep_loaded(&tc);
+    if (*tc.dirfilter == SHOW_ID3DB)
+    {
+        browser_db_store_position(&tc);
+        if (screen == GO_TO_WPS)
+            browser_db_keep_loaded(&tc);
+    }
     gui_synclist_scroll_stop(&browser_lists);
     list_select_end();
     return screen;

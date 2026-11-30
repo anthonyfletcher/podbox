@@ -1126,6 +1126,8 @@ struct user_settings
     /* Has the root been customized from the .cfg file? false = no, true = loaded from cfg */
     bool root_menu_customized;
     bool shortcuts_replaces_qs;
+    bool remember_list_positions;   /* lists and menus open where left */
+    bool menu_returns_to_top;       /* Menu lands on the main menu's top */
 
     int play_frequency; /* core audio output frequency selection */
     int volume_limit; /* maximum volume limit */

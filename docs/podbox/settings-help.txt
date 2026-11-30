@@ -1589,6 +1589,15 @@ or does not reach the album, it opens on its own.
 [shortcuts instead of quickscreen]
 Whether a long press opens the quick screen or the shortcuts menu.
 
+[remember list positions]
+Opens the settings menus and the Music lists on the row you last left them
+on, rather than at the top. The places are kept until the player is turned
+off.
+
+[menu returns to top]
+Opens the main menu on its first row whenever you press Menu to reach it,
+rather than on the row you went in from. Left still goes back to that row.
+
 [keyclick]
 A click through the headphones on each button press. Feedback in a pocket,
 irritating on a quiet passage.

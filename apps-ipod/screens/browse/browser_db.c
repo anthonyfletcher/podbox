@@ -98,6 +98,7 @@
 #include "speech/language.h"
 #include "playlist/catalog.h"
 #include "crc32.h"
+#include "widgets/list_memory.h"
 #include <ctype.h>
 #include <limits.h>
 
@@ -122,6 +123,10 @@ static int loaded_table, loaded_extra, loaded_level;
 static const struct search_instruction *loaded_si;
 static unsigned menu_parses;    /* each tagnavi parse, for the reuse check */
 static bool loaded_unchanged(struct browser_context* c);
+/* Remember List Positions: a level entered afresh opens where it was left */
+static bool recall_pending;
+static void position_store(struct browser_context *c);
+static void position_recall(struct browser_context *c, int count);
 static int loaded_head_rows;
 static bool loaded_years_valid;
 static bool loaded_count_down;
@@ -5275,6 +5280,12 @@ int browser_db_load(struct browser_context* c)
         pending_top_item = root_open_row;
     }
 
+    if (recall_pending)
+    {
+        recall_pending = false;
+        position_recall(c, count);
+    }
+
     /* Every list shows with its special rows -- <All tracks>, <Random> --
      * scrolled off the top and the cursor on a real row,
      * however it was arrived at: opened, come back up to, or returned to from
@@ -5727,6 +5738,7 @@ int browser_db_enter(struct browser_context* c, bool is_visible)
 
     if (is_visible) /* update selection history only for user-selected items */
     {
+        position_store(c);
         /* We need to discard selected item history for levels
         descending from current one if selection has changed */
         if (max_history_level < c->dirlevel + 1
@@ -5932,6 +5944,10 @@ int browser_db_enter(struct browser_context* c, bool is_visible)
         {
             c->selected_item = 0;
         }
+        /* Where the level was left is stored as it is left, so it is never
+         * older than the history above, which starts a level afresh at its
+         * top once a different row above it has been entered */
+        recall_pending = true;
     }
 
     browser_unlock_cache(c);
@@ -5946,6 +5962,7 @@ void browser_db_exit(struct browser_context* c, bool is_visible)
     logf( "%s", __func__);
     if (is_visible) /* update selection history only for user-selected items */
     {
+        position_store(c);
         if (c->selected_item != selected_item_history[c->dirlevel])
             max_history_level = c->dirlevel; /* discard descending item history */
         selected_item_history[c->dirlevel] = c->selected_item;
@@ -7651,6 +7668,75 @@ static struct tagentry *loaded_entry(struct browser_context *c, int id)
     if (realid < 0 || realid >= current_entry_count)
         return NULL;
     return &get_entries(c)[realid];
+}
+
+/* The level on screen as Remember List Positions names it: the menu, or the
+ * search and the rows chosen on the way down to it */
+static bool position_key(struct browser_context *c, const void **key,
+                         uint32_t *sub)
+{
+    if (c->currtable == TABLE_ROOT)
+    {
+        *key = menu;
+        *sub = 0;
+        return menu != NULL;
+    }
+    if (!csi || (c->currtable != TABLE_NAVIBROWSE
+                 && c->currtable != TABLE_ALLSUBENTRIES
+                 && c->currtable != TABLE_ALLSUBENTRIES_SORTED_BY_ALBUMS))
+        return false;
+    *key = csi;
+    *sub = crc_32(&c->currtable, sizeof(c->currtable), 0xffffffff);
+    *sub = crc_32(&c->currextra, sizeof(c->currextra), *sub);
+    *sub = crc_32(csi->result_seek, c->currextra * sizeof(csi->result_seek[0]),
+                  *sub);
+    return true;
+}
+
+/* The row is kept by what it is, so a list the database has changed under
+ * still opens on it; by its place where it is a special row */
+static void position_store(struct browser_context *c)
+{
+    const void *key;
+    uint32_t sub;
+    struct tagentry *e;
+
+    if (c->selected_item < 0 || !position_key(c, &key, &sub))
+        return;
+    e = c->selected_item >= c->special_entry_count
+        ? loaded_entry(c, c->selected_item) : NULL;
+    list_memory_store(key, sub, c->selected_item, e ? e->extraseek : -1);
+}
+
+static void position_recall(struct browser_context *c, int count)
+{
+    const void *key;
+    uint32_t sub;
+    int item;
+    long id;
+
+    if (!position_key(c, &key, &sub)
+        || !list_memory_recall(key, sub, &item, &id))
+        return;
+    if (id >= 0)
+    {
+        struct tagentry *e = get_entries(c);
+
+        for (int i = 0; i < current_entry_count; i++)
+            if (i + current_offset >= c->special_entry_count
+                && e[i].extraseek == id)
+            {
+                c->selected_item = i + current_offset;
+                return;
+            }
+    }
+    if (item >= 0 && item < count)
+        c->selected_item = item;
+}
+
+void browser_db_store_position(struct browser_context *c)
+{
+    position_store(c);
 }
 
 static bool menu_is_custom(int n)

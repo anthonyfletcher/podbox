@@ -606,10 +606,17 @@ MAKE_MENU(context_menus_menu, ID2P(LANG_CONTEXT_MENUS), NULL, Icon_NOICON,
             &ctxmenu_artist_item, &ctxmenu_folder_item,
             &ctxmenu_audiobook_item, &ctxmenu_podcast_item, &ctxmenu_book_item);
 
+MENUITEM_SETTING(remember_list_positions,
+                 &global_settings.remember_list_positions, NULL);
+MENUITEM_SETTING(menu_returns_to_top,
+                 &global_settings.menu_returns_to_top, NULL);
+
 MAKE_MENU(menus_menu, ID2P(LANG_MENUS), NULL, Icon_NOICON,
             &main_menu_config_item,
             &music_menu_config_item,
-            &context_menus_menu);
+            &context_menus_menu,
+            &remember_list_positions,
+            &menu_returns_to_top);
 
 /* Appearance: everything about how the player looks, filed by what a setting
    does rather than by the subsystem that implements it -- so the peak meter,

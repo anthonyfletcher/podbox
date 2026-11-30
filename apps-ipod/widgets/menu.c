@@ -73,6 +73,7 @@
 
 /* gui api */
 #include "list.h"
+#include "list_memory.h"
 
 #define MAX_MENUS 8
 /* used to allow for dynamic menus */
@@ -135,6 +136,36 @@ static int find_menu_selection(int selected)
         if (current_subitems[i] == selected)
             return i;
     return 0;
+}
+
+/* A menu's position for Remember List Positions, by menu item rather than
+ * row, so a row a callback hides does not move it. Only menus of menus: a
+ * context menu is a list of actions and opens at its top, and the main menu
+ * places its own cursor. */
+static bool menu_remembers(const struct menu_item_ex *menu)
+{
+    return (menu->flags & MENU_TYPE_MASK) == MT_MENU
+        && !(menu->flags & MENU_EXITAFTERTHISMENU) && menu != &root_menu_;
+}
+
+static void menu_store(const struct menu_item_ex *menu, int selected)
+{
+    if (menu_remembers(menu))
+        list_memory_store(menu, 0, selected, 0);
+}
+
+bool menu_recall(const struct menu_item_ex *menu, int *selected)
+{
+    long id;
+
+    return menu_remembers(menu) && list_memory_recall(menu, 0, selected, &id);
+}
+
+static int menu_recalled(const struct menu_item_ex *menu)
+{
+    int item;
+
+    return menu_recall(menu, &item) ? item : 0;
 }
 static const char* get_menu_item_name(int selected_item,
                                       void * data,
@@ -713,7 +744,7 @@ void do_setting_from_menu_standalone(const struct menu_item_ex *item,
 int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
             struct viewport parent[NB_SCREENS], bool hide_theme)
 {
-    int selected = start_selected? *start_selected : 0;
+    int selected = start_selected? *start_selected : menu_recalled(start_menu);
     int ret = 0;
     int action;
     int start_action;
@@ -1063,6 +1094,8 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
 
             if (stack_top > 0)
             {
+                menu_store(menu, get_menu_selection(
+                               gui_synclist_get_sel_pos(&lists), menu));
                 stack_top--;
                 menu = mstack[stack_top].menu;
                 int msel = mstack[stack_top].selected;
@@ -1112,9 +1145,11 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                         mstack[stack_top].menu = menu;
                         mstack[stack_top].selected = selected;
                         stack_top++;
+                        menu_store(menu, selected);
                         menu = temp;
                         transition_begin(TRANSITION_FORWARD);
-                        init_menu_lists(menu, &lists, 0, true, vps, buf, sizeof buf);
+                        init_menu_lists(menu, &lists, menu_recalled(menu), true,
+                                        vps, buf, sizeof buf);
                     }
                     break;
                 case MT_FUNCTION_CALL_W_PARAM:
@@ -1227,6 +1262,12 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
             gui_synclist_speak_item(&lists);
         }
     }
+
+    /* Left by Menu, a setting's Explain or the WPS as well as by Left: every
+     * menu still open keeps where it was */
+    menu_store(menu, get_menu_selection(gui_synclist_get_sel_pos(&lists), menu));
+    for (int i = 0; i < stack_top; i++)
+        menu_store(mstack[i].menu, mstack[i].selected);
 
     if (start_selected)
     {

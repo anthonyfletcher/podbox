@@ -962,12 +962,14 @@ extern struct menu_item_ex
  * unselected. Search is a way *into* the tree rather than a part of it, and a
  * settings screen whose first row is a search box reads as though that is
  * where the settings start. Same treatment the album lists give [Random] and
- * <All tracks>: one flick of the wheel brings it back. */
+ * <All tracks>: one flick of the wheel brings it back. A remembered row comes
+ * first. */
 static int settings_scrn(void * param)
 {
     (void)param;
     int selected = 1;
-    menu_set_pending_top_item(1);
+    if (!menu_recall(&main_menu_, &selected) || selected == 1)
+        menu_set_pending_top_item(1);
     return menu_result(do_menu(&main_menu_, &selected, NULL, false));
 }
 
@@ -2167,6 +2169,16 @@ static int root_menu_setup_screens(void)
     return new_screen;
 }
 
+/* Whether the screen just left was left by the Menu button, from its last
+ * press, which is the one that left it. Menu Returns to Top asks. */
+static bool left_by_menu_button(void)
+{
+    int button;
+
+    get_action_statuscode(&button);
+    return (button & ~(BUTTON_REL | BUTTON_REPEAT)) == BUTTON_MENU;
+}
+
 static int browser_default(void)
 {
     switch (global_settings.browser_default)
@@ -2226,6 +2238,8 @@ void root_menu(void)
                 podcasts_row(global_settings.segregate_podcasts, false);
                 if (last_screen != GO_TO_ROOT)
                     selected = get_selection(last_screen);
+                if (global_settings.menu_returns_to_top && left_by_menu_button())
+                    selected = 0;
                 global_status.last_screen = GO_TO_ROOT; /* We've returned to ROOT */
                 /* When we are in the main menu we want the hardware BACK
                  * button to be handled by HOST instead of rockbox */
