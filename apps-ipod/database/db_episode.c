@@ -245,8 +245,11 @@ static long month_year(const char *t)
         }
         else if ((a = number(&s, 2)) > 0 && *s == '/')
         {
-            s++;
-            if ((b = number(&s, 2)) >= 0 && !digit(*s) && *s != '/')
+            const char *y = ++s;
+
+            /* Two digits of year: "(1/3)" is a part, not January 2003 */
+            if ((b = number(&s, 2)) >= 0 && s - y == 2 && !digit(*s)
+                && *s != '/')
                 return ymd(b, a, 0);
         }
     }
