@@ -3942,6 +3942,35 @@ inline static int tempbuf_find_location(int id)
     return entry->seek;
 }
 
+/* Whether an entry read back from the temp file can be what add_tagcache()
+ * wrote: every string inside the entry's data and short enough for
+ * build_idx_buf. The file is the player's own, but a sector of it can come
+ * back as something else (an iFlash has returned 512 bytes of another file
+ * in the middle of one), and a length taken on trust from that is negative
+ * as often as not: read() then takes it for gigabytes and fills memory from
+ * build_idx_buf on. */
+static bool temp_entry_ok(const struct temp_file_entry *e)
+{
+    if (e->data_length < 0
+        || e->data_length > (int32_t)(TAG_COUNT * TAGCACHE_BUFSZ))
+        return false;
+
+    for (int tag = 0; tag < TAG_COUNT; tag++)
+    {
+        if (TAGCACHE_IS_NUMERIC(tag))
+            continue;
+        if (e->tag_length[tag] < 0
+            || e->tag_length[tag] >= build_idx_bufsz
+            || e->tag_offset[tag] < 0
+            || e->tag_offset[tag] > e->data_length - e->tag_length[tag])
+            return false;
+    }
+    return true;
+}
+
+/* build_index()'s answer for a temp file temp_entry_ok() turned down */
+#define BUILD_INDEX_TEMP_CORRUPT (-4)
+
 static bool build_numeric_indices(struct tagcache_header *h, int tmpfd)
 {
     struct master_header tcmh;
@@ -3990,6 +4019,12 @@ static bool build_numeric_indices(struct tagcache_header *h, int tmpfd)
                 sizeof(struct temp_file_entry))
             {
                 logf("read fail #1");
+                close(masterfd);
+                return false;
+            }
+            if (!temp_entry_ok(tfe))
+            {
+                logf("corrupt temp entry");
                 close(masterfd);
                 return false;
             }
@@ -4239,6 +4274,7 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     struct master_header   tcmh;
     int fd = -1, outfd = -1;
     bool error = false;
+    bool temp_corrupt = false;
     long master_count = 0;
     bool sorted = TAGCACHE_IS_SORTED(index_type);
 
@@ -4449,10 +4485,10 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
             }
 
             /* Read data. */
-            if (entry.tag_length[index_type] >= build_idx_bufsz)
+            if (!temp_entry_ok(&entry))
             {
-                logf("too long entry!");
-                return -2;
+                logf("corrupt temp entry");
+                return BUILD_INDEX_TEMP_CORRUPT;
             }
 
             lseek(tmpfd, entry.tag_offset[index_type], SEEK_CUR);
@@ -4555,9 +4591,10 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
             break;
         }
 
-        if (entry.tag_length[index_type] >= build_idx_bufsz)
+        if (!temp_entry_ok(&entry))
         {
-            logf("too long entry!");
+            logf("corrupt temp entry");
+            temp_corrupt = true;
             error = true;
             break;
         }
@@ -4599,6 +4636,8 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     }
     close(fd);
 
+    if (temp_corrupt)
+        return BUILD_INDEX_TEMP_CORRUPT;
     return error ? -2 : 1;
 }
 
@@ -5101,6 +5140,15 @@ static bool merge_temp(void)
             logf("tagcache failed init");
             if (ret == 0)
                 tc_stat.commit_delayed = true;
+            if (ret == BUILD_INDEX_TEMP_CORRUPT)
+            {
+                /* It cannot be merged on any later try either, and while it
+                 * waits rebuild_settle() leaves a rebuild's old database set
+                 * aside: without it the next scan starts over. */
+                debug_log(DEBUG_LOG_TAGCACHE,
+                          "commit: temp file is corrupt, dropped");
+                remove_db_file(TAGCACHE_FILE_TEMP);
+            }
 
             tc_stat.commit_step = 0;
             goto merge_error;
