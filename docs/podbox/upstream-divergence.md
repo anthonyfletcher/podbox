@@ -399,6 +399,12 @@ and produces the wrong firmware.
 | `buildzip.pl` | Upstream's `.map` block replaced by a comment | ~4 MB on the player at every sync. `release.sh` attaches the maps to the release; the comment makes a merge conflict here. |
 | `voice.pl`, `langstatus` | The application directory from `COREAPPSDIR`, falling back to whichever of `apps-ipod/` or `apps/` exists | `build-voices.sh` runs `make voice` with these on the build server. |
 
+### Changed tools
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `convttf.c` | A glyph whose ink starts left of the pen (`bitmap_left < 0`, with an advance) starts that much further left in its cell; every other glyph is placed as before | Centred in its cell, the hook of a `J` or `j` took the blank column and pushed the stem a pixel right of the other letters. The `noto-sans`, `noto-serif` and `seven-fifteen` fonts are built with it. |
+
 ### New tools
 
 | File | What it is |

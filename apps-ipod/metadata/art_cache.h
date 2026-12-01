@@ -63,6 +63,9 @@ void art_cache_init(void);
 /* tools/artcache_pb: one caching pass with no thread, recording the
  * database's marks when it completes; 'rebuild' purges first. */
 enum bg_result art_cache_tool_run(bool rebuild);
+/* After a pass that failed: whether a thumbnail or its record could not be
+ * written, rather than the database not read to the end */
+bool art_cache_tool_write_failed(void);
 #endif
 
 /* Load a cached .aat thumbnail from an open fd, area-average downscaled to

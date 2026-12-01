@@ -260,9 +260,12 @@ int main(int argc, char **argv)
 
     if (result != BG_DONE)
     {
-        printf(result == BG_FAILED
-               ? "The database could not be read to the end.\n"
-               : "The pass stopped before the end.\n");
+        printf(result != BG_FAILED
+               ? "The pass stopped before the end.\n"
+               : art_cache_tool_write_failed()
+               ? "Artwork could not be written to the player. Check it has\n"
+                 "free space and is not read-only.\n"
+               : "The database could not be read to the end.\n");
         return 1;
     }
     report((long)(time(NULL) - t0), art_cache_generation() - gen0);

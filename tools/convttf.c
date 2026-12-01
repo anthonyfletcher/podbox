@@ -825,6 +825,10 @@ void convttf(char* path, char* destfile, FT_Long face_index)
         /* insert empty pixels on the left */
         col_off = w - stride;
         if (col_off > 1) col_off /= 2;
+        /* Ink that starts left of the pen, as J's hook does, starts that
+         * much further left in the cell */
+        if (slot->bitmap_left < 0 && slot->advance.x > 0)
+            col_off += slot->bitmap_left;
         if (col_off < 0) col_off = 0;
 
         for(row=0; row < glyph_height; row++)

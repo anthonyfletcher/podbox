@@ -1945,7 +1945,8 @@ static void aa_log_miss(const char *kind, const char *dir)
 /* One full generation pass: walk every track filename, dedup by directory,
  * resolve folder art, and render any missing thumbnails; then the books, then
  * the people. Returns BG_INTERRUPTED if it was aborted (USB/DB busy/no memory)
- * and BG_FAILED if the database could not be read to the end. */
+ * and BG_FAILED if the database could not be read to the end or a thumbnail
+ * could not be written. */
 /* The two miss lists a pass is writing. One open file each for the whole pass
  * rather than an open/append/close per folder, which on a library with a lot
  * of coverless folders would be thousands of them. */
@@ -4090,6 +4091,11 @@ enum bg_result art_cache_tool_run(bool rebuild)
         aa_write_marks(&covered);
     }
     return result;
+}
+
+bool art_cache_tool_write_failed(void)
+{
+    return aa_io_failed;
 }
 #endif /* DBTOOL */
 
