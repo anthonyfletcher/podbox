@@ -674,7 +674,7 @@ static int music_colours(void *ctx, uint32_t out[3])
 static int32_t music_volume(void *ctx, int32_t steps)
 {
     (void)ctx;
-    int lo = sound_min(SOUND_VOLUME), hi = sound_max(SOUND_VOLUME);
+    int lo = sound_min(SOUND_VOLUME), hi = volume_ceiling();
     if (steps)
         adjust_volume((int)steps);
     if (hi <= lo)

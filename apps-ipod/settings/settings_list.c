@@ -877,12 +877,12 @@ static bool volume_limit_is_changed(void* setting, void* defaultval)
 {
     (void)defaultval;
     int current = *(int*)setting;
-    return (current != sound_max(SOUND_VOLUME));
+    return (current != volume_limit_default());
 }
 static void volume_limit_set_default(void* setting, void* defaultval)
 {
     (void)defaultval;
-    *(int*)setting = sound_max(SOUND_VOLUME);
+    *(int*)setting = volume_limit_default();
 }
 
 
@@ -1057,7 +1057,7 @@ const struct settings_list settings[] = {
                 MAX_FILES_IN_DIR_STEP,
                 NULL, NULL, NULL),
     CHOICE_SETTING(0, volume_adjust_mode, LANG_VOLUME_ADJUST_MODE,
-                   VOLUME_ADJUST_DIRECT, "volume adjustment mode",
+                   VOLUME_ADJUST_PERCEPTUAL, "volume adjustment mode",
                    "direct,perceptual", NULL, 2,
                    ID2P(LANG_DIRECT), ID2P(LANG_PERCEPTUAL)),
     INT_SETTING_NOWRAP(0, volume_adjust_norm_steps, LANG_VOLUME_ADJUST_NORM_STEPS,

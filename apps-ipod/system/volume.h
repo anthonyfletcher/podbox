@@ -23,6 +23,14 @@ enum volume_adjust_mode
 #define MIN_NORM_VOLUME_STEPS 10
 #define MAX_NORM_VOLUME_STEPS 100
 
+/* Maximum Volume Limit's default: 0 dB. The codec's gain above it is there
+ * for headphones that need it, chosen rather than given. */
+int volume_limit_default(void);
+
+/* The loudest the volume goes: the codec's maximum or the Maximum Volume
+ * Limit, whichever is lower. The top of every volume bar. */
+int volume_ceiling(void);
+
 /* check range, set volume and save settings */
 void setvol(void);
 void set_normalized_volume(int vol);

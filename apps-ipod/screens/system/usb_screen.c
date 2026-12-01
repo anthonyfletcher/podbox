@@ -81,7 +81,7 @@ static int volume_shown = VOLUME_NONE;
 
 static void volume_bar_update(void)
 {
-    const int min = sound_min(SOUND_VOLUME), max = sound_max(SOUND_VOLUME);
+    const int min = sound_min(SOUND_VOLUME), max = volume_ceiling();
     int level = !usb_audio_get_active() ? VOLUME_NONE
               : usb_audio_get_muted()   ? min
               : global_status.volume;

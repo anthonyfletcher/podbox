@@ -436,7 +436,7 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
     if (pb->type == SKIN_TOKEN_VOLUMEBAR)
     {
         int minvol = sound_min(SOUND_VOLUME);
-        int maxvol = sound_max(SOUND_VOLUME);
+        int maxvol = volume_ceiling();
         length = 1000;
         end = to_normalized_volume(global_status.volume, minvol, maxvol, length);
     }

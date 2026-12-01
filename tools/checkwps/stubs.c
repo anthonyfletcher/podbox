@@ -388,6 +388,7 @@ void notes_chose_page(int value) { (void)value; }
 void notes_chose_quote(int value) { (void)value; }
 void notes_chose_text(int value) { (void)value; }
 void spoken_speed_set(int pct) { (void)pct; }
+int  volume_limit_default(void) { return 0; }
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 void tv_out_size_set(int size) { (void)size; }
 #ifdef HAVE_VIDEOOUT_STANDARD

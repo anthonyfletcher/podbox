@@ -622,10 +622,11 @@ void iap_set_remote_volume(void)
     iap_send_tx();
 }
 
+/* A dock's 0-255 runs up to the limit, as the player's own bar does */
 unsigned char iap_volume_to_byte(int volume)
 {
     const int min = sound_min(SOUND_VOLUME);
-    const int max = sound_max(SOUND_VOLUME);
+    const int max = volume_ceiling();
 
     if (volume <= min)
         return 0;
@@ -637,7 +638,7 @@ unsigned char iap_volume_to_byte(int volume)
 int iap_byte_to_volume(unsigned char level)
 {
     const int min = sound_min(SOUND_VOLUME);
-    const int max = sound_max(SOUND_VOLUME);
+    const int max = volume_ceiling();
 
     return min + (level * (max - min) + 127) / 255;
 }

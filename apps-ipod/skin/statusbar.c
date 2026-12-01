@@ -27,6 +27,7 @@
 #include "input/action.h" /* for keys_locked */
 #include "statusbar.h"
 #include "system/appevents.h"
+#include "system/volume.h"
 #include "timefuncs.h"
 
 /* FIXME: should be removed from icon.h to avoid redefinition,
@@ -344,7 +345,7 @@ static bool gui_statusbar_icon_volume(struct gui_statusbar * bar, int volume)
                     STATUSBAR_Y_POS, 7, SB_ICON_HEIGHT);
     }
     else {
-        const int maxvol = sound_max(SOUND_VOLUME);
+        const int maxvol = volume_ceiling();
 
         if (volume > maxvol)
             volume = maxvol;

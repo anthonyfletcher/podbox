@@ -31,6 +31,19 @@
 #include "output_sound.h"
 #include "volume.h"
 
+int volume_limit_default(void)
+{
+    return sound_max(SOUND_VOLUME) < 0 ? sound_max(SOUND_VOLUME) : 0;
+}
+
+int volume_ceiling(void)
+{
+    int max = sound_max(SOUND_VOLUME);
+
+    return global_settings.volume_limit < max ? global_settings.volume_limit
+                                              : max;
+}
+
 static int volume_in_range(void)
 {
     const int min_vol = sound_min(SOUND_VOLUME);
@@ -99,17 +112,20 @@ void setvol(void)
 
 static short norm_tab[MAX_NORM_VOLUME_STEPS+2];
 static int norm_tab_num_steps;
+static int norm_tab_max;
 static int norm_tab_size;
 
+/* The perceptual steps, spread up to the limit so that none is dead */
 static void update_norm_tab(void)
 {
     const int lim = global_settings.volume_adjust_norm_steps;
-    if (lim == norm_tab_num_steps)
+    const int max = volume_ceiling();
+    if (lim == norm_tab_num_steps && max == norm_tab_max)
         return;
     norm_tab_num_steps = lim;
+    norm_tab_max = max;
 
     const int min = sound_min(SOUND_VOLUME);
-    const int max = sound_max(SOUND_VOLUME);
     const int step = sound_steps(SOUND_VOLUME);
 
     /* Ensure the table contains the minimum volume */
