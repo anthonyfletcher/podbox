@@ -730,13 +730,16 @@ static int wps_back_to(int screen)
 
 /* The screens that slide in and out with Screen Transitions: lists, which
  * draw once and wait for a button. Now Playing slides too, the whole screen,
- * its exits to a list beginning the slide away from it in wps.c. */
+ * its exits to a list beginning the slide away from it in wps.c, and so do
+ * the carousels, which send theirs after their first frame. */
 static bool slides(int screen)
 {
     if (screen >= GO_TO_TAGNAVI_FIRST && screen <= GO_TO_TAGNAVI_LAST)
         return true;
     switch (screen)
     {
+        case GO_TO_ALBUM_COVERS:
+        case GO_TO_ARTIST_PORTRAITS:
         case GO_TO_FILEBROWSER:
         case GO_TO_DBBROWSER:
         case GO_TO_PODCASTS:

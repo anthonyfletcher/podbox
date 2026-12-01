@@ -84,6 +84,7 @@
 #include "draw/icon_bitmaps.h"
 #include "widgets/menu.h"             /* MENUITEM_STRINGLIST, do_menu */
 #include "draw/bmp.h"              /* read_bmp_file */
+#include "draw/transition.h"
 #include "draw/jpeg_load.h"        /* read_jpeg_file */
 #include "power.h"
 #include "cpu.h"
@@ -4356,6 +4357,10 @@ static int album_covers_loop(void)
     int spoken_index = -1;
     long speak_due = 0;         /* when the slide at rest is said; 0 none */
 
+    /* The first button wait comes before the first frame: the slide in is
+     * sent after that frame instead */
+    transition_defer();
+
     while (true) {
         /* An artwork pass finished while the carousel was open. Slides loaded
          * while it ran may have got the placeholder because their thumbnail had
@@ -4712,6 +4717,7 @@ static int album_covers_loop(void)
                                     LCD_WIDTH, pf_text_h);
             }
             full_repaint_owed = false;
+            transition_run_deferred();
 #if PF_SHOW_STATS
             pf_stats_frame(t_start, t_flush - t_start, USEC_TIMER - t_flush);
 #endif
@@ -4886,6 +4892,15 @@ int carousel_run(const struct carousel_model *m, const char *selected_file)
     ret = album_covers_loop();
     glide_sync(false);
     button_set_sw_poweroff_state(true);
+
+    /* The slide away takes its picture here: the activity's pop below
+     * redraws the theme over the covers. The context menu opens unslid. */
+    if (ret != CAROUSEL_CONTEXT)
+    {
+        transition_begin(ret >= 0 || ret == GO_TO_PREVIOUS_MUSIC
+                         ? TRANSITION_FORWARD : TRANSITION_BACK);
+        transition_whole_screen();
+    }
 
     cleanup();
 

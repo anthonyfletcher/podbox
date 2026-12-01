@@ -23,6 +23,12 @@ void transition_whole_screen(void);
 /* Runs the slide begun, once the next screen has drawn; get_action() calls
  * it as the screen waits for a button. */
 void transition_run(void);
+/* For a screen that waits for a button before it first draws: the slide
+ * begun, whole-screen, waits for transition_run_deferred() instead, and the
+ * panel is held afresh from now. Does nothing without a slide held. */
+void transition_defer(void);
+/* Runs a deferred slide; nothing otherwise. Cheap enough for every frame. */
+void transition_run_deferred(void);
 /* Drops a slide begun and shows the screen as it is: for anything that
  * must show at once, such as a splash. */
 void transition_cancel(void);

@@ -13,7 +13,9 @@
  * for a button, get_action() calls transition_run(), and the slide is sent
  * frame by frame, each row from the copy and from the framebuffer, so the
  * new screen is never disturbed. A screen that takes longer than the hold
- * to draw ends it and simply appears.
+ * to draw ends it and simply appears. A screen that waits for a button before
+ * it first draws, as the carousel does, calls transition_defer() and then
+ * transition_run_deferred() once its first frame is in the framebuffer.
  *
  * What slides is the theme's list area, the UI viewport its %Vi gives, or
  * the bounding box of the old and new ones when they differ. Everything
@@ -51,6 +53,7 @@ struct area
 static fb_data old_screen[LCD_WIDTH * LCD_HEIGHT];
 static bool armed;
 static bool whole;
+static bool deferred;
 static enum transition_dir armed_dir;
 static struct area old_area;
 
@@ -161,6 +164,7 @@ void transition_begin(enum transition_dir dir)
     armed_dir = dir;
     armed = true;
     whole = false;
+    deferred = false;
     lcd_hold_updates(HOLD_TICKS);
 }
 
@@ -169,8 +173,26 @@ void transition_whole_screen(void)
     whole = true;
 }
 
+void transition_defer(void)
+{
+    if (!armed || !lcd_updates_held())
+        return;
+    deferred = true;
+    whole = true;
+    lcd_hold_updates(HOLD_TICKS);
+}
+
+void transition_run_deferred(void)
+{
+    if (!deferred)
+        return;
+    deferred = false;
+    transition_run();
+}
+
 void transition_cancel(void)
 {
+    deferred = false;
     if (!armed)
         return;
     armed = false;
@@ -181,7 +203,7 @@ void transition_cancel(void)
 
 void transition_run(void)
 {
-    if (!armed)
+    if (!armed || deferred)
         return;
     armed = false;
 

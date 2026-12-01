@@ -822,8 +822,14 @@ static bool show_album_covers(long *go_to)
 {
     int ret;
 
+    transition_begin(TRANSITION_FORWARD);
+    transition_whole_screen();
     gwps_leave_wps(false);
     ret = album_covers(NULL);
+    /* The carousel took the picture; this sets the way: on to an album's
+     * tracks, or back to here or the root */
+    transition_begin(ret == GO_TO_ALBUM_COVERS_TRACKS ? TRANSITION_FORWARD
+                                                      : TRANSITION_BACK);
     if (ret == GO_TO_ALBUM_COVERS_TRACKS || ret == GO_TO_ROOT)
         *go_to = ret;
     /* audio stopped in Album covers; return to WPS
