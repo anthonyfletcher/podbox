@@ -77,7 +77,7 @@ static const char* vol_limit_format(char* buffer, size_t buffer_size, int value,
 }
 
 /* Volume Limit as a number range. Its settings table entry is a custom setting,
- * since its default is the codec's greatest volume, and so has no range; this
+ * since its range is the codec's, known only at run time; this
  * stands in for it on its own screen and on its menu row. */
 const struct settings_list *volume_limit_setting(void)
 {
@@ -97,7 +97,7 @@ const struct settings_list *volume_limit_setting(void)
 
     setting.flags = F_BANFROMQS|F_INT_SETTING|F_T_INT|F_NO_WRAP;
     setting.lang_id = LANG_VOLUME_LIMIT;
-    setting.default_val.int_ = volume_limit_int_setting.max;
+    setting.default_val.int_ = volume_limit_default();
     setting.int_setting = &volume_limit_int_setting;
     setting.setting = &global_settings.volume_limit;
     return &setting;
@@ -126,64 +126,6 @@ static int volume_limit_callback(int action,
     }
     return action;
 }
-
-#ifdef HAVE_OUTPUT_SOUND
-/* The top row while an external output plays: which it is and its choice,
- * and the choice itself on select */
-static int *playing_choice(void)
-{
-#ifdef HAVE_OUTPUT_SOUND_DAC
-    if (output_sound_playing() == OUTPUT_TO_USB_DAC)
-        return &global_settings.usb_dac_sound;
-#endif
-#ifdef HAVE_OUTPUT_SOUND_DOCK
-    return &global_settings.dock_sound;
-#else
-    return &global_settings.usb_dac_sound;
-#endif
-}
-
-static int playing_to(void)
-{
-    const struct settings_list *s = find_setting(playing_choice());
-
-    option_screen(s, NULL, false, ID2P(s->lang_id));
-    return 0;
-}
-
-static char *playing_to_name(int selected_item, void *data,
-                             char *buffer, size_t buffer_len)
-{
-    static const int choices[] = {
-        [OUTPUT_SOUND_SAME] = LANG_OUTPUT_SOUND_SAME,
-        [OUTPUT_SOUND_OWN]  = LANG_OUTPUT_SOUND_OWN,
-        [OUTPUT_SOUND_OFF]  = LANG_OFF,
-    };
-    int to = output_sound_playing() == OUTPUT_TO_USB_DAC ?
-             LANG_PLAYING_TO_USB_DAC : LANG_PLAYING_TO_DOCK_CAR;
-
-    (void)selected_item;
-    (void)data;
-    snprintf(buffer, buffer_len, "%s: %s", str(to),
-             str(choices[*playing_choice()]));
-    return buffer;
-}
-
-static int playing_to_callback(int action,
-                               const struct menu_item_ex *this_item,
-                               struct gui_synclist *this_list)
-{
-    (void)this_item;
-    (void)this_list;
-    if (action == ACTION_REQUEST_MENUITEM
-        && output_sound_playing() == OUTPUT_TO_HEADPHONES)
-        return ACTION_EXIT_MENUITEM;
-    return action;
-}
-
-MENUITEM_FUNCTION_DYNTEXT(playing_to_item, 0, playing_to, playing_to_name,
-                          NULL, NULL, playing_to_callback, Icon_NOICON);
-#endif /* HAVE_OUTPUT_SOUND */
 
 /** Sound menu **/
 MENUITEM_SETTING(volume, &global_status.volume, VOLUME_ROW);
@@ -383,6 +325,11 @@ static bool own_hidden(int action, int choice)
 {
     return action == ACTION_REQUEST_MENUITEM && choice != OUTPUT_SOUND_OWN;
 }
+
+/* While an output plays, its menu is reached from the top row instead */
+static int output_menu_callback(int action,
+                                const struct menu_item_ex *this_item,
+                                struct gui_synclist *this_list);
 #endif /* HAVE_OUTPUT_SOUND */
 
 #ifdef HAVE_OUTPUT_SOUND_DAC
@@ -401,7 +348,8 @@ MENUITEM_FUNCTION_W_PARAM(edit_usb_dac, MENU_FUNC_CHECK_RETVAL,
                           ID2P(LANG_EDIT_USB_DAC_SOUND), edit_sound,
                           (void *)OUTPUT_TO_USB_DAC, edit_usb_dac_callback,
                           Icon_NOICON);
-MAKE_MENU(usb_dac_sound_menu, ID2P(LANG_USB_DAC_SOUND), NULL, Icon_NOICON,
+MAKE_MENU(usb_dac_sound_menu, ID2P(LANG_USB_DAC_SOUND), output_menu_callback,
+          Icon_NOICON,
           &usb_dac_sound, &edit_usb_dac);
 #endif
 
@@ -421,9 +369,76 @@ MENUITEM_FUNCTION_W_PARAM(edit_dock, MENU_FUNC_CHECK_RETVAL,
                           ID2P(LANG_EDIT_DOCK_CAR_SOUND), edit_sound,
                           (void *)OUTPUT_TO_DOCK, edit_dock_callback,
                           Icon_NOICON);
-MAKE_MENU(dock_sound_menu, ID2P(LANG_DOCK_CAR_SOUND), NULL, Icon_NOICON,
+MAKE_MENU(dock_sound_menu, ID2P(LANG_DOCK_CAR_SOUND), output_menu_callback,
+          Icon_NOICON,
           &dock_sound, &edit_dock);
 #endif
+
+#ifdef HAVE_OUTPUT_SOUND
+/* The menu of the external output that is playing, or NULL */
+static const struct menu_item_ex *playing_menu(void)
+{
+    switch (output_sound_playing())
+    {
+#ifdef HAVE_OUTPUT_SOUND_DAC
+        case OUTPUT_TO_USB_DAC:
+            return &usb_dac_sound_menu;
+#endif
+#ifdef HAVE_OUTPUT_SOUND_DOCK
+        case OUTPUT_TO_DOCK:
+            return &dock_sound_menu;
+#endif
+        default:
+            return NULL;
+    }
+}
+
+static int output_menu_callback(int action,
+                                const struct menu_item_ex *this_item,
+                                struct gui_synclist *this_list)
+{
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && this_item == playing_menu())
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+/* The top row while an external output plays: names it, so the rows hidden
+ * below are explained, and opens its menu */
+static int playing_to(void)
+{
+    int ret = do_menu(playing_menu(), NULL, NULL, false);
+
+    /* Back returns here; Menu and USB go on up */
+    return ret == GO_TO_PREVIOUS ? 0 : ret;
+}
+
+static char *playing_to_name(int selected_item, void *data,
+                             char *buffer, size_t buffer_len)
+{
+    (void)selected_item;
+    (void)data;
+    (void)buffer;
+    (void)buffer_len;
+    return str(output_sound_playing() == OUTPUT_TO_USB_DAC ?
+               LANG_PLAYING_TO_USB_DAC : LANG_PLAYING_TO_DOCK_CAR);
+}
+
+static int playing_to_callback(int action,
+                               const struct menu_item_ex *this_item,
+                               struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && playing_menu() == NULL)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_FUNCTION_DYNTEXT(playing_to_item, MENU_FUNC_CHECK_RETVAL,
+                          playing_to, playing_to_name, NULL, NULL,
+                          playing_to_callback, Icon_NOICON);
+#endif /* HAVE_OUTPUT_SOUND */
 
 MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
 #ifdef HAVE_OUTPUT_SOUND

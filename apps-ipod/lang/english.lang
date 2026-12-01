@@ -29376,7 +29376,7 @@
 </phrase>
 <phrase>
   id: LANG_PLAYING_TO_USB_DAC
-  desc: Sound Settings, top row while a USB DAC plays: followed by its choice
+  desc: Sound Settings, top row while a USB DAC plays: opens its menu
   user: core
   <source>
     *: "Playing to USB DAC"
@@ -29390,7 +29390,7 @@
 </phrase>
 <phrase>
   id: LANG_PLAYING_TO_DOCK_CAR
-  desc: Sound Settings, top row while a dock or car plays: followed by its choice
+  desc: Sound Settings, top row while a dock or car plays: opens its menu
   user: core
   <source>
     *: "Playing to Dock or Car"
