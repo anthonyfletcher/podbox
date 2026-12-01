@@ -13,10 +13,14 @@
  * libfile beside the banners, of this cache format's version, so a format
  * change makes them all again.
  *
+ * A .jpg of exactly the banner's size beside a page of its name is drawn as
+ * it is when the page opens (art_banner_draw()): the sweep passes it by, and
+ * it takes no place among the BANNER_MAX.
+ *
  * Parts, in order:
  *   - the stamps
  *   - making one banner: cropped to fill 320 x 132, centred across and a
- *     third of the way down
+ *     third of the way down; or drawing one of exactly that size
  *   - the sweep: People, Albums, and /Notes's other folders
  *   - lookups by person, by album and by page
  *   - the moved banners, user/banners.dat
@@ -147,6 +151,33 @@ static int banner_read(const char *path, struct bitmap *bm, int fmt, int w,
     rc = image_load(&src, bm, (int)size, fmt, NULL);
     close(src.fd);
     return rc;
+}
+
+/* Whether the picture at `path` is a .jpg of exactly the banner's size. The
+ * JPEG reader keeps its state in `buf` even to read the size, so `size` is a
+ * decode buffer's. */
+static bool banner_exact(const char *path, void *buf, size_t size)
+{
+    struct bitmap bm;
+    const char *dot = strrchr(path, '.');
+
+    return dot && !strcasecmp(dot, ".jpg")
+           && banner_read(path, &bm, FORMAT_NATIVE | FORMAT_RETURN_SIZE,
+                          ART_BANNER_W, ART_BANNER_H, buf, size) > 0
+           && bm.width == ART_BANNER_W && bm.height == ART_BANNER_H;
+}
+
+bool art_banner_draw(const char *path, void *px, void *buf, size_t size)
+{
+    struct bitmap bm;
+
+    if (!banner_exact(path, buf, size)
+        || banner_read(path, &bm, FORMAT_NATIVE | FORMAT_DITHER, ART_BANNER_W,
+                       ART_BANNER_H, buf, size) <= 0
+        || bm.width != ART_BANNER_W || bm.height != ART_BANNER_H)
+        return false;
+    memcpy(px, bm.data, (size_t)ART_BANNER_W * ART_BANNER_H * FB_DATA_SZ);
+    return true;
 }
 
 /* The banner of the image at `path`, written to `out`. The image is scaled
@@ -283,6 +314,23 @@ struct banner_sweep
     bool (*stop)(void);
 };
 
+/* Whether the picture at `path` is drawn as it is: a page of its name is
+ * beside it, and it is exactly the banner's size */
+static bool banner_drawn_as_is(const char *path, void *buf, size_t size)
+{
+    const char *dot = strrchr(path, '.');
+    int stem = (int)(dot - path);
+
+    snprintf(banner_tmp, sizeof(banner_tmp), "%.*s.md", stem, path);
+    if (!file_exists(banner_tmp))
+    {
+        snprintf(banner_tmp, sizeof(banner_tmp), "%.*s.txt", stem, path);
+        if (!file_exists(banner_tmp))
+            return false;
+    }
+    return banner_exact(path, buf, size);
+}
+
 /* One folder of /Notes: each image's banner kept, made or made again, into
  * banner_new. False when `stop` stopped it. */
 static bool banner_sweep_dir(const char *dir, int kind, uint32_t folder,
@@ -321,10 +369,12 @@ static bool banner_sweep_dir(const char *dir, int kind, uint32_t folder,
             rec.key = banner_other_key(rec.key, folder);
         if (!rec.key || banner_find(banner_new, s->n_new, rec.key, kind) >= 0)
             continue;                       /* no name, or a second image */
+        snprintf(banner_path, sizeof(banner_path), "%s/%s", dir, e->d_name);
+        if (!strcasecmp(dot, ".jpg") && banner_drawn_as_is(banner_path, s->buf, s->size))
+            continue;
         if (s->n_new == BANNER_MAX)
             break;                  /* full: the rest have no banner */
 
-        snprintf(banner_path, sizeof(banner_path), "%s/%s", dir, e->d_name);
         rec.stamp = banner_stamp(banner_path, &info);
         o = banner_find(banner_old, s->n_old, rec.key, kind);
         if (o >= 0)

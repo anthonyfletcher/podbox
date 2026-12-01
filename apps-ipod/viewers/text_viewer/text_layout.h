@@ -24,7 +24,9 @@ struct text_layout
     unsigned dim;       /* dim text's colour */
     bool head_bold;     /* headings set in `bold`, as bold text is, but for
                          * those TS_HEADING_MINOR marks */
-    bool links;         /* names drawn as links: in `link`, and the one
+    bool minor_bold;    /* with head_bold, those TS_HEADING_MINOR marks
+                         * bold too */
+    bool links;        /* names drawn as links: in `link`, and the one
                          * whose TS_NAME_OPEN is at `current` in `link_on`,
                          * the caller having filled a box of `link` behind
                          * it. Off, names are plain text. */
@@ -65,6 +67,7 @@ struct tl_line
 #define TL_BULLET     0x8f              /* TS_BULLET's */
 #define TL_NUMBERED   0x90
 #define TL_MINOR      0x91              /* TS_HEADING_MINOR's */
+#define TL_ADDRESS    0x92              /* TS_ADDRESS's, inside a hidden part */
 
 /* Width of the `n` bytes at `s`, which must have a byte after them that can
  * be written: it is set to NUL while they are measured */

@@ -38,6 +38,12 @@ bool art_banner_each_dir(bool (*fn)(const char *dir, int kind,
  * false then. */
 bool art_banner_sweep(void *workbuf, size_t worksz, bool (*stop)(void));
 
+/* The picture at `path` decoded into `px`, a banner's pixels, with `buf`,
+ * `size` bytes, to work in: only a .jpg of exactly the banner's size, which
+ * beside a page of its name the sweep does not cache. False for any other
+ * picture, or none. */
+bool art_banner_draw(const char *path, void *px, void *buf, size_t size);
+
 /* Forgets every cached banner, so the next sweep makes them all again */
 void art_banner_forget(void);
 

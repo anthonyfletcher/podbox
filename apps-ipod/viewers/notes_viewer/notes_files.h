@@ -65,6 +65,11 @@ bool notes_page_wins(int page, int best);
 int notes_pages_by(int field, uint32_t value, int *at);
 /* The same for the pages beside the music in the folder path_key() `dir` */
 int notes_pages_in(uint64_t dir, int *at);
+/* The page at `len` bytes of `rel`, its place under /Notes with or without
+ * its extension (`People/Steve Gadd`), as a labelled link names it; -1 for
+ * none. Capitals do not matter, as on the player's disk. The UI thread's
+ * only. */
+int notes_page_at(const char *rel, size_t len);
 /* The name a page's file gives it: its file name without the extension, or
  * beside the music its folder's name. The UI thread's only. */
 void notes_page_name(const struct notes_page *pg, char *name, size_t size);

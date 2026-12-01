@@ -1343,6 +1343,9 @@ licences of everything inside it in full, in `LICENSES.txt`.
   https://github.com/Polytracker/ipod-artist-photos)
   - Liner notes from MusicBrainz credits, retrying Last.fm, and the idea that became
     `--undo`
+- PodBox's notes-wiki branch by Polytracker (https://github.com/Polytracker/podbox), GPL v2
+  - Liner Notes' labelled links, banners from a page's own picture, its reading changes and
+    three settings, and the JPEG decoder's four Huffman tables
 
 ### Album Artwork in Screenshots
 

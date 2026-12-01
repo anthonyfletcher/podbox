@@ -714,6 +714,9 @@ struct user_settings
                                        heads, quote */
     bool liner_notes_banners;       /* the picture at the top of a page */
     bool liner_notes_progress;      /* the line along the foot */
+    int liner_notes_subheadings;    /* NOTES_SUB_*, notes_viewer.h */
+    int liner_notes_open_at;        /* NOTES_OPEN_* */
+    int liner_notes_when_playing;   /* NOTES_PLAYING_* */
     /* Which of the rows above a Music list are shown: [All Tracks],
      * [Random] and [Shuffle Albums] */
     bool show_all_tracks_row;

@@ -931,6 +931,20 @@ and opens a little faster.
 Shows how far the playing track has got, as a thin line along the foot of
 each page.
 
+[liner notes subheadings]
+How a page's lesser headings (## and deeper) are set: underlined, or bold
+at the size of the text with no line under them.
+
+[liner notes open at]
+Where Liner Notes opens from Now Playing. Playing Track opens at the playing
+track's write-up, or its row in the album's track list. Top of Album Page
+always opens at the top of the album's page.
+
+[liner notes when playing]
+What happens when you play a track or album from a page. Go to Now Playing
+shows the now-playing screen. Stay on Page starts the music and leaves you on
+the page, where you were.
+
 [art cache album source]
 Where covers of albums, books and podcasts come from: the image in the folder,
 the art embedded in the files, or both, the first named taking precedence. An

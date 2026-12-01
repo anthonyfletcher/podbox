@@ -34,6 +34,27 @@ enum
  * and links make them, or a NOTES_FROM_* one more than its own value */
 #define NOTES_STYLE_AUTO 0
 
+/* liner_notes_subheadings: how a `##` heading or deeper is set */
+enum
+{
+    NOTES_SUB_UNDERLINED = 0,
+    NOTES_SUB_BOLD,             /* bold at the body's size, no rule */
+};
+
+/* liner_notes_open_at: where Liner Notes from Now Playing opens */
+enum
+{
+    NOTES_OPEN_TRACK = 0,       /* the playing track's section or row */
+    NOTES_OPEN_ALBUM,           /* the top of the album's page */
+};
+
+/* liner_notes_when_playing: where playing from a page goes */
+enum
+{
+    NOTES_PLAYING_WPS = 0,      /* to Now Playing */
+    NOTES_PLAYING_STAY,         /* back to the page, where it was */
+};
+
 /* The option callbacks of Custom's rows: choosing Chosen Colour opens the
  * colour picker on that row's colour */
 void notes_chose_text(int value);

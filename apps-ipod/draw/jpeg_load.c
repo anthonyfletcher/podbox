@@ -100,6 +100,10 @@ typedef struct uint8_rgb jpeg_pix_t;
  * colour image and 6 for a grey one. */
 #define PROG_MAX_SCANS 32
 
+/* Huffman table slots: four, as the standard allows. A baseline image uses
+ * two; an encoder optimising each scan of a progressive one may use all four */
+#define HUFF_TBLS 4
+
 /* One scan of a progressive image, and where it was left: everything needed
  * to carry on decoding it from the next row of MCUs. */
 struct prog_scan
@@ -112,8 +116,9 @@ struct prog_scan
     int eobrun;                 /* blocks still to skip in an end-of-band run */
     int restart_interval;
     int restart;                /* MCUs until the next restart marker */
-    const unsigned char *dc_tbl[2]; /* Huffman tables by slot, as DHT bytes */
-    const unsigned char *ac_tbl[2];
+    const unsigned char *dc_tbl[HUFF_TBLS]; /* Huffman tables by slot, as DHT
+                                             * bytes */
+    const unsigned char *ac_tbl[HUFF_TBLS];
     unsigned char comps;        /* components in the scan */
     unsigned char comp[4];      /* their frame component indices */
     unsigned char dc_sel[4];
@@ -137,8 +142,9 @@ struct prog
     bool spent;                 /* every scan has run past the data */
     int eobrun;
     int restart;
-    const unsigned char *loaded_dc[2]; /* tables now in the derived slots */
-    const unsigned char *loaded_ac[2];
+    const unsigned char *loaded_dc[HUFF_TBLS]; /* tables now in the derived
+                                                * slots */
+    const unsigned char *loaded_ac[HUFF_TBLS];
     bool refines[4];            /* component has AC refinement scans */
     int nstore[4];
     int stripe_w[4];            /* blocks across the stripe */
@@ -195,9 +201,9 @@ struct jpeg
 
     int16_t quanttable[4][QUANT_TABLE_LENGTH];/* raw quantization tables 0-3 */
 
-    struct huffman_table hufftable[2]; /* Huffman tables  */
-    struct derived_tbl dc_derived_tbls[2]; /* Huffman-LUTs */
-    struct derived_tbl ac_derived_tbls[2];
+    struct huffman_table hufftable[HUFF_TBLS]; /* Huffman tables  */
+    struct derived_tbl dc_derived_tbls[HUFF_TBLS]; /* Huffman-LUTs */
+    struct derived_tbl ac_derived_tbls[HUFF_TBLS];
 
     struct frame_component frameheader[4]; /* Component descriptor */
     struct scan_component scanheader[4]; /* Huffman tables per component */
@@ -1222,7 +1228,7 @@ static int process_markers(struct jpeg* p_jpeg)
                     p_jpeg->dht_gen++;
                     int sum = 0;
                     i = c & 0x0F; /* table index */
-                    if (i > 1)
+                    if (i >= HUFF_TBLS)
                     {
                         return (-5); /* Huffman table index out of range */
                     } else {
@@ -1329,7 +1335,7 @@ static int process_markers(struct jpeg* p_jpeg)
                         /* checked before it is stored: indexing stops at a
                          * bad scan and decodes the scans before it, and the
                          * selectors index the derived tables */
-                        if ((c >> 4) > 1 || (c & 0x0F) > 1)
+                        if ((c >> 4) >= HUFF_TBLS || (c & 0x0F) >= HUFF_TBLS)
                             return -7;
                         p_jpeg->scanheader[i].DC_select = c >> 4;
                         p_jpeg->scanheader[i].AC_select = c & 0x0F;
@@ -1370,8 +1376,8 @@ static int process_markers(struct jpeg* p_jpeg)
                         >> 4;
                     p_jpeg->scanheader[i].AC_select = c & 0x0F;
                     marker_size -= 2;
-                    if (p_jpeg->scanheader[i].DC_select > 1
-                     || p_jpeg->scanheader[i].AC_select > 1)
+                    if (p_jpeg->scanheader[i].DC_select >= HUFF_TBLS
+                     || p_jpeg->scanheader[i].AC_select >= HUFF_TBLS)
                     {
                         return (-5); /* Huffman table index out of range */
                     }
@@ -1726,14 +1732,15 @@ INLINE void fix_headers(struct jpeg* p_jpeg)
 
 INLINE void fix_huff_tables(struct jpeg *p_jpeg)
 {
-    fix_huff_tbl(p_jpeg->hufftable[0].huffmancodes_dc,
-        &p_jpeg->dc_derived_tbls[0]);
-    fix_huff_tbl(p_jpeg->hufftable[0].huffmancodes_ac,
-        &p_jpeg->ac_derived_tbls[0]);
-    fix_huff_tbl(p_jpeg->hufftable[1].huffmancodes_dc,
-        &p_jpeg->dc_derived_tbls[1]);
-    fix_huff_tbl(p_jpeg->hufftable[1].huffmancodes_ac,
-        &p_jpeg->ac_derived_tbls[1]);
+    int i;
+
+    for (i = 0; i < HUFF_TBLS; i++)
+    {
+        fix_huff_tbl(p_jpeg->hufftable[i].huffmancodes_dc,
+            &p_jpeg->dc_derived_tbls[i]);
+        fix_huff_tbl(p_jpeg->hufftable[i].huffmancodes_ac,
+            &p_jpeg->ac_derived_tbls[i]);
+    }
 }
 
 /* Because some of the IDCT routines never multiply by any constants, and
@@ -2103,8 +2110,8 @@ static int prog_skip_scan(struct jpeg *p_jpeg)
 static int prog_index(struct jpeg *p_jpeg, char *top, char *floor)
 {
     struct prog *pr = &p_jpeg->prog;
-    const unsigned char *cur_dc[2] = { NULL, NULL };
-    const unsigned char *cur_ac[2] = { NULL, NULL };
+    const unsigned char *cur_dc[HUFF_TBLS] = { NULL };
+    const unsigned char *cur_ac[HUFF_TBLS] = { NULL };
     uint64_t want[4], done[4] = { 0, 0, 0, 0 };
     int seen_gen = -1;
     unsigned char *tbl;
@@ -2137,7 +2144,8 @@ static int prog_index(struct jpeg *p_jpeg, char *top, char *floor)
         memset(sc, 0, sizeof(*sc));
         if (seen_gen != p_jpeg->dht_gen)
         {
-            cur_dc[0] = cur_dc[1] = cur_ac[0] = cur_ac[1] = NULL;
+            memset(cur_dc, 0, sizeof(cur_dc));
+            memset(cur_ac, 0, sizeof(cur_ac));
             seen_gen = p_jpeg->dht_gen;
         }
 

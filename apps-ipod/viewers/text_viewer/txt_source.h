@@ -181,6 +181,10 @@ void ts_close(ts_source *s);
 /* Just after TS_HEADING_OPEN, a `##` heading or deeper: a lesser heading,
  * which a screen that sets headings in bold underlines instead */
 #define TS_HEADING_MINOR 0xE011
+/* First inside a name's hidden part, a `[label](address)`'s: the rest of
+ * the part is the page's place under /Notes, `People/Steve Gadd`, its
+ * spaces no-break spaces. The label is the whole of what shows. */
+#define TS_ADDRESS       0xE012
 
 /* The text of the note `href` refers to from chapter `part`, into buf as a
  * string: the element that has the id, or the paragraph an inline one is

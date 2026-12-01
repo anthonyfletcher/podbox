@@ -94,6 +94,23 @@ Four words in brackets say what kind of thing you mean instead:
 | `[Peg (track)]` | A track: on the page's own album first, then the artist's, then any. `[Steely Dan - Peg (track)]` names the artist |
 | `[Recording (section)]` | A heading of this page. Left comes back. A heading the page doesn't have leaves the name plain text |
 
+A link can show other words than the name it finds, and go straight to one
+page: put the page's place in `/Notes` after it, in round brackets,
+without the `.md`:
+
+```markdown
+[Gadd](People/Steve Gadd) played on [the title track](Albums/Steely Dan - Aja)
+```
+
+Only the words in square brackets show. The page is the one at that place,
+whatever its name looks like, so of two people called John Smith,
+`[John Smith](People/John Smith (producer))` is always the producer. Write
+the place inside `<>` -- `(<People/Steve Gadd>)` -- and other Markdown
+readers open it too; `%20` for a space works as well. A place with no page
+goes where its last part would as a `[Name]`, so a page you have taken out
+still reaches the library. A web address, `(https://...)`, is not a link on
+the player: its words show as plain text.
+
 A track has no page of its own: its link opens its album's page at its
 section of the notes, or at its row in the track list. Notes with sections
 for some tracks have no track list, so a link to a track without a section
@@ -218,7 +235,12 @@ added at the end when it has no list of its own.
 
 While music plays, hold `Select` on the Now Playing screen and choose
 `Liner Notes`: the playing album's page, opened at the playing track's
-section of the notes, or at its row in the track list. To open it with one press, choose `Liner
+section of the notes; else at that section on another of the album's
+pages, its Tracks, say; else at its row in the track list. A link to a
+track opens the same way. `Open At` set to `Top of Album Page` opens the
+album's page at its top instead. Another of the album's
+pages, opened while the album plays, opens at the playing track's heading.
+To open it with one press, choose `Liner
 Notes` for one of the Now Playing buttons: `Settings > Playback Settings >
 Now Playing Screen`, then `Select Action`, `Select + Play Action` or `Long
 Press Play Action`.
@@ -243,9 +265,9 @@ becomes current, so you can hear where the links are.
 | Button | Does |
 |---|---|
 | Wheel | Scrolls. Two links on one line take a click each before the text moves on; at the end of a page, and on a page too short to scroll, the clicks move the current link on instead |
-| `Select`, `>>\|` | Opens the current link. A track of the page's own album plays the album from that track |
+| `Select`, `>>\|` | Opens the current link. A track of the page's own album plays the album from that track, and so does a heading on the album's pages that names one of its tracks |
 | `Select` held | The current link's menu |
-| `\|<<` | Back to the page before, where you left it. On the first page, leaves the screen |
+| `\|<<` | Back to the page before, where you left it. On the first page, leaves the screen. Leaving and coming back keeps the way back: the page you left is the page before |
 | `Play` | On an album's page, plays the album when it isn't the one playing; elsewhere, pauses and plays |
 | `Menu` | Leaves the screen |
 | `Menu` held | The page's menu |
@@ -283,7 +305,12 @@ say, or grey text with amber links. Dimmed text, headings and pull lines
 are `Auto` until you set them, made from the text and link colours.
 
 `Progress Line` off leaves out the line along the foot of the page that
-shows how far the playing track has got.
+shows how far the playing track has got. A small note in the left margin
+marks the playing track, beside its row and its heading.
+
+`Subheadings` sets `##` headings bold, at the size of the text, instead of
+underlined. `When Playing` set to `Stay on Page` starts the music and
+leaves you where you were on the page, instead of going to Now Playing.
 
 ## The picture at the top
 
@@ -300,7 +327,10 @@ the player's artwork, and an album's its cover. Other pages without one have
 no picture: their name is set at the top.
 
 A new picture is made ready in the background, so it shows the second time
-you open the page, or after you next connect to a computer.
+you open the page, or after you next connect to a computer. A `.jpg` of
+exactly 320 by 132, named as its page is and beside it, shows the first
+time, and has no limit on how many there can be; an album's other pages
+show the album page's. Of other pictures, 256 are kept.
 
 The part of the artist's picture or the cover that shows can be moved: hold
 `Menu`, choose `Move Banner`, turn the wheel, and press `Select` to keep it
