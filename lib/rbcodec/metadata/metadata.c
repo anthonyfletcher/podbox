@@ -31,6 +31,7 @@
 #endif
 
 #include "metadata_parsers.h"
+#include "media_kind.h"
 
 /* For trailing tag stripping and base audio data types */
 #include "buffering.h"
@@ -481,6 +482,9 @@ bool get_metadata_afmt(struct mp3entry* id3, int fd, const char* trackname, int 
         success = false;
         wipe_mp3entry(id3); /* ensure the mp3entry is clear */
     }
+
+    if (success)
+        media_kind_fold(id3);
 
 #ifdef UTF8PROC_EXPORTS
     if (success && (flags & METADATA_EXCLUDE_NORMALIZE) == 0) {

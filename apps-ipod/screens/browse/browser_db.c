@@ -1925,6 +1925,8 @@ static const char *const builtin_menu_lines[] = {
     /* A series is the grouping tag; its books come out in year order */
     "\"By Series\" -> grouping ? spoken == \"1\" & grouping != "
         "\"<Untagged>\" -> album -> title = \"fmt_title\"",
+    "\"By Genre\" -> genre ? spoken == \"1\" -> album -> title = "
+        "\"fmt_title\"",
     "\"Listening Stats\" ==> \"book_stats\"",
     "",
     /* Laid out as Audiobooks is, each episode state hidden while empty. The
@@ -2567,8 +2569,8 @@ static bool album_via_artist_row;
  * clauses and no %format of its own and so is not sorted afterwards, which
  * leaves the tag file's own order the whole of what puts it in order. Track
  * and numeric lists are sorted either way and can carry the clause; the
- * unique tags are answered from db_spoken's tables instead, and the ones with
- * no table -- genre, composer -- keep their books.
+ * unique tags are answered from db_spoken's tables instead, and the one with
+ * no table -- composer -- keeps its books.
  *
  * Asked with the tag the browse names as well as the one it searches on, so
  * tag_virt_basename belongs here beside the tag_filename it becomes below. */
@@ -2580,12 +2582,11 @@ static bool exclude_by_clause_ok(int tag)
 
 /* Whether every level of this browse can have spoken word kept out of it.
  *
- * Genre and composer can have it neither way: a clause would cost their list
- * its order, and db_spoken keeps no table for them. Filtering the levels
- * below one anyway is worse than filtering none of it -- the browse would
- * offer an "Audiobook" genre and then show nothing underneath it -- so a
- * browse that passes through such a level is left alone entirely, and its
- * books stay where the genre says they are. */
+ * Composer can have it neither way: a clause would cost its list its order,
+ * and db_spoken keeps no table for it. Filtering the levels below it anyway
+ * is worse than filtering none of it -- the browse would offer a narrator and
+ * then show nothing underneath -- so a browse that passes through such a
+ * level is left alone entirely, and its books stay listed. */
 static bool exclude_spoken_possible(void)
 {
     int i;
@@ -3275,6 +3276,9 @@ static int retrieve_entries(struct browser_context *c, int offset, bool init)
              && tagcache_album_count() > 0)
         keep = KEEP_BOOK_TRACKS;
 
+    bool trim_marks = tag == tag_genre && csi_mentions_spoken()
+                      && csi_spoken_kind() != 0;
+
     int dir_count = dir_ids_fill(level);
 
     /* Before the search, which the table's own build cannot run inside */
@@ -3716,6 +3720,10 @@ static int retrieve_entries(struct browser_context *c, int offset, bool init)
             dptr->name = tcs.result;
             dptr->album_name = NULL;
         }
+        /* A spoken-word list of genres drops the mark every row has in
+         * common: Audiobooks' "Audiobook/Fantasy" is listed as Fantasy */
+        if (trim_marks && !fmt)
+            dptr->name += db_spoken_mark_len(dptr->name);
 entry_skip_formatter:
         dptr++;
         current_entry_count++;

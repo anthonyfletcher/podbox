@@ -8,14 +8,21 @@
 #define _DB_SPOKEN_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 /* Whether 'genre' names spoken word. ASCII case folding only, and the string
  * is the whole of the evidence -- nothing here reads the database. */
 bool db_spoken_is_spoken_genre(const char *genre);
 
 /* Whether 'genre' names a podcast -- spoken word, but a show rather than a
- * book, so it has no end to have been finished. Exact match, ASCII folding. */
+ * book, so it has no end to have been finished. "Podcast" or "Podcasts",
+ * alone or before a '/', ASCII folding. */
 bool db_spoken_is_podcast_genre(const char *genre);
+
+/* How much of 'genre' is a spoken-word mark ahead of its own genre -- the
+ * "Audiobook/" of "Audiobook/Fantasy", spaces about the slash included -- or
+ * 0 where there is no mark, or nothing after it. */
+size_t db_spoken_mark_len(const char *genre);
 
 /* Whether 'genre' names a book: spoken word, not a podcast */
 bool db_spoken_is_book_genre(const char *genre);
@@ -47,10 +54,11 @@ bool db_spoken_is_spoken_seek(long genre_seek);
 /* The same, as tag_virt_spoken answers it: 0 music, 1 a book, 2 a podcast */
 int db_spoken_kind_seek(long genre_seek);
 
-/* Whether the album, album artist or canonical artist at 'seek' is a book --
- * it holds only spoken word of the kinds kept apart.
+/* Whether the album, album artist, canonical artist or genre at 'seek' is a
+ * book -- it holds only spoken word of the kinds kept apart. A genre is one
+ * kind or the other whole, and is answered by db_spoken_kind_seek().
  *
- * These three are unique-valued, so a crawl of their tag files yields one
+ * The first three are unique-valued, so a crawl of their tag files yields one
  * entry per distinct string with no track behind it; there is nothing to ask
  * about the genre of, and a search that asks by clause instead comes back in
  * database order rather than alphabetically. The tables answer both.
@@ -60,9 +68,10 @@ int db_spoken_kind_seek(long genre_seek);
  * tag has a table at all; anything else is false, i.e. music.
  *
  * Album and album artist are answered from tagcache's album tables, and have
- * no table while the database is not in RAM. For canonical artist, call
- * db_spoken_group_ensure() first, and believe it. Everything is music until
- * it has run, so a caller that forgets hides nothing rather than everything. */
+ * no table while the database is not in RAM. For canonical artist and
+ * genre, call db_spoken_group_ensure() first, and believe it. Everything is
+ * music until it has run, so a caller that forgets hides nothing rather than
+ * everything. */
 bool db_spoken_group_tag(int tag);
 bool db_spoken_group_is_book(int tag, long seek);
 

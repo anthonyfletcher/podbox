@@ -27221,6 +27221,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_BY_GENRE
+  desc: Audiobooks menu: the books listed by their genre
+  user: core
+  <source>
+    *: "By Genre"
+  </source>
+  <dest>
+    *: "按流派"
+  </dest>
+  <voice>
+    *: "按流派"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_SERIES
   desc: Book Info: the series a book belongs to, and its number in it
   user: core

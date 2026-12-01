@@ -574,9 +574,10 @@ in this order:
   `art_books.py` for audiobooks, podcasts and ebooks, and `art_people.py`
   for split, track and featured artists), `lyric_fetch.py`
   (LRCLIB lyrics), `notes_fetch.py` (notes pages from MusicBrainz and
-  Wikipedia), on `fetchlib.py`, whose name keys, spoken-word genres,
-  ebook extensions and credit parsing copy `art_name.c`, `db_spoken.c`,
-  `book_index.c` and `db_featured_parse.c`: change those and change it. `fetch_pb.py` runs the three as
+  Wikipedia), on `fetchlib.py`, whose name keys, spoken-word genres, media
+  types, ebook extensions and credit parsing copy `art_name.c`,
+  `db_spoken.c`, `lib/rbcodec/metadata/media_kind.c`, `book_index.c` and
+  `db_featured_parse.c`: change those and change it. `fetch_pb.py` runs the three as
   subcommands and is the one executable that ships. Built for
   Windows and macOS by `.github/workflows/fetch-tools.yml` as the `Tools`
   release, which `release.sh` starts

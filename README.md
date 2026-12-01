@@ -197,13 +197,18 @@ their own, a rewind when you resume and a sleep timer that stops at the end of a
 - Give audiobooks their own main menu entry, and keep them out of Music and the carousels
   - `Auto` by default, whenever there are audiobooks. `Settings > Library > Music > Segregate Audiobooks`
   - <a id="spoken-word-genres"></a>A book is a track whose genre contains "audiobook",
-    "audio book" or "spoken word", or is "book", "books", "spoken" or "speech"
+    "audio book" or "spoken word", or is "book", "books", "spoken" or "speech", or whose media
+    type is Audiobook
+  - A book's own genre goes after the mark, as in "Audiobook/Fantasy": `Audiobooks > By Genre`
+    lists books by it, and Music's `Genre` leaves the books' genres out. A media type of
+    Audiobook is read this way, so a book tagged `Fantasy` with it is listed under
+    "Audiobook/Fantasy"
 - Book covers and author photos beside their rows
   - Theme dependent
   - `Settings > Appearance > Interface Elements > Art Rows > Audiobook Art Rows` (on by default)/`Audiobook Author Art Rows`
 - See which books you have finished, not started or are part-way through
   - `Audiobooks` opens on `In Progress`, with `Search` and `Finished` above it and `Not Started`,
-    `By Title`, `By Author`, `By Series` and `Listening Stats` below. A list with no books in it
+    `By Title`, `By Author`, `By Series`, `By Genre` and `Listening Stats` below. A list with no books in it
     is not shown, and `By Series` only appears once a book has a series
   - Choosing a book plays it, from where you left off if you have started it
   - Hold `Select` on a book and select `Mark as...` to move it between the lists. The mark lasts
@@ -856,7 +861,10 @@ Podcasts
 What makes a book or a podcast is its tags, not its folder:
 
 - the genre is one of the [spoken word genres](#spoken-word-genres) for a book, and "podcast"
-  or "podcasts" for a podcast
+  or "podcasts" for a podcast, either of them with the book's or show's own genre after a
+  slash if you like: "Audiobook/Fantasy", "Podcast/News"
+- or the media type says Audiobook or Podcast, as Mp3tag's `MEDIATYPE` and iTunes's media kind
+  do; the player then reads the genre with the mark in front of it
 - the album is the book's title or the show's name, on every track
 - the album artist is the author or the host
 - an episode's place in its show comes from its title (`S01E04`, `Episode 12`, `#12` or a

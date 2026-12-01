@@ -33,6 +33,7 @@
 #include "fixedpoint.h"
 #include "metadata_common.h"
 #include "series_part.h"
+#include "media_kind.h"
 
 #define FP_BITS         (12)
 #define FP_ONE          (1 << FP_BITS)
@@ -197,8 +198,9 @@ void parse_replaygain(const char* key, const char* value,
                                        NULL};
 
     /* Every format's reader hands its unrecognised user tags here; ASF's
-     * hands only this one and its ReplayGain keys */
-    if (series_part_user_tag(key, value, entry))
+     * hands only SERIES-PART and its ReplayGain keys */
+    if (series_part_user_tag(key, value, entry)
+        || media_kind_user_tag(key, value, entry))
         return;
 
     int rg_op = string_option(key, rg_options, true);

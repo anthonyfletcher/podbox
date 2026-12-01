@@ -27221,6 +27221,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_BY_GENRE
+  desc: Audiobooks menu: the books listed by their genre
+  user: core
+  <source>
+    *: "By Genre"
+  </source>
+  <dest>
+    *: "Efter genre"
+  </dest>
+  <voice>
+    *: "Efter genre"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_SERIES
   desc: Book Info: the series a book belongs to, and its number in it
   user: core

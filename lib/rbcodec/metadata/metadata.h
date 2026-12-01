@@ -344,6 +344,11 @@ struct mp3entry {
 
     /* The book's place in its series, as series_part.h says; 0 for none */
     int series_part;
+
+    /* What the media type names, as media_kind.h says; 0 for neither */
+    unsigned char media_kind;
+    /* The genre media_kind_fold() writes, where it writes one */
+    char media_genre[64];
 };
 
 unsigned int probe_file_format(const char *filename); /* returns audio_fmt */

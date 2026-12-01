@@ -265,8 +265,8 @@ Settings
 | Liner Notes and Biographies ▸ Subheadings | How a page's lesser headings (## and deeper) are set: underlined, or bold at the size of the text with no line under them. | Underlined |  |
 | Liner Notes and Biographies ▸ Open At | Where Liner Notes opens from Now Playing. Playing Track opens at the playing track's write-up, or its row in the album's track list. Top of Album Page always opens at the top of the album's page. | Playing Track |  |
 | Liner Notes and Biographies ▸ When Playing | What happens when you play a track or album from a page. Go to Now Playing shows the now-playing screen. Stay on Page starts the music and leaves you on the page, where you were. | Go to Now Playing |  |
-| Segregate Audiobooks | Auto keeps audiobooks out of the music and gives them an Audiobooks row on the main menu, whenever the library has any; albums, artists, the carousel, search and the Playback Report then show music only. Off lists them with the music. Only the genre tag counts: one containing "audiobook", "audio book" or "spoken word", or exactly "book", "speech" and the like. Podcasts have their own setting. Books keep their place either way: open one again under Audiobooks and a Resume row heads its chapters. An album with one music track stays with the music. | Auto |  |
-| Segregate Podcasts | Auto keeps podcasts out of the music and gives them a Podcasts row on the main menu, listing each show with its newest episode first, whenever the library has any, and leaves them out of the Playback Report. Off lists them with the music. A podcast is a track whose genre is exactly "Podcast" or "Podcasts". Either way, each episode keeps its place. | Auto |  |
+| Segregate Audiobooks | Auto keeps audiobooks out of the music and gives them an Audiobooks row on the main menu, whenever the library has any; albums, artists, genres, the carousel, search and the Playback Report then show music only. Off lists them with the music. A book is a track whose genre contains "audiobook", "audio book" or "spoken word", or is exactly "book", "speech" and the like, or whose media type is Audiobook. Podcasts have their own setting. Books keep their place either way: open one again under Audiobooks and a Resume row heads its chapters. An album with one music track stays with the music. | Auto |  |
+| Segregate Podcasts | Auto keeps podcasts out of the music and gives them a Podcasts row on the main menu, listing each show with its newest episode first, whenever the library has any, and leaves them out of the genres and the Playback Report. Off lists them with the music. A podcast is a track whose genre is "Podcast" or "Podcasts", alone or before a slash as in "Podcast/News", or whose media type is Podcast. Either way, each episode keeps its place. | Auto |  |
 
 **Appearance** opens Art Rows, from
 `Settings > Appearance > Interface Elements`.
@@ -275,12 +275,18 @@ Settings
 "audiobook", "audio book" or "spoken word" anywhere — so Audiobooks,
 Audiobook/Fiction and Spoken Word & Poetry all match — or if it is exactly
 "book", "books", "spoken", "speech", "non-music" or "nonmusic"; "podcast" and
-"podcasts" are Segregate Podcasts' instead. Capitals make no difference. Nothing but the genre is read, so a
-book tagged as music browses as music: retag it. An album counts as a book only
+"podcasts" are Segregate Podcasts' instead. Capitals make no difference. A
+track whose media type says Audiobook counts as well -- a `MEDIATYPE`,
+`MEDIA TYPE` or `ITUNESMEDIATYPE` tag, ID3's `TMED`, or iTunes's media kind --
+and its genre is read as the two together, so a Fantasy book is listed under
+"Audiobook/Fantasy"; update the database after changing one. Nothing but the
+genre and media type is read, so a book tagged as music browses as music:
+retag it. An album counts as a book only
 when every track on it is spoken word; under an album artist, a book and a music
 album with the same name are told apart. An artist with books and music is
-listed in both menus. The genre and composer lists are left as they are, so a
-book is still reachable under its own genre.
+listed in both menus. The genre list leaves out the genres of every kind kept
+apart, and Audiobooks' By Genre lists the books' own; give a book a genre such
+as "Audiobook/Fantasy" to file it there. The composer list is left as it is.
 
 Pausing, stopping, switching off or starting something else saves a book's
 place, and the last 1,024 books are remembered. A place is kept under the book's

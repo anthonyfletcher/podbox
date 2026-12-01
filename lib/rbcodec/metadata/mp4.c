@@ -33,6 +33,7 @@
 #include "replaygain.h"
 #include "rbunicode.h"
 #include "series_part.h"
+#include "media_kind.h"
 
 #ifdef DEBUGF
 #undef DEBUGF
@@ -81,6 +82,7 @@
 #define MP4_encv FOURCC('e', 'n', 'c', 'v')
 #define MP4_stbl FOURCC('s', 't', 'b', 'l')
 #define MP4_stco FOURCC('s', 't', 'c', 'o')
+#define MP4_stik FOURCC('s', 't', 'i', 'k')
 #define MP4_stsc FOURCC('s', 't', 's', 'c')
 #define MP4_stsd FOURCC('s', 't', 's', 'd')
 #define MP4_stsz FOURCC('s', 't', 's', 'z')
@@ -521,6 +523,16 @@ static bool read_mp4_tags(int fd, struct mp3entry* id3,
                     n = n << 8 | num[i];
                 if (len > 0)
                     series_part_number(n, id3);
+            }
+            break;
+
+        case MP4_stik:
+            {
+                /* The media kind, one byte */
+                unsigned char kind;
+
+                if (read_mp4_tag(fd, size, (char *)&kind, 1) == 1)
+                    media_kind_stik(kind, id3);
             }
             break;
 

@@ -488,11 +488,15 @@ def split_album_artist(s: str) -> list[str]:
 # ---------------------------------------------------------------------
 # What the player counts as spoken word (apps-ipod/database/db_spoken.c):
 # a genre containing one of the first list, or exactly one of the second.
-# The podcast names are spoken word that is a show, not a book.
+# The podcast names are spoken word that is a show, not a book, and count
+# with a genre after them too: "Podcast/News".
 _SPOKEN_CONTAINED = ("audiobook", "audio book", "spoken word")
 _SPOKEN_EXACT = {"book", "books", "spoken", "speech", "non-music", "nonmusic",
                  "podcast", "podcasts"}
 _PODCAST_EXACT = {"podcast", "podcasts"}
+# The user tags the player reads a media type from
+# (lib/rbcodec/metadata/media_kind.c), beside ID3's TMED and MP4's stik
+_MEDIA_KEYS = ("mediatype", "media type", "itunesmediatype")
 # The ebooks the player's Books shelf lists (apps-ipod/files/book_index.c)
 EBOOK_EXTS = {".epub", ".fb2", ".mobi", ".prc", ".azw", ".azw3", ".pdb"}
 
@@ -505,11 +509,68 @@ _ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ",
 
 def kind_of_genre(genre: str) -> str:
     g = (genre or "").translate(_ASCII_LOWER)
-    if g in _PODCAST_EXACT:
+    if g in _PODCAST_EXACT or g.split("/", 1)[0] in _PODCAST_EXACT:
         return PODCAST
     if g in _SPOKEN_EXACT or any(n in g for n in _SPOKEN_CONTAINED):
         return AUDIOBOOK
     return MUSIC
+
+
+def kind_of_media_type(value: str) -> str:
+    """AUDIOBOOK or PODCAST for a media type naming one, else MUSIC. The same
+    tags often hold the source medium, "CD", which names neither."""
+    v = (value or "").translate(_ASCII_LOWER)
+    if "audiobook" in v or "audio book" in v:
+        return AUDIOBOOK
+    if "podcast" in v:
+        return PODCAST
+    return MUSIC
+
+
+def fold_media_kind(genre: str, kind: str) -> str:
+    """The genre the player reads: the media type's mark ahead of the genre,
+    "Audiobook/Fantasy", or the mark alone where there is no genre. A genre
+    that already says as much is left alone. The player keeps 63 bytes."""
+    g = (genre or "").translate(_ASCII_LOWER)
+    if kind == AUDIOBOOK:
+        mark = "Audiobook"
+        if "audiobook" in g or "audio book" in g:
+            return genre
+    elif kind == PODCAST:
+        mark = "Podcast"
+        if g.startswith("podcast"):
+            return genre
+    else:
+        return genre
+    folded = f"{mark}/{genre}" if genre else mark
+    return folded.encode("utf-8")[:63].decode("utf-8", "ignore")
+
+
+def _raw_media_type(path: Path) -> str:
+    """A media type from the frames and atoms the easy tags hide: ID3's
+    TXXX and TMED, and MP4's freeform atoms and stik."""
+    raw = MutagenFile(str(path))
+    tags = getattr(raw, "tags", None)
+    if tags is None:
+        return ""
+    if hasattr(tags, "getall"):  # ID3
+        for frame in tags.getall("TXXX"):
+            if frame.desc.translate(_ASCII_LOWER) in _MEDIA_KEYS and frame.text:
+                return str(frame.text[0])
+        for frame in tags.getall("TMED"):
+            if frame.text:
+                return str(frame.text[0])
+        return ""
+    for key, values in tags.items():  # MP4
+        if key.startswith("----:") and values:
+            name = key.rsplit(":", 1)[-1].translate(_ASCII_LOWER)
+            if name in _MEDIA_KEYS:
+                v = values[0]
+                return v.decode("utf-8", "ignore") if isinstance(v, bytes) else str(v)
+    stik = tags.get("stik")
+    if stik:
+        return {2: "Audiobook", 21: "Podcast"}.get(int(stik[0]), "")
+    return ""
 
 
 @dataclass
@@ -553,9 +614,15 @@ def read_tags(path: Path) -> TrackTags:
                     return v.strip()
             return ""
         length = float(getattr(audio.info, "length", 0.0) or 0.0)
+        # The easy ID3 and MP4 tags have no media type to offer; every other
+        # format's easy tags are its own user tags
+        easy_name = type(tags).__name__
+        media = (_raw_media_type(path) if easy_name in ("EasyID3", "EasyMP4Tags")
+                 else get(*_MEDIA_KEYS))
+        genre = fold_media_kind(get("genre"), kind_of_media_type(media))
         return TrackTags(path, get("artist"),
                          get("albumartist", "album artist", "performer"),
-                         get("album"), get("title"), get("genre"), length)
+                         get("album"), get("title"), genre, length)
     except Exception as exc:
         return TrackTags(path=path, error=str(exc))
 
