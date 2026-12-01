@@ -65,6 +65,11 @@ bool pv_names_kept_apart(const char *path);
 /* The same for the database entry idx_id */
 bool pv_names_kept_apart_idx(int idx_id);
 
+/* Whether the file at 'path', as pv_names_locate() gave it, is no longer in
+ * the library, which the report leaves out. Known only while the database is
+ * in RAM; otherwise false, and the file is named from its path. */
+bool pv_names_gone(const char *path);
+
 /* Where a name came from. Worth knowing beyond curiosity: if nothing on a
  * device with a database in RAM ever comes back PV_NAME_DB, the logged paths
  * and the database's disagree in form. */

@@ -26,7 +26,9 @@
  * gives the path it has now, which the database may well know.
  *
  * It also says which plays the report leaves out: books and podcasts, while
- * Segregate Audiobooks and Segregate Podcasts keep them out of the music.
+ * Segregate Audiobooks and Segregate Podcasts keep them out of the music, and
+ * files the database in RAM does not hold, even moved. The log keeps them, so
+ * a file put back is counted again.
  *
  * The database is asked by path_key(), which ignores case and a volume
  * prefix. The artwork cache hashes the folder string as given (see
@@ -362,6 +364,11 @@ const char *pv_names_locate(const char *path)
 bool pv_names_kept_apart(const char *path)
 {
     return db_spoken_apart() && pv_names_kept_apart_idx(tagcache_find_path(path));
+}
+
+bool pv_names_gone(const char *path)
+{
+    return tagcache_is_in_ram() && tagcache_find_path(path) < 0;
 }
 
 bool pv_names_kept_apart_idx(int idx_id)

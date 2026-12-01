@@ -779,7 +779,7 @@ static void wk_entry(const struct pv_entry *e, void *ctx)
      * keeps this affordable: the read is one week, the naming is what is in
      * it. */
     path = pv_names_locate(e->path);
-    if (pv_names_kept_apart(path))
+    if (pv_names_kept_apart(path) || pv_names_gone(path))
         return;
     pv_names_resolve(path, artist, title, album, NULL);
     wk_add(wk_art, &wk_art_n, artist);

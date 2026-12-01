@@ -688,6 +688,9 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
         return;
     if (tagcache_find_key(key) < 0)
         logged_add(key, path == e->path ? key : path_key(path));
+    /* After logged_add(), so the index is rebuilt when the file comes back */
+    if (pv_names_gone(path))
+        return;
     src = pv_names_resolve(path, artist, title, album, album_artist);
     if (src == PV_NAME_DB)
         t->from_db++;
