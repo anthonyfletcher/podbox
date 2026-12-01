@@ -84,6 +84,7 @@
 /* Font cache includes */
 #include "font_cache.h"
 #include "lru.h"
+#include "font_window.h"
 #endif
 
 #ifndef O_BINARY
@@ -906,9 +907,8 @@ load_cache_entry(struct font_cache_entry* p, void* callback_data)
     }
 
     int32_t file_offset = FONT_HEADER_SIZE + bitmap_offset;
-    lseek(pf->fd, file_offset, SEEK_SET);
     int src_bytes = glyph_bytes(pf, p->width);
-    read(pf->fd, p->bitmap, src_bytes);
+    font_window_read(pf->fd, file_offset, p->bitmap, src_bytes);
 
     lock_font_handle(pf->handle, false);
 }
@@ -1111,6 +1111,8 @@ static NO_INLINE void glyph_cache_load(const char *font_path, struct font *pf)
         if ( sort_size > MAX_SORT )
              sort_size = MAX_SORT;
 
+        font_window_begin(pf->fd);
+
         fd = font_path_open_glyphcache(font_path, O_RDONLY|O_BINARY);
 #ifdef TRY_DEFAULT_GLYPHCACHE
         /* if font specific file fails, try default */
@@ -1169,6 +1171,7 @@ static NO_INLINE void glyph_cache_load(const char *font_path, struct font *pf)
             for ( ch = 32 ; ch < 256  && ch < pf->cache._capacity + 32; ch++ )
                 font_get_bits(pf, ch);
         }
+        font_window_end();
     }
     return;
 }

@@ -32,5 +32,7 @@ void shortcuts_init(void);
 int do_shortcut_menu(void*ignored);
 /* True if at least one shortcut is defined (cheap file-head probe). */
 bool shortcuts_available(void);
+/* The computer has had the disk: the answer above is read again */
+void shortcuts_file_changed(void);
 
 #endif

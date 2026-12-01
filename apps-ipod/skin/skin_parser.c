@@ -2973,18 +2973,18 @@ static bool load_skin_data(enum skinnable_screens skin,
             debug_log(DEBUG_LOG_SKIN, "cannot open");
             return false;
         }
-        /* copy the file's content to the buffer for parsing,
-           ensuring that every line ends with a newline char. */
+        /* The whole file in one read, its CRs dropped and a newline put after
+           the last line: the parser wants every line to end in one. */
+        ssize_t got = read(fd, wps_buffer, buffersize - 2);
         unsigned int start = 0;
-        while(read_line(fd, wps_buffer + start, buffersize - start) > 0)
+        for (ssize_t i = 0; i < got; i++)
         {
-            start += strlen(wps_buffer + start);
-            if (start < buffersize - 1)
-            {
-                wps_buffer[start++] = '\n';
-                wps_buffer[start] = 0;
-            }
+            if (wps_buffer[i] != '\r')
+                wps_buffer[start++] = wps_buffer[i];
         }
+        if (start > 0 && wps_buffer[start - 1] != '\n')
+            wps_buffer[start++] = '\n';
+        wps_buffer[start] = 0;
         close(fd);
         if (start <= 0)
         {

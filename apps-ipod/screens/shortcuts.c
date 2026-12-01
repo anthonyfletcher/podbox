@@ -99,6 +99,9 @@ struct shortcut_handle {
 };
 static int first_handle = 0;
 static int shortcut_count = 0;
+/* Whether shortcuts.txt has a shortcut in it; -1 until read, and again once
+ * the computer has had the disk */
+static int shortcuts_in_file = -1;
 
 static int buflib_move_lock;
 static int move_callback(int handle, void *current, void *new)
@@ -339,7 +342,10 @@ static void shortcuts_ata_idle_callback(void)
     }
     --buflib_move_lock;
     if (ok)
+    {
         first_idx_to_writeback = -1;
+        shortcuts_in_file = shortcut_count > 0;
+    }
 }
 
 void shortcuts_add(enum shortcut_type type, const char* value)
@@ -499,6 +505,7 @@ void shortcuts_init(void)
     struct shortcut *param = NULL;
     struct shortcut_handle *h;
     shortcut_count = 0;
+    shortcuts_in_file = 0;
     fd = open_utf8(SHORTCUTS_FILENAME, O_RDONLY);
     if (fd < 0)
         return;
@@ -517,6 +524,7 @@ void shortcuts_init(void)
     close(fd);
     if (param && verify_shortcut(param))
         shortcut_count++;
+    shortcuts_in_file = shortcut_count > 0;
 
     /* invalidate at scope end since "param" contains
        the shortcut pointer */
@@ -526,13 +534,17 @@ void shortcuts_init(void)
 /* Cheap probe for the root menu: true if there is at least one shortcut. The
  * in-RAM count comes first because shortcuts_add() writes the file only at
  * storage idle, so a shortcut added a moment ago is not in it yet. The file is
- * still read for one copied over USB, which the in-RAM list never sees. Its
- * first [shortcut] header sits at the top, so the head of the file is enough. */
+ * read again after USB, for one copied over, which the in-RAM list never
+ * sees. Its first [shortcut] header sits at the top, so the head of the file
+ * is enough. */
 bool shortcuts_available(void)
 {
     char buf[512];
     if (shortcut_count > 0)
         return true;
+    if (shortcuts_in_file >= 0)
+        return shortcuts_in_file;
+    shortcuts_in_file = 0;
     int fd = open_utf8(SHORTCUTS_FILENAME, O_RDONLY);
     if (fd < 0)
         return false;
@@ -541,7 +553,13 @@ bool shortcuts_available(void)
     if (n <= 0)
         return false;
     buf[n] = '\0';
-    return strstr(buf, SHORTCUTS_HDR) != NULL;
+    shortcuts_in_file = strstr(buf, SHORTCUTS_HDR) != NULL;
+    return shortcuts_in_file;
+}
+
+void shortcuts_file_changed(void)
+{
+    shortcuts_in_file = -1;
 }
 
 /* The shortcut being carried by Move, and where it was picked up; -1 when

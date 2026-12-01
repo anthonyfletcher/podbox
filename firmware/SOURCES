@@ -381,6 +381,9 @@ arabjoin.c
 bidi.c
 font_cache.c
 font.c
+#ifndef BOOTLOADER
+font_window.c
+#endif
 hangul.c
 lru.c
 #ifdef HAVE_SCREENDUMP

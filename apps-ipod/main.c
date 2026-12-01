@@ -148,7 +148,10 @@ int main(void)
      * The album's colours, not the theme's, where the last session left a
      * resume point: seeding here is what lets the first screen appear already
      * carrying them, and the colours have to be resolved for the clear below
-     * or the theme's background shows through until something repaints. */
+     * or the theme's background shows through until something repaints.
+     *
+     * The clear is not sent to the panel: the boot screen stays up until the
+     * first screen's own full update replaces it, rather than a blank one. */
     dynamic_colors_seed_resume();
     unsigned int boot_fg = dynamic_colors_resolve(global_settings.fg_color);
     unsigned int boot_bg = dynamic_colors_resolve(global_settings.bg_color);
@@ -157,7 +160,6 @@ int main(void)
         screens[i].set_foreground(boot_fg);
         screens[i].set_background(boot_bg);
         screens[i].clear_display();
-        screens[i].update();
     }
     list_init();
     browser_init();
@@ -494,7 +496,8 @@ static void dircache_boot_wait(void)
             boot_progress_bar(BOOT_DIRCACHE, (int)info.size,
                               (int)info.last_size);
 
-        sleep(HZ/4);
+        /* The end of the scan is seen within 50 ms */
+        sleep(HZ/20);
     }
 
     dircache_wait();    /* it is done; reap the thread */
@@ -567,7 +570,9 @@ static void init_tagcache(void)
                               str(LANG_TAGCACHE_INIT));
             committed = true;
         }
-        sleep(HZ/4);
+        /* A load alone is over in less than a slow poll would wait; a commit
+         * takes seconds and repaints the bar each time */
+        sleep(committed ? HZ/4 : HZ/50);
     }
     browser_db_init();
 
