@@ -50,6 +50,8 @@ so the facts that came through RockPod rest on it at one remove.
 | Product IDs: iPod Video `0x1209`, iPod Classic `0x1261`, iPhone 4 `0x1297` | Rockbox's target headers; ipod-gadget's product ID list |
 | iPod Classic model `0x00130200`, "MC293" | Rockbox's serial iAP code |
 | iPhone 4 model `0x00111349`, "MC676" | ipod |
+| iPod Video model `0x000B0010` | Rockbox's first serial iAP code (2008), which sent it for every player |
+| "MA002" is the 30 GB iPod Video 5G's part number | Apple's iPod model list |
 | iPhone 5 and later: product ID `0x12a8`; "MD297" is an iPhone 5 part number, sent with the iPhone 4's model ID (unverified) | Linux's usbmuxd and libimobiledevice product lists |
 | The model number reply carries a 4-byte model ID before the string | Rockbox's serial iAP code |
 

@@ -171,9 +171,9 @@ static const struct usb_string_descriptor usb_string_iap_config =
 USB_STRING_INITIALIZER(u"iPod USB Interface");
 #define USB_STRING_INDEX_IAP_CONFIG USB_STRING_INDEX_MAX
 
-/* Identify As: the names an Apple product gives. A head unit's sound card is
- * named from the product string, and a Uconnect 5 opened no audio from a
- * player that answered iAP2 as an iPhone but called itself PodBox. */
+/* Identify As, any model but This Player: the names an Apple product gives.
+ * A head unit may look for them before opening the sound card -- a Uconnect 5
+ * opens no audio from an iPhone named PodBox. */
 static const struct usb_string_descriptor usb_string_apple =
 USB_STRING_INITIALIZER(u"Apple Inc.");
 static const struct usb_string_descriptor usb_string_ipod =
@@ -578,8 +578,8 @@ void usb_core_exit(void)
 
 /* for sending/receiving control data */
 /* 1024: iAP's HID reports run to 768 bytes, which hosts may read with
- * GET_REPORT, and a Uconnect 5 head unit sends its iAP2 certificate in
- * 257-byte SET_REPORTs; with 256 these stalled and the car gave up */
+ * GET_REPORT, and a Uconnect 5 sends its iAP2 certificate in 257-byte
+ * SET_REPORTs. A longer request is stalled, and the car drops the link. */
 static uint8_t usb_control_data[1024] USB_DEVBSS_ATTR;
 
 void usb_core_handle_transfer_completion(
@@ -922,13 +922,13 @@ static void control_request_handler_drivers(struct usb_ctrlrequest* req, uint8_t
 #ifdef USB_ENABLE_IAP
 static const struct usb_string_descriptor* identity_string(int index)
 {
-    uint16_t id = usb_identity()->product_id;
-    if(!drivers[USB_DRIVER_IAP]->enabled || !id)
+    const struct usb_identity* id = usb_identity();
+    if(!drivers[USB_DRIVER_IAP]->enabled || !id->product_id)
         return NULL;
     if(index == USB_STRING_INDEX_MANUFACTURER)
         return &usb_string_apple;
     if(index == USB_STRING_INDEX_PRODUCT)
-        return id == 0x1261 ? &usb_string_ipod : &usb_string_iphone;
+        return id->phone ? &usb_string_iphone : &usb_string_ipod;
     return NULL;
 }
 #endif

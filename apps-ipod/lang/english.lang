@@ -24177,6 +24177,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_IAP_IDENTITY_VIDEO
+  desc: in Identify As: an iPod Video, the fifth generation
+  user: core
+  <source>
+    *: "iPod Video"
+  </source>
+  <dest>
+    *: "iPod Video"
+  </dest>
+  <voice>
+    *: "i Pod Video"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_IAP_IDENTITY_CLASSIC
   desc: in Identify As: an iPod Classic
   user: core

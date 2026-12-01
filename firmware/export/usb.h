@@ -413,17 +413,20 @@ void usb_set_iap2_mode(int mode);
 void usb_car_found(void);
 
 /* Identify As: what an accessory is told the player is -- the USB product ID
- * from the next connection, and the iAP model number over USB and serial */
+ * and names from the next connection, and the iAP model number over USB and
+ * serial. Saved by name, so the order is the menu's. */
 enum {
-    USB_IDENTITY_OWN,           /* the player's own product ID */
+    USB_IDENTITY_OWN,           /* the player's own product ID and names */
+    USB_IDENTITY_IPOD_VIDEO,
     USB_IDENTITY_IPOD_CLASSIC,
     USB_IDENTITY_IPHONE_4,
-    USB_IDENTITY_IPHONE_5,     /* Lightning iPhones: 5 and later */
+    USB_IDENTITY_IPHONE_5,      /* Lightning iPhones: 5 and later */
 };
 struct usb_identity {
     uint16_t    product_id;     /* 0 for the player's own */
     uint32_t    model_id;       /* ReturniPodModelNum's */
     const char* model;
+    bool        phone;          /* product string "iPhone", else "iPod" */
 };
 void usb_set_identity(int identity);
 const struct usb_identity* usb_identity(void);
