@@ -255,7 +255,7 @@ static int with_dsp_gain(int volume)
     return MIN(volume + sound_prescaler.dsp_gain, maxvol);
 }
 
-static void set_prescaled_volume(void)
+static void write_prescaled_volume(void)
 {
 #if defined(TONE_PRESCALER) || !defined(AUDIOHW_HAVE_MONO_VOLUME)
     const int minvol = sound_value_to_cb(SOUND_VOLUME, sound_min(SOUND_VOLUME));
@@ -323,6 +323,24 @@ static void set_prescaled_volume(void)
     /* For now, lineout stays at unity */
     audiohw_set_lineout_volume(0, 0);
 #endif /* AUDIOHW_HAVE_LINEOUT */
+}
+
+/* The UI, an accessory's thread and the USB thread all set the volume, and a
+ * write can wait on the codec's bus while another runs, which would leave
+ * the older one's values in the codec. A write that another began meanwhile
+ * is made again from sound_prescaler as it is then. Threads switch only
+ * where they wait, so a count needs no lock. */
+static void set_prescaled_volume(void)
+{
+    static volatile unsigned int writes;
+    unsigned int write;
+
+    do
+    {
+        write = ++writes;
+        write_prescaled_volume();
+    }
+    while (write != writes);
 }
 
 void sound_set_volume(int value)
