@@ -153,8 +153,9 @@ static bool is_digit(char c)
 }
 
 /* A file name past its track number: "05 - Song.flac", "1-05 Song.flac" and
- * "Song.flac" all give "Song.flac". 0 when nothing but the extension would be
- * left, as of "05.flac" or "1999.mp3", which say nothing about the song. */
+ * "Song.flac" all give "Song.flac", and so does "05 - 5_ Song.flac", the
+ * episode number a tagger adds again. 0 when nothing but the extension would
+ * be left, as of "05.flac" or "1999.mp3", which say nothing about the song. */
 static uint32_t stem_hash(const char *name)
 {
     const char *s = name;
@@ -166,6 +167,17 @@ static uint32_t stem_hash(const char *name)
             ;
     while (*s == ' ' || *s == '-' || *s == '.' || *s == '_')
         s++;
+    if (s > name && is_digit(*s))
+    {
+        const char *p = s;
+
+        while (is_digit(*p))
+            p++;
+        if (*p == '_' || (*p == '.' && strchr(p + 1, '.'))
+            || !strncmp(p, " - ", 3))
+            for (s = p; *s == ' ' || *s == '-' || *s == '.' || *s == '_'; )
+                s++;
+    }
     return strchr(s, '.') ? fnv1a_str(s) : 0;
 }
 
@@ -399,15 +411,20 @@ static bool collect_votes(void)
  * answer. Two or three names shared with some other folder are too little to
  * go on unless the folder kept its own name as well -- "01 - Intro.mp3" and
  * "02 - Interlude.mp3" sit in more than one album. A folder with a single
- * missing file needs that file's name to be unique in the database. */
-static bool accept(const struct ldir *ld, const struct cand *best)
+ * missing file needs that file's name to be unique in the database. A tie
+ * the folder's name does not settle is no answer. */
+static bool accept(const struct ldir *ld, const struct cand *c, int b)
 {
+    const struct cand *best = &c[b];
     bool same_leaf = best->leaf_h == ld->leaf_h;
 
     if (ld->missing == 1)
         return ld->matches == 1 && same_leaf;
     if (best->votes * 2 <= ld->missing)
         return false;
+    for (int k = 0; k < CANDS && !same_leaf; k++)
+        if (k != b && c[k].votes == best->votes)
+            return false;
     return best->votes >= 3 || same_leaf;
 }
 
@@ -539,10 +556,15 @@ void pv_moves_build(void *scratch, size_t size, const struct pv_moves_db *db)
         if (!ld->missing || ld->cand < 0)
             continue;
         c = &sc.cands[ld->cand];
+        /* A tie goes to the folder of the same name: "19 - Chapter 19.mp3"
+         * is in every book long enough */
         for (int k = 0; k < CANDS; k++)
-            if (c[k].votes && (ld->best < 0 || c[k].votes > c[ld->best].votes))
+            if (c[k].votes
+                && (ld->best < 0 || c[k].votes > c[ld->best].votes
+                    || (c[k].votes == c[ld->best].votes
+                        && c[k].leaf_h == ld->leaf_h)))
                 ld->best = k;
-        if (ld->best >= 0 && !accept(ld, &c[ld->best]))
+        if (ld->best >= 0 && !accept(ld, c, ld->best))
             ld->best = -1;
     }
 
