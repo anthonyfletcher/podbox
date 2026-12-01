@@ -450,6 +450,19 @@ static void format_entry(const struct usb_log_entry *e, uint64_t us,
                      (unsigned long)e->c, (unsigned long)(e->d & 0xffff),
                      (unsigned long)(e->d >> 16), e->b, e->a);
             break;
+        case USB_LOG_STREAM_TIMING:
+            if (e->a == 255)
+                n = snprintf(p, size, "audio: no buffer played");
+            else
+                n = snprintf(p, size, "audio: %d-%d buffers queued",
+                             e->a, e->b);
+            n += snprintf(p + n, size - n,
+                          ", longest gap between packets %lu us",
+                          (unsigned long)e->c);
+            if (e->d)
+                snprintf(p + n, size - n, ", %lu repeated",
+                         (unsigned long)e->d);
+            break;
         case USB_LOG_FEEDBACK:
             snprintf(p, size, "audio: feedback %0*lx",
                      (int)e->d * 2, (unsigned long)e->c);

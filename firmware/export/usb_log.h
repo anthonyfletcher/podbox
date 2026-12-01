@@ -63,6 +63,11 @@ enum usb_log_type
     USB_LOG_AUDIO,       /* a = USB_LOG_AUDIO_*, c, d as named there */
     USB_LOG_STREAM,      /* a = frames dropped, b = errored packets,
                           * c = packets, d = shortest | longest << 16 */
+    USB_LOG_STREAM_TIMING, /* over the same packets: a = fewest buffers
+                          * queued as playback took one, 255 if it took
+                          * none, b = most, c = longest gap between packets
+                          * in microseconds, d = packets queued twice to
+                          * keep the queue from running dry */
     USB_LOG_FEEDBACK,    /* c = value as sent, d = bytes */
     USB_LOG_SYNC,        /* a = timed out, c = microseconds waited */
     /* The player as a USB host */
