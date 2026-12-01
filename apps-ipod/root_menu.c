@@ -2213,7 +2213,8 @@ void root_menu(void)
      * could not be when the setting was loaded. */
     audiobooks_row(global_settings.segregate_audiobooks, false);
     podcasts_row(global_settings.segregate_podcasts, false);
-    push_current_activity(ACTIVITY_MAINMENU);
+    /* No refresh: whichever screen comes first draws the bar in full */
+    push_activity_without_refresh(ACTIVITY_MAINMENU);
     next_screen = root_menu_setup_screens();
 
     while (true)

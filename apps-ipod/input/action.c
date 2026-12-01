@@ -770,10 +770,19 @@ static bool polling_abort;
 */
 static int get_action_worker(action_last_t *last, action_cur_t *cur)
 {
+    static bool boot_boosted = true;
+
     send_event(GUI_EVENT_ACTIONUPDATE, NULL);
     /* The screen and its status bar are drawn: slide to them */
     if (!polling_abort)
         transition_run();
+
+    /* The first screen is on the panel: the end of init()'s boost */
+    if (boot_boosted)
+    {
+        boot_boosted = false;
+        cpu_boost(false);
+    }
 
     /*if button = none/special; returns immediately*/
     if (action_poll_button(last, cur))

@@ -187,10 +187,11 @@ void settings_apply_skins(void)
         }
     }
 
-    /* any backdrop that was loaded with "-" has to be reloaded because
-     * the setting may have changed */
-    skin_backdrop_load_setting();
-    viewportmanager_theme_changed(THEME_STATUSBAR);
+    /* A "-" backdrop has the backdrop setting's image already: each
+     * skin_load() preloads it. At boot nothing is on screen to redraw, and
+     * the first screen draws the bar in full. */
+    if (!first_run)
+        viewportmanager_theme_changed(THEME_STATUSBAR);
 
     FOR_NB_SCREENS(i)
         skin_backdrop_show(sb_get_backdrop(i));

@@ -224,6 +224,9 @@ void read_color_theme_file(void) {
         custom_colors[i] = -1;
     }
     unknown_file.color = -1;
+    /* Before filetype_init() no extension is known; it reads the file then */
+    if (filetype_count == 0)
+        return;
     if (!global_settings.colors_file[0] || global_settings.colors_file[0] == '-')
         return;
 
@@ -286,6 +289,9 @@ void read_viewer_theme_file(void)
     {
         custom_filetype_icons[i] = filetypes[i].icon;
     }
+    /* Before filetype_init() no extension is known; it reads the file then */
+    if (filetype_count == 0)
+        return;
 
     fd = open_pathfmt(buffer, sizeof(buffer), O_RDONLY,
                       ICON_DIR "/%s.icons", global_settings.viewers_icon_file);
