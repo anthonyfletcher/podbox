@@ -67,13 +67,15 @@ static void cmd_pending(const unsigned int cmd, const uint32_t msdelay)
 
 /* A song list being made into the Queue plays when it is done, and a dock
  * answered before then asks about a Queue half made. Each pending answer
- * is renewed before it runs out. */
+ * is renewed before it runs out. A computer's connection ends the wait, as
+ * the USB thread waits for this thread's answer. */
 static void wait_for_library(const unsigned int cmd)
 {
     long until = current_tick + 15 * HZ;
     long renew = current_tick;
 
-    while (iap_library_building() && TIME_BEFORE(current_tick, until))
+    while (iap_library_building() && TIME_BEFORE(current_tick, until)
+           && !iap_reply_must_stop())
     {
         if (!TIME_BEFORE(current_tick, renew))
         {

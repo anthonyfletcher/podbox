@@ -116,6 +116,11 @@ static bool iap_shutdown = false;
 static struct timeout iap_task_tmo;
 static volatile bool iap_tick_stop;  /* asked of iap_task() */
 static volatile bool iap_tick_idle;  /* iap_task() posts no ticks */
+/* At most one tick and one packet event in iap_queue at a time: a full
+ * queue drops its oldest event, and a handler that keeps this thread busy
+ * would otherwise let them push out a SYS_USB_CONNECTED, whose answer the
+ * USB thread waits for without end */
+static volatile bool tick_queued, msg_queued;
 
 unsigned long iap_remotebtn = 0;
 /* Used to make sure a button press is delivered to the processing
@@ -543,6 +548,18 @@ void iap_reset_device(struct device_t* device)
     device->idps_deviceid = 0;
 }
 
+/* From interrupt handlers too */
+static void iap_post_once(volatile bool *queued, long id)
+{
+    int level = disable_irq_save();
+    if (!*queued)
+    {
+        *queued = true;
+        queue_post(&iap_queue, id, 0);
+    }
+    restore_irq(level);
+}
+
 static int iap_task(struct timeout *tmo)
 {
     (void) tmo;
@@ -554,7 +571,7 @@ static int iap_task(struct timeout *tmo)
         iap_tick_idle = true;
         return 60 * HZ;
     }
-    queue_post(&iap_queue, IAP_EV_TICK, 0);
+    iap_post_once(&tick_queued, IAP_EV_TICK);
     return MS_TO_TICKS(100);
 }
 
@@ -654,6 +671,7 @@ static void iap_thread(void)
              */
             case IAP_EV_TICK:
             {
+                tick_queued = false;
                 /* the queue drops its oldest event when full, which can be
                  * an IAP_EV_RESET posted while this thread was blocked */
                 if (reset_pending)
@@ -673,6 +691,9 @@ static void iap_thread(void)
             /* Handle a newly received message from the device */
             case IAP_EV_MSG_RCVD:
             {
+                /* a packet from now on posts again; one before is drained
+                 * by this */
+                msg_queued = false;
                 iap_handlepkt();
                 break;
             }
@@ -1207,7 +1228,7 @@ bool iap_getc(IF_IAP_MP(int port,) const unsigned char x)
             rx_stats_keep(iap_rxnext - s->len, s->len);
             iap_rxlen -= (s->len + 2);
             iap_rxpayload = iap_rxnext;
-            queue_post(&iap_queue, IAP_EV_MSG_RCVD, 0);
+            iap_post_once(&msg_queued, IAP_EV_MSG_RCVD);
         } else {
             /* Invalid frame */
             rx_stats.bad_check++;
@@ -2148,7 +2169,7 @@ void iap_handlepkt(void)
            delay the handling of the new packet */
         if(iap_repeatbtn)
         {
-            queue_post(&iap_queue, IAP_EV_MSG_RCVD, 0);
+            iap_post_once(&msg_queued, IAP_EV_MSG_RCVD);
             sleep(1);
             return;
         }
