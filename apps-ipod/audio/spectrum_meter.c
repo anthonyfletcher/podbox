@@ -243,11 +243,73 @@ static void advance_band(int channel, int band, int level)
     }
 }
 
+#ifdef USB_ENABLE_AUDIO
+/* The USB sound card's audio, kept as it plays. Its buffers are one USB
+ * packet each, a millisecond, far shorter than a block, so the mixer hands
+ * each to this ring as it starts it -- in the PCM interrupt -- and a peek
+ * reads the latest block out of it. */
+static int16_t usb_tap[SPECTRUM_LOW_BLOCK * 2];
+static int16_t usb_block[SPECTRUM_LOW_BLOCK * 2];
+static volatile unsigned long usb_tap_frames;   /* written, in all */
+
+static void usb_tap_buffer(const void *start, size_t size)
+{
+    const int16_t *src = start;
+    unsigned long w = usb_tap_frames;
+
+    for (size_t n = size / 4; n > 0; n--, w++)
+    {
+        int16_t *dst = &usb_tap[(w % SPECTRUM_LOW_BLOCK) * 2];
+        dst[0] = *src++;
+        dst[1] = *src++;
+    }
+    usb_tap_frames = w;
+}
+
+/* The latest frames the sound card played, oldest first, or NULL */
+static const int16_t *usb_tap_peek(int *count)
+{
+    static const struct mixer_buffer_cbs cbs = { usb_tap_buffer, NULL };
+    static bool hooked;
+    static unsigned long last;
+
+    if (!hooked)
+    {
+        mixer_channel_set_buffer_hook(PCM_MIXER_CHAN_USBAUDIO, &cbs);
+        hooked = true;
+    }
+    if (mixer_channel_status(PCM_MIXER_CHAN_USBAUDIO) != CHANNEL_PLAYING)
+        return NULL;
+
+    unsigned long w = usb_tap_frames;
+    if (w == last)
+        return NULL;            /* nothing new since the last peek */
+    last = w;
+
+    int n = w < SPECTRUM_LOW_BLOCK ? (int)w : SPECTRUM_LOW_BLOCK;
+    unsigned long r = w - n;
+    for (int i = 0; i < n; i++, r++)
+        memcpy(&usb_block[i * 2], &usb_tap[(r % SPECTRUM_LOW_BLOCK) * 2],
+               2 * sizeof(int16_t));
+    *count = n;
+    return usb_block;
+}
+#endif /* USB_ENABLE_AUDIO */
+
 void spectrum_meter_peek(void)
 {
     int count;
     const int16_t *pcm = mixer_channel_get_buffer(PCM_MIXER_CHAN_PLAYBACK, &count);
     int samplerate = mixer_get_frequency();
+
+#ifdef USB_ENABLE_AUDIO
+    if (!pcm || count < SPECTRUM_BLOCK_SIZE)
+    {
+        const int16_t *usb = usb_tap_peek(&count);
+        if (usb)
+            pcm = usb;
+    }
+#endif
     int channel, band;
     bool low_ready;
 

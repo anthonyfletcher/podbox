@@ -58,6 +58,8 @@ enum
     Q_AUDIO_UPDATE_WATERMARK,   /* buffering watermark needs updating */
     /* -> audio */
     Q_AUDIO_REMAKE_AUDIO_BUFFER, /* buffer needs to be reinitialized */
+    /* -> audio */
+    Q_AUDIO_LINE_IN_ART,        /* Now Playing's sound card picture */
 };
 
 /* (*) If you change these, you must check audio_clear_track_notifications

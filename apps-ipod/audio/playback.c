@@ -209,6 +209,14 @@ static struct albumart_slot
 static char last_folder_aa_path[MAX_PATH] = "\0";
 static int last_folder_aa_hid[MAX_MULTIPLE_AA] = {0};
 
+#ifdef USB_ENABLE_AUDIO
+/* The Line In picture, per slot, while Now Playing shows the sound card */
+static int line_in_aa_hid[MAX_MULTIPLE_AA] = {0};
+static volatile bool line_in_art_loaded;
+static void line_in_art_close(void);
+#define LINE_IN_ART ICON_DIR "/line_in.png"
+#endif
+
 /* Same idea as last_folder_aa_path/last_folder_aa_hid above, but for
  * embedded album art (e.g. FLAC), which has no shared file path to key a
  * cache off of. Without this, tracks on the same album with byte-identical
@@ -1059,6 +1067,9 @@ static void audio_reset_buffer_noalloc(
 
     clear_last_folder_album_art();
     clear_last_embedded_album_art();
+#ifdef USB_ENABLE_AUDIO
+    line_in_art_close();
+#endif
 
     buffering_reset(filebuf, filebuflen);
 
@@ -1176,6 +1187,9 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
     {
         audiobuf_shrinking = false;
         buffer_state = AUDIOBUF_STATE_TRASHED;
+#ifdef USB_ENABLE_AUDIO
+        memset(line_in_aa_hid, 0, sizeof(line_in_aa_hid));
+#endif
         audiobuf_handle = core_free(audiobuf_handle);
         return BUFLIB_CB_OK;
     }
@@ -1260,6 +1274,92 @@ static void audio_reset_buffer(void)
      * trying to handle OOM without hope */
         panicf("%s(): OOM!\n", __func__);
 }
+
+#ifdef USB_ENABLE_AUDIO
+static void line_in_art_close(void)
+{
+    FOREACH_ALBUMART(i)
+    {
+        if (line_in_aa_hid[i] > 0)
+            bufclose(line_in_aa_hid[i]);
+        line_in_aa_hid[i] = 0;
+    }
+}
+
+/* Opens the Line In picture at each skin's art size, or closes it. Stopped
+ * only: the sound card refuses local playback while it streams, and the
+ * picture takes the buffer's room as a track's art would. (Q_AUDIO_LINE_IN_ART) */
+static void audio_on_line_in_art(bool show)
+{
+    line_in_art_close();
+    if (!show || play_status != PLAY_STOPPED)
+        return;
+
+    /* audio_start_playback()'s test: laying out the buffer panics on less */
+    if (buffer_state != AUDIOBUF_STATE_INITIALIZED)
+    {
+        if (audiobuf_handle <= 0 &&
+            core_allocatable() < pcmbuf_size_reqd() + scratch_mem_size()
+                                 + AUDIO_BUFFER_RESERVE)
+            return;
+        audio_reset_buffer();
+    }
+
+    /* Decoded once into the art cache, then each size is read from there:
+     * decoding the image for every slot takes seconds on the 5G */
+    char aat[MAX_PATH];
+    struct bufopen_bitmap_data user_data;
+    int wps = art_cache_size_index("wps");
+    int hid;
+
+    /* The image's size stamps the cached copy, so a new image replaces it */
+    int fd = open(LINE_IN_ART, O_RDONLY);
+    if (fd < 0)
+    {
+        line_in_art_loaded = true;
+        return;
+    }
+    off_t size = ffilesize(fd);
+    close(fd);
+    uint16_t stamp = (uint16_t)(size ^ (size >> 16));
+    bool cached = wps >= 0 && art_cache_line_in(aat, sizeof(aat), stamp);
+
+    if (wps >= 0 && !cached)
+    {
+        int dim = art_cache_size_dim(wps);
+        struct dim full = { dim, dim };
+        struct bitmap *bmp;
+
+        memset(&user_data, 0, sizeof(user_data));
+        user_data.dim = &full;
+        hid = bufopen(LINE_IN_ART, 0, TYPE_BITMAP, &user_data);
+        if (hid > 0)
+        {
+            if (bufgetdata(hid, 0, (void *)&bmp) > 0)
+                cached = art_cache_line_in_write(bmp, stamp);
+            bufclose(hid);
+        }
+    }
+    if (!cached)
+    {
+        line_in_art_loaded = true;
+        return;
+    }
+
+    FOREACH_ALBUMART(i)
+    {
+        if (!albumart_slots[i].used)
+            continue;
+        memset(&user_data, 0, sizeof(user_data));
+        user_data.dim = &albumart_slots[i].dim;
+        hid = bufopen(aat, 0, TYPE_BITMAP, &user_data);
+        skin_albumart_art_opened(hid);
+        if (hid > 0)
+            line_in_aa_hid[i] = hid;
+    }
+    line_in_art_loaded = true;
+}
+#endif /* USB_ENABLE_AUDIO */
 
 /* Set the buffer margin to begin rebuffering when 'seconds' from empty */
 static void audio_update_filebuf_watermark(int seconds)
@@ -4558,6 +4658,9 @@ void audio_playback_handler(struct queue_event *ev)
                 audio_stop_playback(false);
                 queue_clear(&audio_queue);
                 buffer_state = AUDIOBUF_STATE_TRASHED;
+#ifdef USB_ENABLE_AUDIO
+                memset(line_in_aa_hid, 0, sizeof(line_in_aa_hid));
+#endif
                 audiobuf_handle = core_free(audiobuf_handle);
                 return;
             }
@@ -4567,6 +4670,15 @@ void audio_playback_handler(struct queue_event *ev)
             if (play_status == PLAY_STOPPED)
                 return; /* just need to change buffer state */
             break;
+
+#ifdef USB_ENABLE_AUDIO
+        case Q_AUDIO_LINE_IN_ART:
+            LOGFQUEUE("playback < Q_AUDIO_LINE_IN_ART: %d", (int)ev->data);
+            audio_on_line_in_art(ev->data);
+            if (play_status == PLAY_STOPPED)
+                return;
+            break;
+#endif
 
         case Q_AUDIO_UPDATE_WATERMARK:
             /* buffering watermark needs updating */
@@ -4952,6 +5064,23 @@ void audio_stop_for_usb_audio(void)
     LOGFQUEUE("audio > audio Q_AUDIO_STOP");
     audio_queue_post(Q_AUDIO_STOP, 0);
 }
+
+/* Album art for Now Playing's Line In: the picture while show, else none.
+ * Showing returns at once, so the screen draws while the picture decodes. */
+void audio_show_line_in_art(bool show)
+{
+    LOGFQUEUE("audio > audio Q_AUDIO_LINE_IN_ART: %d", (int)show);
+    line_in_art_loaded = false;
+    if (show)
+        audio_queue_post(Q_AUDIO_LINE_IN_ART, true);
+    else
+        audio_queue_send(Q_AUDIO_LINE_IN_ART, false);
+}
+
+bool audio_line_in_art_loaded(void)
+{
+    return line_in_art_loaded;
+}
 #endif
 
 /* Pause playback if playing */
@@ -5103,6 +5232,13 @@ int playback_current_aa_hid(int slot)
      * clears it so the no-cover fallback still shows. */
     static int last_good[MAX_MULTIPLE_AA] =
         { [0 ... MAX_MULTIPLE_AA - 1] = ERR_HANDLE_NOT_FOUND };
+
+#ifdef USB_ENABLE_AUDIO
+    if ((unsigned)slot < MAX_MULTIPLE_AA && line_in_aa_hid[slot] > 0 &&
+        buffer_state == AUDIOBUF_STATE_INITIALIZED &&
+        play_status == PLAY_STOPPED)
+        return line_in_aa_hid[slot];
+#endif
 
     if ((unsigned)slot < MAX_MULTIPLE_AA)
     {

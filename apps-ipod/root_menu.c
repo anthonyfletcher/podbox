@@ -621,32 +621,38 @@ static int plugins_browser_removed(void* param)
     return GO_TO_ROOT;
 }
 
+/* While a computer plays through the sound card, the player's own playback is
+ * refused, and Now Playing shows the stream as Line In. Not while the player
+ * streams to a DAC, where its playback carries on. */
+static bool line_in_playing(void)
+{
+#ifdef USB_ENABLE_AUDIO
+    return usb_audio_get_active() && usb_audio_get_playing();
+#else
+    return false;
+#endif
+}
+
 static int wpsscrn(void* param)
 {
     int ret_val = GO_TO_PREVIOUS;
     int audstatus = audio_status();
+    bool line_in = line_in_playing();
     (void)param;
 
-#ifdef USB_ENABLE_AUDIO
-    /* While a computer plays through the sound card, the player's own
-     * playback is refused, so there is nothing for the WPS to show. Said
-     * before the activity changes: pushing it redraws the screen for a WPS
-     * that would then not open. Not while the player streams to a DAC, where
-     * its playback carries on. */
-    if (usb_audio_get_active() && usb_audio_get_playing())
-    {
-        splash(HZ*2, ID2P(LANG_USB_DAC_ACTIVE));
-        return GO_TO_PREVIOUS;
-    }
-#endif
     /* Playing, the WPS opens at once and clears the screen for its first
      * frame, so a render of the bar for the new activity would be thrown
      * away; the other two ways in can show a splash or a question first */
-    if (audstatus)
+    if (audstatus || line_in)
         push_activity_without_refresh(ACTIVITY_WPS);
     else
         push_current_activity(ACTIVITY_WPS);
 
+#ifdef USB_ENABLE_AUDIO
+    if (line_in)
+        ret_val = gui_wps_show_line_in();
+    else
+#endif
     if (audstatus)
     {
         talk_shutup();
@@ -1138,7 +1144,7 @@ static char *get_wps_item_name(int selected_item, void * data,
                                char *buffer, size_t buffer_len)
 {
     (void)selected_item; (void)data; (void)buffer; (void)buffer_len;
-    if (audio_status())
+    if (audio_status() || line_in_playing())
         return ID2P(LANG_NOW_PLAYING);
     return ID2P(LANG_RESUME_PLAYBACK);
 }
@@ -1885,12 +1891,13 @@ static int item_callback(int action,
             if (this_item == &wps_item)
             {
                 /* Hide the row when choosing it could only report "nothing to
-                 * resume". These are wpsscrn()'s own three ways of producing a
-                 * screen -- playing already, a stored resume point, or a
-                 * finished playlist it can offer to replay -- so the two must
-                 * be kept in step: if they drift, the row either lies or hides
-                 * something that would have worked. */
-                if (!audio_status() &&
+                 * resume". These are wpsscrn()'s own ways of producing a
+                 * screen -- playing already, the sound card's Line In, a
+                 * stored resume point, or a finished playlist it can offer to
+                 * replay -- so the two must be kept in step: if they drift,
+                 * the row either lies or hides something that would have
+                 * worked. */
+                if (!audio_status() && !line_in_playing() &&
                     global_status.resume_index == -1 &&
                     !file_exists(PLAYLIST_CONTROL_FILE))
                     return ACTION_EXIT_MENUITEM;

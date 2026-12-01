@@ -5,13 +5,16 @@
  * GNU General Public License (version 2+)
  *
  * The current playback mode (play, pause, ff/rewind) as the status bar and
- * skin engine read it.
+ * skin engine read it: playing too while the USB sound card streams.
  ****************************************************************************/
 #include <string.h>
 #include <stdbool.h>
 #include "config.h"
 #include "play_status.h"
 #include "audio.h"
+#ifdef USB_ENABLE_AUDIO
+#include "usbstack/usb_audio.h"
+#endif
 
 static enum playmode ff_mode = 0;
 
@@ -43,6 +46,12 @@ int current_playmode(void)
         else
             return STATUS_PLAY;
     }
+
+#ifdef USB_ENABLE_AUDIO
+    /* The player plays the computer's sound, its own playback refused */
+    if (usb_audio_get_active() && usb_audio_get_playing())
+        return STATUS_PLAY;
+#endif
 
     return STATUS_STOP;
 }

@@ -1447,6 +1447,62 @@ static bool aa_write_aat(const char *out_path, struct bitmap *bm, int size_index
     return ok;
 }
 
+/* The stamp rides in the header's pad, which every reader ignores */
+bool art_cache_line_in(char *out, int out_len, uint16_t stamp)
+{
+    struct art_cache_header hdr;
+    int s = art_cache_size_index("wps");
+    int fd;
+    bool ok;
+
+    if (s < 0)
+        return false;
+    snprintf(out, out_len, THUMBCACHE_DIR "/%s/linein.aat",
+             art_sizes[s].name);
+    fd = open(out, O_RDONLY);
+    if (fd < 0)
+        return false;
+    ok = read(fd, &hdr, sizeof(hdr)) == (ssize_t)sizeof(hdr) &&
+         hdr.magic == ART_CACHE_MAGIC &&
+         hdr.version == ART_CACHE_FORMAT_VERSION && hdr.pad == stamp;
+    close(fd);
+    return ok;
+}
+
+/* aa_write_aat()'s file, written apart from it: playback calls this, and
+ * aa_tmp_path belongs to the pass. The "wps" size is stored by rows. */
+bool art_cache_line_in_write(const struct bitmap *bm, uint16_t stamp)
+{
+    char path[MAX_PATH], tmp[MAX_PATH];
+    struct art_cache_header hdr = {
+        .magic = ART_CACHE_MAGIC, .version = ART_CACHE_FORMAT_VERSION,
+        .width = bm->width, .height = bm->height, .layout = AA_ROWS,
+        .pad = stamp,
+    };
+    size_t bytes = (size_t)bm->width * bm->height * FB_DATA_SZ;
+    bool ok;
+    int fd;
+
+    if (art_cache_line_in(path, sizeof(path), stamp))
+        return true;
+    if (art_cache_size_index("wps") < 0)
+        return false;
+    aa_ensure_dirs();
+    snprintf(tmp, sizeof(tmp), "%.*s.new", (int)strlen(path) - 4, path);
+    fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0)
+        return false;
+    ok = write(fd, &hdr, sizeof(hdr)) == (ssize_t)sizeof(hdr) &&
+         write(fd, bm->data, bytes) == (ssize_t)bytes;
+    if (close(fd) < 0)
+        ok = false;
+    if (ok)
+        ok = rename(tmp, path) == 0;
+    if (!ok)
+        remove(tmp);
+    return ok;
+}
+
 /* Decode/scale the source art into a thumbnail and write it.
  *
  * CONTAIN: fitted (aspect preserved) inside dim x dim, so the cached image is

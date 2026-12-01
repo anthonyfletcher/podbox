@@ -26,6 +26,7 @@
  *   - backlight and LCD activation handling
  *   - entering and leaving: theme teardown, restore, and exit paths
  *   - gui_wps_show(): the input loop, one case per action
+ *   - gui_wps_show_line_in(): the screen while the USB sound card plays
  ****************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -89,6 +90,9 @@
 #include "skin/wps_internals.h"
 #include "speech/talk.h"
 #include "audio/spoken_speed.h"   /* spoken_word_track, the rewinds */
+#ifdef USB_ENABLE_AUDIO
+#include "usbstack/usb_audio.h"   /* whether the sound card streams */
+#endif
 
 #define FF_REWIND_MAX_PERCENT 3 /* cap ff/rewind step size at max % of file */
                                 /* 3% of 30min file == 54s step size */
@@ -1317,6 +1321,109 @@ long gui_wps_show(void)
     }
     return GO_TO_ROOT; /* unreachable - just to reduce compiler warnings */
 }
+
+#ifdef USB_ENABLE_AUDIO
+/* Now Playing while a computer plays through the sound card: the skin shows a
+ * stand-in track with playback's Line In picture as its art. Only the volume
+ * and the ways out work; the screen is left when the stream stops. */
+static struct mp3entry line_in_id3;
+
+bool wps_line_in_showing(void)
+{
+    return get_wps_state()->id3 == &line_in_id3;
+}
+
+long gui_wps_show_line_in(void)
+{
+    struct wps_state *state = get_wps_state();
+    bool restore = true;
+    bool art_drawn = false;
+    long ret = GO_TO_PREVIOUS;
+
+    wipe_mp3entry(&line_in_id3);
+    line_in_id3.title = "Line In";
+    line_in_id3.artist = "Computer";
+    line_in_id3.album = "USB Sound Card";
+    state->id3 = &line_in_id3;
+    state->nid3 = NULL;
+    state->paused = false;
+    state->ff_rewind_count = 0;
+    audio_show_line_in_art(true);
+
+    while (usb_audio_get_active() && usb_audio_get_playing())
+    {
+        if (restore)
+        {
+            restore = false;
+            add_event(LCD_EVENT_ACTIVATION, wps_lcd_activation_hook);
+            sb_skin_set_update_delay(0);
+            skin_request_full_update(WPS);
+            skin_restart_input_timer();
+            gwps_enter_wps(true);
+        }
+        else if (lcd_active())
+        {
+            /* The picture loads behind the screen's first frame */
+            if (!art_drawn && audio_line_in_art_loaded())
+            {
+                art_drawn = true;
+                skin_request_full_update(WPS);
+            }
+            FOR_NB_SCREENS(i)
+                skin_update(WPS, i, skin_do_full_update(WPS, i) ?
+                            SKIN_REFRESH_ALL : SKIN_REFRESH_NON_STATIC);
+        }
+
+        long button = skin_wait_for_action(WPS, CONTEXT_WPS|ALLOW_SOFTLOCK,
+                                           HZ/5);
+        switch (button)
+        {
+            case ACTION_WPS_VOLUP:
+            case ACTION_WPS_VOLDOWN:
+                adjust_volume(button == ACTION_WPS_VOLUP ? 1 : -1);
+                setvol();
+                talk_settle();
+                if (global_settings.talk_menu)
+                    talk_value_decimal(sound_val2phys(SOUND_VOLUME,
+                                                      global_status.volume),
+                                       UNIT_DB, sound_numdecimals(SOUND_VOLUME),
+                                       false);
+                break;
+
+            case ACTION_WPS_MENU:
+            case ACTION_WPS_BROWSE:
+                leave_for_list();
+                goto out;
+
+            case ACTION_REDRAW:
+                skin_request_full_update(WPS);
+                skin_request_full_update(CUSTOM_STATUSBAR);
+                break;
+
+            case ACTION_NONE:
+                break;
+
+            default:
+                if (default_event_handler(button) == SYS_USB_CONNECTED)
+                {
+                    gwps_leave_wps(true);
+                    ret = GO_TO_ROOT;
+                    goto out;
+                }
+                break;
+        }
+    }
+
+    /* The stream stopped */
+    transition_begin(TRANSITION_BACK);
+    transition_whole_screen();
+    gwps_leave_wps(true);
+out:
+    audio_show_line_in_art(false);
+    state->id3 = NULL;
+    return ret;
+}
+#endif /* USB_ENABLE_AUDIO */
 
 struct wps_state *get_wps_state(void)
 {

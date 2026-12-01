@@ -1679,6 +1679,8 @@ const char *get_token_value(struct gui_wps *gwps,
                                    (char*)P2STR(ID2P(token->value.i)) : "<ERR>";
 
         case SKIN_TOKEN_PLAYLIST_ENTRIES:
+            if (wps_line_in_showing())
+                return NULL;
             numeric_ret = playlist_amount();
             itoa_buf(buf, buf_size, numeric_ret);
             numeric_buf = buf;
@@ -1833,10 +1835,15 @@ const char *get_token_value(struct gui_wps *gwps,
             return browser_showing_art() ? "a" : "";
         case SKIN_TOKEN_LIST_NEEDS_SCROLLBAR:
             return skinlist_needs_scrollbar(gwps->display->screen_type) ? "s" : "";
+        /* Line In plays no playlist: these would describe the last one */
         case SKIN_TOKEN_PLAYLIST_NAME:
+            if (wps_line_in_showing())
+                return NULL;
             return playlist_name(NULL, buf, buf_size);
 
         case SKIN_TOKEN_PLAYLIST_POSITION:
+            if (wps_line_in_showing())
+                return NULL;
             numeric_ret = playlist_get_display_index()+offset;
             itoa_buf(buf, buf_size, numeric_ret);
             numeric_buf = buf;
@@ -1848,7 +1855,7 @@ const char *get_token_value(struct gui_wps *gwps,
             /* The playback thread creates a playlist before it adds any
              * indices to it, so a skin update landing in that window sees
              * an empty one -- draw nothing rather than divide by zero. */
-            if (playlist_amt <= 0)
+            if (playlist_amt <= 0 || wps_line_in_showing())
                 return NULL;
 
             int current_pos = playlist_get_display_index() + offset;

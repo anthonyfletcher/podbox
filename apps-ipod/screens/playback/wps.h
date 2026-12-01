@@ -24,6 +24,14 @@ struct wps_state
 };
 
 long gui_wps_show(void);
+#ifdef USB_ENABLE_AUDIO
+/* Now Playing as Line In, while a computer plays through the sound card */
+long gui_wps_show_line_in(void);
+/* Whether it shows now: there is no playlist to describe */
+bool wps_line_in_showing(void);
+#else
+static inline bool wps_line_in_showing(void) { return false; }
+#endif
 
 enum wps_do_action_type
 {

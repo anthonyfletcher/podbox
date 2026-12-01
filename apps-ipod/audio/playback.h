@@ -29,6 +29,12 @@ int playback_current_aa_hid(int slot);
 /* The current track's art is loading: playback_current_aa_hid() still gives
  * the last track's */
 bool playback_art_pending(void);
+#ifdef USB_ENABLE_AUDIO
+/* Album art for Now Playing's Line In: the picture while show, else none */
+void audio_show_line_in_art(bool show);
+/* The picture asked for has loaded, or failed to */
+bool audio_line_in_art_loaded(void);
+#endif
 
 /*
  * Hands out an albumart slot for buffering albumart using the size

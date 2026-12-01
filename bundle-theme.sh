@@ -79,6 +79,8 @@ done
 mkdir -p "$STAGE/.rockbox/icons"
 cp "$ROOT/icons/tango_icons.16x16.bmp" "$STAGE/.rockbox/icons/"
 cp "$ROOT/icons/tango_icons_viewers.16x16.bmp" "$STAGE/.rockbox/icons/"
+# Now Playing's album art while a computer plays through the USB sound card
+cp "$ROOT/icons/line_in.png" "$STAGE/.rockbox/icons/"
 
 (cd "$STAGE" && zip -qr "$ZIP" .rockbox)
 

@@ -207,6 +207,14 @@ void art_cache_thumb_path(unsigned int dir_hash, int size_index,
  * (screens/system/art_health.c); absent until a pass has completed. */
 const char *art_cache_noart_list(bool artists);
 
+/* Now Playing's Line In picture, kept beside the placeholder at the "wps"
+ * size: its path in 'out', and whether it is there, made from the image
+ * 'stamp' names. Not a hash, so the orphan sweep spares it; a purge takes
+ * it, and the next Line In makes it again from the shipped image with
+ * art_cache_line_in_write(), as it does for a new image. */
+bool art_cache_line_in(char *out, int out_len, uint16_t stamp);
+bool art_cache_line_in_write(const struct bitmap *bm, uint16_t stamp);
+
 /* Number of configured thumbnail sizes, and accessors for each. */
 int         art_cache_num_sizes(void);
 int         art_cache_size_dim(int size_index);

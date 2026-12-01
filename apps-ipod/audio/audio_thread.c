@@ -67,6 +67,9 @@ static void NORETURN_ATTR audio_thread(void)
         /* Playback has to handle these, even if not playing */
         case Q_AUDIO_REMAKE_AUDIO_BUFFER:
         case Q_AUDIO_UPDATE_WATERMARK:
+#ifdef USB_ENABLE_AUDIO
+        case Q_AUDIO_LINE_IN_ART:
+#endif
             audio_playback_handler(&ev);
             break;
 
