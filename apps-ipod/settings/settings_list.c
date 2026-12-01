@@ -1590,6 +1590,17 @@ const struct settings_list settings[] = {
                    dsp_room_set_reflections, 4,
                    ID2P(LANG_ROOM_REFLECT_8), ID2P(LANG_ROOM_REFLECT_8_HALF),
                    ID2P(LANG_ROOM_REFLECT_6), ID2P(LANG_ROOM_REFLECT_4)),
+    OFFON_SETTING(F_SOUNDSETTING, loudness, LANG_LOUDNESS, false,
+                  "loudness", loudness_enable),
+    /* Up to the codec's greatest volume */
+    INT_SETTING_NOWRAP(F_SOUNDSETTING, loudness_reference,
+                       LANG_LOUDNESS_REFERENCE, -10, "loudness reference",
+#if defined(IPOD_VIDEO)
+                       UNIT_DB, -60, 6, 1,
+#else
+                       UNIT_DB, -60, 12, 1,
+#endif
+                       NULL, NULL, loudness_set_reference),
     /* Remembered: the sound profile last loaded or saved, by name */
     TEXT_SETTING(0, sound_profile, "sound profile", "", NULL, NULL),
 #ifdef HAVE_OUTPUT_SOUND_DAC

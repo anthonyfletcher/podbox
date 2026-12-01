@@ -78,6 +78,8 @@ static const struct tag_row tag_rows[] = {
 { "bass cutoff",         TAG_ADVANCED|TAG_SOUND,                 "base corner frequency" },
 { "treble",              TAG_SOUND,                              "high" },
 { "treble cutoff",       TAG_ADVANCED|TAG_SOUND,                 "corner frequency" },
+{ "loudness",            TAG_SOUND,                              "bass quiet low volume contour" },
+{ "loudness reference",  TAG_SOUND,                              "loudness bass volume" },
 { "balance",             TAG_SOUND,                              "left right" },
 { "channels",            TAG_SOUND,                              "mono stereo karaoke swap" },
 { "stereo_width",        TAG_SOUND,                              "stereo width" },

@@ -27,6 +27,7 @@ enum pga_gain_ids
 {
     PGA_EQ_PRECUT = 0,
     PGA_REPLAYGAIN,
+    PGA_TONE_PRECUT,    /* hardware bass/treble boost, no hardware prescaler */
     PGA_NUM_GAINS,
 };
 

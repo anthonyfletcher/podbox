@@ -21,6 +21,7 @@ dsp/dsp_sample_output.c
 dsp/dither.c
 dsp/eq.c
 dsp/eq_filter.c
+dsp/loudness.c
 dsp/resample.c
 dsp/resample_halfband.c
 dsp/pga.c

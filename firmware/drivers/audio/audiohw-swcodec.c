@@ -25,6 +25,8 @@
 #endif
 #include "channel_mode.h"
 #include "dsp_misc.h"
+#include "pga.h"
+#include "replaygain.h"
 
 /** Functions exported by audiohw.h but implemented in DSP **/
 
@@ -55,11 +57,13 @@ void audiohw_set_prescaler(int value)
 {
 #ifdef HAVE_SW_TONE_CONTROLS
     tone_set_prescale(value);
+#elif defined(AUDIOHW_HAVE_BASS) || defined(AUDIOHW_HAVE_TREBLE)
+    /* Hardware tone controls with no hardware prescaler: sound.c raises
+       the analog volume by the boost, so the PGA cuts it digitally */
+    pga_set_gain(PGA_TONE_PRECUT, get_replaygain_int(-value * 10));
+    pga_enable_gain(PGA_TONE_PRECUT, value > 0);
 #endif
-    /* FIXME: Should PGA be used if HW tone controls but no HW prescaler?
-       Callback-based implementation would have had no prescaling at all
-       so just do nothing for now, changing nothing. */
-    (void)value;    
+    (void)value;
 }
 #endif /* AUDIOHW_HAVE_PRESCALER */
 

@@ -196,6 +196,16 @@ Lifts or cuts the low end. Bass Cutoff decides how far up it reaches.
 [treble]
 Lifts or cuts the high end. Treble Cutoff decides how far down it reaches.
 
+[loudness]
+Quiet music loses its bass first. This lifts the bass as you turn the volume
+down below the Reference Volume, by as much as your ears lose, so it keeps the
+balance it has when loud. Off on a dock, car or USB DAC.
+
+[loudness reference]
+The volume you play music loud at with these headphones. At or above it
+Loudness Compensation does nothing; below it the bass lift grows as you turn
+down, up to 12 dB.
+
 [balance]
 Shifts the output towards one ear. Meant for correcting a hearing difference or
 a worn earphone, not for effect.

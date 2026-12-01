@@ -143,6 +143,8 @@ static void collect(struct path *p)
         add(p, str(LANG_REPLAYGAIN));
     if (pga_gain_enabled(PGA_EQ_PRECUT))
         add(p, "Level lowered for the Equalizer");
+    if (pga_gain_enabled(PGA_TONE_PRECUT))
+        add(p, "Level lowered for Bass and Treble");
 
     if (dsp_proc_active(dsp, DSP_PROC_RESAMPLE))
     {
@@ -162,6 +164,8 @@ static void collect(struct path *p)
         add(p, str(LANG_ROOM));
     if (in_path(dsp, DSP_PROC_EQUALIZER))
         add(p, str(LANG_EQUALIZER));
+    if (in_path(dsp, DSP_PROC_LOUDNESS))
+        add(p, str(LANG_LOUDNESS));
     if (in_path(dsp, DSP_PROC_PBE))
         add(p, str(LANG_PBE));
     if (in_path(dsp, DSP_PROC_AFR))

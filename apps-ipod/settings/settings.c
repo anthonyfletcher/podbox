@@ -1434,6 +1434,8 @@ void settings_apply_listening(void)
     dsp_pbe_precut(global_settings.pbe_precut);
     dsp_pbe_enable(global_settings.pbe);
     dsp_set_compressor(&global_settings.compressor_settings);
+    loudness_set_reference(global_settings.loudness_reference);
+    loudness_enable(global_settings.loudness);
 }
 
 void settings_apply(bool read_disk)

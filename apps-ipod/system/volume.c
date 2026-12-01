@@ -27,10 +27,11 @@
 #ifdef IPOD_ACCESSORY_PROTOCOL
 #include "iap.h"
 #endif
+#include "loudness.h"
+#include "output_sound.h"
 #include "volume.h"
 
-/* check range, set volume and save settings */
-void setvol(void)
+static int volume_in_range(void)
 {
     const int min_vol = sound_min(SOUND_VOLUME);
     const int max_vol = sound_max(SOUND_VOLUME);
@@ -41,6 +42,51 @@ void setvol(void)
         volume = max_vol;
     if (volume > global_settings.volume_limit)
         volume = global_settings.volume_limit;
+    return volume;
+}
+
+/* Loudness Compensation follows the headphones' volume, in whole dB on both
+ * codecs, whichever way it is set: sound.c asks at every change. An
+ * external output plays at a level this volume does not set, so there it
+ * is off. */
+static bool loudness_on;
+static int loudness_reference;
+
+static int loudness_follow(int volume)
+{
+    int under = 0;
+
+    if (loudness_on
+#ifdef HAVE_OUTPUT_SOUND
+        && output_sound_playing() == OUTPUT_TO_HEADPHONES
+#endif
+       )
+        under = loudness_reference - volume;
+    return dsp_loudness_set(under);
+}
+
+void loudness_update(void)
+{
+    sound_set_dsp_gain_fn(loudness_follow);
+    sound_set_volume(volume_in_range());
+}
+
+void loudness_enable(bool on)
+{
+    loudness_on = on;
+    loudness_update();
+}
+
+void loudness_set_reference(int reference)
+{
+    loudness_reference = reference;
+    loudness_update();
+}
+
+/* check range, set volume and save settings */
+void setvol(void)
+{
+    int volume = volume_in_range();
 
     sound_set_volume(volume);
 #ifdef IPOD_ACCESSORY_PROTOCOL

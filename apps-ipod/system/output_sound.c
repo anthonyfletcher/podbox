@@ -39,6 +39,7 @@
 #include "pga.h"
 #include "rbpaths.h"
 #include "settings/settings.h"
+#include "volume.h"
 #include "output_sound.h"
 
 /** the listening settings, and copying them **/
@@ -51,7 +52,7 @@
     X(channel_config) X(stereo_width) \
     X(crossfeed) X(crossfeed_direct_gain) X(crossfeed_cross_gain) \
     X(crossfeed_hf_attenuation) X(crossfeed_hf_cutoff) X(crossfeed_angle) \
-    X(room) X(room_level) X(room_tail) \
+    X(room) X(room_level) X(room_tail) X(loudness) X(loudness_reference) \
     X(eq_enabled) X(eq_precut) X(eq_auto_headroom) X(eq_band_settings) \
     X(surround_enabled) X(surround_balance) X(surround_fx1) \
     X(surround_fx2) X(surround_method2) X(surround_mix) \
@@ -246,6 +247,10 @@ static void follow(void)
     }
     /* An Edit screen is heard on whatever plays, so it can be judged */
     bypass(editing < 0 && choice == OUTPUT_SOUND_OFF);
+    /* The codec's tone controls are not in an external output's path, and
+       Loudness Compensation is off there */
+    pga_bypass_gain(PGA_TONE_PRECUT, to != OUTPUT_TO_HEADPHONES);
+    loudness_update();
 }
 
 void output_sound_edit_begin(enum output_sound_to to)

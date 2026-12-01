@@ -204,6 +204,27 @@ MENUITEM_SETTING(treble, &global_settings.treble,
 
 MENUITEM_SETTING(treble_cutoff, &global_settings.treble_cutoff, CODEC_ROW);
 
+/* Reference Volume shows only while Loudness Compensation is on; both
+ * follow the headphones' volume, so hide with the codec's rows */
+static int loudness_reference_row(int action,
+                                  const struct menu_item_ex *this_item,
+                                  struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.loudness)
+        return ACTION_EXIT_MENUITEM;
+#ifdef HAVE_OUTPUT_SOUND
+    return codec_row_callback(action, this_item, this_list);
+#else
+    (void)this_item;
+    (void)this_list;
+    return action;
+#endif
+}
+
+MENUITEM_SETTING(loudness, &global_settings.loudness, CODEC_ROW);
+MENUITEM_SETTING(loudness_reference, &global_settings.loudness_reference,
+                 loudness_reference_row);
+
 
 MENUITEM_SETTING(balance, &global_settings.balance, CODEC_ROW);
 MENUITEM_SETTING(channel_config, &global_settings.channel_config,
@@ -415,6 +436,8 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
           ,&bass_cutoff
           ,&treble
           ,&treble_cutoff
+          ,&loudness
+          ,&loudness_reference
           ,&balance,&channel_config,&stereo_width
           ,&spatial_menu, &equalizer_menu, &dithering_enabled
 #ifdef HAVE_CODEC_SUPPLY_LEVEL

@@ -31,6 +31,11 @@ void adjust_volume(int steps);
 void adjust_volume_ex(int steps, enum volume_adjust_mode mode);
 int volume_stepped(int vol, int steps);
 
+/* Loudness Compensation's settings, and following a change of output */
+void loudness_enable(bool on);
+void loudness_set_reference(int reference);
+void loudness_update(void);
+
 /* Return current ReplayGain mode a file should have (REPLAYGAIN_TRACK or
  * REPLAYGAIN_ALBUM) if ReplayGain processing is enabled, or -1 if no
  * information present.

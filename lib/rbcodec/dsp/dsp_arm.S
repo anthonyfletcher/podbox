@@ -562,8 +562,10 @@ pga_process:
     ldmpc   regs=r4-r8
     .size   pga_process, .-pga_process
 
-/* Only tone controls done in software use it, and on CPU_PP it takes IRAM */
-#if !defined(CPU_ARM_MICRO) && defined(HAVE_SW_TONE_CONTROLS)
+/* Tone controls done in software and Loudness Compensation use it. Only
+   the tone controls put it in CPU_PP's IRAM: it is 584 bytes there, and
+   the PortalPlayer players' IRAM is short */
+#if !defined(CPU_ARM_MICRO)
 /****************************************************************************
  * void filter_process(struct dsp_filter *f, int32_t *buf[], int count,
  *                     unsigned int channels)
@@ -577,7 +579,7 @@ pga_process:
  * shift the coefficient functions use, 4, 5 and 6, and a slower one for
  * any other.
  */
-#if defined(CPU_PP)
+#if defined(CPU_PP) && defined(HAVE_SW_TONE_CONTROLS)
     .section    .icode,"ax",%progbits
 #else
     .section    .text, "ax",%progbits
@@ -703,7 +705,7 @@ filter_process:
     FP_LOOP 5
     FP_LOOP 6
     .size   filter_process, .-filter_process
-#endif /* !CPU_ARM_MICRO && HAVE_SW_TONE_CONTROLS */
+#endif /* !CPU_ARM_MICRO */
 
 #if ARM_ARCH < 6
 /****************************************************************************

@@ -29612,3 +29612,31 @@
     *: "Stay on Page"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_LOUDNESS
+  desc: Loudness Compensation: lifts the bass as the volume falls
+  user: core
+  <source>
+    *: "Loudness Compensation"
+  </source>
+  <dest>
+    *: "Loudness Compensation"
+  </dest>
+  <voice>
+    *: "Loudness Compensation"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_LOUDNESS_REFERENCE
+  desc: Loudness Compensation: the volume at which it lifts nothing
+  user: core
+  <source>
+    *: "Reference Volume"
+  </source>
+  <dest>
+    *: "Reference Volume"
+  </dest>
+  <voice>
+    *: "Reference Volume"
+  </voice>
+</phrase>

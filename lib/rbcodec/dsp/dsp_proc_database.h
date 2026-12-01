@@ -43,6 +43,7 @@ DSP_PROC_DB_START
     DSP_PROC_DB_ITEM(CROSSFEED)     /* stereo crossfeed */
     DSP_PROC_DB_ITEM(ROOM)          /* a room's early reflections */
     DSP_PROC_DB_ITEM(EQUALIZER)     /* n-band equalizer */
+    DSP_PROC_DB_ITEM(LOUDNESS)      /* loudness compensation */
 #ifdef HAVE_SW_TONE_CONTROLS
     DSP_PROC_DB_ITEM(TONE_CONTROLS) /* bass and treble */
 #endif
