@@ -317,8 +317,11 @@ static void group_start(uint16_t id)
     param(id, NULL, 0);
 }
 
+/* Not for a group that did not fit: its start may be past the room */
 static void group_end(void)
 {
+    if (!m.ok)
+        return;
     const size_t n = m.len - m.group;
     m.b[m.group] = n >> 8;
     m.b[m.group + 1] = n;
