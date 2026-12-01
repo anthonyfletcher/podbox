@@ -242,6 +242,10 @@ static void usb_log_format_iap2_event(const struct usb_log_entry *e, char *p,
                      "memory in time", c, d, e->b);
 #endif
             break;
+        case USB_LOG_IAP2_GAP:
+            snprintf(p, size, "iap2 %lu car packets lost before seq %02lx, "
+                     "taken across the gap", c, d);
+            break;
         case USB_LOG_IAP2_RECONNECT:
             snprintf(p, size, "iap2: a car, so connecting again without the "
                      "sound card");

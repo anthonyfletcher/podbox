@@ -603,8 +603,18 @@ static void take_packet(const uint8_t *p, size_t len)
         /* Out of order or repeated, the packet is dropped; the player's
          * next packet names the last one taken. One repeated, its
          * acknowledgement lost, is acknowledged again. One before the link
-         * is up is not taken, so not acknowledged either. */
-        if (link_up && seq == (uint8_t)(peer_seq + 1))
+         * is up is not taken, so not acknowledged either. An accessory that
+         * never retransmits cannot fill a gap, so a packet ahead of the
+         * next is taken as the next, and a message the gap cut is dropped:
+         * otherwise every later packet would be dropped too. */
+        const uint8_t ahead = (uint8_t)(seq - peer_seq - 1);
+        const bool gap = ahead != 0 && ahead < 127 && max_sends <= 1;
+        if (link_up && gap)
+        {
+            usb_log(USB_LOG_IAP2_EVENT, USB_LOG_IAP2_GAP, 0, ahead, seq);
+            cs_len = 0;
+        }
+        if (link_up && (ahead == 0 || gap))
         {
             peer_seq = seq;
             if (cack && !unacked++)
