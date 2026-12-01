@@ -103,7 +103,8 @@ static const struct tag_row tag_rows[] = {
 { "perceptual volume step count", TAG_ADVANCED|TAG_SOUND|TAG_SYSTEM, "steps" },
 
 /* crossfeed: the first row turns it on, the rest shape it */
-{ "crossfeed",               TAG_SOUND,                          "headphone meier" },
+{ "crossfeed",               TAG_SOUND,                          "headphone meier virtual speakers spatial hrtf" },
+{ "crossfeed angle",         TAG_SOUND,                          "crossfeed virtual speakers" },
 { "crossfeed direct gain",   TAG_ADVANCED|TAG_SOUND,             "crossfeed" },
 { "crossfeed cross gain",    TAG_ADVANCED|TAG_SOUND,             "crossfeed" },
 { "crossfeed hf attenuation",TAG_ADVANCED|TAG_SOUND,             "crossfeed" },

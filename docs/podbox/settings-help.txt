@@ -225,6 +225,15 @@ sound less like two separate sources bolted to your head.
 
 Most noticeable on older recordings mixed hard left and right.
 
+Virtual Speakers places the music on a pair of speakers in front of you,
+using measurements of how heads and ears hear them. It is quieter than Off,
+so it never clips. Direct Gain and the settings below it shape Custom only.
+
+[crossfeed angle]
+How far either side of straight ahead Virtual Speakers puts its speakers. 30
+Degrees is the usual stereo setup; 45 Degrees is wider. Has no effect on the
+other crossfeed types.
+
 [crossfeed direct gain]
 The level of the sound that reaches the ear it was mixed for. Lowering it makes
 the effect stronger by making the crossfed path relatively louder.

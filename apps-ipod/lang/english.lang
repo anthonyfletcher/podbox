@@ -29431,6 +29431,62 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_CROSSFEED_VIRTUAL
+  desc: in Sound Settings -> Spatial -> Crossfeed: speakers in front, from measured heads
+  user: core
+  <source>
+    *: "Virtual Speakers"
+  </source>
+  <dest>
+    *: "Virtual Speakers"
+  </dest>
+  <voice>
+    *: "Virtual Speakers"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE
+  desc: in Sound Settings -> Spatial -> Crossfeed: how far either side of ahead Virtual Speakers places its speakers
+  user: core
+  <source>
+    *: "Speaker Angle"
+  </source>
+  <dest>
+    *: "Speaker Angle"
+  </dest>
+  <voice>
+    *: "Speaker Angle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE_30
+  desc: Speaker Angle: 30 degrees either side
+  user: core
+  <source>
+    *: "30 Degrees"
+  </source>
+  <dest>
+    *: "30 Degrees"
+  </dest>
+  <voice>
+    *: "30 Degrees"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE_45
+  desc: Speaker Angle: 45 degrees either side
+  user: core
+  <source>
+    *: "45 Degrees"
+  </source>
+  <dest>
+    *: "45 Degrees"
+  </dest>
+  <voice>
+    *: "45 Degrees"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_NOTES_SUBHEADINGS
   desc: liner notes setting: how a page's lesser headings are set
   user: core

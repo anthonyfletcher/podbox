@@ -72,6 +72,7 @@
 #include "audio/voice_thread.h"
 #include "audio/spoken_speed.h"         /* spoken_speed_set */
 #include "room.h"                       /* dsp_room_set_* */
+#include "vspeakers.h"                  /* dsp_set_crossfeed_angle */
 #include "system/output_sound.h"
 
 
@@ -1541,9 +1542,15 @@ const struct settings_list settings[] = {
 
     /* crossfeed */
     CHOICE_SETTING(F_SOUNDSETTING, crossfeed, LANG_CROSSFEED, 0,"crossfeed",
-                   "off,meier,custom", dsp_set_crossfeed_type, 3,
+                   "off,meier,custom,virtual", dsp_set_crossfeed_type, 4,
                    ID2P(LANG_OFF), ID2P(LANG_CROSSFEED_MEIER),
-                   ID2P(LANG_CROSSFEED_CUSTOM)),
+                   ID2P(LANG_CROSSFEED_CUSTOM),
+                   ID2P(LANG_CROSSFEED_VIRTUAL)),
+    CHOICE_SETTING(F_SOUNDSETTING, crossfeed_angle, LANG_CROSSFEED_ANGLE,
+                   VSPEAKERS_30, "crossfeed angle", "30,45",
+                   dsp_set_crossfeed_angle, 2,
+                   ID2P(LANG_CROSSFEED_ANGLE_30),
+                   ID2P(LANG_CROSSFEED_ANGLE_45)),
     INT_SETTING_NOWRAP(F_SOUNDSETTING, crossfeed_direct_gain,
                        LANG_CROSSFEED_DIRECT_GAIN, -15,
                        "crossfeed direct gain", UNIT_DB, -60, 0, 5,

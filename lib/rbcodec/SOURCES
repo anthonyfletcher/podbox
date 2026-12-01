@@ -5,6 +5,7 @@ metadata/mp3data.c
 dsp/channel_mode.c
 dsp/compressor.c
 dsp/crossfeed.c
+dsp/vspeakers.c
 dsp/dsp_core.c
 dsp/pbe.c
 dsp/pbe_delay.c

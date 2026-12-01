@@ -25,6 +25,7 @@ enum crossfeed_type
     CROSSFEED_TYPE_NONE,
     CROSSFEED_TYPE_MEIER,
     CROSSFEED_TYPE_CUSTOM,
+    CROSSFEED_TYPE_VIRTUAL,     /* vspeakers.c */
 };
 
 void dsp_set_crossfeed_type(int type);

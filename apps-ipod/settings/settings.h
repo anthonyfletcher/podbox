@@ -574,6 +574,7 @@ struct user_settings
     unsigned int crossfeed_cross_gain;          /* dB x 10 */
     unsigned int crossfeed_hf_attenuation;      /* dB x 10 */
     unsigned int crossfeed_hf_cutoff;           /* Frequency in Hz */
+    int crossfeed_angle;                        /* VSPEAKERS_* */
 
     /* EQ */
     bool eq_enabled;            /* Enable equalizer */

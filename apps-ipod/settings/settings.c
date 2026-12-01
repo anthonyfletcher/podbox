@@ -105,6 +105,7 @@ static long lasttime = 0;
 
 #include "dsp_proc_settings.h"
 #include "room.h"
+#include "vspeakers.h"
 #include "audio/playback.h"
 #include "screens/browse/browser.h"    /* browser_albumart_invalidate */
 #include "screens/covers/album_covers.h" /* the year sort carry-over */
@@ -1410,6 +1411,7 @@ void settings_apply_dsp(void)
 
 void settings_apply_listening(void)
 {
+    dsp_set_crossfeed_angle(global_settings.crossfeed_angle);
     dsp_set_crossfeed_type(global_settings.crossfeed);
     dsp_set_crossfeed_direct_gain(global_settings.crossfeed_direct_gain);
     dsp_set_crossfeed_cross_params(global_settings.crossfeed_cross_gain,

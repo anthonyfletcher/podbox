@@ -50,7 +50,7 @@
     X(bass) X(treble) X(balance) X(bass_cutoff) X(treble_cutoff) \
     X(channel_config) X(stereo_width) \
     X(crossfeed) X(crossfeed_direct_gain) X(crossfeed_cross_gain) \
-    X(crossfeed_hf_attenuation) X(crossfeed_hf_cutoff) \
+    X(crossfeed_hf_attenuation) X(crossfeed_hf_cutoff) X(crossfeed_angle) \
     X(room) X(room_level) X(room_tail) \
     X(eq_enabled) X(eq_precut) X(eq_auto_headroom) X(eq_band_settings) \
     X(surround_enabled) X(surround_balance) X(surround_fx1) \

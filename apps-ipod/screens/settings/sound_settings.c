@@ -217,18 +217,44 @@ MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
 
 
 
-    /* Crossfeed Submenu */
+    /* Crossfeed Submenu: each type's rows show only while it is chosen */
+static int crossfeed_row(int action, int type,
+                         const struct menu_item_ex *this_item,
+                         struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM && global_settings.crossfeed != type)
+        return ACTION_EXIT_MENUITEM;
+    return lowlatency_callback(action, this_item, this_list);
+}
+
+static int crossfeed_virtual_row(int action,
+                                 const struct menu_item_ex *this_item,
+                                 struct gui_synclist *this_list)
+{
+    return crossfeed_row(action, CROSSFEED_TYPE_VIRTUAL, this_item, this_list);
+}
+
+static int crossfeed_custom_row(int action,
+                                const struct menu_item_ex *this_item,
+                                struct gui_synclist *this_list)
+{
+    return crossfeed_row(action, CROSSFEED_TYPE_CUSTOM, this_item, this_list);
+}
+
     MENUITEM_SETTING(crossfeed, &global_settings.crossfeed, lowlatency_callback);
+    MENUITEM_SETTING(crossfeed_angle,
+                     &global_settings.crossfeed_angle, crossfeed_virtual_row);
     MENUITEM_SETTING(crossfeed_direct_gain,
-                     &global_settings.crossfeed_direct_gain, lowlatency_callback);
+                     &global_settings.crossfeed_direct_gain, crossfeed_custom_row);
     MENUITEM_SETTING(crossfeed_cross_gain,
-                     &global_settings.crossfeed_cross_gain, lowlatency_callback);
+                     &global_settings.crossfeed_cross_gain, crossfeed_custom_row);
     MENUITEM_SETTING(crossfeed_hf_attenuation,
-                     &global_settings.crossfeed_hf_attenuation, lowlatency_callback);
+                     &global_settings.crossfeed_hf_attenuation, crossfeed_custom_row);
     MENUITEM_SETTING(crossfeed_hf_cutoff,
-                     &global_settings.crossfeed_hf_cutoff, lowlatency_callback);
+                     &global_settings.crossfeed_hf_cutoff, crossfeed_custom_row);
     MAKE_MENU(crossfeed_menu,ID2P(LANG_CROSSFEED), NULL, Icon_NOICON,
-              &crossfeed, &crossfeed_direct_gain, &crossfeed_cross_gain,
+              &crossfeed, &crossfeed_angle, &crossfeed_direct_gain,
+              &crossfeed_cross_gain,
               &crossfeed_hf_attenuation, &crossfeed_hf_cutoff);
 
     MENUITEM_SETTING(dithering_enabled,

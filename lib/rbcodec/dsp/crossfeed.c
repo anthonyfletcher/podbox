@@ -27,6 +27,7 @@
 #include "dsp_proc_entry.h"
 #include "dsp_filter.h"
 #include "crossfeed.h"
+#include "vspeakers.h"
 #include <string.h>
 
 /* Implemented here or in target assembly code */
@@ -45,6 +46,8 @@ void crossfeed_meier_process(struct dsp_proc_entry *this,
  */
 
 #define DELAY_LEN(fs)   ((300*(fs) / 1000000)*2) /* ~300 uS */
+#define DELAY_MAX_LEN   MAX(DELAY_LEN(DSP_OUT_MAX_HZ), \
+                            VSPEAKERS_DELAY_LEN(DSP_OUT_MAX_HZ))
 
 /* Crossfeed */
 static struct crossfeed_state
@@ -68,13 +71,14 @@ static struct crossfeed_state
             int32_t *index;     /* 20h: Current pointer into the delay line */
             int32_t *index_max; /* 24h: Current max pointer of delay line */
                                 /* 28h: Delay line buffer (L + R interleaved) */
-            int32_t delay[DELAY_LEN(DSP_OUT_MAX_HZ)]; /* Target-dependent size */
+            int32_t delay[DELAY_MAX_LEN]; /* Target-dependent size */
         };
     };
 } crossfeed_state IBSS_ATTR;
 
 static int crossfeed_type = CROSSFEED_TYPE_NONE;
 /* Cached custom settings */
+static int32_t crossfeed_direct_gain;
 static long crossfeed_lf_gain;
 static long crossfeed_hf_gain;
 static long crossfeed_cutoff;
@@ -84,7 +88,8 @@ static void crossfeed_flush(struct dsp_proc_entry *this)
 {
     struct crossfeed_state *state = (void *)this->data;
 
-    if (crossfeed_type != CROSSFEED_TYPE_CUSTOM)
+    if (crossfeed_type != CROSSFEED_TYPE_CUSTOM &&
+        crossfeed_type != CROSSFEED_TYPE_VIRTUAL)
     {
         state->vcl = state->vcr = state->vdiff = 0;
     }
@@ -93,6 +98,7 @@ static void crossfeed_flush(struct dsp_proc_entry *this)
         memset(state->history, 0, sizeof (state->history));
         memset(state->delay, 0, sizeof (state->delay));
         state->index = state->delay;
+        vspeakers_flush();
     }
 }
 
@@ -152,8 +158,11 @@ void dsp_set_crossfeed_type(int type)
 void dsp_set_crossfeed_direct_gain(int gain)
 {
     uint32_t gain32 = get_replaygain_int(gain * 10);
-    crossfeed_state.gain =
+    crossfeed_direct_gain =
         gain32 >= (0x80000000ul >> 7) ? 0x7ffffffful: (gain32 << 7);
+    /* Virtual Speakers has a gain of its own */
+    if (crossfeed_type == CROSSFEED_TYPE_CUSTOM)
+        crossfeed_state.gain = crossfeed_direct_gain;
 }
 
 /* Both gains should be below 0 dB */
@@ -276,6 +285,17 @@ static void update_process_fn(struct dsp_proc_entry *this,
 
     unsigned int fout = dsp_get_output_frequency(dsp);
 
+    if (crossfeed_type == CROSSFEED_TYPE_VIRTUAL)
+    {
+        int frames = vspeakers_update(&state->gain, state->coefs, fout);
+        state->index_max = state->delay + 2*frames;
+        this->process = vspeakers_process;
+        /* Its delay or peaks may have changed under the same function */
+        if (dsp_proc_active(dsp, DSP_PROC_CROSSFEED))
+            crossfeed_flush(this);
+        return;
+    }
+
     if (crossfeed_type != CROSSFEED_TYPE_CUSTOM)
     {
         crossfeed_meier_update_filter(state, fout);
@@ -284,6 +304,7 @@ static void update_process_fn(struct dsp_proc_entry *this,
     else
     {
         state->index_max = state->delay + DELAY_LEN(fout);
+        state->gain = crossfeed_direct_gain;
         crossfeed_custom_update_filter(state, fout);
         fn = crossfeed_process;
     }
