@@ -1,5 +1,7 @@
 #!/bin/sh
 set -e
+
+# CI builds this target on the isolated scrim-album-genre-duration branch.
 cd "$(dirname "$0")"
 
 TARGET="${1:-ipod6g}"
