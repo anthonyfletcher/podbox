@@ -6795,11 +6795,17 @@ bool browser_db_album_header(struct browser_context *c,
         h->tracks++;
         /* Genre is read from the browsed album's tracks, never playback state.
          * A mixed-genre album has no single genre, so leave the field empty. */
-        if (!genre_conflict
-            && tagcache_entry_string(e->idx_id, tag_genre, genre, sizeof(genre))
-            && genre[0] && strcmp(genre, UNTAGGED))
+        if (!genre_conflict)
         {
-            if (!genre_seen)
+            if (!tagcache_entry_string(e->idx_id, tag_genre, genre, sizeof(genre))
+                || !genre[0] || !strcmp(genre, UNTAGGED))
+            {
+                /* A missing tag is not evidence that the remaining tracks
+                 * share one genre. Require every track to agree. */
+                h->genre[0] = '\\0';
+                genre_conflict = true;
+            }
+            else if (!genre_seen)
             {
                 strlcpy(h->genre, genre, sizeof(h->genre));
                 genre_seen = true;
