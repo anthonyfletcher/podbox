@@ -1,3 +1,4 @@
+# Build trigger: run this workflow when this branch is updated.
 name: Build PodBox for iPod Classic 6G
 
 on:
