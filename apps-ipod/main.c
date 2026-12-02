@@ -749,7 +749,7 @@ static void init(void)
         while(button_get(true) != SYS_USB_CONNECTED) {};
         gui_usb_screen_run(true, button_get_data());
 
-#if !defined(DEBUG) && !(CONFIG_STORAGE & STORAGE_RAMDISK)
+#if !defined(DEBUG) && !CONFIG_STORAGE_HAS(RAMDISK)
         system_reboot();
 #else
         rc = disk_mount_all();

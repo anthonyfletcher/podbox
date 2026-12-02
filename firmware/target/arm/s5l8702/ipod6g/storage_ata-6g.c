@@ -1414,7 +1414,7 @@ int ata_event(long id, intptr_t data)
                 }
                 mutex_unlock(&ata_mutex);
             }
-            STG_EVENT_ASSERT_ACTIVE(STORAGE_ATA);
+            STG_EVENT_ASSERT_ACTIVE(STORAGE_ATA_BIT);
         }
     }
     else if (id == Q_STORAGE_SLEEPNOW)
@@ -1438,12 +1438,12 @@ int ata_event(long id, intptr_t data)
     }
     else if (id == SYS_USB_CONNECTED)
     {
-        STG_EVENT_ASSERT_ACTIVE(STORAGE_ATA);
+        STG_EVENT_ASSERT_ACTIVE(STORAGE_ATA_BIT);
     }
     else
     {
         rc = storage_event_default_handler(id, data, ata_last_activity_value,
-                                           STORAGE_ATA);
+                                           STORAGE_ATA_BIT);
     }
 
     return rc;

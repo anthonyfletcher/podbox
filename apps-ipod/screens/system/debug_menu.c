@@ -2213,7 +2213,7 @@ static const struct {
 #if (CONFIG_PLATFORM & PLATFORM_NATIVE)
         { "Disk info", dbg_disk_info, false, NULL },
         { "Partitions", dbg_partitions, false, NULL },
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
         { "S.M.A.R.T.", dbg_ata_smart, false, NULL },
         { "Dump ATA identify", dbg_identify_info, false, NULL },
 #endif

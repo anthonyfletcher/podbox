@@ -51,6 +51,7 @@
 #include "video_audio.h"
 #include "video_pcm.h"
 #include "video_playback.h"
+#include "video_frame.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -69,6 +70,16 @@
 #define VIDEO_RESUME_MAGIC       0x48323634u
 #define VIDEO_RESUME_FILE        PLUGIN_APPS_DATA_DIR \
                                  "/h264-resume-%08lx.dat"
+
+/* Video is drawn in landscape orientation. Like mpegplayer, treat a
+ * portrait display as a landscape screen; lcd_blit_yuv() turns it. */
+#if LCD_WIDTH >= LCD_HEIGHT
+#define SCREEN_W                 LCD_WIDTH
+#define SCREEN_H                 LCD_HEIGHT
+#else
+#define SCREEN_W                 LCD_HEIGHT
+#define SCREEN_H                 LCD_WIDTH
+#endif
 
 enum video_input_action
 {
@@ -515,38 +526,6 @@ static enum video_input_action video_show_menu(
     return VIDEO_INPUT_NONE;
 }
 
-static void video_scale_plane(uint8_t *destination, int destination_stride,
-                              int destination_width, int destination_height,
-                              const uint8_t *source, int source_stride,
-                              int source_width, int source_height)
-{
-    uint32_t source_y = 0;
-    uint32_t step_y;
-    uint32_t step_x;
-    int row;
-
-    if (destination_width <= 0 || destination_height <= 0 ||
-        source_width <= 0 || source_height <= 0)
-        return;
-    step_x = ((uint32_t)source_width << 16) / destination_width;
-    step_y = ((uint32_t)source_height << 16) / destination_height;
-    for (row = 0; row < destination_height; row++)
-    {
-        const uint8_t *source_row = source +
-            (source_y >> 16) * source_stride;
-        uint8_t *destination_row = destination +
-            row * destination_stride;
-        uint32_t source_x = 0;
-        int column;
-
-        for (column = 0; column < destination_width; column++)
-        {
-            destination_row[column] = source_row[source_x >> 16];
-            source_x += step_x;
-        }
-        source_y += step_y;
-    }
-}
 
 static uint8_t video_clamp_yuv(int value)
 {
@@ -575,12 +554,12 @@ static void video_yuv_pixel(uint8_t * const *planes, int x, int y,
     uint8_t pu;
     uint8_t pv;
 
-    if (x < 0 || x >= LCD_WIDTH || y < 0 || y >= LCD_HEIGHT)
+    if (x < 0 || x >= SCREEN_W || y < 0 || y >= SCREEN_H)
         return;
     video_yuv_color(red, green, blue, &py, &pu, &pv);
-    planes[0][y * LCD_WIDTH + x] = py;
-    planes[1][(y / 2) * (LCD_WIDTH / 2) + x / 2] = pu;
-    planes[2][(y / 2) * (LCD_WIDTH / 2) + x / 2] = pv;
+    planes[0][y * SCREEN_W + x] = py;
+    planes[1][(y / 2) * (SCREEN_W / 2) + x / 2] = pu;
+    planes[2][(y / 2) * (SCREEN_W / 2) + x / 2] = pv;
 }
 
 static void video_yuv_rect(uint8_t * const *planes, int x, int y,
@@ -590,9 +569,9 @@ static void video_yuv_rect(uint8_t * const *planes, int x, int y,
     int row;
     int column;
 
-    for (row = MAX(0, y); row < MIN(LCD_HEIGHT, y + height); row++)
+    for (row = MAX(0, y); row < MIN(SCREEN_H, y + height); row++)
         for (column = MAX(0, x);
-             column < MIN(LCD_WIDTH, x + width); column++)
+             column < MIN(SCREEN_W, x + width); column++)
             video_yuv_pixel(planes, column, row, red, green, blue);
 }
 
@@ -616,7 +595,7 @@ static void video_yuv_text(uint8_t * const *planes, int x, int y,
 
     if (font == NULL || font->depth != 0)
         return;
-    while (*text != '\0' && x < LCD_WIDTH)
+    while (*text != '\0' && x < SCREEN_W)
     {
         unsigned char ch = *text++;
         int glyph_width = rb->font_get_width(font, ch);
@@ -681,11 +660,11 @@ static void video_draw_overlay(uint8_t * const *planes, bool paused,
     char volume[20];
     char minimum_volume[20];
     const char *unit = rb->sound_unit(SOUND_VOLUME);
-    int top = LCD_HEIGHT - 34;
+    int top = SCREEN_H - 34;
     int bar_x = 2;
     int bar_y = top + 21;
     int bar_height = 8;
-    int volume_right = LCD_WIDTH - 2;
+    int volume_right = SCREEN_W - 2;
     int volume_field_width;
     int volume_width;
     int space_width;
@@ -713,11 +692,11 @@ static void video_draw_overlay(uint8_t * const *planes, bool paused,
     duration_width = video_yuv_text_width(duration);
 
     /* Match MPEG player's raised purple OSD and element placement. */
-    video_yuv_rect(planes, 0, top, LCD_WIDTH, 34, 115, 117, 189);
-    video_yuv_rect(planes, 0, top, LCD_WIDTH, 1, 220, 221, 239);
-    video_yuv_rect(planes, 0, top + 1, LCD_WIDTH, 1, 159, 160, 210);
-    video_yuv_rect(planes, 0, LCD_HEIGHT - 2, LCD_WIDTH, 1, 93, 95, 153);
-    video_yuv_rect(planes, 0, LCD_HEIGHT - 1, LCD_WIDTH, 1, 57, 58, 94);
+    video_yuv_rect(planes, 0, top, SCREEN_W, 34, 115, 117, 189);
+    video_yuv_rect(planes, 0, top, SCREEN_W, 1, 220, 221, 239);
+    video_yuv_rect(planes, 0, top + 1, SCREEN_W, 1, 159, 160, 210);
+    video_yuv_rect(planes, 0, SCREEN_H - 2, SCREEN_W, 1, 93, 95, 153);
+    video_yuv_rect(planes, 0, SCREEN_H - 1, SCREEN_W, 1, 57, 58, 94);
     video_yuv_text(planes, bar_x, top + 6, current, 255, 255, 255);
     video_yuv_text(planes, bar_x + bar_width - duration_width, top + 6,
                    duration, 255, 255, 255);
@@ -734,69 +713,37 @@ static void video_draw_overlay(uint8_t * const *planes, bool paused,
                    volume, 255, 255, 255);
 }
 
-static void video_draw_frame(const uint8_t *y, const uint8_t *cb,
-                             const uint8_t *cr, int width, int height,
-                             int stride, uint8_t *scaled, bool paused,
+static void video_draw_frame(const struct hw_video_frame *frame,
+                             uint8_t *scaled, bool paused,
                              uint32_t position_ms, uint32_t duration_ms,
                              bool overlay_visible)
 {
     unsigned char *planes[3];
-    int draw_width;
-    int draw_height;
-    int x;
-    int y_pos;
 
-    if (y == NULL || cb == NULL || cr == NULL || scaled == NULL ||
-        width <= 0 || height <= 0 || stride < width)
+    if (video_frame_scale(frame, scaled, SCREEN_W, SCREEN_H) < 0)
         return;
-
-    draw_width = LCD_WIDTH;
-    draw_height = (int)((int64_t)height * LCD_WIDTH / width);
-    if (draw_height > LCD_HEIGHT)
-    {
-        draw_height = LCD_HEIGHT;
-        draw_width = (int)((int64_t)width * LCD_HEIGHT / height);
-    }
-    draw_width &= ~1;
-    draw_height &= ~1;
-    x = ((LCD_WIDTH - draw_width) / 2) & ~1;
-    y_pos = ((LCD_HEIGHT - draw_height) / 2) & ~1;
-
     planes[0] = scaled;
-    planes[1] = scaled + LCD_WIDTH * LCD_HEIGHT;
-    planes[2] = planes[1] + LCD_WIDTH * LCD_HEIGHT / 4;
-    rb->memset(planes[0], 16, LCD_WIDTH * LCD_HEIGHT);
-    rb->memset(planes[1], 128, LCD_WIDTH * LCD_HEIGHT / 4);
-    rb->memset(planes[2], 128, LCD_WIDTH * LCD_HEIGHT / 4);
-    video_scale_plane(planes[0] + y_pos * LCD_WIDTH + x, LCD_WIDTH,
-                      draw_width, draw_height, y, stride, width, height);
-    video_scale_plane(planes[1] + (y_pos / 2) * (LCD_WIDTH / 2) + x / 2,
-                      LCD_WIDTH / 2, draw_width / 2, draw_height / 2,
-                      cb, stride / 2, width / 2, height / 2);
-    video_scale_plane(planes[2] + (y_pos / 2) * (LCD_WIDTH / 2) + x / 2,
-                      LCD_WIDTH / 2, draw_width / 2, draw_height / 2,
-                      cr, stride / 2, width / 2, height / 2);
+    planes[1] = scaled + SCREEN_W * SCREEN_H;
+    planes[2] = planes[1] + SCREEN_W * SCREEN_H / 4;
     video_draw_overlay(planes, paused, position_ms, duration_ms,
                        overlay_visible);
-    rb->lcd_blit_yuv(planes, 0, 0, LCD_WIDTH, 0, 0,
-                 LCD_WIDTH, LCD_HEIGHT);
+    rb->lcd_blit_yuv(planes, 0, 0, SCREEN_W, 0, 0,
+                 SCREEN_W, SCREEN_H);
 }
 
-static void video_redraw_frame(struct vpu_h264 *decoder, uint8_t *scaled,
-                               bool paused, uint32_t position_ms,
-                               uint32_t duration_ms, bool overlay_visible)
-{
-    const uint8_t *frame_y;
-    const uint8_t *frame_cb;
-    const uint8_t *frame_cr;
-    int width;
-    int height;
-    int stride;
+/* The hardware H.264 decoder */
+static const struct hw_video_decoder_api *vdec;
 
-    rb->hw_h264->get_frame(decoder, &frame_y, &frame_cb, &frame_cr,
-                       &width, &height, &stride);
-    video_draw_frame(frame_y, frame_cb, frame_cr, width, height, stride,
-                     scaled, paused, position_ms, duration_ms,
+static void video_redraw_frame(struct hw_video_decoder *decoder,
+                               uint8_t *scaled, bool paused,
+                               uint32_t position_ms, uint32_t duration_ms,
+                               bool overlay_visible)
+{
+    struct hw_video_frame frame;
+
+    if (video_frame_acquire(vdec, decoder, &frame, 1) < 0)
+        return;
+    video_draw_frame(&frame, scaled, paused, position_ms, duration_ms,
                      overlay_visible);
 }
 
@@ -808,7 +755,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     static uint32_t probe_video_sync[1];
     struct video_pool pool;
     struct video_timing timing;
-    struct vpu_h264 *decoder = NULL;
+    struct hw_video_decoder *decoder = NULL;
     struct mp4v_stsc_entry *video_stsc;
     uint32_t *video_samples;
     uint32_t *video_chunks;
@@ -862,6 +809,12 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         rb->splash(HZ * 3, "Need H.264 Baseline <= L3.0\nMax 640x480");
         goto cleanup;
     }
+    vdec = rb->get_hw_decoder(VIDEO_H264);
+    if (vdec == NULL)
+    {
+        rb->splash(HZ * 2, "H.264 decoder init failed");
+        goto cleanup;
+    }
     if (!video_tables_sane(&demux))
     {
         rb->splash(HZ * 3, "Movie tables exceed safe limit");
@@ -878,7 +831,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         &pool, demux.num_stsc * sizeof(*video_stsc), 32);
     video_sync = demux.num_stss > 0 ? video_pool_take(
         &pool, demux.num_stss * sizeof(*video_sync), 32) : NULL;
-    decoder_size = rb->hw_h264->buf_size(
+    decoder_size = vdec->buf_size(
         (demux.width + 15) & ~15, (demux.height + 15) & ~15);
     decoder_buffer = video_pool_take(&pool, decoder_size, 4096);
     read_buffer = video_pool_take(&pool, VIDEO_READ_BUFFER, 32);
@@ -921,12 +874,12 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     /* Preparation, decode, and LCD presentation need the 108 MHz bus clock.
      * Keep one boost reference from table parsing through active playback. */
     rb->splash(0, "Starting video...");
-    decoder = rb->hw_h264->open(
+    decoder = vdec->open(
         decoder_buffer, decoder_size,
         (demux.width + 15) & ~15, (demux.height + 15) & ~15);
     if (decoder == NULL ||
-        rb->hw_h264->configure(decoder, demux.codecdata,
-                           demux.codecdata_len) < 0)
+        vdec->configure(decoder, demux.codecdata,
+                        demux.codecdata_len) < 0)
     {
         rb->splash(HZ * 2, "H.264 decoder init failed");
         goto cleanup;
@@ -1022,17 +975,16 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                 sample = video_sample_for_ms(&demux, (uint32_t)target,
                                              &timing);
                 pts_ms = video_pts_ms(&demux, &timing);
-                rb->hw_h264->close(decoder);
-                decoder = rb->hw_h264->open(
+                vdec->close(decoder);
+                decoder = vdec->open(
                     decoder_buffer, decoder_size,
                     (demux.width + 15) & ~15,
                     (demux.height + 15) & ~15);
                 if (decoder == NULL ||
-                    rb->hw_h264->configure(decoder, demux.codecdata,
-                                       demux.codecdata_len) < 0)
+                    vdec->configure(decoder, demux.codecdata,
+                                    demux.codecdata_len) < 0)
                 {
                     rb->splash(HZ * 2, "H.264 seek failed");
-                    decoder = NULL;
                     goto cleanup;
                 }
                 if (have_audio)
@@ -1086,7 +1038,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
             rb->splash(HZ * 2, "Video sample read failed");
             goto cleanup;
         }
-        decoded = rb->hw_h264->decode_sample(
+        decoded = vdec->decode_sample(
             decoder, read_buffer, size, demux.nalu_len_size);
         if (decoded < 0)
         {
@@ -1095,20 +1047,11 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         }
         if (decoded > 0)
         {
-            const uint8_t *frame_y;
-            const uint8_t *frame_cb;
-            const uint8_t *frame_cr;
-            int width;
-            int height;
-            int stride;
             bool overlay_visible =
                 TIME_BEFORE((*rb->current_tick), overlay_until);
 
-            rb->hw_h264->get_frame(decoder, &frame_y, &frame_cb, &frame_cr,
-                               &width, &height, &stride);
-            video_draw_frame(frame_y, frame_cb, frame_cr, width, height,
-                             stride, scale_buffer, paused, pts_ms,
-                             duration_ms, overlay_visible);
+            video_redraw_frame(decoder, scale_buffer, paused, pts_ms,
+                               duration_ms, overlay_visible);
             displayed_ms = pts_ms;
             have_frame = true;
             overlay_drawn = overlay_visible;
@@ -1130,7 +1073,7 @@ cleanup:
     if (video_fd >= 0)
         rb->close(video_fd);
     if (decoder != NULL)
-        rb->hw_h264->close(decoder);
+        vdec->close(decoder);
     rb->pcmbuf_fade(false, false);
     rb->backlight_set_timeout(rb->global_settings->backlight_timeout);
     rb->lcd_set_foreground(LCD_BLACK);

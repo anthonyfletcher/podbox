@@ -363,7 +363,7 @@ static unsigned int position_key = 0;
 #define PLAYBACK_LOG_PATH ROCKBOX_DIR "/playback.log"
 #define PLAYBACK_LOG_MAX_FILESZ_BYTES (511 << 10) /* 512k approx 1000-2500 tracks */
 #define PLAYBACK_LOG_MIN_ELAPSED_MS   (500) /* 500 milliseconds */
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
 #define PLAYBACK_LOG_BUFSZ (MAX_PATH * 10)
 static int playback_log_handle = 0; /* core_alloc handle for playback log buffer */
 #endif
@@ -788,6 +788,10 @@ static void track_list_free_info(struct track_info *infop)
     track_list_free_buf_info(tbip);
 }
 
+#ifdef HAVE_ALBUMART
+static void clear_last_folder_album_art(void);
+#endif
+
 /* Close all open handles in the range except the for the current track
    if preserving that */
 static void track_list_clear(unsigned int action)
@@ -827,6 +831,19 @@ static void track_list_clear(unsigned int action)
 
         hid = next_hid;
     }
+
+#ifdef HAVE_ALBUMART
+    /* The current track is kept, and a seek can make its audio rebuffer in
+       place: don't leave cached folder art that no track uses right after
+       it, or there may be no room to rebuffer and nothing to free */
+    if (action == TRACK_LIST_KEEP_CURRENT)
+    {
+        struct track_info info;
+        if (!track_list_current(0, &info) ||
+            info.aa_hid[0] != last_folder_aa_hid[0])
+            clear_last_folder_album_art();
+    }
+#endif
 }
 
 
@@ -1252,7 +1269,7 @@ void allocate_playback_log(void)
     if (!global_settings.playback_log)
         return;
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     if (playback_log_handle == 0)
     {
         playback_log_handle = core_alloc(PLAYBACK_LOG_BUFSZ);
@@ -1303,7 +1320,7 @@ void add_playbacklog(struct mp3entry *id3)
         return;
     unsigned long timestamp = 0;
     ssize_t used = 0;
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     ssize_t bufsz = 0;
     char *buf = NULL;
     /* if the user just enabled playback logging rather than stopping playback
@@ -1328,7 +1345,7 @@ void add_playbacklog(struct mp3entry *id3)
 #else
         timestamp = current_tick * (1000 / HZ); /* milliseconds */
 #endif
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
         if (buf)  /* we have a buffer allocd from core */
         {
             /*10:10:10:MAX_PATH\n*/
@@ -1357,7 +1374,7 @@ void add_playbacklog(struct mp3entry *id3)
         {
             return; /* failure */
         }
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
         if (buf) /* we have a buffer allocd from core */
         {
             buf = core_get_data_pinned(playback_log_handle); /* we might yield - pin it*/
@@ -1856,7 +1873,10 @@ static bool audio_load_cuesheet(struct track_info *infop,
                                 struct mp3entry *track_id3)
 {
     struct cuesheet *cue = get_current_cuesheet();
-    track_id3->cuesheet = NULL;
+
+    /* Loading the track again after a full buffer stopped it keeps the
+       cuesheet that an earlier attempt buffered */
+    track_id3->cuesheet = (cue && infop->cuesheet_hid >= 0) ? cue : NULL;
 
     if (cue && infop->cuesheet_hid == ERR_HANDLE_NOT_FOUND)
     {
@@ -2278,6 +2298,11 @@ static int audio_finish_load_track(struct track_info *infop)
         goto audio_finish_load_track_exit;
     }
 
+    /* Loading the cuesheet and album art yields, and the buffering thread
+       may then move unpinned handles, so keep track_id3 where it is until
+       we are done with it */
+    buf_pin_handle(infop->id3_hid, true);
+
     struct track_info user_cur;
 
 #ifdef HAVE_PLAY_FREQ
@@ -2289,8 +2314,11 @@ static int audio_finish_load_track(struct track_info *infop)
         filling = STATE_STOPPED;
         logf("buffering stopped (current_track: %b, current_user: %b)", infop->self_hid == cur_info.self_hid, is_current_user);
         if (is_current_user)
+        {
+            buf_pin_handle(infop->id3_hid, false);
             // audio_finish_load_track_exit not needed as playback restart is already initiated
             return trackstat;
+        }
 
         goto audio_finish_load_track_exit;
     }
@@ -2434,6 +2462,9 @@ static int audio_finish_load_track(struct track_info *infop)
     }
 
 audio_finish_load_track_exit:
+    if (track_id3)
+        buf_pin_handle(infop->id3_hid, false);
+
     if (trackstat >= LOAD_TRACK_OK && !track_info_sync(infop))
     {
         logf("Track info sync failed");
@@ -2748,13 +2779,13 @@ static void audio_finalise_track_change(void)
 
     struct track_info info;
     bool have_info = track_list_current(0, &info);
-    struct mp3entry *track_id3 = NULL;
+    int track_id3_hid = ERR_HANDLE_NOT_FOUND;
 
     /* Update the current cuesheet if any and enabled */
     if (have_info)
     {
         buf_read_cuesheet(info.cuesheet_hid);
-        track_id3 = bufgetid3(info.id3_hid);
+        track_id3_hid = info.id3_hid;
 
         /* When pause_on_track_change is calculated, next track_info may be missing
          * (due to a low buffer or an automatic directory change),
@@ -2772,7 +2803,10 @@ static void audio_finalise_track_change(void)
 
     id3_mutex_lock();
 
-    id3_write(PLAYING_ID3, track_id3);
+    /* Find the metadata only now: waiting for the lock may have let the
+       buffering thread move the handle, and a pointer taken before would
+       copy whatever is there now */
+    id3_write(PLAYING_ID3, bufgetid3(track_id3_hid));
 
     /* The skip is technically over */
     skip_pending = TRACK_SKIP_NONE;
@@ -2786,7 +2820,7 @@ static void audio_finalise_track_change(void)
 
 #ifdef HAVE_PLAY_FREQ
     if (filling == STATE_STOPPED)
-        audio_auto_change_frequency(track_id3, true);
+        audio_auto_change_frequency(id3_get(PLAYING_ID3), true);
 #endif
 }
 

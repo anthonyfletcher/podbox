@@ -41,32 +41,32 @@ static unsigned int num_drives;
 #endif /* CONFIG_STORAGE_MULTI */
 
 /* defaults: override elsewhere target-wise if they must be different */
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
  #ifndef ATA_THREAD_STACK_SIZE
   #define ATA_THREAD_STACK_SIZE     (DEFAULT_STACK_SIZE*2)
  #endif
 #endif
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
  #ifndef MMC_THREAD_STACK_SIZE
   #define MMC_THREAD_STACK_SIZE     (DEFAULT_STACK_SIZE*2)
  #endif
 #endif
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
  #ifndef SD_THREAD_STACK_SIZE
   #define SD_THREAD_STACK_SIZE      (DEFAULT_STACK_SIZE*2)
  #endif
 #endif
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
  #ifndef NAND_THREAD_STACK_SIZE
   #define NAND_THREAD_STACK_SIZE    (DEFAULT_STACK_SIZE*2)
  #endif
 #endif
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
  #ifndef RAMDISK_THREAD_STACK_SIZE
   #define RAMDISK_THREAD_STACK_SIZE (0) /* not used on its own */
  #endif
 #endif
-#if (CONFIG_STORAGE & STORAGE_MS)
+#if CONFIG_STORAGE_HAS(MS)
  #ifndef MS_THREAD_STACK_SIZE
   #define MS_THREAD_STACK_SIZE      (DEFAULT_STACK_SIZE*2)
  #endif
@@ -76,43 +76,43 @@ static struct event_queue storage_queue SHAREDBSS_ATTR;
 static unsigned int storage_thread_id = 0;
 
 static union {
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     long stk_ata[ATA_THREAD_STACK_SIZE / sizeof (long)];
 #endif
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     long stk_mmc[MMC_THREAD_STACK_SIZE / sizeof (long)];
 #endif
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     long stk_sd[SD_THREAD_STACK_SIZE / sizeof (long)];
 #endif
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     long stk_nand[NAND_THREAD_STACK_SIZE / sizeof (long)];
 #endif
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     long stk_ramdisk[RAMDISK_THREAD_STACK_SIZE / sizeof (long)];
 #endif
-#if (CONFIG_STORAGE & STORAGE_MS)
+#if CONFIG_STORAGE_HAS(MS)
     long stk_ms[MS_THREAD_STACK_SIZE / sizeof (long)];
 #endif
 } storage_thread_stack;
 
 static const char storage_thread_name[] =
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     "/ata"
 #endif
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     "/mmc"
 #endif
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     "/sd"
 #endif
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     "/nand"
 #endif
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     "/ramdisk"
 #endif
-#if (CONFIG_STORAGE & STORAGE_MS)
+#if CONFIG_STORAGE_HAS(MS)
     "/ms"
 #endif
     ;
@@ -131,28 +131,28 @@ static int storage_event_send(unsigned int route, long id, intptr_t data)
 
     int rc = 0;
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
-    if (route & STORAGE_ATA) {
+#if CONFIG_STORAGE_HAS(ATA)
+    if (route & STORAGE_ATA_BIT) {
         rc = ata_event(id, data);
     }
 #endif
-#if (CONFIG_STORAGE & STORAGE_MMC)
-    if (route & STORAGE_MMC) {
+#if CONFIG_STORAGE_HAS(MMC)
+    if (route & STORAGE_MMC_BIT) {
         rc = mmc_event(id, data);
     }
 #endif
-#if (CONFIG_STORAGE & STORAGE_SD)
-    if (route & STORAGE_SD) {
+#if CONFIG_STORAGE_HAS(SD)
+    if (route & STORAGE_SD_BIT) {
         rc = sd_event(id, data);
     }
 #endif
-#if (CONFIG_STORAGE & STORAGE_NAND)
-    if (route & STORAGE_NAND) {
+#if CONFIG_STORAGE_HAS(NAND)
+    if (route & STORAGE_NAND_BIT) {
         rc = nand_event(id, data);
     }
 #endif
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
-    if (route & STORAGE_RAMDISK) {
+#if CONFIG_STORAGE_HAS(RAMDISK)
+    if (route & STORAGE_RAMDISK_BIT) {
         rc = ramdisk_event(id, data);
     }
 #endif
@@ -171,7 +171,7 @@ static FORCE_INLINE int storage_event_send(unsigned int route, long id,
 
 static void NORETURN_ATTR storage_thread(void)
 {
-    unsigned int bdcast = CONFIG_STORAGE;
+    unsigned int bdcast = CONFIG_STORAGE_MASK;
     bool usb_mode = false;
     struct queue_event ev;
 
@@ -202,7 +202,7 @@ static void NORETURN_ATTR storage_thread(void)
             break;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
         case Q_STORAGE_SLEEP:
         case Q_STORAGE_PRE_WAKE:
             storage_event_send(bdcast, ev.id, 0);
@@ -211,7 +211,7 @@ static void NORETURN_ATTR storage_thread(void)
 
 #ifdef STORAGE_CLOSE
         case Q_STORAGE_CLOSE:
-            storage_event_send(CONFIG_STORAGE, ev.id, 0);
+            storage_event_send(CONFIG_STORAGE_MASK, ev.id, 0);
             thread_exit();
 #endif /* STORAGE_CLOSE */
 
@@ -244,13 +244,13 @@ static void NORETURN_ATTR storage_thread(void)
         case SYS_USB_CONNECTED:
         case SYS_USB_DISCONNECTED:
             bdcast = 0;
-            storage_event_send(CONFIG_STORAGE, ev.id, (intptr_t)&bdcast);
+            storage_event_send(CONFIG_STORAGE_MASK, ev.id, (intptr_t)&bdcast);
             usb_mode = ev.id == SYS_USB_CONNECTED;
             if (usb_mode) {
                 usb_acknowledge(SYS_USB_CONNECTED_ACK, ev.data);
             }
             else {
-                bdcast = CONFIG_STORAGE;
+                bdcast = CONFIG_STORAGE_MASK;
             }
             break;
 #endif /* ndef USB_NONE */
@@ -258,14 +258,14 @@ static void NORETURN_ATTR storage_thread(void)
     }
 }
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
 void storage_sleep(void)
 {
     if (storage_thread_id) {
         queue_post(&storage_queue, Q_STORAGE_SLEEP, 0);
     }
 }
-#endif /* (CONFIG_STORAGE & STORAGE_ATA) */
+#endif /* CONFIG_STORAGE_HAS(ATA) */
 
 #ifdef STORAGE_CLOSE
 void storage_close(void)
@@ -306,63 +306,61 @@ int storage_init(void)
 #endif
 
 #ifdef CONFIG_STORAGE_MULTI
-    int i;
     num_drives=0;
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
-    if ((rc=ata_init())) return rc;
-
-    int ata_drives = ata_num_drives(num_drives);
-    for (i=0; i<ata_drives; i++)
+    /* drives are numbered in the probe order CONFIG_STORAGE lists */
+    for (int slot = 0; slot < STORAGE_MAX_SLOTS; slot++)
     {
-        storage_drivers[num_drives++] =
-            (STORAGE_ATA<<DRIVER_OFFSET) | (i << DRIVE_OFFSET);
-    }
+        int n = 0;
+
+        switch (CONFIG_STORAGE_AT(slot))
+        {
+#if CONFIG_STORAGE_HAS(ATA)
+        case STORAGE_CODE(ATA):
+            if ((rc=ata_init())) return rc;
+            n = ata_num_drives(num_drives);
+            break;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
-    if ((rc=mmc_init())) return rc;
-
-    int mmc_drives = mmc_num_drives(num_drives);
-    for (i=0; i<mmc_drives ;i++)
-    {
-        storage_drivers[num_drives++] =
-            (STORAGE_MMC<<DRIVER_OFFSET) | (i << DRIVE_OFFSET);
-    }
+#if CONFIG_STORAGE_HAS(MMC)
+        case STORAGE_CODE(MMC):
+            if ((rc=mmc_init())) return rc;
+            n = mmc_num_drives(num_drives);
+            break;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
-    if ((rc=sd_init())) return rc;
-
-    int sd_drives = sd_num_drives(num_drives);
-    for (i=0; i<sd_drives; i++)
-    {
-        storage_drivers[num_drives++] =
-            (STORAGE_SD<<DRIVER_OFFSET) | (i << DRIVE_OFFSET);
-    }
+#if CONFIG_STORAGE_HAS(SD)
+        case STORAGE_CODE(SD):
+            if ((rc=sd_init())) return rc;
+            n = sd_num_drives(num_drives);
+            break;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
-    if ((rc=nand_init())) return rc;
-
-    int nand_drives = nand_num_drives(num_drives);
-    for (i=0; i<nand_drives; i++)
-    {
-        storage_drivers[num_drives++] =
-            (STORAGE_NAND<<DRIVER_OFFSET) | (i << DRIVE_OFFSET);
-    }
+#if CONFIG_STORAGE_HAS(NAND)
+        case STORAGE_CODE(NAND):
+            if ((rc=nand_init())) return rc;
+            n = nand_num_drives(num_drives);
+            break;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
-    if ((rc=ramdisk_init())) return rc;
-
-    int ramdisk_drives = ramdisk_num_drives(num_drives);
-    for (i=0; i<ramdisk_drives; i++)
-    {
-        storage_drivers[num_drives++] =
-            (STORAGE_RAMDISK<<DRIVER_OFFSET) | (i << DRIVE_OFFSET);
-    }
+#if CONFIG_STORAGE_HAS(RAMDISK)
+        case STORAGE_CODE(RAMDISK):
+            if ((rc=ramdisk_init())) return rc;
+            n = ramdisk_num_drives(num_drives);
+            break;
 #endif
+
+        default:
+            break;
+        }
+
+        for (int i = 0; i < n; i++)
+        {
+            storage_drivers[num_drives++] =
+                (CONFIG_STORAGE_BIT_AT(slot) << DRIVER_OFFSET) |
+                (i << DRIVE_OFFSET);
+        }
+    }
 #else /* ndef CONFIG_STORAGE_MULTI */
     rc = STORAGE_FUNCTION(init)();
 #endif /* CONFIG_STORAGE_MULTI */
@@ -384,28 +382,28 @@ int storage_read_sectors(IF_MD(int drive,) sector_t start, int count,
 
     switch (driver)
     {
-#if (CONFIG_STORAGE & STORAGE_ATA)
-    case STORAGE_ATA:
+#if CONFIG_STORAGE_HAS(ATA)
+    case STORAGE_ATA_BIT:
         return ata_read_sectors(IF_MD(ldrive,) start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
-    case STORAGE_MMC:
+#if CONFIG_STORAGE_HAS(MMC)
+    case STORAGE_MMC_BIT:
         return mmc_read_sectors(IF_MD(ldrive,) start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
-    case STORAGE_SD:
+#if CONFIG_STORAGE_HAS(SD)
+    case STORAGE_SD_BIT:
         return sd_read_sectors(IF_MD(ldrive,) start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
-    case STORAGE_NAND:
+#if CONFIG_STORAGE_HAS(NAND)
+    case STORAGE_NAND_BIT:
         return nand_read_sectors(IF_MD(ldrive,) start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
-    case STORAGE_RAMDISK:
+#if CONFIG_STORAGE_HAS(RAMDISK)
+    case STORAGE_RAMDISK_BIT:
         return ramdisk_read_sectors(IF_MD(ldrive,) start,count,buf);
 #endif
     }
@@ -426,28 +424,28 @@ int storage_write_sectors(IF_MD(int drive,) sector_t start, int count,
 
     switch (driver)
     {
-#if (CONFIG_STORAGE & STORAGE_ATA)
-    case STORAGE_ATA:
+#if CONFIG_STORAGE_HAS(ATA)
+    case STORAGE_ATA_BIT:
         return ata_write_sectors(IF_MD(ldrive,)start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
-    case STORAGE_MMC:
+#if CONFIG_STORAGE_HAS(MMC)
+    case STORAGE_MMC_BIT:
         return mmc_write_sectors(IF_MD(ldrive,)start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
-    case STORAGE_SD:
+#if CONFIG_STORAGE_HAS(SD)
+    case STORAGE_SD_BIT:
         return sd_write_sectors(IF_MD(ldrive,)start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
-    case STORAGE_NAND:
+#if CONFIG_STORAGE_HAS(NAND)
+    case STORAGE_NAND_BIT:
         return nand_write_sectors(IF_MD(ldrive,)start,count,buf);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
-    case STORAGE_RAMDISK:
+#if CONFIG_STORAGE_HAS(RAMDISK)
+    case STORAGE_RAMDISK_BIT:
         return ramdisk_write_sectors(IF_MD(ldrive,)start,count,buf);
 #endif
     }
@@ -485,69 +483,69 @@ int storage_driver_type(int drive)
 
 void storage_enable(bool on)
 {
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     ata_enable(on);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     mmc_enable(on);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     sd_enable(on);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     nand_enable(on);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     ramdisk_enable(on);
 #endif
 }
 
 void storage_sleepnow(void)
 {
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     ata_sleepnow();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     mmc_sleepnow();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     //sd_sleepnow();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     nand_sleepnow();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     ramdisk_sleepnow();
 #endif
 }
 
 bool storage_disk_is_active(void)
 {
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     if (ata_disk_is_active()) return true;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     if (mmc_disk_is_active()) return true;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     //if (sd_disk_is_active()) return true;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     //if (nand_disk_is_active()) return true;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     if (ramdisk_disk_is_active()) return true;
 #endif
 
@@ -558,23 +556,23 @@ int storage_soft_reset(void)
 {
     int rc=0;
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     if ((rc=ata_soft_reset())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     if ((rc=mmc_soft_reset())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     //if ((rc=sd_soft_reset())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     //if ((rc=nand_soft_reset())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     if ((rc=ramdisk_soft_reset())) return rc;
 #endif
 
@@ -586,23 +584,23 @@ int storage_flush(void)
 {
     int rc=0;
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     if ((rc=ata_flush())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     //if ((rc=mmc_flush())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     //if ((rc=sd_flush())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     if ((rc=nand_flush())) return rc;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     //if ((rc=ramdisk_flush())) return rc;
 #endif
 
@@ -612,46 +610,46 @@ int storage_flush(void)
 
 void storage_spin(void)
 {
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     ata_spin();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     mmc_spin();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     sd_spin();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     nand_spin();
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     ramdisk_spin();
 #endif
 }
 
 void storage_spindown(int seconds)
 {
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     ata_spindown(seconds);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     mmc_spindown(seconds);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     sd_spindown(seconds);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     nand_spindown(seconds);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     ramdisk_spindown(seconds);
 #endif
 }
@@ -659,23 +657,23 @@ void storage_spindown(int seconds)
 #if (CONFIG_LED == LED_REAL)
 void storage_set_led_enabled(bool enabled)
 {
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     ata_set_led_enabled(enabled);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     mmc_set_led_enabled(enabled);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     sd_set_led_enabled(enabled);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     nand_set_led_enabled(enabled);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     ramdisk_set_led_enabled(enabled);
 #endif
 }
@@ -686,27 +684,27 @@ long storage_last_disk_activity(void)
     long max=0;
     long t;
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     t=ata_last_disk_activity();
     if (t>max) max=t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     t=mmc_last_disk_activity();
     if (t>max) max=t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     t=sd_last_disk_activity();
     if (t>max) max=t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     t=nand_last_disk_activity();
     if (t>max) max=t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     t=ramdisk_last_disk_activity();
     if (t>max) max=t;
 #endif
@@ -719,28 +717,28 @@ int storage_spinup_time(void)
     int max=0;
     int t;
 
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
     t=ata_spinup_time();
     if (t>max) max=t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
     t=mmc_spinup_time();
     if (t>max) max=t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
     //t=sd_spinup_time();
     //if (t>max) max=t;
     (void)t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
     t=nand_spinup_time();
     if (t>max) max=t;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
     t=ramdisk_spinup_time();
     if (t>max) max=t;
 #endif
@@ -756,33 +754,54 @@ void storage_get_info(int drive, struct storage_info *info)
 
     switch(driver)
     {
-#if (CONFIG_STORAGE & STORAGE_ATA)
-    case STORAGE_ATA:
+#if CONFIG_STORAGE_HAS(ATA)
+    case STORAGE_ATA_BIT:
         return ata_get_info(ldrive,info);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
-    case STORAGE_MMC:
+#if CONFIG_STORAGE_HAS(MMC)
+    case STORAGE_MMC_BIT:
         return mmc_get_info(ldrive,info);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
-    case STORAGE_SD:
+#if CONFIG_STORAGE_HAS(SD)
+    case STORAGE_SD_BIT:
         return sd_get_info(ldrive,info);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
-    case STORAGE_NAND:
+#if CONFIG_STORAGE_HAS(NAND)
+    case STORAGE_NAND_BIT:
         return nand_get_info(ldrive,info);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
-    case STORAGE_RAMDISK:
+#if CONFIG_STORAGE_HAS(RAMDISK)
+    case STORAGE_RAMDISK_BIT:
         return ramdisk_get_info(ldrive,info);
 #endif
     }
 }
 #endif /* STORAGE_GET_INFO */
+
+#ifdef HAVE_STORAGE_READONLY
+/* a drive its driver can only read: USB reports it write protected */
+bool storage_readonly(int drive)
+{
+    int driver=(storage_drivers[drive] & DRIVER_MASK)>>DRIVER_OFFSET;
+    int ldrive=(storage_drivers[drive] & DRIVE_MASK)>>DRIVE_OFFSET;
+    (void)ldrive;
+
+    switch(driver)
+    {
+#if CONFIG_STORAGE_HAS(NAND)
+    case STORAGE_NAND_BIT:
+        return nand_readonly(IF_MD(ldrive));
+#endif
+
+    default:
+        return false;
+    }
+}
+#endif
 
 #ifdef HAVE_HOTSWAP
 bool storage_removable(int drive)
@@ -792,28 +811,28 @@ bool storage_removable(int drive)
 
     switch(driver)
     {
-#if (CONFIG_STORAGE & STORAGE_ATA)
-    case STORAGE_ATA:
+#if CONFIG_STORAGE_HAS(ATA)
+    case STORAGE_ATA_BIT:
         return false;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
-    case STORAGE_MMC:
+#if CONFIG_STORAGE_HAS(MMC)
+    case STORAGE_MMC_BIT:
         return mmc_removable(ldrive);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
-    case STORAGE_SD:
+#if CONFIG_STORAGE_HAS(SD)
+    case STORAGE_SD_BIT:
         return sd_removable(ldrive);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
-    case STORAGE_NAND:
+#if CONFIG_STORAGE_HAS(NAND)
+    case STORAGE_NAND_BIT:
         return false;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
-    case STORAGE_RAMDISK:
+#if CONFIG_STORAGE_HAS(RAMDISK)
+    case STORAGE_RAMDISK_BIT:
         return false;
 #endif
 
@@ -829,28 +848,28 @@ bool storage_present(int drive)
 
     switch(driver)
     {
-#if (CONFIG_STORAGE & STORAGE_ATA)
-    case STORAGE_ATA:
+#if CONFIG_STORAGE_HAS(ATA)
+    case STORAGE_ATA_BIT:
         return true;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_MMC)
-    case STORAGE_MMC:
+#if CONFIG_STORAGE_HAS(MMC)
+    case STORAGE_MMC_BIT:
         return mmc_present(ldrive);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
-    case STORAGE_SD:
+#if CONFIG_STORAGE_HAS(SD)
+    case STORAGE_SD_BIT:
         return sd_present(ldrive);
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_NAND)
-    case STORAGE_NAND:
+#if CONFIG_STORAGE_HAS(NAND)
+    case STORAGE_NAND_BIT:
         return true;
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
-    case STORAGE_RAMDISK:
+#if CONFIG_STORAGE_HAS(RAMDISK)
+    case STORAGE_RAMDISK_BIT:
         return true;
 #endif
 

@@ -26,29 +26,29 @@
 #include "mv.h"
 #include <kernel.h>
 
-#if (CONFIG_STORAGE & STORAGE_HOSTFS) || defined(SIMULATOR)
+#if CONFIG_STORAGE_HAS(HOSTFS) || defined(SIMULATOR)
 #define HAVE_HOSTFS
 #endif
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
 #include "sd.h"
 #endif
-#if (CONFIG_STORAGE & STORAGE_USB)
+#if CONFIG_STORAGE_HAS(USB)
 // TODO:  Doesn't matter until we're native
 #endif
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
 #include "mmc.h"
 #endif
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
 #include "ata.h"
 #endif
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
 #include "nand.h"
 #endif
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
 #include "ramdisk.h"
 #endif
-#if (CONFIG_STORAGE & STORAGE_MS)
+#if CONFIG_STORAGE_HAS(MS)
 #include "ms.h"
 #endif
 
@@ -92,25 +92,25 @@ static FORCE_INLINE int storage_event_default_handler(long id,
     return 0;
 }
 
-#if (CONFIG_STORAGE & STORAGE_SD)
+#if CONFIG_STORAGE_HAS(SD)
 int sd_event(long id, intptr_t data);
 #endif
-#if (CONFIG_STORAGE & STORAGE_MMC)
+#if CONFIG_STORAGE_HAS(MMC)
 int mmc_event(long id, intptr_t data);
 #endif
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
 int ata_event(long id, intptr_t data);
 #endif
-#if (CONFIG_STORAGE & STORAGE_NAND)
+#if CONFIG_STORAGE_HAS(NAND)
 int nand_event(long id, intptr_t data);
 #endif
-#if (CONFIG_STORAGE & STORAGE_RAMDISK)
+#if CONFIG_STORAGE_HAS(RAMDISK)
 int ramdisk_event(long id, intptr_t data);
 #endif
-#if (CONFIG_STORAGE & STORAGE_MS)
+#if CONFIG_STORAGE_HAS(MS)
 int ms_event(long id, intptr_t data);
 #endif
-#if (CONFIG_STORAGE & STORAGE_USB)
+#if CONFIG_STORAGE_HAS(USB)
 // int usb_event(long id, intptr_t data); // TODO: Implement
 #endif
 
@@ -142,7 +142,7 @@ static inline int stub_storage_event(long id, intptr_t data)
     { return 0; (void)id; (void)data; }
 static inline void storage_sleep(void) {};
 #else /* ndef HAVE_HOSTFS */
-#if (CONFIG_STORAGE & STORAGE_ATA)
+#if CONFIG_STORAGE_HAS(ATA)
 void storage_sleep(void);
 #else
 static inline void storage_sleep(void) {};
@@ -183,7 +183,7 @@ static inline void storage_sleep(void) {};
             #define storage_present(drive) hostfs_present(IF_MD(drive))
         #endif
         #define storage_driver_type(drive) hostfs_driver_type(IF_MV(drive))
-    #elif (CONFIG_STORAGE & STORAGE_ATA)
+    #elif CONFIG_STORAGE_HAS(ATA)
         #define STORAGE_FUNCTION(NAME) (ata_## NAME)
         #define storage_spindown(sec) ata_spindown(sec)
         #define storage_set_storage_mode(mode) ata_set_storage_mode(mode)
@@ -208,7 +208,7 @@ static inline void storage_sleep(void) {};
             #define storage_present(drive) ata_present(IF_MD(drive))
         #endif
         #define storage_driver_type(drive) (STORAGE_ATA_NUM)
-    #elif (CONFIG_STORAGE & STORAGE_SD)
+    #elif CONFIG_STORAGE_HAS(SD)
         #define STORAGE_FUNCTION(NAME) (sd_## NAME)
         #define storage_spindown(sec) sd_spindown(sec)
         #define storage_spin() sd_spin()
@@ -232,7 +232,7 @@ static inline void storage_sleep(void) {};
             #define storage_present(drive) sd_present(IF_MD(drive))
         #endif
         #define storage_driver_type(drive) (STORAGE_SD_NUM)
-     #elif (CONFIG_STORAGE & STORAGE_MMC)
+     #elif CONFIG_STORAGE_HAS(MMC)
         #define STORAGE_FUNCTION(NAME) (mmc_## NAME)
         #define storage_spindown(sec) mmc_spindown(sec)
         #define storage_spin() mmc_spin()
@@ -256,7 +256,7 @@ static inline void storage_sleep(void) {};
             #define storage_present(drive) mmc_present(IF_MD(drive))
         #endif
         #define storage_driver_type(drive) (STORAGE_MMC_NUM)
-    #elif (CONFIG_STORAGE & STORAGE_NAND)
+    #elif CONFIG_STORAGE_HAS(NAND)
         #define STORAGE_FUNCTION(NAME) (nand_## NAME)
         #define storage_spindown(sec) nand_spindown(sec)
         #define storage_spin() nand_spin()
@@ -283,7 +283,7 @@ static inline void storage_sleep(void) {};
             #define storage_readonly(drive) nand_readonly(IF_MD(drive))
         #endif
         #define storage_driver_type(drive) (STORAGE_NAND_NUM)
-    #elif (CONFIG_STORAGE & STORAGE_RAMDISK)
+    #elif CONFIG_STORAGE_HAS(RAMDISK)
         #define STORAGE_FUNCTION(NAME) (ramdisk_## NAME)
         #define storage_spindown(sec) ramdisk_spindown(sec)
         #define storage_spin() ramdisk_spin()
@@ -307,7 +307,7 @@ static inline void storage_sleep(void) {};
             #define storage_present(drive) ramdisk_present(IF_MD(drive))
         #endif
         #define storage_driver_type(drive) (STORAGE_RAMDISK_NUM)
-    #elif (CONFIG_STORAGE & STORAGE_MS)
+    #elif CONFIG_STORAGE_HAS(MS)
         #define STORAGE_FUNCTION(NAME) (ms_## NAME)
         #define storage_spindown(sec) ms_spindown(sec)
         #define storage_spin() ms_spin()
@@ -330,7 +330,7 @@ static inline void storage_sleep(void) {};
             #define storage_present(drive) ms_present(IF_MD(drive))
         #endif
         #define storage_driver_type(drive) (STORAGE_MS_NUM)
-    #elif (CONFIG_STORAGE & STORAGE_USB)
+    #elif CONFIG_STORAGE_HAS(USB)
         // TODO:  Eventually fix me
     #else
         //#error No storage driver!
@@ -356,6 +356,9 @@ void storage_get_info(int drive, struct storage_info *info);
 #ifdef HAVE_HOTSWAP
 bool storage_removable(int drive);
 bool storage_present(int drive);
+#endif
+#ifdef HAVE_STORAGE_READONLY
+bool storage_readonly(int drive);
 #endif
 int storage_driver_type(int drive);
 
