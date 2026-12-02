@@ -249,6 +249,18 @@ int skinlist_get_item_disc(int offset, bool wrap)
     return current_list->callback_get_item_disc(item, current_list->data);
 }
 
+long skinlist_get_item_length(int offset, bool wrap)
+{
+    int item = offset_to_item(offset, wrap);
+
+    if (item < 0 || !current_list || !current_list->callback_get_item_length
+        || !current_list->callback_get_item_kind
+        || current_list->callback_get_item_kind(item, current_list->data)
+           != LIST_ROW_TRACK)
+        return 0;
+    return current_list->callback_get_item_length(item, current_list->data);
+}
+
 /* The tracks in rows [0, counted_to) of the list whose generation is
  * counted_generation. The count is kept across draws and walked to each row
  * asked for, so a wheel step costs a few kind() calls, not a recount. */

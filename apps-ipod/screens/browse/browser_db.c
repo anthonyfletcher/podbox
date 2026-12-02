@@ -6832,7 +6832,7 @@ bool browser_db_album_header(struct browser_context *c,
 {
     struct tagcache_album al;
     int level = c->currextra;
-    long seek, last_disc = -1;
+    long seek, last_disc = -1, genre = -1;
     int row, i;
     bool shared;
 
@@ -6896,6 +6896,12 @@ bool browser_db_album_header(struct browser_context *c,
         if (e->newtable != TABLE_PLAYTRACK)
             continue;
         h->tracks++;
+        /* One genre string for the whole list, or -1, which sticks */
+        v = tagcache_entry_seek(e->idx_id, tag_genre);
+        if (h->tracks == 1)
+            genre = v;
+        else if (v != genre)
+            genre = -1;
         if (tagcache_entry_numeric(e->idx_id, tag_length, &v) && v > 0)
             h->length_ms += v;
         if (!tagcache_entry_numeric(e->idx_id, tag_discnumber, &v) || v < 0)
@@ -6906,6 +6912,8 @@ bool browser_db_album_header(struct browser_context *c,
             h->several_discs = true;
         last_disc = v;
     }
+    if (!tagcache_seek_string(tag_genre, genre, h->genre, sizeof(h->genre)))
+        h->genre[0] = '\0';
     return true;
 }
 
@@ -8014,6 +8022,17 @@ int browser_db_get_entry_range(struct browser_context *c, int id)
         || (idx_id = book_single_track(row, &al)) < 0)
         return -1;
     return book_track_percent(row, &al, idx_id);
+}
+
+long browser_db_row_length(struct browser_context *c, int row)
+{
+    struct tagentry *e = loaded_entry(c, row);
+    long v;
+
+    if (row < c->special_entry_count || !e || e->newtable != TABLE_PLAYTRACK
+        || !tagcache_entry_numeric(e->idx_id, tag_length, &v) || v < 0)
+        return 0;
+    return v;
 }
 
 int browser_db_row_disc(struct browser_context *c, int row)

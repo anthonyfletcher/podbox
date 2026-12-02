@@ -284,6 +284,12 @@ static int browser_get_disc(int selected_item, void * data)
     return browser_db_row_disc((struct browser_context *)data, selected_item);
 }
 
+static long browser_get_length(int selected_item, void * data)
+{
+    return browser_db_row_length((struct browser_context *)data,
+                                 selected_item);
+}
+
 static const char *browser_get_description(int selected_item, void *data,
                                            char *buf, size_t size)
 {
@@ -917,6 +923,8 @@ const char *browser_header_text(int field, char *buf, size_t size)
             return db_header.name[0] ? db_header.name : NULL;
         case BROWSER_HEADER_ARTIST:
             return db_header.artist[0] ? db_header.artist : NULL;
+        case BROWSER_HEADER_GENRE:
+            return db_header.genre[0] ? db_header.genre : NULL;
         case BROWSER_HEADER_YEAR:
             if (db_header.year <= 0)
                 return NULL;
@@ -1123,6 +1131,7 @@ static int update_dir(void)
     gui_synclist_set_disc_callback(list, db_showing_header
                                          && db_header.several_discs
                                          ? browser_get_disc : NULL);
+    gui_synclist_set_length_callback(list, id3db ? browser_get_length : NULL);
     gui_synclist_set_description_callback(list, browser_get_description);
     /* Art (cover callback + tall uniform rows) on album lists (album art) and
      * artist lists (artist art), each behind its own toggle -- so ordinary lists

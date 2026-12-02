@@ -570,6 +570,7 @@ static int parse_list_header(struct skin_element *element,
         [BROWSER_HEADER_LENGTH] = "length",
         [BROWSER_HEADER_DISCS]  = "discs",
         [BROWSER_HEADER_ART]    = "art",
+        [BROWSER_HEADER_GENRE]  = "genre",
     };
     struct list_header *lh = skin_buffer_alloc(sizeof(*lh));
     const char *word;
@@ -2795,6 +2796,7 @@ static int skin_element_callback(struct skin_element* element, void* data)
                 case SKIN_TOKEN_LIST_ITEM_KIND:
                 case SKIN_TOKEN_LIST_ITEM_POSITION:
                 case SKIN_TOKEN_LIST_ITEM_DISC:
+                case SKIN_TOKEN_LIST_ITEM_LENGTH:
                 case SKIN_TOKEN_LIST_ITEM_VALUE:
                 case SKIN_TOKEN_LIST_ITEM_RANGE:
                 case SKIN_TOKEN_LIST_ITEM_PLAYING:

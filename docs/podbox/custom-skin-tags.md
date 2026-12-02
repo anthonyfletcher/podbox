@@ -61,6 +61,7 @@ preceding group repeats.
 | [`%Lk`](#lk--what-kind-of-row-this-is) | kind of row |
 | [`%Lp`](#lp--the-rows-number-among-the-tracks) | row's number among the tracks |
 | [`%Ls`](#ls--the-rows-disc) | row's disc, on an album of several |
+| [`%Lz`](#lz--a-track-rows-length) | a track row's length |
 | [`%Lv`](#lv--a-setting-rows-value) | a setting row's value |
 | [`%Lr`](#lr--how-far-along-a-row-is) | how far along a number setting, book or episode is |
 | [`%LP`](#lp--is-this-row-playing) | is this row playing |
@@ -584,9 +585,9 @@ If a frame is a literal `|`, escape it as `%|` — a bare one ends the branch:
 ## List rows
 
 Tags for a skinned list: `%La`, `%Ld` and `%Lb`'s fifth argument draw cover
-art in the rows, and `%Lk`, `%Lp`, `%Ls`, `%Lv`, `%Lr` and `%LP` say what a row
-is, beyond the text and icon `%LT` and `%LI` give. Those six take `%LT`'s
-arguments: an offset to ask about another row, and `nowrap`.
+art in the rows, and `%Lk`, `%Lp`, `%Ls`, `%Lz`, `%Lv`, `%Lr` and `%LP` say
+what a row is, beyond the text and icon `%LT` and `%LI` give. Those seven take
+`%LT`'s arguments: an offset to ask about another row, and `nowrap`.
 
 ### `%La(offset[, nowrap][, radius][, filters])` — list-item album art
 
@@ -767,6 +768,16 @@ Leave room for it: `12-12` is more than twice as wide as `12`. Draw these
 from the left rather than centred, or `2-9` and `2-10` sit a digit apart and
 the hyphens do not line up.
 
+### `%Lz` — a track row's length
+
+The length of the track a row stands for, `m:ss` or `h:mm:ss`, on any list of
+tracks in the library. Empty on every other row, on a track the database has
+no length for, and in the file browser.
+
+```
+%?Lz<%Lz|>                     # 3:42 beside each track
+```
+
 ### `%Lv` — a setting row's value
 
 The current value of a toggle or setting row, as that setting's own screen
@@ -841,6 +852,7 @@ With a word it gives one field:
 | `name` | the album, book or show |
 | `artist` | its album artist, which is a book's author; empty where several albums share the name |
 | `year` | empty when untagged |
+| `genre` | the genre every track in the list names; empty when they differ or any is untagged |
 | `tracks` | the tracks this list shows: chapters, episodes |
 | `length` | their total, `m:ss` or `h:mm:ss` |
 | `discs` | the highest disc number, where the tracks are on more than one disc and [`%Ls`](#ls--the-rows-disc) numbers them; empty otherwise. For choosing a `%Lb` row layout with room for `2-1` |

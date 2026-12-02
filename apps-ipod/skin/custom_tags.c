@@ -122,12 +122,13 @@ static const struct tag_info custom_tags[] =
     /* What the row's list says of it, beyond the text and icon upstream's %LT
      * and %LI give: its kind (enum list_row_kind -- values never change), its
      * number among the list's tracks and its disc on a list of several, a
-     * setting row's value and where a number sits in its range, and whether
-     * it is playing. The arguments are %LT's: an offset to another row, and
-     * "nowrap". */
+     * track row's length, a setting row's value and where a number sits in
+     * its range, and whether it is playing. The arguments are %LT's: an
+     * offset to another row, and "nowrap". */
     TAG(SKIN_TOKEN_LIST_ITEM_KIND,     "Lk", "|IS",        SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_LIST_ITEM_POSITION, "Lp", "|IS",        SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_LIST_ITEM_DISC,     "Ls", "|IS",        SKIN_REFRESH_DYNAMIC),
+    TAG(SKIN_TOKEN_LIST_ITEM_LENGTH,   "Lz", "|IS",        SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_LIST_ITEM_VALUE,    "Lv", "|IS",        SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_LIST_ITEM_RANGE,    "Lr", "|IS",        SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_LIST_ITEM_PLAYING,  "LP", "|IS",        SKIN_REFRESH_DYNAMIC),
@@ -145,8 +146,8 @@ static const struct tag_info custom_tags[] =
 
     /* The list's header, from the browser's state as %LD is: bare, the kind
      * of header ("album") or empty; with a field word, that field (name,
-     * artist, year, tracks, length, discs); with "art", the cover drawn in
-     * the middle of the viewport, and a corner radius after it. */
+     * artist, year, tracks, length, discs, genre); with "art", the cover
+     * drawn in the middle of the viewport, and a corner radius after it. */
     TAG(SKIN_TOKEN_LIST_HEADER,        "LH", "|SI",        SKIN_REFRESH_DYNAMIC),
 
     /* %wt(text[,align]): draw text word-wrapped and aligned to fill the current

@@ -320,6 +320,7 @@ void gui_synclist_init(struct gui_synclist * gui_list,
     gui_list->count_down = false;
     gui_list->unnumbered = false;
     gui_list->callback_get_item_disc = NULL;
+    gui_list->callback_get_item_length = NULL;
     gui_list->generation = ++last_generation;
 }
 
@@ -795,6 +796,12 @@ void gui_synclist_set_disc_callback(struct gui_synclist * lists,
                                     list_get_disc disc_callback)
 {
     lists->callback_get_item_disc = disc_callback;
+}
+
+void gui_synclist_set_length_callback(struct gui_synclist * lists,
+                                      list_get_length length_callback)
+{
+    lists->callback_get_item_length = length_callback;
 }
 
 void gui_synclist_set_description_callback(struct gui_synclist * lists,

@@ -162,6 +162,7 @@ struct browser_db_header {
     int kind;           /* as db_spoken counts: 0 album, 1 book, 2 show */
     char name[128];
     char artist[128];
+    char genre[64];     /* only when every track names the same one */
     int year;
     int tracks;
     int discs;          /* the highest disc number, 0 for none */
@@ -176,6 +177,8 @@ struct browser_db_header {
  * read from disk to count its tracks. */
 bool browser_db_album_header(struct browser_context *c,
                              struct browser_db_header *h);
+/* A loaded track row's length in ms, 0 for none or any other row */
+long browser_db_row_length(struct browser_context *c, int row);
 /* The disc a loaded track row is on, 0 for none or any other row */
 int browser_db_row_disc(struct browser_context *c, int row);
 
