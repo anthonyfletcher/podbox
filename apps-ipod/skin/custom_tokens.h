@@ -50,6 +50,7 @@
 #define SKIN_TOKEN_BOOK_HEARD_PERCENT (SKIN_TOKEN_CUSTOM_BASE + 29)
 #define SKIN_TOKEN_LIST_ITEM_DISC   (SKIN_TOKEN_CUSTOM_BASE + 30)
 #define SKIN_TOKEN_SCRUBBING        (SKIN_TOKEN_CUSTOM_BASE + 31)
+#define SKIN_TOKEN_LIST_ITEM_DURATION (SKIN_TOKEN_CUSTOM_BASE + 32)
 
 /* %LH's fields: what its word names, held in the token's value */
 enum browser_header_field {
@@ -61,6 +62,7 @@ enum browser_header_field {
     BROWSER_HEADER_LENGTH,
     BROWSER_HEADER_DISCS,
     BROWSER_HEADER_ART,
+    BROWSER_HEADER_GENRE,
 };
 
 #endif /* CUSTOM_TOKENS_H */
