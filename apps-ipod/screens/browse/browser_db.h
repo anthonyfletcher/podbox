@@ -155,6 +155,7 @@ struct browser_db_header {
     int kind;           /* as db_spoken counts: 0 album, 1 book, 2 show */
     char name[128];
     char artist[128];
+    char genre[128];   /* common genre across the listed tracks */
     int year;
     int tracks;
     int discs;          /* the highest disc number, 0 for none */
@@ -272,6 +273,8 @@ int browser_db_spoken_main_menu_slot(void);
  * chapter too, and the row of a book in one file. */
 int browser_db_episode_percent(int idx_id);
 int browser_db_get_entry_range(struct browser_context *c, int id);
+/* Duration in milliseconds of a track row, -1 for any other row. */
+long browser_db_get_entry_duration(struct browser_context *c, int id);
 /* %Lv of row 'id': a podcast show's episodes not started, or NULL with
  * none, and for any other row */
 const char *browser_db_get_entry_value(struct browser_context *c, int id,
