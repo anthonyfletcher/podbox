@@ -58,6 +58,7 @@
 #include "statusbar_skinned.h"
 #include "skin_display.h"
 #include "skin_albumart_color.h"
+#include "draw/grey_art.h"
 
 void skin_render(struct gui_wps *gwps, unsigned refresh_mode);
 
@@ -981,6 +982,29 @@ static void draw_reflection(struct screen *display, const fb_data *pixels,
         return;
 
     display->set_drawmode(DRMODE_FG);
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* A grey panel snaps a blend to the nearer of its two colours, so a
+     * translucent fade would vanish: each pixel is the art or the ground
+     * instead, the art in the cover's own four greys, and the fade is how
+     * many pixels the ordered dither lets through. */
+    pixels = grey_art(pixels + (size_t)(height - rows) * stride, &stride,
+                      width, rows);
+    for (int r = 0; r < rows; r++)
+    {
+        int o = strength * 256 * (rows - r) / (100 * rows);
+        const unsigned char *dither = bayer[r & 3];
+
+        for (int i = 0; i < width; i += 2)
+        {
+            int m0 = o > dither[i & 3] * 16 + 8 ? 0 : 15;
+            int m1 = o > dither[(i + 1) & 3] * 16 + 8 ? 0 : 15;
+            mask[i >> 1] = m0 | (m1 << 4);
+        }
+        display->alpha_bitmap_part_img(pixels + (size_t)(rows - 1 - r) * stride,
+                                       mask, 0, 0, x, r, width, 1,
+                                       stride, ALIGN_UP(width, 2));
+    }
+#else
     for (int r = 0; r < rows; r++)
     {
         /* Opacity in sixteenths of a mask level, 240 being opaque */
@@ -998,6 +1022,7 @@ static void draw_reflection(struct screen *display, const fb_data *pixels,
                                        mask, 0, 0, x, r, width, 1,
                                        stride, ALIGN_UP(width, 2));
     }
+#endif
     display->set_drawmode(DRMODE_SOLID);
 }
 
@@ -1102,6 +1127,8 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
     if (!clear)
     {
         int stride = STRIDE(gwps->display->screen_type, src_w, src_h);
+        const fb_data *pic = grey_art(pixels + (size_t)sy * stride + sx,
+                                      &stride, width, height);
 
         if (aa->radius)
         {
@@ -1115,15 +1142,14 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
             /* No source offset in this one, so walk the pointer instead. The
              * radius rounds whatever rectangle is drawn, so a window gets
              * rounded corners of its own. */
-            bitmap_part_round(gwps->display,
-                              pixels + (size_t)sy * stride + sx, stride,
+            bitmap_part_round(gwps->display, pic, stride,
                               x, y, width, height, aa->radius, mask);
             gwps->display->set_drawmode(DRMODE_SOLID);
         }
         else
         {
             /* Draw the bitmap */
-            gwps->display->bitmap_part(pixels, sx, sy, stride,
+            gwps->display->bitmap_part(pic, 0, 0, stride,
                                        x, y, width, height);
         }
     }

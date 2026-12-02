@@ -25,12 +25,14 @@
 #include "settings/settings.h"
 #include "system/shutdown.h"
 #include "draw/color.h"
+#include "draw/grey_art.h"      /* grey_exact */
 #include "draw/screen_access.h"
 #include "dialog.h"
 #include "rating_dialog.h"
 
-#define STAR_R       14   /* outer radius, px */
-#define STAR_GAP     8    /* between stars */
+/* Star sizes are for a 320-wide screen and scale with this one */
+#define STAR_R       (14 * LCD_WIDTH / 320)   /* outer radius, px */
+#define STAR_GAP     (8 * LCD_WIDTH / 320)    /* between stars */
 #define STAR_COUNT   5
 #define RATING_MAX   10   /* two steps a star */
 #define EMPTY_FADE   180  /* of 256: how far an empty star fades to the box */
@@ -131,8 +133,9 @@ static void draw_star(struct screen *s, int cx, int cy, int split,
 
             if (cover[i] <= 0)
                 continue;
-            s->set_foreground(color_blend(bg, px < split ? left : right,
-                                          MIN(cover[i] * 4, 256)));
+            s->set_foreground(grey_exact(color_blend(bg,
+                                         px < split ? left : right,
+                                         MIN(cover[i] * 4, 256))));
             s->drawpixel(px, y);
         }
     }

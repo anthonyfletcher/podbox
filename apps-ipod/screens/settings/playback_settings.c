@@ -165,7 +165,9 @@ MENUITEM_SETTING(spoken_skip_length, &global_settings.spoken_skip_length,
                  NULL);
 MENUITEM_SETTING(spoken_speed, &global_settings.spoken_speed, NULL);
 MENUITEM_SETTING(prevent_skip, &global_settings.prevent_skip, NULL);
+#ifdef HAVE_PLAY_FREQ
 MENUITEM_SETTING(play_frequency, &global_settings.play_frequency, NULL);
+#endif
 
 MENUITEM_SETTING(playback_log, &global_settings.playback_log, NULL);
 
@@ -183,7 +185,9 @@ MAKE_MENU(playback_settings,ID2P(LANG_PLAYBACK),0,
           &next_folder, &cuesheet, &chapter_marks
          ,&unplug_menu
          ,&skip_length, &spoken_skip_length, &spoken_speed, &prevent_skip
+#ifdef HAVE_PLAY_FREQ
           ,&play_frequency
+#endif
         ,&playback_log
           /* All three were under General Settings, which is where anything
              that was not obviously Sound or Theme ended up. They are playback

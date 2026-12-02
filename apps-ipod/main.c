@@ -224,7 +224,9 @@ int main(void)
  * against `bg`, and `accent` has to survive being only seven pixels tall.
  *
  * All the backgrounds are dark on purpose: boot often happens in the dark,
- * and a screen that lights up white is unpleasant to be handed. */
+ * and a screen that lights up white is unpleasant to be handed. A grey panel
+ * is the exception: it dithers any colour that is not one of its four greys,
+ * and it reads black on white, so it has the one set in those. */
 struct boot_palette
 {
     unsigned bg;
@@ -240,6 +242,9 @@ struct boot_palette
 
 static const struct boot_palette boot_palettes[] =
 {
+#ifdef HAVE_LCD_SHADOW_GREY
+    BOOT_PAL(0xffffff, 0x000000, 0x000000),     /* the panel's own */
+#else
     BOOT_PAL(0x031835, 0xfff2f9, 0xc78dbe),     /* podbox blue     */
     BOOT_PAL(0x1e0d0a, 0xffe9df, 0xff7a45),     /* ember           */
     BOOT_PAL(0x0a1a12, 0xe7f5ec, 0x5fbf8a),     /* moss            */
@@ -252,6 +257,7 @@ static const struct boot_palette boot_palettes[] =
     BOOT_PAL(0x0b0f2a, 0xe8e9ff, 0x6c7bff),     /* indigo          */
     BOOT_PAL(0x16060f, 0xffe9f6, 0xff5fc8),     /* magenta         */
     BOOT_PAL(0x101014, 0xe9ecf1, 0x9aa8b8),     /* steel           */
+#endif
 };
 
 /* Picked once, on the first paint, and held for the whole of boot. The clock

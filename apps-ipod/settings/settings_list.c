@@ -688,6 +688,7 @@ static void eq_set_default(void* setting, void* defaultval)
     memcpy(setting, defaultval, sizeof(struct eq_band_setting));
 }
 
+#ifdef HAVE_PLAY_FREQ
 static const char* formatter_freq_unit_0_is_auto(char *buffer, size_t buffer_size,
                                     int value, const char *unit)
 {
@@ -714,6 +715,7 @@ static void playback_frequency_callback(int sample_rate_hz)
     if (pcm_current_sink() == PCM_SINK_BUILTIN)
         audio_set_playback_frequency(sample_rate_hz);
 }
+#endif
 
 /* One switch for both transports: the dock connector's serial line and the
  * USB accessory configuration. */
@@ -950,12 +952,14 @@ const struct settings_list settings[] = {
                    ID2P(LANG_SHUFFLE)
                    ,ID2P(LANG_REPEAT_AB)
                   ), /* CHOICE_SETTING( repeat_mode ) */
+#ifdef HAVE_PLAY_FREQ
      TABLE_SETTING(F_SOUNDSETTING|F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   play_frequency, LANG_FREQUENCY, 0, "playback frequency", "auto",
                   UNIT_KHZ, formatter_freq_unit_0_is_auto,
                   getlang_freq_unit_0_is_auto,
                   playback_frequency_callback,
                   3,0,SAMPR_44,SAMPR_48),
+#endif
 
     CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, album_art,
                    LANG_ALBUM_ART, AA_PREFER_CACHE, "album art",
@@ -1025,6 +1029,12 @@ const struct settings_list settings[] = {
                    LANG_SCREEN_TRANSITIONS, 0,
                    "screen transitions", "off,slide", NULL, 2,
                    ID2P(LANG_OFF), ID2P(LANG_TRANSITION_SLIDE)),
+#ifdef HAVE_LCD_SHADOW_GREY
+    CHOICE_SETTING(F_THEMESETTING, art_dithering, LANG_ART_DITHERING, 0,
+                   "art dithering", "smooth,pattern,classic", NULL, 3,
+                   ID2P(LANG_ART_DITHER_SMOOTH), ID2P(LANG_ART_DITHER_PATTERN),
+                   ID2P(LANG_ART_DITHER_CLASSIC)),
+#endif
     OFFON_SETTING(0,show_debug_menu, LANG_SHOW_DEBUG_MENU, false,
                   "show debug menu", NULL),
     /* How much of the settings tree is shown. F_BANFROMQS because the
@@ -1171,6 +1181,12 @@ const struct settings_list settings[] = {
                 DEFAULT_BRIGHTNESS_SETTING, "brightness",UNIT_INT,
                 MIN_BRIGHTNESS_SETTING, MAX_BRIGHTNESS_SETTING, 1,
                 NULL, NULL, backlight_set_brightness),
+#ifdef HAVE_LCD_CONTRAST
+    INT_SETTING(F_NO_WRAP, contrast, LANG_CONTRAST,
+                DEFAULT_CONTRAST_SETTING, "contrast", UNIT_INT,
+                MIN_CONTRAST_SETTING, MAX_CONTRAST_SETTING, 1,
+                NULL, NULL, lcd_set_contrast),
+#endif
     /* backlight fading */
 #if defined(HAVE_BACKLIGHT_FADING_INT_SETTING)
     TABLE_SETTING_LIST(F_TIME_SETTING | F_ALLOW_ARBITRARY_VALS, backlight_fade_in,
@@ -1764,10 +1780,14 @@ const struct settings_list settings[] = {
                        "compressor release time", UNIT_MS, 100, 1000,
                        100, NULL, NULL, compressor_set),
 
+#ifdef AUDIOHW_HAVE_BASS_CUTOFF
     SOUND_SETTING(F_NO_WRAP, bass_cutoff, LANG_BASS_CUTOFF,
                   "bass cutoff", SOUND_BASS_CUTOFF),
+#endif
+#ifdef AUDIOHW_HAVE_TREBLE_CUTOFF
     SOUND_SETTING(F_NO_WRAP, treble_cutoff, LANG_TREBLE_CUTOFF,
                   "treble cutoff", SOUND_TREBLE_CUTOFF),
+#endif
     /*enable dircache for all targets > 2MB of RAM by default*/
     OFFON_SETTING(F_BANFROMQS,dircache,LANG_DIRCACHE_ENABLE,true,"dircache",NULL),
     SYSTEM_STATUS(0, dircache_size, 0, "DSZ"),
@@ -1882,12 +1902,14 @@ const struct settings_list settings[] = {
                    backlight_set_on_button_hold, 3,
                    ID2P(LANG_NORMAL), ID2P(LANG_OFF), ID2P(LANG_ON)),
 
+#ifdef HAVE_LCD_SLEEP_SETTING
     TABLE_SETTING_LIST(F_TIME_SETTING | F_ALLOW_ARBITRARY_VALS,
                     lcd_sleep_after_backlight_off, LANG_LCD_SLEEP_AFTER_BACKLIGHT_OFF,
                     5, "lcd sleep after backlight off",
                     off_on, UNIT_SEC, formatter_time_unit_0_is_always,
                     getlang_time_unit_0_is_always, lcd_set_sleep_after_backlight_off,
                     23, timeout_sec_common),
+#endif
 
     OFFON_SETTING(0, hold_lr_for_scroll_in_list, -1, true,
                   "hold_lr_for_scroll_in_list",NULL),
@@ -1921,12 +1943,25 @@ const struct settings_list settings[] = {
                      "-", FONT_DIR "/", ".fnt"),
     TEXT_SETTING(F_THEMESETTING|F_THEMERESET, heading_font_file,
                      "font heading", "-", FONT_DIR "/", ".fnt"),
+    TEXT_SETTING(F_THEMESETTING|F_THEMERESET, small_font_file,
+                     "font small", "-", FONT_DIR "/", ".fnt"),
     INT_SETTING(0, glyphs_to_cache, LANG_GLYPHS, DEFAULT_GLYPHS,
                 "glyphs", UNIT_INT, MIN_GLYPHS, MAX_GLYPHS, 10,
                 NULL, NULL, NULL),
     /* Core text viewer (viewers/text_viewer) */
     /* Defaults to white on black: long-form reading wants a fixed, high
        contrast page, not the theme's (or the album's) colours. */
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* The tints and Custom are hues, and a grey panel has none: the four
+     * plain schemes only, which number the same */
+    CHOICE_SETTING(0, text_viewer_colour_mode, LANG_TEXT_VIEWER_COLOUR, 3,
+                   "text viewer colour mode",
+                   "theme,inverted,black on white,white on black", NULL, 4,
+                   ID2P(LANG_TEXT_VIEWER_COLOUR_THEME),
+                   ID2P(LANG_TEXT_VIEWER_COLOUR_INVERTED),
+                   ID2P(LANG_TEXT_VIEWER_COLOUR_BOW),
+                   ID2P(LANG_TEXT_VIEWER_COLOUR_WOB)),
+#else
     CHOICE_SETTING(0, text_viewer_colour_mode, LANG_TEXT_VIEWER_COLOUR, 3,
                    "text viewer colour mode",
                    "theme,inverted,black on white,white on black,cream,peach,"
@@ -1941,6 +1976,7 @@ const struct settings_list settings[] = {
                    ID2P(LANG_TEXT_VIEWER_COLOUR_SEPIA),
                    ID2P(LANG_TEXT_VIEWER_COLOUR_NIGHT),
                    ID2P(LANG_TEXT_VIEWER_COLOUR_CUSTOM)),
+#endif
     INT_SETTING(F_NO_WRAP, text_viewer_brightness, LANG_TEXT_VIEWER_BRIGHTNESS,
                 0, "text viewer brightness", UNIT_INT,
                 0, MAX_BRIGHTNESS_SETTING, 1,
@@ -1975,7 +2011,9 @@ const struct settings_list settings[] = {
     INT_SETTING(0, text_viewer_line_spacing, LANG_TEXT_VIEWER_LINE_SPACING, 0,
                 "text viewer line spacing", UNIT_INT, 0, 8, 1,
                 NULL, NULL, NULL),
-    TEXT_SETTING(0, text_viewer_font_file, "text viewer font", "22-noto-serif",
+    /* A screen too short for the 22 point reads in the theme's own font */
+    TEXT_SETTING(0, text_viewer_font_file, "text viewer font",
+                 LCD_HEIGHT >= 240 ? "22-noto-serif" : "",
                  FONT_DIR "/", ".fnt"),
     CHOICE_SETTING(0, text_viewer_footer, LANG_TEXT_VIEWER_FOOTER, 0,
                    "text viewer footer", "off,page,chapter,book", NULL, 4,
@@ -2104,7 +2142,9 @@ const struct settings_list settings[] = {
      * F_THEMERESET so loading such a skin turns it back off. F_TEMPVAR on
      * this and the next, so neither takes effect until it is chosen: live,
      * each value scrolled past recolours the whole screen under the open
-     * option list, and a turn from light to dark leaves it drawn wrongly. */
+     * option list, and a turn from light to dark leaves it drawn wrongly.
+     * A grey panel has no colours to take, so it has neither. */
+#ifndef HAVE_LCD_SHADOW_GREY
     OFFON_SETTING(F_THEMERESET|F_TEMPVAR, dynamic_colors,
                   LANG_DYNAMIC_COLORS, false, "dynamic colors", NULL),
     /* A light theme sets `light` so an album never turns it dark. */
@@ -2113,6 +2153,7 @@ const struct settings_list settings[] = {
                    "dynamic colors background", "auto,light,dark", NULL, 3,
                    ID2P(LANG_AUTO), ID2P(LANG_DYNAMIC_COLORS_LIGHT),
                    ID2P(LANG_DYNAMIC_COLORS_DARK)),
+#endif
     /* Re-buffers the artwork on change, so the now-playing screen switches
      * picture without waiting for the next track. Dynamic colours need no
      * part in this: they are extracted from whatever bitmap was buffered. */
@@ -2223,6 +2264,16 @@ const struct settings_list settings[] = {
      * background task reads /Notes and the art cache sweeps its pictures */
     OFFON_SETTING(F_BANFROMQS, liner_notes, LANG_ACTION_ENABLED, false,
                   "liner notes", NULL),
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* No Custom on a grey panel: its colours are picked, and it has none.
+     * Custom's rows below then never show. */
+    CHOICE_SETTING(F_BANFROMQS, liner_notes_colours, LANG_NOTES_COLOURS, 0,
+                   "liner notes colours", "art,theme,text viewer",
+                   NULL, 3,
+                   ID2P(LANG_NOTES_COLOURS_ART),
+                   ID2P(LANG_TEXT_VIEWER_COLOUR_THEME),
+                   ID2P(LANG_NOTES_COLOURS_TEXT_VIEWER)),
+#else
     CHOICE_SETTING(F_BANFROMQS, liner_notes_colours, LANG_NOTES_COLOURS, 0,
                    "liner notes colours", "art,theme,text viewer,custom",
                    NULL, 4,
@@ -2230,6 +2281,7 @@ const struct settings_list settings[] = {
                    ID2P(LANG_TEXT_VIEWER_COLOUR_THEME),
                    ID2P(LANG_NOTES_COLOURS_TEXT_VIEWER),
                    ID2P(LANG_TEXT_VIEWER_COLOUR_CUSTOM)),
+#endif
     /* Custom's rows. Choosing Chosen Colour opens the colour picker, from
      * the callback, which runs only on Select so as not to open it while the
      * wheel passes the row. */
@@ -2296,8 +2348,10 @@ const struct settings_list settings[] = {
     {F_T_INT|F_RGB, &global_settings.liner_notes_rgb[5], -1,
         INT(LCD_RGBPACK(0xff, 0xbf, 0x00)),
         "liner notes chosen pull line colour", UNUSED},
+#ifndef HAVE_LCD_SHADOW_GREY   /* a banner is a colour band 320 wide */
     OFFON_SETTING(F_BANFROMQS, liner_notes_banners, LANG_NOTES_BANNERS, true,
                   "liner notes banners", NULL),
+#endif
     OFFON_SETTING(F_BANFROMQS, liner_notes_progress, LANG_NOTES_PROGRESS, true,
                   "liner notes progress line", NULL),
     CHOICE_SETTING(F_BANFROMQS, liner_notes_subheadings,
@@ -2428,12 +2482,20 @@ const struct settings_list settings[] = {
      * theme's answer, so a theme saying nothing inherits a reserved status bar
      * strip it never draws into, and the carousel runs with a gap along the
      * top. */
+#ifdef HAVE_LCD_SHADOW_GREY     /* no colour to pick on a grey panel */
+    CHOICE_SETTING(F_THEMESETTING|F_THEMERESET, album_covers_background,
+                  LANG_CAROUSEL_BACKGROUND,
+                  1, "album covers background",
+                  "foreground,background", NULL, 2,
+                  ID2P(LANG_FOREGROUND_COLOR), ID2P(LANG_BACKGROUND_COLOR)),
+#else
     CHOICE_SETTING(F_THEMESETTING|F_THEMERESET, album_covers_background,
                   LANG_CAROUSEL_BACKGROUND,
                   1, "album covers background",
                   "foreground,background,custom", NULL, 3,
                   ID2P(LANG_FOREGROUND_COLOR), ID2P(LANG_BACKGROUND_COLOR),
                   ID2P(LANG_CAROUSEL_BG_CUSTOM)),
+#endif
     /* Set by the Custom Colour row in album_covers_settings.c. */
     {F_T_INT|F_RGB|F_THEMESETTING, &global_settings.album_covers_custom_color,
         -1, INT(0), "album covers background color", UNUSED},

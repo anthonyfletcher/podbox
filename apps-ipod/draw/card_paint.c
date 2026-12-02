@@ -184,6 +184,62 @@ static unsigned mix(unsigned a, unsigned b, int t)
                        ab + (bb - ab) * t / 256);
 }
 
+#ifdef HAVE_LCD_SHADOW_GREY
+/* A grey panel shows four greys exactly and dithers everything between, which
+ * breaks text into dots. So a card there is drawn in those four alone: hue
+ * cannot part a section or a sleeve, so neighbours part by alternating black
+ * and dark grey, and a lit card is light grey. */
+static const unsigned grey4[4] =
+{
+    LCD_RGBPACK(0x00, 0x00, 0x00), LCD_RGBPACK(0x55, 0x55, 0x55),
+    LCD_RGBPACK(0xaa, 0xaa, 0xaa), LCD_RGBPACK(0xff, 0xff, 0xff),
+};
+
+/* Black on white: the whole scheme turned over, every grey drawn as its
+ * opposite. Everything below works in the dark scheme's levels; GREY() is
+ * where a level becomes a colour, and grey_level() reads one of those colours
+ * back, so the two inversions cancel and the rules hold either way round. */
+static bool paper;
+
+void card_paint_set_paper(bool on)
+{
+    paper = on;
+}
+
+#define GREY(k) grey4[paper ? 3 - (k) : (k)]
+
+/* Which of the four a colour is nearest, black 0 to white 3, by luma */
+static int raw_level(unsigned c)
+{
+    int y = (RGB_UNPACK_RED(c) * 77 + RGB_UNPACK_GREEN(c) * 150
+             + RGB_UNPACK_BLUE(c) * 29) >> 8;
+
+    return (y * 3 + 127) / 255;
+}
+
+/* The level of a colour this file handed out */
+static int grey_level(unsigned c)
+{
+    int g = raw_level(c);
+
+    return paper ? 3 - g : g;
+}
+
+/* A colour from outside, written for the dark scheme */
+unsigned card_paint_exact(unsigned c)
+{
+    return GREY(raw_level(c));
+}
+
+/* What each role takes on a card of each grey, black to white: light text on
+ * the two dark cards, black on the two light ones, and each fill a grey that
+ * parts from the card. */
+static const unsigned char ink_text[4]  = { 3, 3, 0, 0 };
+static const unsigned char ink_acc[4]   = { 2, 2, 0, 1 };
+static const unsigned char ink_track[4] = { 1, 0, 1, 2 };
+static const unsigned char ink_plate[4] = { 1, 0, 3, 2 };
+#endif
+
 /* Every colour on a card is the card's own hue at a different lightness.
  *
  * Not black or white, and not one or the other depending on the ground. Two
@@ -204,6 +260,20 @@ void card_paint_ink(unsigned base, struct card_ink *ink)
     int h, sat, val;
     unsigned lift;
 
+#ifdef HAVE_LCD_SHADOW_GREY
+    int g = grey_level(base);
+
+    /* The panel's middle greys barely show as text, so text that would
+     * recede is set in the text colour all the same */
+    ink->bg     = GREY(g);
+    ink->text   = GREY(ink_text[g]);
+    ink->dim    = ink->text;
+    ink->accent = GREY(ink_acc[g]);
+    ink->track  = GREY(ink_track[g]);
+    ink->plate  = GREY(ink_plate[g]);
+    ink->pat    = GREY(ink_plate[g]);
+    return;
+#endif
     color_get_hsv(base, &h, &sat, &val);
     /* A grey card's own hue is a trace, and a near-white carrying it reads
      * as tinted glass. Slate takes a plainer white. */
@@ -235,6 +305,11 @@ void card_paint_ink(unsigned base, struct card_ink *ink)
  * shades of the card. */
 static void ink_accent(struct card_ink *ink, unsigned a)
 {
+#ifdef HAVE_LCD_SHADOW_GREY
+    (void)ink;
+    (void)a;
+    return;     /* an accent is a hue, and grey has none to show */
+#endif
     if (!a)
         return;
     ink->accent = a;
@@ -288,11 +363,18 @@ static const unsigned accent[N_ACCENT] =
 
 unsigned card_paint_slate(int idx)
 {
+#ifdef HAVE_LCD_SHADOW_GREY
+    return GREY((unsigned)idx & 1);
+#endif
     return slate[(unsigned)idx % N_SLATE];
 }
 
 unsigned card_paint_accent(int section)
 {
+#ifdef HAVE_LCD_SHADOW_GREY
+    (void)section;
+    return GREY(2);
+#endif
     return accent[(unsigned)section % N_ACCENT];
 }
 
@@ -311,6 +393,15 @@ unsigned card_paint_step(unsigned base, int depth)
 {
     if (depth == 0)
         return base;
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* A grey darker per position, and past black between black and dark
+     * grey, so each card in a run still parts from the one before */
+    {
+        int g = grey_level(base) - depth;
+
+        return GREY(g >= 0 ? g : (g & 1));
+    }
+#endif
 
     /* Darker per position, never lighter: the ink is a near-white and has to
      * keep reading on the deepest card in a run, and a run that darkens as it
@@ -437,6 +528,9 @@ unsigned card_paint_tint(int hue)
 
     if (hue < 0)
         return 0;
+#ifdef HAVE_LCD_SHADOW_GREY
+    return GREY(2);
+#endif
 
     /* The accents' own register, measured from them rather than written
      * down, so editing an accent above cannot leave a sleeve's in a family the
@@ -484,6 +578,7 @@ static const unsigned char sky_pc[SKY_BANDS] = { 30, 18, 16, 17, 19 };
  * the palette's own accents, so the four are the row's colours and not a
  * second scheme. Amber, teal and coral are sunrise, noon and dusk; night
  * starts darker than any slate and ends in violet. */
+#ifndef HAVE_LCD_SHADOW_GREY
 static const unsigned sky[CARD_GEN_COUNT][SKY_BANDS] =
 {
     [CARD_GEN_SUNRISE] = {
@@ -503,6 +598,7 @@ static const unsigned sky[CARD_GEN_COUNT][SKY_BANDS] =
         LCD_RGBPACK( 40,  38,  64), LCD_RGBPACK( 64,  48, 110),
         LCD_RGBPACK( 90,  60, 160) },
 };
+#endif
 
 /* Night's stars, as thousandths of the card across and down. Between the
  * text and the chart, which is the only part of the sky left showing. */
@@ -513,11 +609,26 @@ static const short star_x[N_STARS] =
 static const short star_y[N_STARS] =
     { 400, 430, 470, 500, 520, 560, 590, 620, 650 };
 
+#ifdef HAVE_LCD_SHADOW_GREY
+/* The skies in the panel's greys, black at the top where the text is: the
+ * three day skies alike, night darker */
+static const unsigned char sky_grey[CARD_GEN_COUNT][SKY_BANDS] =
+{
+    [CARD_GEN_SUNRISE] = { 0, 0, 1, 1, 2 },
+    [CARD_GEN_NOON]    = { 0, 0, 1, 1, 2 },
+    [CARD_GEN_DUSK]    = { 0, 0, 1, 1, 2 },
+    [CARD_GEN_NIGHT]   = { 0, 0, 0, 1, 1 },
+};
+#define SKY(gen, i) GREY(sky_grey[gen][i])
+#else
+#define SKY(gen, i) sky[gen][i]
+#endif
+
 unsigned card_paint_gen_base(enum card_gen gen)
 {
     if (gen <= CARD_GEN_NONE || gen >= CARD_GEN_COUNT)
-        return LCD_RGBPACK(8, 8, 12);
-    return sky[gen][0];
+        return card_paint_exact(LCD_RGBPACK(8, 8, 12));
+    return SKY(gen, 0);
 }
 
 unsigned card_paint_gen_ink(enum card_gen gen)
@@ -545,14 +656,14 @@ void card_paint_gen(enum card_gen gen, int x, int y, int w, int h)
     {
         int bh = (i == SKY_BANDS - 1) ? y + h - top : h * sky_pc[i] / 100;
 
-        lcd_set_foreground(sky[gen][i]);
+        lcd_set_foreground(SKY(gen, i));
         lcd_fillrect(x, top, w, bh);
         top += bh;
     }
 
     if (gen == CARD_GEN_NIGHT)
     {
-        lcd_set_foreground(LCD_RGBPACK(210, 214, 240));
+        lcd_set_foreground(card_paint_exact(LCD_RGBPACK(210, 214, 240)));
         for (int i = 0; i < N_STARS; i++)
             lcd_fillrect(x + w * star_x[i] / 1000, y + h * star_y[i] / 1000,
                          1, 1);
@@ -758,7 +869,20 @@ void card_paint_grid(int x, int y, int w, int h,
         if (cx >= cols || cy >= rows)
             continue;
 
+#ifdef HAVE_LCD_SHADOW_GREY
+        {
+            /* The nearest grey, and never the card's own, or an empty cell
+             * would vanish into it */
+            int gb = grey_level(base);
+            int g = grey_level(mix(base, ink, 30 + lv * (226 / CARD_GRID_MAX)));
+
+            if (g == gb)
+                g += grey_level(ink) > gb ? 1 : -1;
+            lcd_set_foreground(GREY(g));
+        }
+#else
         lcd_set_foreground(mix(base, ink, 30 + lv * (226 / CARD_GRID_MAX)));
+#endif
         lcd_fillrect(ox + cx * cw, oy + cy * ch, cw - gx, ch - gy);
     }
 }
@@ -1077,7 +1201,11 @@ void card_paint_draw(const struct card_content *c, int w, int h, int x_off)
 
         if (!mark)
         {
+            /* No icon font draws nothing, not the system font's character
+             * at that codepoint */
             icon_utf8(glyph, c->tag_icon);
+            if (font_icon == FONT_SYSFIXED)
+                glyph[0] = '\0';
             mark = glyph;
             face = font_icon;
         }
@@ -1131,7 +1259,7 @@ void card_paint_draw(const struct card_content *c, int w, int h, int x_off)
          * cut out of it, which is the one place the screen's own background
          * shows through the design rather than around it. */
         lcd_set_drawmode(DRMODE_SOLID);
-        lcd_set_foreground(LCD_RGBPACK(16, 16, 20));
+        lcd_set_foreground(card_paint_exact(LCD_RGBPACK(16, 16, 20)));
         for (int i = 0; i < n; i++)
         {
             /* Each bar spans from its own boundary to the next, so the set

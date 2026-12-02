@@ -35,6 +35,7 @@
 #include "widgets/menu.h"
 #include "screens/settings/exported_settings.h"
 #include "draw/viewport.h"
+#include "draw/screen_access.h"
 #include "draw/card_row.h"
 #include "draw/card_paint.h"
 #include "root_menu.h"            /* GO_TO_*, MENU_ATTACHED_USB */
@@ -79,8 +80,13 @@
  * This is the one thing held between frames. Trap: caching finished cards
  * costs 387 KB on a 5G and is slower, because they come out of the same
  * buffer as the art and what is left cannot hold a screen's worth. */
-#define ART_PX      128
+#define ART_PX      CARD_ART_W
 #define ART_SLOTS     6
+
+#ifdef HAVE_ALBUMART
+_Static_assert(ART_PX == ART_CACHE_COVERFLOW_DIM,
+               "art cards are read from the carousel's thumbnails");
+#endif
 
 /* Cards past each end of the view whose pictures are fetched anyway.
  *
@@ -362,7 +368,15 @@ static int art_tint(unsigned key)
 #define FONT_NAME_PATH  ROCKBOX_DIR "/fonts/18-noto-sans-bold.fnt"
 #define FONT_BODY_PATH  ROCKBOX_DIR "/fonts/18-noto-sans.fnt"
 #define FONT_FIG_PATH   ROCKBOX_DIR "/fonts/30-noto-serif-figures.fnt"
+
+/* The faces above are sized for 240 rows. A shorter screen sets every role in
+ * the theme's UI font, and takes the badges at half size. */
+#define PV_OWN_FONTS (LCD_HEIGHT >= 240)
+#if LCD_HEIGHT >= 240
 #define FONT_ICON_PATH  ROCKBOX_DIR "/fonts/24-spun-badges.fnt"
+#else
+#define FONT_ICON_PATH  ROCKBOX_DIR "/fonts/12-spun-badges.fnt"
+#endif
 
 static int font_title = FONT_SYSFIXED;
 static int font_name  = FONT_SYSFIXED;
@@ -396,10 +410,16 @@ static void fonts_load(void)
 {
     int id;
 
-    if ((id = font_load(FONT_TITLE_PATH)) >= 0) font_title = id;
-    if ((id = font_load(FONT_NAME_PATH))  >= 0) font_name  = id;
-    if ((id = font_load(FONT_BODY_PATH))  >= 0) font_body  = id;
-    if ((id = font_load(FONT_FIG_PATH))   >= 0) font_fig   = id;
+    if (!PV_OWN_FONTS)
+        font_title = font_name = font_body = font_fig =
+            screens[SCREEN_MAIN].getuifont();
+    else
+    {
+        if ((id = font_load(FONT_TITLE_PATH)) >= 0) font_title = id;
+        if ((id = font_load(FONT_NAME_PATH))  >= 0) font_name  = id;
+        if ((id = font_load(FONT_BODY_PATH))  >= 0) font_body  = id;
+        if ((id = font_load(FONT_FIG_PATH))   >= 0) font_fig   = id;
+    }
     if ((id = font_load(FONT_ICON_PATH))  >= 0) font_icon  = id;
 
     fonts_apply();
@@ -407,11 +427,14 @@ static void fonts_load(void)
 
 static void fonts_unload(void)
 {
-    if (font_title != FONT_SYSFIXED) font_unload(font_title);
-    if (font_name  != FONT_SYSFIXED) font_unload(font_name);
-    if (font_body  != FONT_SYSFIXED) font_unload(font_body);
-    if (font_fig   != FONT_SYSFIXED) font_unload(font_fig);
-    if (font_icon  != FONT_SYSFIXED) font_unload(font_icon);
+    if (PV_OWN_FONTS)
+    {
+        if (font_title != FONT_SYSFIXED) font_unload(font_title);
+        if (font_name  != FONT_SYSFIXED) font_unload(font_name);
+        if (font_body  != FONT_SYSFIXED) font_unload(font_body);
+        if (font_fig   != FONT_SYSFIXED) font_unload(font_fig);
+    }
+    if (font_icon != FONT_SYSFIXED) font_unload(font_icon);
     font_title = font_name = font_body = FONT_SYSFIXED;
     font_fig = font_icon = FONT_SYSFIXED;
     fonts_apply();
@@ -665,7 +688,7 @@ static void draw_title(int year)
 
     lcd_setfont(font_title);
     lcd_set_drawmode(DRMODE_FG);
-    lcd_set_foreground(LCD_RGBPACK(240, 239, 235));
+    lcd_set_foreground(card_paint_exact(LCD_RGBPACK(240, 239, 235)));
     /* Left, on the row's own margin: the title is the heading of what is
      * under it, and a heading that does not share an edge with the thing it
      * heads is floating. */
@@ -674,11 +697,16 @@ static void draw_title(int year)
 
     /* One each side, and only where there is somewhere to go: an arrow that
      * does nothing is worse than no arrow. */
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* In the title's colour: a grey panel's middle greys barely show */
+    unsigned arrow = card_paint_exact(LCD_RGBPACK(240, 239, 235));
+#else
+    unsigned arrow = LCD_RGBPACK(120, 120, 128);
+#endif
     if (sec_at > 0)
-        draw_arrow(ROW_X / 2 - 2, cy, -1, LCD_RGBPACK(120, 120, 128));
+        draw_arrow(ROW_X / 2 - 2, cy, -1, arrow);
     if (sec_at < sec_n - 1)
-        draw_arrow(LCD_WIDTH - ROW_X / 2 + 1, cy, +1,
-                   LCD_RGBPACK(120, 120, 128));
+        draw_arrow(LCD_WIDTH - ROW_X / 2 + 1, cy, +1, arrow);
 
     lcd_update_rect(0, 0, LCD_WIDTH, ROW_Y);
 }
@@ -864,7 +892,16 @@ static int row_session(bool *again)
     bool held = false;
     bool art_on;
 
-    band_bg = LCD_RGBPACK(8, 8, 12);
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* The report takes the theme's side: black on white under a light one */
+    {
+        unsigned bg = global_settings.bg_color;
+
+        card_paint_set_paper(RGB_UNPACK_RED(bg) * 77 + RGB_UNPACK_GREEN(bg) * 150
+                             + RGB_UNPACK_BLUE(bg) * 29 >= 128 * 256);
+    }
+#endif
+    band_bg = card_paint_exact(LCD_RGBPACK(8, 8, 12));
 
     buf = app_claim_buffer(&bufsz, "spun row");
 

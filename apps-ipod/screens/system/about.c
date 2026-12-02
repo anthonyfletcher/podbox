@@ -25,12 +25,20 @@
 #include "about_art.h"
 #include "about.h"
 
-#define AB_PAD     16                    /* from the screen's edges         */
+#define AB_PAD     (16 * LCD_WIDTH / 320) /* from the screen's edges        */
 #define AB_GAP     12                    /* between the text and the code   */
 #define AB_QR_PX   3                     /* pixels to a module              */
 #define AB_QR_QUIET 4                    /* modules of light border         */
 #define AB_QR_SIZE ((ABOUT_QR_N + 2 * AB_QR_QUIET) * AB_QR_PX)
-#define AB_TEXT_W  (LCD_WIDTH - 2 * AB_PAD - AB_GAP - AB_QR_SIZE)
+#define AB_TEXT_W_QR (LCD_WIDTH - 2 * AB_PAD - AB_GAP - AB_QR_SIZE)
+
+/* A screen too small for the code beside half its width of text, or for the
+ * logo, goes without */
+#define AB_HAS_QR   (AB_TEXT_W_QR >= LCD_WIDTH / 2)
+#define AB_HAS_LOGO (ABOUT_LOGO_W <= LCD_WIDTH - 2 * AB_PAD)
+#define AB_TEXT_W   (AB_HAS_QR ? AB_TEXT_W_QR : LCD_WIDTH - 2 * AB_PAD)
+#define AB_LOGO_H   (AB_HAS_LOGO ? ABOUT_LOGO_H : 0)
+#define AB_QR_H     (AB_HAS_QR ? AB_QR_SIZE : 0)
 
 static const char ab_tagline[] = "Rockbox, reworked for the iPod.";
 static const char ab_licence[] = "GPL v2, no warranty.";
@@ -72,15 +80,17 @@ static void ab_draw(struct screen *d, struct viewport *vp,
 
     for (int i = 0; i < count; i++)
         text_h += text_wrap_count(text[i], AB_TEXT_W, vp->font) * line_h;
-    block = MAX(text_h, AB_QR_SIZE);
-    gap = MAX((LCD_HEIGHT - ABOUT_LOGO_H - block) / 3, 0);
-    top = 2 * gap + ABOUT_LOGO_H;
+    block = MAX(text_h, AB_QR_H);
+    gap = MAX((LCD_HEIGHT - AB_LOGO_H - block) / (AB_HAS_LOGO ? 3 : 2), 0);
+    top = (AB_HAS_LOGO ? 2 * gap : gap) + AB_LOGO_H;
 
     d->clear_viewport();
-    d->alpha_bitmap_part(about_logo, 0, 0, ABOUT_LOGO_W, AB_PAD, gap,
-                         ABOUT_LOGO_W, ABOUT_LOGO_H);
-    ab_draw_qr(d, vp, LCD_WIDTH - AB_PAD - AB_QR_SIZE,
-               top + (block - AB_QR_SIZE) / 2);
+    if (AB_HAS_LOGO)
+        d->alpha_bitmap_part(about_logo, 0, 0, ABOUT_LOGO_W, AB_PAD, gap,
+                             ABOUT_LOGO_W, ABOUT_LOGO_H);
+    if (AB_HAS_QR)
+        ab_draw_qr(d, vp, LCD_WIDTH - AB_PAD - AB_QR_SIZE,
+                   top + (block - AB_QR_SIZE) / 2);
 
     y = top + (block - text_h) / 2;
     for (int i = 0; i < count; i++)

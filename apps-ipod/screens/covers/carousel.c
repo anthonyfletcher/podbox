@@ -57,6 +57,7 @@
 #include "settings/settings.h"
 #include "draw/line.h"              /* text_fit() */
 #include "draw/img_filter.h"    /* the slides' own treatment */
+#include "draw/grey_art.h"      /* the middle cover at rest, on a grey panel */
 #include "audio/sound_feedback.h" /* keyclick_click, for the random spin */
 #include "lang.h"
 #include "widgets/splash.h"
@@ -198,8 +199,8 @@ static void pf_update_dynamic_colors(void)
 #define IANGLE_MASK 1023
 
 #define DISPLAY_HEIGHT (LCD_HEIGHT * 2 / 3)
-#define DISPLAY_WIDTH MAX((LCD_HEIGHT * LCD_PIXEL_ASPECT_HEIGHT / \
-    LCD_PIXEL_ASPECT_WIDTH / 2), (LCD_WIDTH * 2 / 5))
+/* The cached thumbnail's edge, which is what a slide is drawn from */
+#define DISPLAY_WIDTH ART_CACHE_COVERFLOW_DIM
 #define CAM_DIST MAX(MIN(LCD_HEIGHT,LCD_WIDTH),120)
 #define CAM_DIST_R (CAM_DIST << PFREAL_SHIFT)
 #define DISPLAY_LEFT_R (PFREAL_HALF - LCD_WIDTH * PFREAL_HALF)
@@ -2171,9 +2172,12 @@ static void recalc_offsets(void)
 {
     PFreal xs = PFREAL_HALF - DISPLAY_WIDTH * PFREAL_HALF;
     PFreal zo;
+    /* The tuck is in pixels of the 320x240 players' 128-wide cover, so it
+     * shrinks with a smaller one rather than burying the nearest side slide */
     PFreal xp = (DISPLAY_WIDTH * PFREAL_HALF - PFREAL_HALF +
                 global_settings.album_covers_center_margin * PFREAL_ONE)
-                - global_settings.album_covers_slide_tuck * PFREAL_ONE;
+                - global_settings.album_covers_slide_tuck * PFREAL_ONE
+                  * DISPLAY_WIDTH / 128;
     PFreal cosr, sinr;
 
     itilt = (global_settings.album_covers_parallel_slides ? 55 : 70) * IANGLE_MAX / 360;
@@ -2251,8 +2255,7 @@ static int caption_block(bool two_lines)
 {
     if (!two_lines)
         return (int)font_get(pf_bold_font)->height;
-    return caption_line2()
-         + (int)font_get(screens[SCREEN_MAIN].getuifont())->height;
+    return caption_line2() + (int)font_get(font_get_ui_small())->height;
 }
 
 void carousel_caption_layout(bool two_lines, struct pf_caption *out)
@@ -3541,6 +3544,29 @@ static void coverflow_render(void)
             center_alpha = (step > 0) ? 256 - fade / 2 : 128 + fade / 2;
     }
 
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* The side covers stand back, faded toward the ground, so the centre one
+     * is the only full-contrast picture on a screen of four greys. The cover
+     * arriving in the middle brightens as it comes and the one leaving dims,
+     * each by how far the flip has got. */
+#define PF_GREY_SIDE 160
+    {
+        int p = (step > 0) ? fade : (step < 0) ? 256 - fade : 0;
+        int rise = PF_GREY_SIDE + ((256 - PF_GREY_SIDE) * p >> 8);
+
+        for (index = 0; index < ALBUM_COVERS_NUM_SLIDES; index++)
+        {
+            left_alpha[index] = left_alpha[index] * PF_GREY_SIDE >> 8;
+            right_alpha[index] = right_alpha[index] * PF_GREY_SIDE >> 8;
+        }
+        if (step > 0 && right_alpha[0] > 0)
+            right_alpha[0] = rise;
+        else if (step < 0 && left_alpha[0] > 0)
+            left_alpha[0] = rise;
+        center_alpha = center_alpha * (256 + PF_GREY_SIDE - rise) >> 8;
+    }
+#endif
+
     cull_side(left_slides, left_alpha, center_alpha, left_to, false);
     cull_side(right_slides, right_alpha, center_alpha, right_from, true);
 
@@ -3555,10 +3581,22 @@ static void coverflow_render(void)
 
     render_slide(&center_slide, center_alpha);
 
+#ifdef HAVE_LCD_SHADOW_GREY
+    {
+        int p = (step > 0) ? fade : 256 - fade;
+        int rise = PF_GREY_SIDE + ((256 - PF_GREY_SIDE) * p >> 8);
+
+        if (redraw_right_0)
+            render_slide(&right_slides[0], rise);
+        else if (redraw_left_0)
+            render_slide(&left_slides[0], rise);
+    }
+#else
     if (redraw_right_0)
         render_slide(&right_slides[0], 256);
     else if (redraw_left_0)
         render_slide(&left_slides[0], 256);
+#endif
 }
 
 /* The rows the covers will disturb this frame: the ones they can reach now,
@@ -3622,6 +3660,36 @@ static void render_all_slides(int y, int h)
     pf_slides_us = USEC_TIMER - t0;
 #endif
 }
+
+#ifdef HAVE_LCD_SHADOW_GREY
+/* The middle cover at rest, diffused to the panel's four greys the way a
+ * list's art is. Covers in motion keep the screen's ordered dither, whose
+ * pattern is fixed to the screen: diffused afresh every frame, their dots
+ * would shift from one frame to the next. Face-on, a cover is exactly its
+ * own rows from slide_voff(). */
+static void settle_center_grey(void)
+{
+    struct dim *bmp = surface(&center_slide);
+    int x0, x1, top, h, w, stride = LCD_WIDTH;
+    fb_data *at;
+    const fb_data *out;
+
+    if (!bmp || !slide_x_range(&center_slide, &x0, &x1))
+        return;
+    top = pf_draw_y_shift + slide_voff(bmp->height, center_slide.cy);
+    h = MIN(bmp->height, pf_height - top);
+    w = x1 - x0;
+    if (top < 0 || h <= 0)
+        return;
+
+    at = lcd_fb + (pf_vp_y + top) * LCD_WIDTH + x0;
+    out = grey_art(at, &stride, w, h);
+    if (out == at)
+        return;
+    for (int r = 0; r < h; r++)
+        memcpy(at + r * LCD_WIDTH, out + r * stride, w * sizeof(fb_data));
+}
+#endif
 
 /* The two layouts, mid-flip. `s` is the direction (the scroll's step), and
  * ftick how far through the gap between two covers this frame has got: 0 at the
@@ -3825,6 +3893,22 @@ static void update_scroll_animation(void)
 
     slide_frame += adv * step;
 
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* A grey panel takes longer to settle than a frame lasts, so a flip in
+     * many small steps smears into one blur. It moves in PF_GREY_STEPS
+     * instead, each held long enough to be seen; the timing is untouched,
+     * only the positions drawn are fewer. The last step is the landing
+     * itself, so that it and the settled cover's redraw are one change on
+     * the screen rather than two in quick succession. */
+#define PF_GREY_STEPS 3
+    {
+        int t = (step < 0) ? ((-slide_frame) & 0xffff)
+                           : (slide_frame & 0xffff);
+        if (t > 65536 * (PF_GREY_STEPS - 1) / PF_GREY_STEPS)
+            slide_frame += step * (65536 - t);
+    }
+#endif
+
     /* Which slide is in the centre, and how far this flip has got towards
      * the next one. A boundary is shared by two gaps, so the answer depends
      * on the direction: moving right, C<<16 starts the gap above C; moving
@@ -3862,6 +3946,11 @@ static void update_scroll_animation(void)
      * carrying either across a crossing shows as a one-frame flash. */
     int tick = (step < 0) ? ((-slide_frame) & 0xffff)
                           : (slide_frame & 0xffff);
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* Drawn a step ahead, so the first shows as soon as the wheel moves */
+    tick = (tick * PF_GREY_STEPS + 65535) >> 16;
+    tick = tick * 65536 / PF_GREY_STEPS;
+#endif
     int neg = 65536 - tick;
     PFreal ftick = (tick * PFREAL_ONE) >> 16;
 
@@ -4714,6 +4803,10 @@ static int album_covers_loop(void)
                 drew_all_covers = visible_slides_loaded();
             if (drew_art)
                 render_all_slides(art_y, art_h);
+#ifdef HAVE_LCD_SHADOW_GREY
+            if (drew_art && pf_state == pf_idle)
+                settle_center_grey();
+#endif
             if (drew_caption)
             {
                 /* Wiping the caption's own rows disturbs nothing else: either

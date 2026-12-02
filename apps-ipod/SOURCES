@@ -87,6 +87,9 @@ draw/bmp.c
 draw/card_paint.c
 draw/card_row.c
 draw/card_text.c
+#ifdef HAVE_LCD_SHADOW_GREY
+draw/grey_art.c
+#endif
 draw/icon.c
 draw/icon_bitmaps.c
 draw/img_filter.c
@@ -167,6 +170,9 @@ screens/system/file_search.c
 screens/system/playlist_search.c
 screens/system/beat_debug.c
 screens/system/probe_debug.c
+#ifdef HAVE_LCD_SHADOW_GREY
+screens/system/lcd_lab.c
+#endif
 #if NUM_CORES > 1 && (CONFIG_PLATFORM & PLATFORM_NATIVE)
 screens/system/codec_cop_check.c
 #endif

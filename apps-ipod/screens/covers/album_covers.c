@@ -681,11 +681,9 @@ static void draw_album_text(void)
         if (carousel_idx.album_index[center_index].seek
             != carousel_idx.album_untagged_seek)
             lcd_putsxy(albumtxt_x, albumtxt_y, album_line);
-        /* Restored before the artist line: render_all_slides()/the FPS
-         * overlay/etc all assume pf_vp's font is the real UI font, and the
-         * artist name itself is never bold. screens[SCREEN_MAIN].getuifont(),
-         * not the FONT_UI constant -- see init()'s comment on pf_bold_font. */
-        lcd_setfont(screens[SCREEN_MAIN].getuifont());
+        /* The artist line is never bold: it takes the theme's small font,
+         * which is the UI font when the theme names none */
+        lcd_setfont(font_get_ui_small());
 
         static char joint[TAGCACHE_BUFSZ];  /* off the stack */
 
@@ -697,6 +695,10 @@ static void draw_album_text(void)
             set_scroll_line(artist_line, PF_SCROLL_ARTIST);
         artisttxt_x = get_scroll_line_offset(PF_SCROLL_ARTIST);
         lcd_putsxy(artisttxt_x, cap.y2, artist_line);
+        /* render_all_slides(), the FPS overlay and the rest assume pf_vp's
+         * font is the real UI font: screens[SCREEN_MAIN].getuifont(), not the
+         * FONT_UI constant -- see init()'s comment on pf_bold_font */
+        lcd_setfont(screens[SCREEN_MAIN].getuifont());
     }
     else
     {

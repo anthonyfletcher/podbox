@@ -434,6 +434,9 @@ int font_get_ui_bold(void);
 /* The theme's heading font ('font heading'), loaded and owned as the bold
  * one is; -1 when the theme names none or it failed to load */
 int font_get_ui_heading(void);
+/* The theme's small font ('font small') for a second line under a name,
+ * loaded and owned as the bold one is; the regular UI font when unset */
+int font_get_ui_small(void);
 void settings_display(void);
 
 enum optiontype { RB_INT, RB_BOOL };
@@ -661,6 +664,9 @@ struct user_settings
     bool show_working;
     bool show_icons;   /* 0=hide 1=show */
     int screen_transitions; /* 0=off 1=slide */
+#ifdef HAVE_LCD_SHADOW_GREY
+    int art_dithering; /* ART_DITHER_*, draw/grey_art.h */
+#endif
     bool show_debug_menu; /* show the Debug entry in the System menu */
     int settings_mode; /* SETTINGS_MODE_* enum values */
     int statusbar;    /* STATUSBAR_* enum values */
@@ -994,6 +1000,8 @@ struct user_settings
     unsigned char bold_font_file[MAX_FILENAME+1];
     /* The theme's font for page titles; "-" means none */
     unsigned char heading_font_file[MAX_FILENAME+1];
+    /* The theme's font for a second line under a name; "-" means none */
+    unsigned char small_font_file[MAX_FILENAME+1];
     int glyphs_to_cache; /* default font allocation size in glyphs */
     /* Core text viewer (viewers/text_viewer). */
     int text_viewer_colour_mode;  /* TV_COLOUR_* */
@@ -1046,6 +1054,9 @@ struct user_settings
     int backlight_fade_out; /* backlight fade in timing: 0..7 */
 #endif
     int brightness;
+#ifdef HAVE_LCD_CONTRAST
+    int contrast;
+#endif
 
 
 

@@ -403,6 +403,9 @@ bool art_banner_sweep(void *workbuf, size_t worksz, bool (*stop)(void))
     int i;
     bool done;
 
+#ifdef HAVE_LCD_SHADOW_GREY
+    return true;                    /* a grey panel shows no banners */
+#endif
     if (!global_settings.liner_notes)
         return true;                /* nothing to do: not stopped */
     s.n_old = banner_load(banner_old);

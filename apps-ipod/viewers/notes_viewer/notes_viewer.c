@@ -73,6 +73,7 @@
 #include "draw/screen_access.h"
 #include "draw/viewport.h"
 #include "draw/color.h"
+#include "draw/grey_art.h"              /* grey_exact */
 #include "skin/skin_albumart_color.h"   /* dynamic_colors_resolve */
 #include "widgets/splash.h"
 #include "widgets/menu.h"
@@ -480,6 +481,17 @@ static void nv_colours(void)
     }
     nv.rule = color_blend(nv.fg, nv.bg, 218);
     nv.track = color_blend(nv.fg, nv.bg, 210);
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* Flat greys, each one off the page's, or text is dithered into dots */
+    nv.bg = grey_exact(nv.bg);
+    nv.fg = grey_exact_apart(nv.fg, nv.bg);
+    nv.accent = grey_exact_apart(nv.accent, nv.bg);
+    nv.dim = grey_exact_apart(nv.dim, nv.bg);
+    nv.head = grey_exact_apart(nv.head, nv.bg);
+    nv.quote = grey_exact_apart(nv.quote, nv.bg);
+    nv.rule = grey_exact_apart(nv.rule, nv.bg);
+    nv.track = grey_exact_apart(nv.track, nv.bg);
+#endif
     nv.vp.fg_pattern = nv.tvp.fg_pattern = nv.fg;
     nv.vp.bg_pattern = nv.tvp.bg_pattern = nv.bg;
 }
@@ -2026,8 +2038,10 @@ MENUITEM_SETTING(nv_heads_item, &global_settings.liner_notes_heads,
                  nv_custom_callback);
 MENUITEM_SETTING(nv_quote_item, &global_settings.liner_notes_quote,
                  nv_custom_callback);
+#ifndef HAVE_LCD_SHADOW_GREY
 MENUITEM_SETTING(nv_banners_item, &global_settings.liner_notes_banners,
                  nv_setting_callback);
+#endif
 MENUITEM_SETTING(nv_progress_item, &global_settings.liner_notes_progress,
                  nv_setting_callback);
 MENUITEM_SETTING(nv_subheadings_item,
@@ -2038,7 +2052,10 @@ MAKE_MENU(nv_menu, ID2P(LANG_ONPLAY_MENU_TITLE), NULL, Icon_NOICON,
           &nv_page_5, &nv_page_6, &nv_page_7, &nv_play_item, &nv_next_item, &nv_last_item, &nv_go_album_item,
           &nv_go_artist_item, &nv_move_item, &nv_reset_item, &nv_colours_item,
           &nv_text_item, &nv_links_item, &nv_page_item, &nv_dim_item,
-          &nv_heads_item, &nv_quote_item, &nv_banners_item,
+          &nv_heads_item, &nv_quote_item,
+#ifndef HAVE_LCD_SHADOW_GREY
+          &nv_banners_item,
+#endif
           &nv_progress_item, &nv_subheadings_item);
 
 /* The settings the page's menu offers, to see whether one changed */

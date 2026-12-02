@@ -62,6 +62,7 @@
 #include "draw/screen_access.h"   /* screens[] */
 #include "draw/viewport.h"        /* viewportmanager_theme_enable/undo */
 #include "draw/color.h"           /* color_blend */
+#include "draw/grey_art.h"        /* grey_exact */
 #include "skin/skin_albumart_color.h"  /* dynamic_colors_resolve */
 #include "widgets/splash.h"
 #include "input/action.h"
@@ -327,10 +328,10 @@ static void lv_refresh_colours(void)
         bg = dynamic_colors_resolve(bg);
     }
 
-    lv.fg = fg;
-    lv.bg = bg;
-    lv.vp.fg_pattern = fg;
-    lv.vp.bg_pattern = bg;
+    lv.bg = grey_exact(bg);
+    lv.fg = grey_exact_apart(fg, lv.bg);
+    lv.vp.fg_pattern = lv.fg;
+    lv.vp.bg_pattern = lv.bg;
 }
 
 /* Load the font override if one is set, else fall back to the UI font.
@@ -442,7 +443,10 @@ static void lv_clear(void)
  * edge of an antialiased glyph. */
 static unsigned lv_fade(int opacity)
 {
-    return color_blend(lv.bg, lv.fg, opacity * 256 / 100);
+    unsigned c = color_blend(lv.bg, lv.fg, opacity * 256 / 100);
+
+    /* A grey panel's nearest grey, kept off the page's while any shows */
+    return opacity > 0 ? grey_exact_apart(c, lv.bg) : grey_exact(c);
 }
 
 /* ---------------------------------------------------------------------------

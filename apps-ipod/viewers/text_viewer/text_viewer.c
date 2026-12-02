@@ -47,6 +47,7 @@
 #include "system/format_time.h"  /* a footer's time left */
 #include "draw/viewport.h"
 #include "draw/color.h"           /* color_blend, dim text */
+#include "draw/grey_art.h"        /* grey_exact */
 #include "font.h"
 #include "system/activity.h"
 #include "system/shutdown.h"
@@ -98,8 +99,9 @@
 /* Places kept, the Books shelf's In progress and Finished among them */
 #define TV_RESUME_MAX   256
 
-/* Inset on each edge when the margin setting is on. */
-#define TV_MARGIN       15
+/* Inset on each edge when the margin setting is on: 15 on a 320-wide
+ * screen, scaled to this one. */
+#define TV_MARGIN       (15 * LCD_WIDTH / 320)
 
 /* The footer's face, which every build ships (bundle-theme.sh). Without it
  * the footer is drawn in the page's font. */
@@ -543,7 +545,9 @@ static off_t tv_page(off_t start, bool render)
         .width = tv.vp.width,
         .justify = global_settings.text_viewer_align == TV_ALIGN_JUSTIFIED,
         .fg = tv.vp.fg_pattern,
-        .dim = color_blend(tv.vp.fg_pattern, tv.vp.bg_pattern, 108),
+        .dim = grey_exact_apart(color_blend(tv.vp.fg_pattern,
+                                            tv.vp.bg_pattern, 108),
+                                tv.vp.bg_pattern),
     };
     int m = tl_literal_width(&tl, "M");     /* a pull line's, a level's */
 
@@ -2360,6 +2364,10 @@ void text_viewer_colours(unsigned *fg, unsigned *bg)
             *bg = global_settings.bg_color;
             break;
     }
+    /* A grey panel's nearest greys, the text kept off the page's: a tint is
+     * one grey there, and an in-between one would be dithered */
+    *bg = grey_exact(*bg);
+    *fg = grey_exact_apart(*fg, *bg);
 }
 
 /* (Re)reads the viewer settings into the viewport: font, colours, page margin

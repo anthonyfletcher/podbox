@@ -53,6 +53,17 @@ struct art_size
     enum art_layout layout; /* pixel order to store it in                  */
 };
 
+/* The carousel's slide width, DISPLAY_WIDTH in carousel.c, which refuses a
+ * wider thumbnail: 128 at 320x240, 80 at 160x128, where the formula's 64
+ * leaves the cover too small to make out. */
+#define ART_CACHE_COVERFLOW_DIM (LCD_HEIGHT < 160 ? 80 : \
+    (LCD_HEIGHT / 2 > LCD_WIDTH * 2 / 5 ? LCD_HEIGHT / 2 : LCD_WIDTH * 2 / 5))
+
+/* The art rows' cover: 44 in a 46px row on a 240-row screen, 24 in the 28px
+ * row a shorter screen's theme has room for. The draw is 1:1, so a larger
+ * cover is cropped, not shrunk. */
+#define ART_CACHE_LIST_DIM (LCD_HEIGHT >= 240 ? 44 : 24)
+
 /* Thumbnail resolutions the cache generates. The order here does not matter:
  * generation sorts by dim itself, because the "fast build" setting derives each
  * size from the next larger one. Keep ART_CACHE_MAX_DIM >= the largest 'dim';
@@ -62,8 +73,8 @@ static const struct art_size art_sizes[] =
 {
     /* Columns because the carousel renders slides column by column for the
      * perspective transform, and it is this size's only reader. */
-    { "coverflow", 128, AA_FIT_COVER, AA_COLUMNS },/* carousel slides (DISPLAY_WIDTH) */
-    { "list",       44, AA_FIT_COVER, AA_ROWS    },/* database album rows, in a 46px row */
+    { "coverflow", ART_CACHE_COVERFLOW_DIM, AA_FIT_COVER, AA_COLUMNS },
+    { "list", ART_CACHE_LIST_DIM, AA_FIT_COVER, AA_ROWS },/* database art rows */
     { "wps",       300, AA_FIT_COVER, AA_ROWS    },/* now-playing / miniplayer art */
 };
 

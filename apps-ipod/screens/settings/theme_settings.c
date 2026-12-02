@@ -70,6 +70,9 @@ static int forget_theme_tweaks(void)
 MENUITEM_FUNCTION(forget_tweaks_item, 0, ID2P(LANG_THEME_FORGET_TWEAKS),
                   forget_theme_tweaks, NULL, Icon_NOICON);
 
+/* A grey panel has no colours to pick, so none of the pickers below are
+ * built for it: its theme's .cfg sets the greys. */
+#ifndef HAVE_LCD_SHADOW_GREY
 enum Colors {
     COLOR_FG = 0,
     COLOR_BG,
@@ -251,6 +254,7 @@ MAKE_MENU(lss_settings, ID2P(LANG_SELECTOR_COLOR_MENU),
             selector_color_callback, Icon_NOICON,
             &set_lss_col, &set_lse_col, &set_lst_col
          );
+#endif /* !HAVE_LCD_SHADOW_GREY */
 
 /* Modal dialog chrome. Every setting here is F_THEMERESET: loading a theme
    returns all of them to the shipped defaults, so a theme that says nothing
@@ -261,6 +265,7 @@ MAKE_MENU(lss_settings, ID2P(LANG_SELECTOR_COLOR_MENU),
    from the theme (or the album), and Off inherits them. Listing them in the
    other two modes would be listing nine rows that change nothing, so they are
    hidden until the mode that reads them is chosen. */
+#ifndef HAVE_LCD_SHADOW_GREY
 static int dialog_palette_callback(int action,
                                    const struct menu_item_ex *this_item,
                                    struct gui_synclist *this_list)
@@ -301,6 +306,7 @@ MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_border_sel, 0,
                           ID2P(LANG_DIALOG_BTN_BORDER_SEL),
                           set_color_func, (void*)COLOR_DLG_BTN_BORDER_SEL,
                           dialog_palette_callback, Icon_NOICON);
+#endif
 
 MENUITEM_SETTING(dialog_colors, &global_settings.dialog_colors, NULL);
 MENUITEM_SETTING(dialog_box_border_width,
@@ -309,6 +315,7 @@ MENUITEM_SETTING(dialog_box_margin, &global_settings.dialog_box_margin, NULL);
 MENUITEM_SETTING(dialog_box_shadow, &global_settings.dialog_box_shadow, NULL);
 /* Unlike the nine, this one applies in every dialog colour mode -- but only
    when there is a shadow to colour. Dialog Box Shadow is in Dialogs. */
+#ifndef HAVE_LCD_SHADOW_GREY
 static int shadow_color_callback(int action,
                                  const struct menu_item_ex *this_item,
                                  struct gui_synclist *this_list)
@@ -325,6 +332,7 @@ MENUITEM_FUNCTION_W_PARAM(set_dlg_box_shadow_col, 0,
                           ID2P(LANG_DIALOG_BOX_SHADOW_COLOR),
                           set_color_func, (void*)COLOR_DLG_BOX_SHADOW,
                           shadow_color_callback, Icon_NOICON);
+#endif
 MENUITEM_SETTING(dialog_btn_border_width,
                  &global_settings.dialog_btn_border_width, NULL);
 MENUITEM_SETTING(dialog_btn_border_radius,
@@ -336,13 +344,18 @@ MAKE_MENU(dialog_settings, ID2P(LANG_DIALOGS_MENU), NULL, Icon_Display_menu,
             &dialog_box_border_width,
             &dialog_box_margin,
             &dialog_box_shadow,
+#ifndef HAVE_LCD_SHADOW_GREY
             &set_dlg_box_shadow_col,
+#endif
             &dialog_btn_border_width,
             &dialog_btn_border_radius,
-            &dialog_colors,                /* Dialog Colour Mode */
-            &set_dlg_box_fg, &set_dlg_box_bg, &set_dlg_box_border,
+            &dialog_colors                 /* Dialog Colour Mode */
+#ifndef HAVE_LCD_SHADOW_GREY
+            , &set_dlg_box_fg, &set_dlg_box_bg, &set_dlg_box_border,
             &set_dlg_btn_fg, &set_dlg_btn_bg, &set_dlg_btn_border,
-            &set_dlg_btn_fg_sel, &set_dlg_btn_bg_sel, &set_dlg_btn_border_sel);
+            &set_dlg_btn_fg_sel, &set_dlg_btn_bg_sel, &set_dlg_btn_border_sel
+#endif
+            );
 
 
 
@@ -512,9 +525,11 @@ MENUITEM_SETTING(cursor_style, &global_settings.cursor_style, NULL);
 MENUITEM_SETTING(sep_menu, &global_settings.list_separator_height, NULL);
 MENUITEM_SETTING(screen_transitions, &global_settings.screen_transitions,
                  NULL);
+#ifndef HAVE_LCD_SHADOW_GREY
 MENUITEM_SETTING(dynamic_colors, &global_settings.dynamic_colors, NULL);
 MENUITEM_SETTING(dynamic_colors_background,
                  &global_settings.dynamic_colors_background, NULL);
+#endif
 
 /* Art beside the rows in the database browser. Both come from the shared
  * thumbnail cache, so turning them off only stops them being drawn. They are
@@ -539,6 +554,9 @@ MENUITEM_SETTING(db_podcastart, &global_settings.db_podcastart, NULL);
                        &db_podcastart
 MAKE_MENU(art_rows_menu, ID2P(LANG_ART_ROWS), NULL, Icon_NOICON,
             ART_ROWS_ITEMS);
+#ifdef HAVE_LCD_SHADOW_GREY
+MENUITEM_SETTING(art_dithering, &global_settings.art_dithering, NULL);
+#endif
 MAKE_MENU(music_appearance_menu, ID2P(LANG_APPEARANCE), NULL, Icon_NOICON,
             ART_ROWS_ITEMS);
 
@@ -558,9 +576,16 @@ MAKE_MENU(skins_menu, ID2P(LANG_SKINS), NULL, Icon_Wps,
             &browse_sbs,
             &clear_main_bd);
 
+#ifdef HAVE_LCD_CONTRAST
+/* Where a colour screen has its Colours: on a grey panel the drive voltage
+ * is what changes how the theme looks. */
+MENUITEM_SETTING(contrast_item, &global_settings.contrast, NULL);
+#endif
+
 /* The colours of the interface itself, most often changed first: the dynamic
  * colours, then the theme's palette. The carousel's and the dialogs' colours
- * are on their own screens. */
+ * are on their own screens. A grey panel has none of it. */
+#ifndef HAVE_LCD_SHADOW_GREY
 MAKE_MENU(colours_menu, ID2P(LANG_COLORS_MENU), NULL, Icon_Display_menu,
             &dynamic_colors,
             &dynamic_colors_background,
@@ -569,6 +594,7 @@ MAKE_MENU(colours_menu, ID2P(LANG_COLORS_MENU), NULL, Icon_Display_menu,
             &lss_settings,
             &set_sep_col,
             &reset_colors);
+#endif
 
 /* The bars sit here directly rather than in a Bars submenu: most are one-line
    choices, and only the scroll bar, with two settings, earns a submenu.
@@ -577,6 +603,9 @@ MAKE_MENU(colours_menu, ID2P(LANG_COLORS_MENU), NULL, Icon_Display_menu,
    to the next. */
 MAKE_MENU(elements_menu, ID2P(LANG_ELEMENTS), NULL, Icon_Display_menu,
             &art_rows_menu,
+#ifdef HAVE_LCD_SHADOW_GREY
+            &art_dithering,
+#endif
             &show_icons,
             &statusbar,
             &scrollbar_menu,
@@ -635,7 +664,12 @@ MAKE_MENU(appearance_menu, ID2P(LANG_APPEARANCE),
             &theme_options_item,
             &browse_fonts,
             &skins_menu,
+#ifndef HAVE_LCD_SHADOW_GREY
             &colours_menu,
+#endif
+#ifdef HAVE_LCD_CONTRAST
+            &contrast_item,
+#endif
             &elements_menu,
             &wps_appearance_menu,     /* general_settings.c */
             &carousel_appearance_menu, /* album_covers_settings.c */

@@ -44,6 +44,7 @@
 #include "system/shutdown.h"
 #include "draw/viewport.h"
 #include "draw/color.h"
+#include "draw/grey_art.h"
 #include "skin/skin_albumart_color.h"
 #include "widgets/list.h"
 #include "widgets/splash.h"
@@ -286,9 +287,13 @@ int eq_presets_screen(void)
 
 enum field { FIELD_FREQ, FIELD_GAIN, FIELD_Q, FIELD_TYPE, FIELD_COUNT };
 
-#define CURVE_X     10
+/* Spacing in pixels of a 320x240 screen, scaled to this one */
+#define VGAP(n)     ((n) * LCD_HEIGHT / 240)
+#define HGAP(n)     ((n) * LCD_WIDTH / 320)
+
+#define CURVE_X     HGAP(10)
 #define CURVE_W     (LCD_WIDTH - 2 * CURVE_X)
-#define CURVE_MIN_H 72
+#define CURVE_MIN_H VGAP(72)
 
 static struct eq_curve curve;
 static int col_total[CURVE_W];  /* the curve per pixel, hundredths of a dB */
@@ -322,6 +327,20 @@ static void load_colours(void)
     ed.column = color_blend(ed.bg, ed.accent, 40);
     ed.warn = LCD_RGBPACK(255, 90, 74);
     ed.warn_shade = color_blend(ed.bg, ed.warn, 110);
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* Flat greys, each off the ground's, or every fill and label is dithered:
+     * text and the curve at full contrast, the rest a step from the ground */
+    ed.bg = grey_exact(ed.bg);
+    ed.fg = grey_exact_apart(ed.fg, ed.bg);
+    ed.accent = ed.fg;
+    ed.warn = ed.fg;
+    ed.dim = grey_exact_apart(ed.dim, ed.bg);
+    ed.grid = grey_exact_apart(ed.grid, ed.bg);
+    ed.zero = ed.dim;
+    ed.shade = ed.grid;
+    ed.column = ed.grid;
+    ed.warn_shade = ed.dim;
+#endif
 }
 
 /* A smaller size of the UI font's family, already loaded by a skin: fonts are
@@ -355,14 +374,14 @@ static bool load_layout(void)
         ed.font_small = ed.font_ui;
     ed.ui_h = font_get(ed.font_ui)->height;
     ed.small_h = font_get(ed.font_small)->height;
-    ed.row = ed.ui_h + 6;
-    ed.srow = ed.small_h + 5;
+    ed.row = ed.ui_h + VGAP(6);
+    ed.srow = ed.small_h + VGAP(5);
 
     /* Enhanced is the tighter of the two layouts. */
-    int top = 4 + ed.row;
-    int fields = LCD_HEIGHT - 6 - ed.srow - ed.row;
-    int axis = fields - 8 - ed.srow;
-    return axis - top - 8 >= CURVE_MIN_H;
+    int top = VGAP(4) + ed.row;
+    int fields = LCD_HEIGHT - VGAP(6) - ed.srow - ed.row;
+    int axis = fields - VGAP(8) - ed.srow;
+    return axis - top - VGAP(8) >= CURVE_MIN_H;
 }
 
 static void rebuild_curve(void)
@@ -525,7 +544,7 @@ static void draw_curve(const struct area *a)
     {
         lcd_set_foreground(ed.column);
         int x = curve_x(global_settings.eq_band_settings[ed.band].cutoff);
-        lcd_fillrect(x - 11, a->y, 22, a->h);
+        lcd_fillrect(x - HGAP(11), a->y, HGAP(22), a->h);
     }
 
     for (int px = 0; px < CURVE_W; px++)
@@ -619,11 +638,11 @@ static int curve_range(void)
 /* The title row: bold on the left, the small font on the right. */
 static void draw_title(const char *left, const char *right, unsigned right_colour)
 {
-    text(ed.font_bold, CURVE_X, 4 + (ed.row - font_get(ed.font_bold)->height) / 2,
-         ed.fg, left);
+    text(ed.font_bold, CURVE_X,
+         VGAP(4) + (ed.row - font_get(ed.font_bold)->height) / 2, ed.fg, left);
     if (right)
         text_right(ed.font_small, LCD_WIDTH - CURVE_X,
-                   4 + (ed.row - ed.small_h) / 2, right_colour, right);
+                   VGAP(4) + (ed.row - ed.small_h) / 2, right_colour, right);
 }
 
 /* Frequency labels under the columns: the selected band's first, then any
@@ -683,10 +702,10 @@ static void headroom_text(char *buf, size_t len, bool *warn)
 static void draw_simple(void)
 {
     const struct eq_band_setting *s = &global_settings.eq_band_settings[ed.band];
-    int top = 4 + ed.row;
-    int foot = LCD_HEIGHT - 4 - ed.row - ed.srow;
-    int lab = foot - 6 - ed.srow;
-    struct area a = { top + 4, lab - top - 8, 12 };
+    int top = VGAP(4) + ed.row;
+    int foot = LCD_HEIGHT - VGAP(4) - ed.row - ed.srow;
+    int lab = foot - VGAP(6) - ed.srow;
+    struct area a = { top + VGAP(4), lab - top - VGAP(8), 12 };
     int y1 = foot + (ed.srow - ed.small_h) / 2;
     int y2 = foot + ed.srow + (ed.row - font_get(ed.font_bold)->height) / 2;
     char buf[48], db[16];
@@ -704,7 +723,7 @@ static void draw_simple(void)
     draw_freq_labels(lab + (ed.srow - ed.small_h) / 2);
 
     lcd_set_foreground(ed.grid);
-    lcd_hline(CURVE_X, CURVE_X + CURVE_W - 1, foot - 3);
+    lcd_hline(CURVE_X, CURVE_X + CURVE_W - 1, foot - VGAP(3));
 
     if (ed.bypass)
     {
@@ -757,10 +776,10 @@ static int field_lang(const struct eq_band_setting *s, enum field f)
 static void draw_enhanced(void)
 {
     const struct eq_band_setting *s = &global_settings.eq_band_settings[ed.band];
-    int top = 4 + ed.row;
-    int fields = LCD_HEIGHT - 6 - ed.srow - ed.row;
-    int axis = fields - 8 - ed.srow;
-    struct area a = { top + 4, axis - top - 8, 12 };
+    int top = VGAP(4) + ed.row;
+    int fields = LCD_HEIGHT - VGAP(6) - ed.srow - ed.row;
+    int axis = fields - VGAP(8) - ed.srow;
+    struct area a = { top + VGAP(4), axis - top - VGAP(8), 12 };
     char title[24], right[64], part[48], vals[FIELD_COUNT][16];
     int active = 0, x;
     bool warn;
@@ -774,7 +793,7 @@ static void draw_enhanced(void)
     headroom_text(part, sizeof part, &warn);
     draw_title(title, NULL, 0);
     {
-        int ry = 4 + (ed.row - ed.small_h) / 2;
+        int ry = VGAP(4) + (ed.row - ed.small_h) / 2;
         int pw = text_width(ed.font_small, part);
         int sw = text_width(ed.font_small, " · ");
         int edge = LCD_WIDTH - CURVE_X;
@@ -795,7 +814,7 @@ static void draw_enhanced(void)
     }
 
     lcd_set_foreground(ed.grid);
-    lcd_hline(CURVE_X, CURVE_X + CURVE_W - 1, fields - 4);
+    lcd_hline(CURVE_X, CURVE_X + CURVE_W - 1, fields - VGAP(4));
 
     format_hz(vals[FIELD_FREQ], sizeof vals[0], s->cutoff);
     format_db(vals[FIELD_GAIN], sizeof vals[0], s->gain);
@@ -817,12 +836,12 @@ static void draw_enhanced(void)
             lcd_set_foreground(ed.accent);
             lcd_fillrect(x, fields, 3, ed.srow + ed.row);
         }
-        text(ed.font_small, x + 9, fields + (ed.srow - ed.small_h) / 2,
+        text(ed.font_small, x + HGAP(9), fields + (ed.srow - ed.small_h) / 2,
              act ? ed.fg : ed.dim, name);
-        text(act ? ed.font_bold : ed.font_ui, x + 9,
+        text(act ? ed.font_bold : ed.font_ui, x + HGAP(9),
              fields + ed.srow + (ed.row - ed.ui_h) / 2,
              act ? ed.fg : ed.dim, vals[i]);
-        x += 9 + w + 12;
+        x += HGAP(9) + w + HGAP(12);
     }
 }
 

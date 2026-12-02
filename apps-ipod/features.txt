@@ -83,6 +83,10 @@ lcd_invert
 lcd_sleep
 #endif
 
+#if defined(HAVE_LCD_SHADOW_GREY)
+lcd_shadow_grey
+#endif
+
 #if defined(HAVE_MORSE_INPUT)
 morse_input
 #endif

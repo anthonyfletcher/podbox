@@ -137,14 +137,18 @@ MENUITEM_SETTING(bass, &global_settings.bass,
     CODEC_ROW
 );
 
+#ifdef AUDIOHW_HAVE_BASS_CUTOFF
 MENUITEM_SETTING(bass_cutoff, &global_settings.bass_cutoff, CODEC_ROW);
+#endif
 
 
 MENUITEM_SETTING(treble, &global_settings.treble,
     CODEC_ROW
 );
 
+#ifdef AUDIOHW_HAVE_TREBLE_CUTOFF
 MENUITEM_SETTING(treble_cutoff, &global_settings.treble_cutoff, CODEC_ROW);
+#endif
 
 /* Reference Volume shows only while Loudness Compensation is on; both
  * follow the headphones' volume, so hide with the codec's rows */
@@ -448,9 +452,13 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
           ,&volume_limit
           ,&sound_profiles
           ,&bass
+#ifdef AUDIOHW_HAVE_BASS_CUTOFF
           ,&bass_cutoff
+#endif
           ,&treble
+#ifdef AUDIOHW_HAVE_TREBLE_CUTOFF
           ,&treble_cutoff
+#endif
           ,&loudness
           ,&loudness_reference
           ,&balance,&channel_config,&stereo_width

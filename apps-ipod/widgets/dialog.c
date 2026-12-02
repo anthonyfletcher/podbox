@@ -18,6 +18,7 @@
 #include "backlight.h"
 #include "draw/icon.h"          /* Icon_NOICON */
 #include "draw/color.h"         /* color_blend, color_contrast, tone */
+#include "draw/grey_art.h"      /* grey_exact */
 #include "draw/round_rect.h"    /* fill_round_rect/draw_round_rect */
 #include "draw/text_wrap.h"
 #include "settings/settings.h"  /* theme fg/bg for the derived colours */
@@ -291,7 +292,7 @@ static unsigned resolve_named(unsigned color)
  * has not already been framed -- so it needs the same guard as the derived
  * colours above. Inside a framed box the screen carries the resolved pair,
  * which the test then passes through unchanged. */
-static unsigned resolve_fg(struct screen *s, unsigned color)
+static unsigned resolve_fg_any(struct screen *s, unsigned color)
 {
     unsigned derived;
 
@@ -303,7 +304,7 @@ static unsigned resolve_fg(struct screen *s, unsigned color)
            ? DIALOG_FALLBACK_FG : s->get_foreground();
 }
 
-static unsigned resolve_bg(struct screen *s, unsigned color)
+static unsigned resolve_bg_any(struct screen *s, unsigned color)
 {
     unsigned derived;
 
@@ -313,6 +314,18 @@ static unsigned resolve_bg(struct screen *s, unsigned color)
         return resolve_named(color);
     return theme_pair_broken(s->get_foreground(), s->get_background())
            ? DIALOG_FALLBACK_BG : s->get_background();
+}
+
+/* Every colour a dialog draws comes through these two, so on a grey panel
+ * they are where it is held to the four exact greys and drawn undithered */
+static unsigned resolve_fg(struct screen *s, unsigned color)
+{
+    return grey_exact(resolve_fg_any(s, color));
+}
+
+static unsigned resolve_bg(struct screen *s, unsigned color)
+{
+    return grey_exact(resolve_bg_any(s, color));
 }
 
 /* Flushes the part of the drop shadow that falls outside `box`: the strip down
@@ -562,6 +575,7 @@ void dialog_draw_button_ex(struct screen *screen,
                           : resolve_fg(screen, style->button_fg);
         border = selected ? resolve_fg(screen, style->button_border_color_selected)
                           : resolve_fg(screen, style->button_border_color);
+        text   = grey_exact_apart(text, fill);
 
         screen->set_drawmode(DRMODE_FG);
         screen->set_foreground(fill);

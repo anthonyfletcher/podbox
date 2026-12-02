@@ -46,12 +46,15 @@
  * than a percentage because it is the thing being looked at -- the strip of
  * theme left showing around the box -- and a percentage turns whatever the row
  * arithmetic leaves over into extra gap on top of it. */
-#define BOX_MARGIN_Y  10
-#define BOX_PAD       6    /* inside the border, all round */
+/* Spacing in pixels of a 240-row screen, scaled to this one */
+#define VGAP(n)       ((n) * LCD_HEIGHT / 240)
+
+#define BOX_MARGIN_Y  VGAP(10)
+#define BOX_PAD       VGAP(6)   /* inside the border, all round */
 #define MIN_ROWS      3    /* however large the font, show at least this many */
 
-#define ROW_PAD_Y     3
-#define ROW_GAP       2    /* so adjacent rows read as separate buttons */
+#define ROW_PAD_Y     VGAP(3)
+#define ROW_GAP       VGAP(2)   /* so adjacent rows read as separate buttons */
 
 #define SCROLL_STEP  3          /* pixels per poll */
 #define SCROLL_PAUSE (HZ / POLL_ANIM)   /* about a second at each end */

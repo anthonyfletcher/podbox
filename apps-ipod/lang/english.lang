@@ -29682,3 +29682,71 @@
     *: "Reference Volume"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_ART_DITHERING
+  desc: in Interface Elements on a greyscale screen: how pictures are drawn in four greys
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Art Dithering"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Art Dithering"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Art dithering"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_SMOOTH
+  desc: Art Dithering: the error spread to the neighbouring pixels, for photographs
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Smooth"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Smooth"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Smooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_PATTERN
+  desc: Art Dithering: the screen's own regular pattern
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Pattern"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Pattern"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Pattern"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_CLASSIC
+  desc: Art Dithering: high contrast, as early Macintosh pictures were drawn
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Classic"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Classic"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Classic"
+  </voice>
+</phrase>

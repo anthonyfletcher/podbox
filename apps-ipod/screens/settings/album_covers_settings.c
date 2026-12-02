@@ -101,7 +101,9 @@ MAKE_MENU(album_covers_sort_menu, ID2P(LANG_SORT_MENU), NULL, Icon_NOICON,
             &album_covers_sort_ignore_articles);
 MENUITEM_SETTING(album_covers_show_year, &global_settings.album_covers_show_year, NULL);
 /* Custom needs a colour, so moving to it opens the picker, and the Custom
- * Colour row under it, shown only then, changes the colour afterwards. */
+ * Colour row under it, shown only then, changes the colour afterwards. A grey
+ * panel has no Custom. */
+#ifndef HAVE_LCD_SHADOW_GREY
 static int pick_custom_colour(void)
 {
     int old = global_settings.album_covers_custom_color;
@@ -156,6 +158,10 @@ MENUITEM_SETTING(album_covers_background,
 MENUITEM_FUNCTION(album_covers_custom_color_item, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_CAROUSEL_CUSTOM_COLOR), pick_custom_colour,
                   custom_colour_callback, Icon_NOICON);
+#else
+MENUITEM_SETTING(album_covers_background,
+                 &global_settings.album_covers_background, NULL);
+#endif
 MENUITEM_SETTING(album_covers_statusbar, &global_settings.album_covers_statusbar, NULL);
 
 /* Rebuilding and updating the cache are not here any more: they sit with every
@@ -216,13 +222,19 @@ MAKE_MENU(album_covers_filter_menu, ID2P(LANG_ARTWORK_FILTER), NULL, Icon_NOICON
             &album_covers_filter_2,
             &album_covers_filter_3);
 
+#ifdef HAVE_LCD_SHADOW_GREY
+#define CAROUSEL_CUSTOM_COLOUR_ITEM
+#else
+#define CAROUSEL_CUSTOM_COLOUR_ITEM &album_covers_custom_color_item,
+#endif
+
 /* How the carousel looks: one list under two names, Appearance > Carousel and
  * Appearance inside Library > Carousel. */
 #define CAROUSEL_APPEARANCE_ITEMS                                         \
             &album_covers_show_album_name,                              \
             &album_covers_show_year,                                    \
             &album_covers_background,                                   \
-            &album_covers_custom_color_item,                            \
+            CAROUSEL_CUSTOM_COLOUR_ITEM                                 \
             &album_covers_statusbar,                                    \
             &album_covers_reflection,                                   \
             &album_covers_view_mode,                                    \

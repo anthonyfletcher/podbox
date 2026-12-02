@@ -1291,8 +1291,12 @@ void sound_settings_apply(void)
     sound_set(SOUND_VOLUME, global_status.volume);
     sound_set(SOUND_CHANNELS, global_settings.channel_config);
     sound_set(SOUND_STEREO_WIDTH, global_settings.stereo_width);
+#ifdef AUDIOHW_HAVE_BASS_CUTOFF
     sound_set(SOUND_BASS_CUTOFF, global_settings.bass_cutoff);
+#endif
+#ifdef AUDIOHW_HAVE_TREBLE_CUTOFF
     sound_set(SOUND_TREBLE_CUTOFF, global_settings.treble_cutoff);
+#endif
 }
 
 /* Shared bold UI font id (see font_get_ui_bold()); -1 when none is loaded. */
@@ -1311,6 +1315,16 @@ static int ui_heading_font_id = -1;
 int font_get_ui_heading(void)
 {
     return ui_heading_font_id;
+}
+
+/* The theme's small font ('font small'); -1 when it names none */
+static int ui_small_font_id = -1;
+
+int font_get_ui_small(void)
+{
+    if (ui_small_font_id >= 0)
+        return ui_small_font_id;
+    return screens[SCREEN_MAIN].getuifont();
 }
 
 static int clamp_int(int v, int lo, int hi)
@@ -1474,6 +1488,9 @@ void settings_apply(bool read_disk)
 
     lcd_scroll_speed(global_settings.scroll_speed);
     backlight_set_brightness(global_settings.brightness);
+#ifdef HAVE_LCD_CONTRAST
+    lcd_set_contrast(global_settings.contrast);
+#endif
     backlight_set_timeout(global_settings.backlight_timeout);
     backlight_set_timeout_plugged(global_settings.backlight_timeout_plugged);
 #if defined(HAVE_BACKLIGHT_FADING_INT_SETTING)
@@ -1582,6 +1599,24 @@ void settings_apply(bool read_disk)
             font_unload(ui_heading_font_id);
             ui_heading_font_id = -1;
         }
+        if (global_settings.small_font_file[0]
+            && global_settings.small_font_file[0] != '-')
+        {
+            snprintf(buf, sizeof buf, FONT_DIR "/%s.fnt",
+                     global_settings.small_font_file);
+            if (ui_small_font_id < 0
+                || !font_filename_matches_loaded_id(ui_small_font_id, buf))
+            {
+                if (ui_small_font_id >= 0)
+                    font_unload(ui_small_font_id);
+                ui_small_font_id = font_load(buf);
+            }
+        }
+        else if (ui_small_font_id >= 0)
+        {
+            font_unload(ui_small_font_id);
+            ui_small_font_id = -1;
+        }
         /* Loadable keyboard layouts are gone (click-wheel editor); the
          * kbd_file setting is inert. */
         /* With no .lng, or one that fails to load, the strings are reset to
@@ -1636,7 +1671,9 @@ void settings_apply(bool read_disk)
                                     global_settings.bl_filter_first_keypress);
     backlight_set_on_button_hold(global_settings.backlight_on_button_hold);
 
+#ifdef HAVE_LCD_SLEEP_SETTING
     lcd_set_sleep_after_backlight_off(global_settings.lcd_sleep_after_backlight_off);
+#endif
 
 
 

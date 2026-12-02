@@ -37,10 +37,11 @@ typedef fb_data pix_t;
 /* The on-disk slide cache, shared because a model writes into it during
  * build_index() and the engine reads it back while rendering. Bumping
  * CACHE_VERSION invalidates every cached slide; CACHE_REBUILD is the stored
- * value meaning "no valid cache". */
+ * value meaning "no valid cache". 7 on a 160x128 screen, whose slides grew
+ * from 64 pixels to 80. */
 #define CACHE_PREFIX     LIB_ART_DIR
 #define EMPTY_SLIDE      LIB_COVERS_EMPTY_FILE
-#define CACHE_VERSION    6
+#define CACHE_VERSION    (LCD_HEIGHT < 160 ? 7 : 6)
 #define CACHE_REBUILD    0
 
 /* Number of slide slots the engine keeps decoded at once. */

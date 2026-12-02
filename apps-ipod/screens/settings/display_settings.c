@@ -128,8 +128,10 @@ MENUITEM_FUNCTION(sel_backlight_mask, 0, ID2P(LANG_SETTINGS),
 MAKE_MENU(sel_backlight, ID2P(LANG_BACKLIGHT_EXEMPTIONS),
           NULL, Icon_NOICON, &bl_selective_actions, &sel_backlight_mask);
 
+#ifdef HAVE_LCD_SLEEP_SETTING
 MENUITEM_SETTING(lcd_sleep_after_backlight_off,
                  &global_settings.lcd_sleep_after_backlight_off, NULL);
+#endif
 
 /* Listed under Battery & Power, which general_settings.c builds -- hence
    exported. */
@@ -141,7 +143,9 @@ MAKE_MENU(backlight_menu, ID2P(LANG_BACKLIGHT), NULL, Icon_NOICON,
 #if defined(HAVE_BACKLIGHT_FADING_INT_SETTING)
           &backlight_fade_in, &backlight_fade_out,
 #endif
+#ifdef HAVE_LCD_SLEEP_SETTING
           &lcd_sleep_after_backlight_off,
+#endif
           &bl_filter_first_keypress,
           &sel_backlight);
 /* Listed under both Appearance and Battery & Power: it is how bright the

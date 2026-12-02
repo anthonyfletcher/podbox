@@ -31,8 +31,15 @@ struct bitmap;
  *   5 -> 6: list 46 -> 44 (fits 4 rows of 46px).
  *   6 -> 7: coverflow back to 128 (140 tore the angled slides).
  *   7 -> 8: header gained 'layout'; coverflow thumbs are stored column-major so
- *           the carousel can read one straight into a slide. */
-#define ART_CACHE_FORMAT_VERSION 8
+ *           the carousel can read one straight into a slide.
+ * A screen whose carousel is not 128px wide caches other pixels under the
+ * same names, so its coverflow size goes in the top byte: a library moved
+ * between players of different screens regenerates rather than loading
+ * thumbnails the carousel refuses. Such a screen's list size differs too,
+ * and its low byte is 9 from when it did not.
+ *   8 -> 9 (other screens only): list follows the screen. */
+#define ART_CACHE_FORMAT_VERSION \
+    (ART_CACHE_COVERFLOW_DIM == 128 ? 8 : (9 | ART_CACHE_COVERFLOW_DIM << 8))
 
 struct art_cache_header
 {

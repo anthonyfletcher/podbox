@@ -21,6 +21,9 @@
  * for it. */
 
 
+/* Sizes below are in pixels of a 240-row screen, scaled to this one */
+#define CARD_S(n)    ((n) * LCD_HEIGHT / 240)
+
 /* The head block: a bar at the card's top left, and on some cards a plate
  * beside it. The bar is the plate's height and sits in the plate's place, so
  * a card without one still has something in that corner.
@@ -32,10 +35,10 @@
  *
  * Wider than it is tall because a rank or a week number reaches two digits
  * and the bar takes four pixels of the width. */
-#define CARD_PLATE_W 40
-#define CARD_PLATE_H 38
-#define CARD_BAR_W    4
-#define CARD_PAD      6
+#define CARD_PLATE_W CARD_S(40)
+#define CARD_PLATE_H CARD_S(38)
+#define CARD_BAR_W   CARD_S(4)
+#define CARD_PAD     CARD_S(6)
 
 /* The margin text keeps on every side.
  *
@@ -48,17 +51,17 @@
 /* Between one ruled table row and the next. Wider than a text line's leading,
  * because a rule between them makes each row a thing of its own and things of
  * their own need air. */
-#define CARD_TABLE_GAP 11
+#define CARD_TABLE_GAP CARD_S(11)
 
 /* Clear space a card keeps to the right of its longest line, on top of the
  * inset. Without it an automatic width lands one pixel past the text and the
  * card reads as having been cut to fit. */
-#define CARD_GUTTER   14
+#define CARD_GUTTER   CARD_S(14)
 
 /* Between a card's heading and the text under it. Related things sit closer
  * together than unrelated ones, and this is the only gap on a card that has
  * to say "these two belong together". */
-#define CARD_TITLE_GAP 6
+#define CARD_TITLE_GAP CARD_S(6)
 
 /* A strip along the card's foot, and no more than that. The figure in it is
  * set in the system font: it is a footnote to the card, not a thing to read,
@@ -67,8 +70,10 @@
 #define CARD_PROG_H  13
 
 /* An art card is as wide as the cached artwork, so a picture is blitted at
- * its own size rather than rescaled per card. */
-#define CARD_ART_W  128
+ * its own size rather than rescaled per card: the carousel's thumbnail,
+ * ART_CACHE_COVERFLOW_DIM in art_sizes.h. */
+#define CARD_ART_W (LCD_HEIGHT < 160 ? 80 : \
+    (LCD_HEIGHT / 2 > LCD_WIDTH * 2 / 5 ? LCD_HEIGHT / 2 : LCD_WIDTH * 2 / 5))
 
 /* And its picture is never shorter than this.
  *
@@ -82,32 +87,32 @@
  * It is affordable only because a caption is a NAME. Everything else a row
  * has to say belongs on the sub-card behind it: a row is glanced along, and
  * the detail is one press away. */
-#define CARD_ART_MIN_H  56
+#define CARD_ART_MIN_H  CARD_S(56)
 
 /* What an automatic width is allowed to settle between. The floor keeps a
  * one-word card from becoming a stripe; the ceiling stops a long sentence
  * from becoming a card nothing else fits beside on a 320-pixel screen. */
-#define CARD_W_MIN   96
-#define CARD_W_MAX  250
+#define CARD_W_MIN  CARD_S(96)
+#define CARD_W_MAX  (LCD_WIDTH * 250 / 320)
 
 /* The band, shared so the device screen and the host renderer cannot drift.
  *
  * The title band above the row is what is left of the screen, and the title
  * is centred in it. */
-#define CARD_ROW_X    30    /* the row's left margin, aligned to the title */
-#define CARD_ROW_Y    56
-#define CARD_ROW_H   155
+#define CARD_ROW_X    CARD_S(30) /* the row's left margin, aligned to the title */
+#define CARD_ROW_Y    CARD_S(56)
+#define CARD_ROW_H    CARD_S(155)
 
 /* Cards touch: the colour change is the edge. */
 #define CARD_GAP       0
 
 /* What a folded sub-card leaves showing. Enough to read as a stack of spines
  * behind the card that owns them, and no more. */
-#define CARD_FOLD_W    9
+#define CARD_FOLD_W    CARD_S(9)
 
 /* A sub-card is barely shorter than its parent: the run reads as one block
  * rather than as a step down. */
-#define CARD_SUB_DROP 10
+#define CARD_SUB_DROP CARD_S(10)
 
 /* The named backgrounds a tile asks for when it has no artwork.
  *
@@ -358,6 +363,18 @@ struct card_ink
     unsigned bg, text, dim, accent, track, pat, plate;
 };
 void card_paint_ink(unsigned base, struct card_ink *ink);
+
+/* A colour as the panel shows it. On a grey panel every card colour is one of
+ * the four greys it shows exactly, so only artwork is dithered; this snaps a
+ * colour drawn around the cards to the same four. Elsewhere it is the colour. */
+#ifdef HAVE_LCD_SHADOW_GREY
+unsigned card_paint_exact(unsigned c);
+/* Black on white instead: every grey drawn as its opposite, for a theme with
+ * a light ground. Set before a screen asks for any colour. */
+void card_paint_set_paper(bool on);
+#else
+#define card_paint_exact(c) (c)
+#endif
 
 /* How wide this card wants to be, which is what PV_W_AUTO resolves to. The
  * measurement lives beside the painter so the two cannot disagree about what

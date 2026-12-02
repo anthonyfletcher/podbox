@@ -59,6 +59,9 @@
 #include "screens/shortcuts.h"
 #include "screens/system/beat_debug.h"
 #include "screens/system/probe_debug.h"
+#ifdef HAVE_LCD_SHADOW_GREY
+#include "screens/system/lcd_lab.h"
+#endif
 #include "screens/system/codec_cop_check.h"
 #include "dircache.h"
 #include "draw/viewport.h"
@@ -2176,6 +2179,9 @@ static const struct {
         { "Skin memory", dbg_skin_engine, false, NULL },
         { "Screendump on USB", dbg_screendump, false,
           &do_screendump_instead_of_usb },
+#ifdef HAVE_LCD_SHADOW_GREY
+        { "LCD lab", lcd_lab_screen, true, NULL },
+#endif
 
 #ifdef HAVE_USBSTACK
         { "USB info", dbg_usb_info, false, NULL },

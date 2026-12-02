@@ -26,7 +26,8 @@
 MENUITEM_SETTING(text_viewer_colour_mode,
                  &global_settings.text_viewer_colour_mode, NULL);
 /* Custom's two colours, offered only while Custom is chosen. Neither may be
- * set to the other, or the page would be blank. */
+ * set to the other, or the page would be blank. A grey panel has no Custom. */
+#ifndef HAVE_LCD_SHADOW_GREY
 static int custom_colour_callback(int action,
                                   const struct menu_item_ex *this_item,
                                   struct gui_synclist *this_list)
@@ -64,6 +65,7 @@ MENUITEM_FUNCTION_W_PARAM(text_viewer_page_colour, MENU_FUNC_CHECK_RETVAL,
                           ID2P(LANG_TEXT_VIEWER_PAGE_COLOUR),
                           set_custom_colour, NULL,
                           custom_colour_callback, Icon_NOICON);
+#endif
 
 MENUITEM_SETTING(text_viewer_brightness,
                  &global_settings.text_viewer_brightness, NULL);
@@ -281,8 +283,10 @@ MAKE_MENU(text_viewer_menu, ID2P(LANG_TEXT_VIEWER), NULL, Icon_NOICON,
           &text_viewer_footer,
           &text_viewer_pictures,
           &text_viewer_colour_mode,
+#ifndef HAVE_LCD_SHADOW_GREY
           &text_viewer_text_colour,
           &text_viewer_page_colour,
+#endif
           &text_viewer_brightness,
           &text_viewer_backlight,
           &text_viewer_orientation,

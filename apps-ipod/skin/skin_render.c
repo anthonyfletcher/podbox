@@ -72,6 +72,7 @@
 #include "custom_tokens.h"
 #include "screens/browse/browser.h"   /* %LH(art) */
 #include "draw/text_wrap.h"
+#include "draw/grey_art.h"
 #include "scroll_engine.h"
 
 #define MAX_LINE 1024
@@ -180,23 +181,24 @@ static void draw_pending_aa(struct screen *display,
     int ay = (vp->height - ah) / 2;
     bool whole = bmp->width == bmp->height;
     bool centre = !whole || (li && li->centre);
+    bool native = bmp->format == FORMAT_NATIVE && !bmp->alpha_offset;
+    int stride = LCD_FBSTRIDE(bmp->width, bmp->height);
+    const fb_data *pic = native ?
+            grey_art((const fb_data *)bmp->data, &stride, aw, ah) : NULL;
 
-    if (li && li->radius && whole && bmp->format == FORMAT_NATIVE
-        && !bmp->alpha_offset)
+    if (li && li->radius && whole && native)
     {
         display->set_drawmode(DRMODE_FG);
-        bitmap_part_round(display, (const fb_data *)bmp->data,
-                          LCD_FBSTRIDE(bmp->width, bmp->height),
+        bitmap_part_round(display, pic, stride,
                           centre ? ax : 0, centre ? ay : 0, aw, ah,
                           li->radius, SKINOFFSETTOPTR(skin_buffer, li->mask));
     }
-    else if (bmp->format == FORMAT_NATIVE && !bmp->alpha_offset)
+    else if (native)
     {
         /* A cover is a picture: bmp_part() would take its pure cyan for the
          * text colour and its pure magenta for transparent */
         display->set_drawmode(DRMODE_SOLID);
-        display->bitmap_part((const fb_data *)bmp->data, 0, 0,
-                             LCD_FBSTRIDE(bmp->width, bmp->height),
+        display->bitmap_part(pic, 0, 0, stride,
                              centre ? ax : 0, centre ? ay : 0, aw, ah);
     }
     else
