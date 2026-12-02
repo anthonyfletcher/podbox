@@ -1382,3 +1382,16 @@ compute spacing in the skin instead.
 
 Consult the Rockbox skin manual for the standard tags and treat this document as
 the delta on top.
+
+## Album genre and per-row track duration
+
+The album header accepts `%LH(genre)`. It reads the genre from the tracks in the
+album currently being browsed, not from the playing track. The value is shown
+only when every listed track has a non-empty genre and all those genres agree
+(case-insensitively); a mixed or incomplete set has no single album genre and
+returns nothing.
+
+The database browser's track rows also accept `%Lz` (and the same optional
+row-offset/wrap arguments as `%LT`). It returns that row's own duration,
+formatted as time, and is empty for non-track rows or tracks without a valid
+duration. It does not use the currently playing track's duration.
