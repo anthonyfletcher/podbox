@@ -30,6 +30,11 @@
 #define CPUFREQ_MAX     216000000
 #define CPUFREQ_DEFAULT 54000000
 #define CPUFREQ_NORMAL  54000000
+#if defined(HAVE_IDLE_SLEEP) && !defined(BOOTLOADER)
+/* Unboosted while asleep on battery (clock-asleep-6g.c): 27 MHz from PLL2.
+   12 MHz, from the crystal with PLL2 stopped, leaves the wheel dead. */
+#define CPUFREQ_ASLEEP  27000000
+#endif
 #elif (CONFIG_CPU == S5L8720)
 /* PLL0 SDIV 0/1/2/3/4. The CPU post-divider stays at /1: writing it
  * while running freezes the CPU. Bus divisors keep AHB at 133.
@@ -61,6 +66,15 @@ static inline void udelay(unsigned usecs)
 
 void usb_insert_int(void);
 void usb_remove_int(void);
+
+#ifdef CPUFREQ_ASLEEP
+/* From the power thread: the unboosted clock is CPUFREQ_ASLEEP while true */
+void cpu_asleep_clock(bool on);
+/* set_cpu_frequency()'s: the frequency it is to set, and the crystal taken
+   at CLK_ASLEEP and left before any other level */
+long cpu_asleep_frequency(long frequency);
+void cpu_asleep_crystal(bool on);
+#endif
 
 #ifdef BOOTLOADER
 void system_preinit(void);

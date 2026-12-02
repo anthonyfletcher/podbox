@@ -144,6 +144,19 @@
 /* Define this if you have a software controlled poweroff */
 #define HAVE_SW_POWEROFF
 
+#ifndef BOOTLOADER
+/* Idle, a held Play and the Sleep Timer sleep instead of powering off
+   (idle_sleep.c) */
+#define HAVE_IDLE_SLEEP
+#ifndef SIMULATOR
+/* The CS42L55 in PDN_CODEC while asleep with no PCM (cs42l55-standby.c) */
+#define HAVE_DAC_STANDBY
+#endif
+/* Battery current asleep, for Turn Off After Sleep's Auto: a run-down
+   at 27 MHz with the codec powered down, against 6.6 mA awake and paused */
+#define SLEEP_CURRENT_UA 3500
+#endif
+
 /* Buffer for plugins and codecs. */
 #define PLUGIN_BUFFER_SIZE  0x300000 /* 3 MiB */
 #define CODEC_SIZE          0x100000 /* 1 MiB */

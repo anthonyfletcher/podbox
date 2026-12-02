@@ -21,6 +21,7 @@
 #include "lang.h"
 #include "power.h"
 #include "powermgmt.h"
+#include "idle_sleep.h"
 #include "backlight.h"
 #include "audio.h"
 #include "audio/playback.h" /* add_playbacklog */
@@ -98,6 +99,27 @@ static void system_restore(void)
 {
     browser_restore();
 }
+
+#ifdef HAVE_IDLE_SLEEP
+/* Falling asleep (idle_sleep.c): what a power-off writes, so that a reset
+ * while asleep loses nothing. Not on a battery too low to write safely, as
+ * the power-off does not either. */
+static void sleep_flush(void)
+{
+    if (!battery_level_safe())
+        return;
+    if (audio_status() == (AUDIO_STATUS_PLAY | AUDIO_STATUS_PAUSE))
+    {
+        struct mp3entry *id3 = audio_current_track();
+        if (id3)
+            playlist_update_resume_info(id3);
+    }
+    status_save(true);
+    book_resume_save();
+    add_playbacklog(NULL);
+    call_storage_idle_notifys(true);
+}
+#endif
 
 static bool clean_shutdown(enum shutdown_type sd_type,
                            void (*callback)(void *), void *parameter)
@@ -461,6 +483,11 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
                 return event;
         }
             break;
+#ifdef HAVE_IDLE_SLEEP
+        case SYS_SLEEP_FLUSH:
+            sleep_flush();
+            return 0;
+#endif
         case SYS_CHARGER_CONNECTED:
             car_adapter_mode_processing(true);
             return SYS_CHARGER_CONNECTED;

@@ -1,0 +1,48 @@
+/***************************************************************************
+ * GNU General Public License (version 2+)
+ *
+ * Idle sleep: idle time, a held Play and the Sleep Timer's end put the player
+ * to sleep, dark with everything kept in memory, instead of powering it off.
+ * Any use wakes it on the screen it was showing. It powers off after Turn Off
+ * After Sleep's hours of sleep on battery, or after 10 minutes of it below
+ * 20 %. Ported from RockWheel (ssarkisy/RockWheel).
+ ****************************************************************************/
+#ifndef _IDLE_SLEEP_H_
+#define _IDLE_SLEEP_H_
+
+#include <stdbool.h>
+#include "config.h"
+
+#ifdef HAVE_IDLE_SLEEP
+#include "queue.h"
+
+/* To the UI thread as the player falls asleep: write what a power-off
+   would, so that a reset while asleep loses nothing */
+#define SYS_SLEEP_FLUSH MAKE_SYS_EVENT(SYS_EVENT_CLS_POWER, 5)
+
+/* A held Play, from the button tick: dark at once, asleep at the power
+   thread's next step */
+void sys_sleep(void);
+/* Play held on past that sleep: the power-off, at the next step; never on a
+   power input, where it stays asleep */
+void sys_sleep_poweroff(void);
+bool idle_sleep_asleep(void);
+/* Turn Off After Sleep's choice: Auto, 2 h, 6 h, 12 h, 24 h, 2 days, Never */
+void idle_sleep_set_poweroff(int choice);
+
+/* powermgmt.c's hooks, all from the power thread but the first */
+
+/* reset_poweroff_timer(): true for a held Play's own press and wheel touch,
+   which must not wake the sleep they asked for */
+bool idle_sleep_swallows_event(void);
+/* backlight_on(): true while that held Play lasts, whose wheel touch must
+   not light the screen either */
+bool idle_sleep_holding(void);
+/* In place of the idle power-off. `idle` is the idle time already run out,
+   with nothing playing and no USB; `last_event` is last_event_tick. */
+void idle_sleep_step(bool idle, long last_event, bool shutting_down);
+/* At the Sleep Timer's end: true if it slept, false to power off as before */
+bool idle_sleep_timer_end(bool shutting_down);
+#endif /* HAVE_IDLE_SLEEP */
+
+#endif /* _IDLE_SLEEP_H_ */

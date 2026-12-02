@@ -36,6 +36,7 @@
 #include "lcd.h"
 #include "rtc.h"
 #include "hang_catch.h"
+#include "idle_sleep.h"
 #if CONFIG_TUNER
 #include "fmradio.h"
 #endif
@@ -694,6 +695,9 @@ static inline bool detect_charger(unsigned int pwr)
             queue_broadcast(SYS_CHARGER_CONNECTED, 0);
             last_sent_battery_level = 0;
             charger_input_state = CHARGER;
+#ifdef HAVE_IDLE_SLEEP
+            reset_poweroff_timer(); /* a hand did it: wakes the sleep */
+#endif
             break;
 
         case CHARGER:
@@ -712,6 +716,9 @@ static inline bool detect_charger(unsigned int pwr)
             queue_broadcast(SYS_CHARGER_DISCONNECTED, 0);
             last_sent_battery_level = 100;
             charger_input_state = NO_CHARGER;
+#ifdef HAVE_IDLE_SLEEP
+            reset_poweroff_timer();
+#endif
             break;
 
         case CHARGER_PLUGGED:
@@ -1119,6 +1126,10 @@ void set_poweroff_timeout(int timeout)
 
 void reset_poweroff_timer(void)
 {
+#ifdef HAVE_IDLE_SLEEP
+    if (idle_sleep_swallows_event())
+        return;
+#endif
     last_event_tick = current_tick;
     if (sleeptimer_active && sleeptimer_key_restarts)
         set_sleep_timer(sleeptimer_duration);
@@ -1177,6 +1188,9 @@ void cancel_shutdown(void)
 #endif
 
     shutdown_timeout = 0;
+#ifdef HAVE_IDLE_SLEEP
+    backlight_shutdown_cancelled();
+#endif
 }
 
 void set_sleeptimer_duration(int minutes)
@@ -1226,6 +1240,13 @@ void set_keypress_restarts_sleep_timer(bool enable)
 static void handle_sleep_timer(void)
 {
     if (TIME_AFTER(current_tick, sleeptimer_endtick)) {
+#ifdef HAVE_IDLE_SLEEP
+        /* the music paused and the player asleep, on a charger too */
+        if (idle_sleep_timer_end(shutdown_timeout != 0)) {
+            set_sleep_timer(0);
+            return;
+        }
+#endif
         if (usb_inserted()
 #if CONFIG_CHARGING
             || charger_input_state != NO_CHARGER
@@ -1269,7 +1290,12 @@ void handle_auto_poweroff(void)
      */
     if (audio_stat == AUDIO_STATUS_PLAY
 #if CONFIG_CHARGING
-        || charger_input_state == CHARGER
+        || (charger_input_state == CHARGER
+#ifdef HAVE_IDLE_SLEEP
+            /* a sleep asked for on the charger lasts */
+            && !idle_sleep_asleep()
+#endif
+           )
 #endif
     ) {
         last_event_tick = current_tick;
@@ -1280,6 +1306,7 @@ void handle_auto_poweroff(void)
         sys_poweroff();
     }
 
+    bool idle = false;
     if (timeout &&
 #if CONFIG_TUNER
         !(get_radio_status() & FMRADIO_PLAYING) &&
@@ -1293,9 +1320,15 @@ void handle_auto_poweroff(void)
             && TIME_AFTER(tick, storage_last_disk_activity() + timeout)
 #endif
         ) {
-            sys_poweroff();
+            idle = true;
         }
     }
+#ifdef HAVE_IDLE_SLEEP
+    idle_sleep_step(idle, last_event_tick, shutdown_timeout != 0);
+#else
+    if (idle)
+        sys_poweroff();
+#endif
 
     if (sleeptimer_active)
         handle_sleep_timer();

@@ -44,6 +44,6 @@ void wm8758_set_vmid_normal(bool normal)
 {
     vmid_normal = normal;
     if (powered)
-        wmcodec_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
-                              | PWRMGMT1_BUFIOEN | vmid_bits());
+        wm8758_pwr_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
+                                 | PWRMGMT1_BUFIOEN | vmid_bits());
 }

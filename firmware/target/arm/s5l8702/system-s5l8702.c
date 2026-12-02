@@ -124,6 +124,10 @@ static const struct clocking_mode clk_modes[] =
      * the normal and boosted clocks. */
     { 2,    2,    2,     4 },        /* 108   108   54    27          */
     { 4,    4,    2,     2 },        /* 54    54    27    27      21  */
+#ifdef CPUFREQ_ASLEEP
+    /* Asleep on battery only: PClk stays at 27 for the wheel and I2C */
+    { 8,    8,    1,     1 },        /* 27    27    27    27          */
+#endif
 #endif
 };
 #endif
@@ -131,7 +135,12 @@ static const struct clocking_mode clk_modes[] =
 
 enum {
     CLK_BOOST = 0,
+#ifdef CPUFREQ_ASLEEP
+    CLK_ASLEEP = N_CLK_MODES - 1,
+    CLK_UNBOOST = N_CLK_MODES - 2,
+#else
     CLK_UNBOOST = N_CLK_MODES - 1,
+#endif
 };
 
 
@@ -374,6 +383,9 @@ static unsigned vcore_mv_for(long frequency)
 
 void set_cpu_frequency(long frequency)
 {
+#ifdef CPUFREQ_ASLEEP
+    frequency = cpu_asleep_frequency(frequency);
+#endif
     if (cpu_frequency == frequency)
         return;
 
@@ -427,11 +439,25 @@ void set_cpu_frequency(long frequency)
 #else
     if (frequency == CPUFREQ_MAX)
     {
+#ifdef CPUFREQ_ASLEEP
+        cpu_asleep_crystal(false);
+#endif
         pmu_set_cpu_voltage(true); /* high */
         set_clocking_level(CLK_BOOST);
     }
+#ifdef CPUFREQ_ASLEEP
+    else if (frequency == CPUFREQ_ASLEEP)
+    {
+        set_clocking_level(CLK_ASLEEP);
+        pmu_set_cpu_voltage(false); /* low */
+        cpu_asleep_crystal(true);
+    }
+#endif
     else
     {
+#ifdef CPUFREQ_ASLEEP
+        cpu_asleep_crystal(false);
+#endif
         set_clocking_level(CLK_UNBOOST);
         pmu_set_cpu_voltage(false); /* low */
     }

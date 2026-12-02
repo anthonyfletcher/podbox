@@ -84,9 +84,9 @@ static void get_volume_params(int db, int *dac, int *amp)
 static void audiohw_mute(bool mute)
 {
     if (mute) {
-        wmcodec_write(DACCTRL, DACCTRL_SOFTMUTE);
+        wm8758_pwr_write(DACCTRL, DACCTRL_SOFTMUTE);
     } else {
-        wmcodec_write(DACCTRL, DACCTRL_DACOSR128);
+        wm8758_pwr_write(DACCTRL, DACCTRL_DACOSR128);
     }
 }
 
@@ -105,15 +105,15 @@ void audiohw_preinit(void)
     wmcodec_write(OUT3MIX,  0x40);
     wmcodec_write(OUT4MIX,  0x40);
     /* Enable L/ROUT1 */
-    wmcodec_write(PWRMGMT2, PWRMGMT2_ROUT1EN | PWRMGMT2_LOUT1EN);
+    wm8758_pwr_write(PWRMGMT2, PWRMGMT2_ROUT1EN | PWRMGMT2_LOUT1EN);
     /* Enable VMID independent current bias */
     wmcodec_write(OUT4TOADC, OUT4TOADC_POBCTRL);
     /* Enable required DACs and mixers */
-    wmcodec_write(PWRMGMT3, PWRMGMT3_RMIXEN | PWRMGMT3_LMIXEN
-                          | PWRMGMT3_DACENR | PWRMGMT3_DACENL);
+    wm8758_pwr_write(PWRMGMT3, PWRMGMT3_RMIXEN | PWRMGMT3_LMIXEN
+                             | PWRMGMT3_DACENR | PWRMGMT3_DACENL);
     /* Enable VMIDSEL, BIASEN, BUFIOEN */
-    wmcodec_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
-                          | PWRMGMT1_BUFIOEN | PWRMGMT1_VMIDSEL_10K);
+    wm8758_pwr_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
+                             | PWRMGMT1_BUFIOEN | PWRMGMT1_VMIDSEL_10K);
     /* Setup digital interface, input amplifiers, PLL, ADCs and DACs */
     wmcodec_write(AINTFCE, AINTFCE_IWL_16BIT | AINTFCE_FORMAT_I2S);
     wmcodec_write(CLKCTRL, CLKCTRL_MS); /* WM8758 is clock master */
@@ -128,10 +128,11 @@ void audiohw_preinit(void)
 
 void audiohw_postinit(void)
 {
-    wmcodec_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
-                          | PWRMGMT1_BUFIOEN | wm8758_playback_vmid());
+    wm8758_pwr_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
+                             | PWRMGMT1_BUFIOEN | wm8758_playback_vmid());
     wmcodec_write(BIASCTRL, 0);
     audiohw_mute(false);
+    wm8758_standby_ready();
 }
 
 void audiohw_set_volume(int vol_l, int vol_r)
@@ -179,7 +180,7 @@ void audiohw_enable_lineout(bool enable)
         pwrmgmt3_data |= PWRMGMT3_LOUT2EN | PWRMGMT3_ROUT2EN;
 
     /* Set register. */
-    wmcodec_write(PWRMGMT3, pwrmgmt3_data);
+    wm8758_pwr_write(PWRMGMT3, pwrmgmt3_data);
 }
 
 void audiohw_set_bass(int value)
@@ -209,6 +210,7 @@ void audiohw_set_treble_cutoff(int value)
 /* Nice shutdown of WM8758 codec */
 void audiohw_close(void)
 {
+    wm8758_standby_close();
     audiohw_mute(true);
 
     /* Disable Thermal shutdown */
@@ -216,14 +218,14 @@ void audiohw_close(void)
     /* Enable VMIDTOG */
     wmcodec_write(OUT4TOADC, OUT4TOADC_VMIDTOG);
     /* Disable VMIDSEL and BUFIOEN */
-    wmcodec_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
-                          | PWRMGMT1_VMIDSEL_OFF);
+    wm8758_pwr_write(PWRMGMT1, PWRMGMT1_PLLEN | PWRMGMT1_BIASEN
+                             | PWRMGMT1_VMIDSEL_OFF);
     /* Wait for VMID to discharge */
     sleep(3*HZ/10);
     /* Power off registers */
-    wmcodec_write(PWRMGMT2, 0);
-    wmcodec_write(PWRMGMT3, 0);
-    wmcodec_write(PWRMGMT1, 0);
+    wm8758_pwr_write(PWRMGMT2, 0);
+    wm8758_pwr_write(PWRMGMT3, 0);
+    wm8758_pwr_write(PWRMGMT1, 0);
 }
 
 /* Note: Disable output before calling this function */
@@ -279,9 +281,9 @@ void audiohw_enable_recording(bool source_mic)
 {
     (void)source_mic; /* We only have a line-in (I think) */
 
-    wmcodec_write(PWRMGMT2, PWRMGMT2_ROUT1EN | PWRMGMT2_LOUT1EN
-                          | PWRMGMT2_INPGAENR | PWRMGMT2_INPGAENL
-                          | PWRMGMT2_ADCENR | PWRMGMT2_ADCENL);
+    wm8758_pwr_write(PWRMGMT2, PWRMGMT2_ROUT1EN | PWRMGMT2_LOUT1EN
+                             | PWRMGMT2_INPGAENR | PWRMGMT2_INPGAENL
+                             | PWRMGMT2_ADCENR | PWRMGMT2_ADCENL);
 
     wmcodec_write(INCTRL, INCTRL_R2_2INPGA | INCTRL_L2_2INPGA);
 
@@ -300,7 +302,7 @@ void audiohw_disable_recording(void)
     wmcodec_write(LOUTMIX, LOUTMIX_DACL2LMIX);
     wmcodec_write(ROUTMIX, ROUTMIX_DACR2RMIX);
 
-    wmcodec_write(PWRMGMT2, PWRMGMT2_ROUT1EN | PWRMGMT2_LOUT1EN);
+    wm8758_pwr_write(PWRMGMT2, PWRMGMT2_ROUT1EN | PWRMGMT2_LOUT1EN);
 }
 
 /* volume in 0 .. 63, corresponds to -12dB .. +35.25dB in 0.75dB steps */

@@ -106,9 +106,9 @@ nothing at all on one with an SSD fitted.
 [battery capacity]
 The capacity of the cell actually fitted, in mAh.
 
-Only affects the runtime estimate, not charging. Worth correcting after a
-battery replacement, since a new cell is often a different size from the
-original.
+Only affects the runtime estimate and Turn Off After Sleep's Auto, not
+charging. Worth correcting after a battery replacement, since a new cell is
+often a different size from the original.
 
 [debug log battery]
 Writes a line a minute to battery.csv in the .rockbox/logs folder: the battery
@@ -1516,13 +1516,23 @@ Panel brightness. Second only to the backlight timeout as a drain on the
 battery.
 
 [idle poweroff]
-How long the player sits idle, not playing, before switching itself off. Zero
-never does.
+How long the player sits idle, not playing, before it goes to sleep: the
+screen goes dark and everything stays in memory, so any button wakes it where
+it was, with no start-up. Zero never sleeps.
+
+Holding Play for about 3 seconds also puts it to sleep, and holding it about 3
+seconds more switches it off.
+
+[sleep poweroff]
+How long the player may sleep on battery before it switches itself off.
+Auto works it out from Battery Capacity, so that a sleep uses about 5 % of
+the battery. On a charger it never switches off, and below 20 % it does
+after 10 minutes, whatever this says.
 
 [sleeptimer duration]
-How long the sleep timer runs for, after which the player switches itself off.
-Sets the length only; starting the timer is a separate entry on the same
-screen.
+How long the sleep timer runs for, after which the music pauses and the
+player goes to sleep. Sets the length only; starting the timer is a separate
+entry on the same screen.
 
 [sleeptimer on startup]
 Starts the sleep timer automatically at power-on, for a player used mostly to

@@ -49,6 +49,7 @@
 #include "audio.h"
 #include "power.h"
 #include "powermgmt.h"
+#include "idle_sleep.h"
 #include "kernel.h"
 #include "system/volume.h"
 #include "system/strutil.h"     /* skip_whitespace() */
@@ -1046,7 +1047,12 @@ const struct settings_list settings[] = {
                    NULL, 2, ID2P(LANG_SETTINGS_MODE_STANDARD),
                    ID2P(LANG_SETTINGS_MODE_EVERYTHING)),
     /* system */
+#ifdef HAVE_IDLE_SLEEP
+    /* the idle minutes before the sleep (idle_sleep.c) */
+    INT_SETTING(F_TIME_SETTING, poweroff, LANG_SLEEP_AFTER, 5,
+#else
     INT_SETTING(F_TIME_SETTING, poweroff, LANG_POWEROFF_IDLE, 10,
+#endif
                 "idle poweroff", UNIT_MIN, 0,60,1,
                 formatter_time_unit_0_is_off, getlang_time_unit_0_is_off,
                 set_poweroff_timeout),
@@ -1093,6 +1099,17 @@ const struct settings_list settings[] = {
                 BATTERY_CAPACITY_MIN, BATTERY_CAPACITY_MAX,
                 BATTERY_CAPACITY_INC, NULL, NULL, set_battery_capacity),
 #endif /* IPOD_VIDEO */
+#endif
+#ifdef HAVE_IDLE_SLEEP
+    /* hours of sleep on battery before the power-off; Auto by Battery
+       Capacity (idle_sleep.c) */
+    CHOICE_SETTING(0, sleep_poweroff, LANG_SLEEP_POWEROFF, 0,
+                   "sleep poweroff", "auto,2h,6h,12h,24h,2d,never",
+                   idle_sleep_set_poweroff, 7,
+                   ID2P(LANG_AUTO), ID2P(LANG_SLEEP_POWEROFF_2H),
+                   ID2P(LANG_SLEEP_POWEROFF_6H), ID2P(LANG_SLEEP_POWEROFF_12H),
+                   ID2P(LANG_SLEEP_POWEROFF_24H), ID2P(LANG_SLEEP_POWEROFF_2D),
+                   ID2P(LANG_NEVER)),
 #endif
     /* Diagnostics: .rockbox/logs/battery.csv, one line a minute. */
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,

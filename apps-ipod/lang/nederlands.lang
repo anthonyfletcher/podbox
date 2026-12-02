@@ -29673,3 +29673,101 @@
     lcd_shadow_grey: "Klassiek"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SLEEP_AFTER
+  desc: Battery & Power: idle minutes before the player sleeps
+  user: core
+  <source>
+    *: "Sleep After"
+  </source>
+  <dest>
+    *: "Slaapstand na"
+  </dest>
+  <voice>
+    *: "Slaapstand na"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF
+  desc: Battery & Power: hours of sleep on battery before it turns off
+  user: core
+  <source>
+    *: "Turn Off After Sleep"
+  </source>
+  <dest>
+    *: "Uitschakelen na slaapstand"
+  </dest>
+  <voice>
+    *: "Uitschakelen na slaapstand"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_2H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "2 hours"
+  </source>
+  <dest>
+    *: "2 uur"
+  </dest>
+  <voice>
+    *: "2 uur"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_6H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "6 hours"
+  </source>
+  <dest>
+    *: "6 uur"
+  </dest>
+  <voice>
+    *: "6 uur"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_12H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "12 hours"
+  </source>
+  <dest>
+    *: "12 uur"
+  </dest>
+  <voice>
+    *: "12 uur"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_24H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "24 hours"
+  </source>
+  <dest>
+    *: "24 uur"
+  </dest>
+  <voice>
+    *: "24 uur"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_2D
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "2 days"
+  </source>
+  <dest>
+    *: "2 dagen"
+  </dest>
+  <voice>
+    *: "2 dagen"
+  </voice>
+</phrase>

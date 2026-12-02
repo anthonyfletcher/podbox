@@ -404,6 +404,9 @@ MAKE_MENU(file_menu, ID2P(LANG_DIR_BROWSER), NULL,
 #if BATTERY_CAPACITY_INC > 0
 MENUITEM_SETTING(battery_capacity, &global_settings.battery_capacity, NULL);
 #endif
+#ifdef HAVE_IDLE_SLEEP
+MENUITEM_SETTING(sleep_poweroff, &global_settings.sleep_poweroff, NULL);
+#endif
 
 static int usbcharging_callback(int action,
                                 const struct menu_item_ex *this_item,
@@ -890,6 +893,9 @@ MAKE_MENU(power_menu, ID2P(LANG_BATTERY_POWER), 0, Icon_System_menu,
             &storage_menu,
 #if BATTERY_CAPACITY_INC > 0
             &battery_capacity,
+#endif
+#ifdef HAVE_IDLE_SLEEP
+            &sleep_poweroff,    /* its Auto goes by Battery Capacity */
 #endif
             &car_adapter_mode_menu,
             &usb_charging);

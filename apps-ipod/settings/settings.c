@@ -71,6 +71,7 @@
 #include "lang.h"
 #include "speech/language.h"
 #include "powermgmt.h"
+#include "idle_sleep.h"
 #include "button.h"
 #include "widgets/keyboard.h"
 #include "version.h"
@@ -1527,6 +1528,9 @@ void settings_apply(bool read_disk)
 #if BATTERY_CAPACITY_INC > 0
     /* only call if it's really exchangable */
     set_battery_capacity(global_settings.battery_capacity);
+#endif
+#ifdef HAVE_IDLE_SLEEP
+    idle_sleep_set_poweroff(global_settings.sleep_poweroff);
 #endif
 
     lcd_update(); /* refresh after flipping the screen */

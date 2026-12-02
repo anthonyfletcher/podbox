@@ -29671,3 +29671,101 @@
     lcd_shadow_grey: "クラシック"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SLEEP_AFTER
+  desc: Battery & Power: idle minutes before the player sleeps
+  user: core
+  <source>
+    *: "Sleep After"
+  </source>
+  <dest>
+    *: "スリープまで"
+  </dest>
+  <voice>
+    *: "スリープまで"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF
+  desc: Battery & Power: hours of sleep on battery before it turns off
+  user: core
+  <source>
+    *: "Turn Off After Sleep"
+  </source>
+  <dest>
+    *: "スリープ後に電源オフ"
+  </dest>
+  <voice>
+    *: "スリープ後に電源オフ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_2H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "2 hours"
+  </source>
+  <dest>
+    *: "2時間"
+  </dest>
+  <voice>
+    *: "2時間"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_6H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "6 hours"
+  </source>
+  <dest>
+    *: "6時間"
+  </dest>
+  <voice>
+    *: "6時間"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_12H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "12 hours"
+  </source>
+  <dest>
+    *: "12時間"
+  </dest>
+  <voice>
+    *: "12時間"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_24H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "24 hours"
+  </source>
+  <dest>
+    *: "24時間"
+  </dest>
+  <voice>
+    *: "24時間"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_2D
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "2 days"
+  </source>
+  <dest>
+    *: "2日"
+  </dest>
+  <voice>
+    *: "2日"
+  </voice>
+</phrase>

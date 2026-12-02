@@ -41,6 +41,8 @@
 #include "lcd.h"
 #include "storage.h"
 #include "screendump.h"
+#include "powermgmt.h"
+#include "idle_sleep.h"
 
 #ifdef HAVE_REMOTE_LCD
 #include "lcd-remote.h"
@@ -72,6 +74,9 @@
                                 |BACKLIGHT_FADING_PWM) )
 
 #define BACKLIGHT_THREAD_TIMEOUT HZ
+/* Asleep, a refused power-off's light stays this long: time to read the
+   refusal's message */
+#define BACKLIGHT_REFUSED_ASLEEP (3*HZ)
 
 enum {
     BACKLIGHT_ON,
@@ -101,6 +106,9 @@ enum {
 #endif /* HAVE_BUTTON_LIGHT */
 #ifdef BACKLIGHT_DRIVER_CLOSE
     BACKLIGHT_QUIT,
+#endif
+#ifdef HAVE_IDLE_SLEEP
+    BACKLIGHT_UNLOCK,
 #endif
 };
 
@@ -637,6 +645,27 @@ void backlight_thread(void)
             case BACKLIGHT_QUIT:
                 return;
 #endif
+#ifdef HAVE_IDLE_SLEEP
+            /* The power-off this was locked for was refused. Asleep, the
+               light goes out within BACKLIGHT_REFUSED_ASLEEP whatever its
+               setting; awake and dark, the LCD that SYS_POWEROFF woke counts
+               down to sleep again. */
+            case BACKLIGHT_UNLOCK:
+                if (!locked)
+                    break;
+                locked = false;
+                if (idle_sleep_asleep())
+                {
+                    if (backlight_timer <= 0
+                        || backlight_timer > BACKLIGHT_REFUSED_ASLEEP)
+                        backlight_timer = BACKLIGHT_REFUSED_ASLEEP;
+                }
+#ifdef HAVE_LCD_SLEEP
+                else if (!is_backlight_on(true))
+                    backlight_lcd_sleep_countdown(true);
+#endif
+                break;
+#endif
         }
         if (locked)
             continue;
@@ -841,6 +870,10 @@ void backlight_close(void)
 
 void backlight_on(void)
 {
+#ifdef HAVE_IDLE_SLEEP
+    if (idle_sleep_holding())
+        return;
+#endif
     if(!ignore_backlight_on)
     {
         /* Pre-wake SSD from ISR context so the storage thread starts powering
@@ -866,6 +899,13 @@ void backlight_off(void)
 {
     queue_post(&backlight_queue, BACKLIGHT_OFF, 0);
 }
+
+#ifdef HAVE_IDLE_SLEEP
+void backlight_shutdown_cancelled(void)
+{
+    queue_post(&backlight_queue, BACKLIGHT_UNLOCK, 0);
+}
+#endif
 
 /* returns true when the backlight is on,
  * and optionally when it's set to always off. */
@@ -920,6 +960,11 @@ void backlight_hold_changed(bool hold_button)
 {
 #ifndef BOOTLOADER
     skin_request_update_locked(hold_button);
+#endif
+#ifdef HAVE_IDLE_SLEEP
+    /* Hold slid off wakes the sleep; slid on does not */
+    if (!hold_button)
+        reset_poweroff_timer();
 #endif
     if (!hold_button || (backlight_on_button_hold > 0))
     {
@@ -1075,6 +1120,9 @@ void backlight_init(void)
 
 void backlight_on(void) {}
 void backlight_off(void) {}
+#ifdef HAVE_IDLE_SLEEP
+void backlight_shutdown_cancelled(void) {}
+#endif
 void backlight_set_timeout(int value) {(void)value;}
 
 bool is_backlight_on(bool ignore_always_off)

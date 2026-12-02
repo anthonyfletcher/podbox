@@ -12,6 +12,9 @@ buflib_malloc.c
 core_alloc.c
 general.c
 powermgmt.c
+#ifdef HAVE_IDLE_SLEEP
+idle_sleep.c
+#endif
 #if (CONFIG_PLATFORM & PLATFORM_HOSTED)
 
 #ifdef __linux__
@@ -587,6 +590,9 @@ drivers/audio/wm8985.c
 #elif defined(HAVE_WM8758)
 drivers/audio/wm8758.c
 drivers/audio/wm8758-vmid.c
+#ifdef HAVE_DAC_STANDBY
+drivers/audio/wm8758-standby.c
+#endif
 #elif defined(HAVE_WM8711) \
    || defined(HAVE_WM8721) \
    || defined(HAVE_WM8731)
@@ -604,6 +610,9 @@ drivers/audio/uda1341.c
 #elif defined(HAVE_CS42L55)
 drivers/audio/cs42l55.c
 drivers/audio/cs42l55-classh.c
+#ifdef HAVE_DAC_STANDBY
+drivers/audio/cs42l55-standby.c
+#endif
 #elif defined(HAVE_CS42L58)
 drivers/audio/cs42l58.c
 #elif defined (HAVE_RK27XX_CODEC)
@@ -1719,6 +1728,9 @@ target/arm/s5l8702/ipod6g/adc-6g.c
 target/arm/s5l8702/ipod6g/powermgmt-6g.c
 target/arm/s5l8702/ipod6g/power-6g.c
 target/arm/s5l8702/ipod6g/storage_ata-6g.c
+#ifdef HAVE_IDLE_SLEEP
+target/arm/s5l8702/ipod6g/clock-asleep-6g.c
+#endif
 #if defined(HAVE_HW_H264) && !defined(BOOTLOADER)
 target/arm/s5l8702/ipod6g/vpu-6g.c
 target/arm/s5l8702/ipod6g/vpu-h264-6g.c

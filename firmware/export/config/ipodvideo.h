@@ -95,6 +95,20 @@
 /* Define this if you have a software controlled poweroff */
 #define HAVE_SW_POWEROFF
 
+#ifndef BOOTLOADER
+/* Idle, a held Play and the Sleep Timer sleep instead of powering off
+   (idle_sleep.c) */
+#define HAVE_IDLE_SLEEP
+#ifndef SIMULATOR
+/* The WM8758's PLL, DAC, mixers and outputs off while asleep with no PCM
+   (wm8758-standby.c) */
+#define HAVE_DAC_STANDBY
+#endif
+/* Battery current asleep, for Turn Off After Sleep's Auto: RockWheel's
+   measurement, at 24 MHz with the codec in standby */
+#define SLEEP_CURRENT_UA 11800
+#endif
+
 /* The number of bytes reserved for loadable codecs */
 #define CODEC_SIZE 0x100000
 

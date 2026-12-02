@@ -468,7 +468,15 @@ static void sink_stop_pcm(void)
     dma_tx_stop();
 
     /* Wait for FIFO to empty */
+#ifdef HAVE_DAC_STANDBY
+    /* Not for ever, also in the FIQ: the codec in standby, by a start that
+       missed dac_wake(), clocks nothing out. It empties in well under a
+       millisecond while the codec clocks it. */
+    const unsigned long start = USEC_TIMER;
+    while (!IIS_TX_IS_EMPTY && USEC_TIMER - start < 20000);
+#else
     while (!IIS_TX_IS_EMPTY);
+#endif
 
     dma_play_data.state = 0;
 }

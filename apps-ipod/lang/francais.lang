@@ -29691,3 +29691,101 @@
     lcd_shadow_grey: "Classique"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SLEEP_AFTER
+  desc: Battery & Power: idle minutes before the player sleeps
+  user: core
+  <source>
+    *: "Sleep After"
+  </source>
+  <dest>
+    *: "Veille après"
+  </dest>
+  <voice>
+    *: "Veille après"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF
+  desc: Battery & Power: hours of sleep on battery before it turns off
+  user: core
+  <source>
+    *: "Turn Off After Sleep"
+  </source>
+  <dest>
+    *: "Éteindre après la veille"
+  </dest>
+  <voice>
+    *: "Éteindre après la veille"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_2H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "2 hours"
+  </source>
+  <dest>
+    *: "2 heures"
+  </dest>
+  <voice>
+    *: "2 heures"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_6H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "6 hours"
+  </source>
+  <dest>
+    *: "6 heures"
+  </dest>
+  <voice>
+    *: "6 heures"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_12H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "12 hours"
+  </source>
+  <dest>
+    *: "12 heures"
+  </dest>
+  <voice>
+    *: "12 heures"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_24H
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "24 hours"
+  </source>
+  <dest>
+    *: "24 heures"
+  </dest>
+  <voice>
+    *: "24 heures"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_2D
+  desc: Turn Off After Sleep's value
+  user: core
+  <source>
+    *: "2 days"
+  </source>
+  <dest>
+    *: "2 jours"
+  </dest>
+  <voice>
+    *: "2 jours"
+  </voice>
+</phrase>

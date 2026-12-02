@@ -12,6 +12,14 @@
 - With **Segregate Audiobooks** or **Segregate Podcasts** on, Music's
   **Genre** list no longer shows their genres. Books are listed by genre
   under **Audiobooks > By Genre** instead.
+- The player now goes to sleep instead of switching off: after **Sleep
+  After** (formerly Idle Poweroff), when the Sleep Timer ends, or with Play
+  held for about 3 seconds. Any button wakes it where it was. Hold Play about
+  3 seconds more to switch it off; asleep on battery, it switches itself off
+  after **Battery & Power > Turn Off After Sleep**. Sleep After now starts
+  at 5 minutes, since waking takes no start-up. If you had changed Idle
+  Poweroff, your old time is kept: set Sleep After to 5 minutes for the
+  new default, or to Off and the player only sleeps when you hold Play.
 - **iClassic Square** is redrawn closer to the iPod classic. Installing it
   puts its Theme Options back to their defaults: Now Playing shows the
   artist, album and place in the playlist, and the time in the title bar.
