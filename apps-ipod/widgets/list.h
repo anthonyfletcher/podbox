@@ -251,6 +251,8 @@ struct gui_synclist
     /* Set on a list of tracks from more than one disc: %Lp starts again on
      * each disc, and %Ls names it */
     list_get_disc *callback_get_item_disc;
+    /* %Lz: duration of the track represented by a row. */
+    list_get_name *callback_get_item_duration;
 
     /* Changes whenever the items may have: init, the item count or the kind
      * callback. Unique across lists, so a reused struct gets a new one. */
@@ -295,6 +297,9 @@ extern void gui_synclist_set_unnumbered(struct gui_synclist * lists,
 /* The answer to %Ls, NULL on a list of one disc or none. */
 extern void gui_synclist_set_disc_callback(struct gui_synclist * lists,
                                            list_get_disc disc_callback);
+/* The answer to %Lz. May be NULL. */
+extern void gui_synclist_set_duration_callback(struct gui_synclist *lists,
+                                               list_get_name duration_callback);
 /* The answer to %LD. May be NULL. */
 extern void gui_synclist_set_description_callback(struct gui_synclist * lists,
                                                   list_get_name callback);
@@ -377,6 +382,9 @@ int skinlist_get_item_position(int offset, bool wrap);
 /* %Ls: the track row's disc on a list of several, 0 for one that names none;
  * -1 on any other row and list. */
 int skinlist_get_item_disc(int offset, bool wrap);
+/* %Lz: the row's track duration, or NULL when it has none. */
+const char *skinlist_get_item_duration(int offset, bool wrap,
+                                       char *buf, size_t buf_size);
 const struct bitmap* skinlist_get_item_albumart(int offset, bool wrap,
                                                 struct dim *size,
                                                 const struct img_filter *filter,
