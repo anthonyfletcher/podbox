@@ -20,10 +20,9 @@
 #include "surround.h"
 #include "config.h"
 #include "fixedpoint.h"
-#include "fracmul.h"
 #include "settings.h"
 #include "dsp_proc_entry.h"
-#include "dsp_filter.h"
+#include "surround_frames.h"
 #include <string.h>
 
 static int surround_balance = 0;
@@ -54,17 +53,19 @@ static int dly_size = MAX_DLY;
 static int cutoff_l = 320;
 static int cutoff_h = 3400;
 
-static int b0_r=0,b0_w=0,
-           b2_r=0,b2_w=0,
-           bb_r=0,bb_w=0,
-           hh_r=0,hh_w=0,
-           cl_r=0,cl_w=0;
-
 #define SURROUND_BUFSIZE ((B0_DLY + B2_DLY + BB_DLY + HH_DLY + CL_DLY)*sizeof (int32_t))
 
 /* Static, not core_alloc(): an allocation while music plays stops it and
    rebuffers the track, which switching Surround on would do every time */
 static int32_t surround_buffer[SURROUND_BUFSIZE / sizeof (int32_t)];
+
+static struct surround_run run =
+{
+    .ring = { surround_buffer,
+              surround_buffer + 2*B2_DLY,
+              surround_buffer + 2*B2_DLY + B0_DLY,
+              surround_buffer + 2*B2_DLY + B0_DLY + BB_DLY },
+};
 
 static void dsp_surround_flush(void)
 {
@@ -149,107 +150,19 @@ static void surround_process(struct dsp_proc_entry *this,
 {
 
     struct dsp_buffer *buf = *buf_p;
-    int count = buf->remcount;
 
-    int dly_shift3 = dly_size/8;
-    int dly_shift2 = dly_size/4;
-    int dly_shift1 = dly_size/2;
-    int dly = dly_size;
-    int i;
-    int32_t x;
-
-    /*only need to buffer right channel */
-    static int32_t *b0, *b2, *bb, *hh, *cl;
-
-    b0 = surround_buffer;
-    b2 = b0 + B0_DLY;
-    bb = b2 + B2_DLY;
-    hh = bb + BB_DLY;
-    cl = hh + HH_DLY;
-
-    for (i = 0; i < count; i++)
-    {
-        int32_t mid = buf->p32[0][i] / 2 + buf->p32[1][i] / 2;
-        int32_t side = buf->p32[0][i] - buf->p32[1][i];
-        int32_t temp0, temp1;
-
-        if (!surround_side_only)
-        {
-            /*clone the left channal*/
-            temp0 = buf->p32[0][i];
-            /*keep the middle band of right channel*/
-            temp1 = FRACMUL(buf->p32[1][i], tcoef1) -
-                    FRACMUL(buf->p32[1][i], tcoef2);
-        }
-        else /* apply haas to side only*/
-        {
-            temp0 = side / 2;
-            temp1 = FRACMUL(-side, tcoef1) / 2 -
-                    FRACMUL(-side, tcoef2) / 2;
-        }
-
-        /* inverted crossfeed delay (left channel) to make sound wider*/
-        x = temp1/100 * 35;
-        temp0 += dequeue(cl, &cl_r, dly);
-        enqueue(-x, cl, &cl_w, dly);
-
-        /* apply 1/8 delay to frequency below fx2 */
-        x = buf->p32[1][i] - FRACMUL(buf->p32[1][i], tcoef1);
-        temp1 += dequeue(b0, &b0_r, dly_shift3);
-        enqueue(x, b0, &b0_w, dly_shift3 );
-
-        /* cut frequency below half fx2*/
-        temp1 = FRACMUL(temp1, bcoef);
-
-        /* apply 1/4 delay to frequency below half fx2 */
-        /* use different delay to fake the sound direction*/
-        x = buf->p32[1][i] - FRACMUL(buf->p32[1][i], bcoef);
-        temp1 += dequeue(bb, &bb_r, dly_shift2);
-        enqueue(x, bb, &bb_w, dly_shift2 );
-
-        /* apply full delay to higher band */
-        x = FRACMUL(buf->p32[1][i], tcoef2);
-        temp1 += dequeue(b2, &b2_r, dly);
-        enqueue(x, b2, &b2_w, dly );
-
-        /* do the same direction trick again */
-        temp1 -= FRACMUL(temp1, hcoef);
-
-        x = FRACMUL(buf->p32[1][i], hcoef);
-        temp1 += dequeue(hh, &hh_r, dly_shift1);
-        enqueue(x, hh, &hh_w, dly_shift1 );
-        /*balance*/
-        if (surround_balance > 0  && !surround_side_only)
-        {
-            temp0 -= temp0/200  * surround_balance;
-            temp1 += temp1/200  * surround_balance;
-        }
-        else if (surround_balance > 0)
-        {
-            temp0 += temp0/200  * surround_balance;
-            temp1 -= temp1/200  * surround_balance;
-        }
-
-        if  (surround_side_only)
-        {
-            temp0 += mid;
-            temp1 += mid;
-        }
-
-        if (surround_mix == 100)
-        {
-            buf->p32[0][i] = temp0;
-            buf->p32[1][i] = temp1;
-        }
-        else
-        {
-            /*dry wet mix*/
-            buf->p32[0][i] = buf->p32[0][i]/100 * (100-surround_mix) +
-                             temp0/100 * surround_mix;
-            buf->p32[1][i] = buf->p32[1][i]/100 * (100-surround_mix) +
-                             temp1/100 * surround_mix;
-        }
-    }
+    run.coef[0] = tcoef1;
+    run.coef[1] = tcoef2;
+    run.coef[2] = bcoef;
+    run.coef[3] = hcoef;
+    run.balance = surround_balance;
+    run.mix = surround_mix;
+    run.side_only = surround_side_only;
+    run.len[SURROUND_PAIRS] = dly_size;
+    run.len[SURROUND_B0] = dly_size/8;
+    run.len[SURROUND_BB] = dly_size/4;
+    run.len[SURROUND_HH] = dly_size/2;
+    surround_frames(&run, buf->p32[0], buf->p32[1], buf->remcount);
     (void)this;
 }
 

@@ -5,11 +5,11 @@
  * than the middle (the equal-loudness contours, ISO 226:2003); this lifts
  * the bass by what was lost, on the audio DSP only.
  *
- * One biquad a channel: filter_bishelf_coefs()' low shelf carries the lift
- * and its overall gain the same amount cut, so the stage never adds level
- * and so never clips; the caller raises the analog volume by the cut. The
- * high shelf stays at 0 dB: a treble lift cuts the fit's error by less than
- * a third, so the contours' treble change is left alone.
+ * One first-order shelf a channel. A low shelf lifting the bass by B with
+ * B cut overall is the high shelf at the same midpoint cutting by B, so the
+ * stage never adds level and so never clips; the caller raises the analog
+ * volume by the cut. The treble is left alone: a treble lift cuts the fit's
+ * error by less than a third.
  *
  * Parts, in order:
  *   - the fitted lift
@@ -20,6 +20,7 @@
 #include "fixedpoint.h"
 #include "dsp_proc_entry.h"
 #include "dsp_filter.h"
+#include "eq_filter.h"
 #include "dsp_misc.h"
 #include "loudness.h"
 
@@ -30,7 +31,6 @@
  * 80 phon, 40 Hz-12 kHz, capped at +12 dB (within 1 dB rms down to 30 dB
  * under). The cut a 1 dB step makes never exceeds 0.5 dB. */
 #define LOUDNESS_BASS_HZ 210
-#define LOUDNESS_HIGH_HZ 10000  /* the 0 dB high shelf's; any will do */
 #define LOUDNESS_UNDER_MAX 30   /* the lift is +12 dB from here down */
 
 static const unsigned char lift[LOUDNESS_UNDER_MAX + 1] =
@@ -48,9 +48,8 @@ static struct dsp_filter loudness_filter IBSS_ATTR;
 
 static void update_filter(unsigned int fout)
 {
-    filter_bishelf_coefs(fp_div(LOUDNESS_BASS_HZ, fout, 32),
-                         fp_div(LOUDNESS_HIGH_HZ, fout, 32),
-                         loudness_gain, 0, -loudness_gain, &loudness_filter);
+    eq_shelf1_coefs(false, fp_div(LOUDNESS_BASS_HZ, fout, 32),
+                    -loudness_gain, 0, &loudness_filter);
 }
 
 int dsp_loudness_set(int under)
@@ -77,8 +76,8 @@ static void loudness_process(struct dsp_proc_entry *this,
                              struct dsp_buffer **buf_p)
 {
     struct dsp_buffer *buf = *buf_p;
-    filter_process((struct dsp_filter *)this->data, buf->p32, buf->remcount,
-                   buf->format.num_channels);
+    eq_high_shelf1_process((struct dsp_filter *)this->data, buf->p32,
+                           buf->remcount, buf->format.num_channels);
 }
 
 static intptr_t loudness_configure(struct dsp_proc_entry *this,
