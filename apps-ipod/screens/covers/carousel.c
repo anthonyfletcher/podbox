@@ -85,6 +85,7 @@
 #include "widgets/menu.h"             /* MENUITEM_STRINGLIST, do_menu */
 #include "draw/bmp.h"              /* read_bmp_file */
 #include "draw/transition.h"
+#include "lcd-slide.h"
 #include "draw/jpeg_load.h"        /* read_jpeg_file */
 #include "power.h"
 #include "cpu.h"
@@ -1958,6 +1959,30 @@ static inline struct dim *surface(struct slide_data *slide)
         } while (i != pf_sldcache.used && j < SLIDE_CACHE_SIZE);
     }
     return get_slide(empty_slide_hid);
+}
+
+/* Whether every cover on screen at rest is in the cache: the centre and the
+ * three a side that show, not the fourth kept for the scroll. */
+static bool visible_slides_loaded(void)
+{
+    int lo = MAX(center_index - (ALBUM_COVERS_NUM_SLIDES - 1), 0);
+    int hi = MIN(center_index + (ALBUM_COVERS_NUM_SLIDES - 1),
+                 number_of_slides - 1);
+    int found = 0, i, j = 0;
+
+    buf_ctx_lock();
+    if ((i = pf_sldcache.used) != -1)
+    {
+        do {
+            int index = pf_sldcache.cache[i].index;
+            if (index >= lo && index <= hi)
+                found++;
+            i = pf_sldcache.cache[i].next;
+            j++;
+        } while (i != pf_sldcache.used && j < SLIDE_CACHE_SIZE);
+    }
+    buf_ctx_unlock();
+    return found > hi - lo;
 }
 
 static bool flat_view(void)
@@ -4361,8 +4386,11 @@ static int album_covers_loop(void)
     long speak_due = 0;         /* when the slide at rest is said; 0 none */
 
     /* The first button wait comes before the first frame: the slide in is
-     * sent after that frame instead */
+     * sent after the first frame that has every visible cover, or as the
+     * hold runs out, whichever is sooner */
     transition_defer();
+    bool slide_in_owed = true;
+    bool drew_all_covers = false;
 
     while (true) {
         /* An artwork pass finished while the carousel was open. Slides loaded
@@ -4429,8 +4457,9 @@ static int album_covers_loop(void)
         else
             timeout = (quiescent || dark) ? HZ/2 : HZ/16;
 
-        /* A lift is seen by looking, not by an event */
-        if (glide_pending() && timeout > PF_FRAME_TICKS)
+        /* A lift is seen by looking, not by an event, and so is a cover
+         * arriving while the slide in waits for it */
+        if ((glide_pending() || slide_in_owed) && timeout > PF_FRAME_TICKS)
             timeout = PF_FRAME_TICKS;
 
         if (speak_due)
@@ -4679,6 +4708,10 @@ static int album_covers_loop(void)
                 drew_caption = (pf_text_h > 0);
             }
 
+            /* Asked before the render, so a cover that lands during it is
+             * not counted as drawn */
+            if (slide_in_owed)
+                drew_all_covers = visible_slides_loaded();
             if (drew_art)
                 render_all_slides(art_y, art_h);
             if (drew_caption)
@@ -4720,11 +4753,20 @@ static int album_covers_loop(void)
                                     LCD_WIDTH, pf_text_h);
             }
             full_repaint_owed = false;
-            transition_run_deferred();
 #if PF_SHOW_STATS
             pf_stats_frame(t_start, t_flush - t_start, USEC_TIMER - t_flush);
 #endif
             yield();
+        }
+
+        if (slide_in_owed && (drew_all_covers || !lcd_updates_held()))
+        {
+            slide_in_owed = false;
+            transition_run_deferred();
+            /* Run out of time, the hold sends only the rows this screen
+             * flushed, and the old screen's status bar stays on the panel */
+            if (!drew_all_covers)
+                lcd_update();
         }
 
         /* Whatever the button below is about to change, the frame showing it
