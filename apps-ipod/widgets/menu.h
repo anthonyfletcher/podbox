@@ -69,6 +69,11 @@ struct menu_func {
  * setting keeps its own name everywhere else (Quick Screen, %Sx, .cfg). */
 #define MENU_SETTING_LABEL 0x400
 
+/* Shown only while Settings Mode is Standard: a flat copy of a row that
+ * Everything shows inside a submenu, so Standard has no submenu of one row.
+ * The settings walk skips it, so each setting keeps one path. */
+#define MENU_STANDARD_ONLY 0x800
+
 #define MENU_COUNT_MASK 0xFFF
 #define MENU_COUNT_SHIFT 12
 #define MENU_ITEM_COUNT(c) ((c&MENU_COUNT_MASK)<<MENU_COUNT_SHIFT)

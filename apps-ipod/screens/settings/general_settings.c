@@ -1052,7 +1052,6 @@ MAKE_MENU(wps_appearance_link, ID2P(LANG_APPEARANCE), 0, Icon_NOICON,
             WPS_APPEARANCE_ITEMS);
 
 MAKE_MENU(wps_settings, ID2P(LANG_WPS), 0, Icon_Playback_menu
-            ,&browser_default
             ,&wps_select_action
             ,&hotkey_wps_item
             ,&wps_menu_action
@@ -1133,26 +1132,39 @@ static int album_sort_ctx_option(void *param)
     return 0;
 }
 
-MENUITEM_FUNCTION_W_PARAM(album_sort_root, 0, ID2P(LANG_ALL_ALBUMS),
+/* Overrides of Other Lists, so Standard shows only Other Lists */
+MENUITEM_FUNCTION_W_PARAM(album_sort_root, MENU_ADVANCED, ID2P(LANG_ALL_ALBUMS),
                           album_sort_ctx_option,
                           (void*)(intptr_t)DB_ALBUM_CTX_ROOT, NULL, Icon_NOICON);
-MENUITEM_FUNCTION_W_PARAM(album_sort_artist, 0, ID2P(LANG_ID3_ARTIST),
+MENUITEM_FUNCTION_W_PARAM(album_sort_artist, MENU_ADVANCED, ID2P(LANG_ID3_ARTIST),
                           album_sort_ctx_option,
                           (void*)(intptr_t)DB_ALBUM_CTX_ARTIST, NULL, Icon_NOICON);
-MENUITEM_FUNCTION_W_PARAM(album_sort_albumartist, 0, ID2P(LANG_ID3_ALBUMARTIST),
+MENUITEM_FUNCTION_W_PARAM(album_sort_albumartist, MENU_ADVANCED,
+                          ID2P(LANG_ID3_ALBUMARTIST),
                           album_sort_ctx_option,
                           (void*)(intptr_t)DB_ALBUM_CTX_ALBUMARTIST, NULL,
                           Icon_NOICON);
-MENUITEM_FUNCTION_W_PARAM(album_sort_composer, 0, ID2P(LANG_ID3_COMPOSER),
+MENUITEM_FUNCTION_W_PARAM(album_sort_composer, MENU_ADVANCED,
+                          ID2P(LANG_ID3_COMPOSER),
                           album_sort_ctx_option,
                           (void*)(intptr_t)DB_ALBUM_CTX_COMPOSER, NULL,
                           Icon_NOICON);
-MENUITEM_SETTING(database_sort_albums_by,
-                 &global_settings.database_sort_albums_by, NULL);
+/* Other Lists is advanced here as well, so Standard hides this whole menu and
+   shows the same setting as one row, Albums By, in its place */
+static const struct menu_item_ex database_sort_albums_by =
+    { MT_SETTING|MENU_ADVANCED,
+      { .variable = (void*)&global_settings.database_sort_albums_by },
+      { NULL } };
 MAKE_MENU(album_sort_menu, ID2P(LANG_SORT_ALBUMS_BY_SHORT), 0, Icon_NOICON,
           &album_sort_root, &album_sort_artist, &album_sort_albumartist,
           &album_sort_composer, &database_sort_albums_by
           );
+static const struct menu_callback_with_desc albums_by_standard__ =
+    { NULL, ID2P(LANG_SORT_ALBUMS_BY_SHORT), Icon_NOICON };
+static const struct menu_item_ex albums_by_standard =
+    { MT_SETTING_W_TEXT|MENU_HAS_DESC|MENU_SETTING_LABEL|MENU_STANDARD_ONLY,
+      { .variable = (void*)&global_settings.database_sort_albums_by },
+      { .callback_and_desc = &albums_by_standard__ } };
 MENUITEM_SETTING_W_LABEL(database_sort_artists_by,
                          &global_settings.database_sort_artists_by,
                          ID2P(LANG_SORT_ARTISTS_BY_SHORT), NULL);
@@ -1166,7 +1178,7 @@ MENUITEM_SETTING_W_LABEL(audiobook_sort_books_by,
                          &global_settings.audiobook_sort_books_by,
                          ID2P(LANG_SORT_AUDIOBOOKS_BY_SHORT), NULL);
 MAKE_MENU(music_sort_menu, ID2P(LANG_SORT_MENU), 0, Icon_NOICON,
-          &album_sort_menu, &database_sort_artists_by,
+          &album_sort_menu, &albums_by_standard, &database_sort_artists_by,
           &audiobook_sort_books_by, &podcast_sort_shows_by,
           &sort_ignore_articles);
 MENUITEM_SETTING(album_show_year, &global_settings.album_show_year, NULL);
@@ -1273,6 +1285,7 @@ MAKE_MENU(language_menu, ID2P(LANG_LANGUAGE_AND_TEXT), 0, Icon_Language,
    played. The viewers are here as well as under Appearance; they are opened
    from these browsers. */
 MAKE_MENU(library_menu, ID2P(LANG_LIBRARY), 0, Icon_Playlist,
+          &browser_default,
           &file_menu,
           &music_menu,
           &search_menu,

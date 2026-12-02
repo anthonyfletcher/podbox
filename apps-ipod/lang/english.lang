@@ -1932,15 +1932,15 @@
   user: core
   <source>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </source>
   <dest>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </dest>
   <voice>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </voice>
 </phrase>
 <phrase>
@@ -5228,15 +5228,15 @@
   user: core
   <source>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </source>
   <dest>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </dest>
   <voice>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </voice>
 </phrase>
 <phrase>
@@ -5999,13 +5999,13 @@
   desc: In playlist menu
   user: core
   <source>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </source>
   <dest>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </dest>
   <voice>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </voice>
 </phrase>
 <phrase>
@@ -15788,13 +15788,13 @@
   desc: in Settings
   user: core
   <source>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </source>
   <dest>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </dest>
   <voice>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </voice>
 </phrase>
 <phrase>
@@ -22772,13 +22772,13 @@
   desc: in Playlist Engine settings: Play Similar and Wind Down lead with the chosen track
   user: core
   <source>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </source>
   <dest>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </dest>
   <voice>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </voice>
 </phrase>
 <phrase>

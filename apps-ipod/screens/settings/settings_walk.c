@@ -65,7 +65,7 @@ static bool walk(const struct menu_item_ex *menu, const char *parent,
         const struct menu_item_ex *item = menu->submenus[i];
         int type;
 
-        if (!item)
+        if (!item || (item->flags & MENU_STANDARD_ONLY))
             continue;
 
         type = item->flags & MENU_TYPE_MASK;

@@ -554,6 +554,9 @@ static int init_menu_lists(const struct menu_item_ex *menu,
             if (global_settings.settings_mode == SETTINGS_MODE_STANDARD
                 && item_hidden(menu->submenus[i], 0))
                 continue;
+            if (global_settings.settings_mode != SETTINGS_MODE_STANDARD
+                && (menu->submenus[i]->flags & MENU_STANDARD_ONLY))
+                continue;
             if (row_hiding && (menu->flags & MENU_EXITAFTERTHISMENU)
                 && row_hiding->hidden(menu->submenus[i]))
                 continue;
