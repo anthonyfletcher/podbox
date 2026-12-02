@@ -37,6 +37,8 @@ static const struct tag_info custom_tags[] =
     /* True while Scrub has the wheel moving the play position, for a theme
      * to draw its scrubber; the progress tags already show the target. */
     TAG(SKIN_TOKEN_SCRUBBING,          "ms", "",     SKIN_REFRESH_DYNAMIC),
+    /* The duration of the track represented by this row, not the playing track. */
+    TAG(SKIN_TOKEN_LIST_ITEM_DURATION, "Lz", "|IS", SKIN_REFRESH_DYNAMIC),
     /* The wrap argument is lowercase 's' for the same reason as the filter
      * chain after it: upstream's 'S' would make the arguments past it
      * reachable only by also writing wrap or nowrap.
@@ -123,8 +125,8 @@ static const struct tag_info custom_tags[] =
      * and %LI give: its kind (enum list_row_kind -- values never change), its
      * number among the list's tracks and its disc on a list of several, a
      * setting row's value and where a number sits in its range, and whether
-     * it is playing. The arguments are %LT's: an offset to another row, and
-     * "nowrap". */
+     * it is playing, and the duration of a track row (%Lz). The arguments
+     * are %LT's: an offset to another row, and "nowrap". */
     TAG(SKIN_TOKEN_LIST_ITEM_KIND,     "Lk", "|IS",        SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_LIST_ITEM_POSITION, "Lp", "|IS",        SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_LIST_ITEM_DISC,     "Ls", "|IS",        SKIN_REFRESH_DYNAMIC),
@@ -145,8 +147,8 @@ static const struct tag_info custom_tags[] =
 
     /* The list's header, from the browser's state as %LD is: bare, the kind
      * of header ("album") or empty; with a field word, that field (name,
-     * artist, year, tracks, length, discs); with "art", the cover drawn in
-     * the middle of the viewport, and a corner radius after it. */
+     * artist, year, tracks, length, discs, genre); with "art", the cover
+     * drawn in the middle of the viewport, and a corner radius after it. */
     TAG(SKIN_TOKEN_LIST_HEADER,        "LH", "|SI",        SKIN_REFRESH_DYNAMIC),
 
     /* %wt(text[,align]): draw text word-wrapped and aligned to fill the current
