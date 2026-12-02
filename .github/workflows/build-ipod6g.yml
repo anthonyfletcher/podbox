@@ -1,0 +1,64 @@
+name: Build PodBox for iPod Classic 6G
+
+on:
+  push:
+    branches:
+      - scrim-album-genre-track-duration
+    paths:
+      - 'apps-ipod/**'
+      - 'firmware/**'
+      - 'lib/**'
+      - 'tools/**'
+      - 'themes/scrim/**'
+      - 'build-hw.sh'
+      - 'bundle-*.sh'
+      - '.github/workflows/build-ipod6g.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: podbox-ipod6g-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out this branch
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc g++ xz-utils bzip2 gzip patch make texinfo automake libtool-bin autoconf flex bison libncurses-dev libmpc-dev libgmp-dev libmpfr-dev zip unzip python3
+
+      - name: Cache ARM cross-toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/rbdev-toolchain
+          key: rockbox-arm-elf-eabi-gcc-9.5.0-ubuntu-22.04-v1
+
+      - name: Build Rockbox ARM toolchain
+        run: |
+          if ! test -x "$HOME/rbdev-toolchain/bin/arm-elf-eabi-gcc"; then
+            tools/rockboxdev.sh --target=a --prefix="$HOME/rbdev-toolchain"
+          fi
+          echo "$HOME/rbdev-toolchain/bin" >> "$GITHUB_PATH"
+          "$HOME/rbdev-toolchain/bin/arm-elf-eabi-gcc" --version
+
+      - name: Build firmware and package Scrim
+        run: |
+          ./build-hw.sh ipod6g
+          test -s build-hw-ipod6g/rockbox.zip
+          unzip -l build-hw-ipod6g/rockbox.zip | grep -E '\\.rockbox/(rockbox\\.ipod|themes/scrim/.*\\.sbs)' | head -20
+
+      - name: Upload iPod 6G firmware package
+        uses: actions/upload-artifact@v4
+        with:
+          name: podbox-ipod6g-scrim-${{ github.sha }}
+          path: build-hw-ipod6g/rockbox.zip
+          if-no-files-found: error
+          retention-days: 14
