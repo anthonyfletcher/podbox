@@ -159,17 +159,17 @@
 #   their cell, so the text stops 8px before it. Only one of each pair draws a
 #   given row, so neither clears the other's text
 %Vl(Rows,46,5,250,20,-)
-%?La<|%?and(%if(%vg(shape),<,3),%if(%vg(chev),=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?and(%if(%cs,=,1),%if(%LT,=,%Sx(Now Playing)))<%LT: %?it<%it|%fn>|%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>>>
+%?La<|%?and(%if(%vg(shape),<,3),%if(%vg(chev),=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?and(%if(%cs,=,1),%if(%LT,=,%Sx(Now Playing)))<%LT: %?it<%it|%fn>|%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>%?Lz< — %Lz>>>
 %Vl(Rows,46,5,219,20,-)
-%?La<|%?and(%if(%vg(shape),<,3),%if(%vg(chev),!=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?and(%if(%cs,=,1),%if(%LT,=,%Sx(Now Playing)))<%LT: %?it<%it|%fn>|%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>>>
+%?La<|%?and(%if(%vg(shape),<,3),%if(%vg(chev),!=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?and(%if(%cs,=,1),%if(%LT,=,%Sx(Now Playing)))<%LT: %?it<%it|%fn>|%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>%?Lz< — %Lz>>>
 %Vl(Rows,56,5,240,20,-)
-%?La<|%?and(%if(%vg(shape),>,3),%if(%vg(chev),=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?if(%Lk,=,5)<%trm(%LT,[])|%LT>>>
+%?La<|%?and(%if(%vg(shape),>,3),%if(%vg(chev),=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?if(%Lk,=,5)<%trm(%LT,[])|%LT>%?Lz< — %Lz>>>
 %Vl(Rows,56,5,209,20,-)
-%?La<|%?and(%if(%vg(shape),>,3),%if(%vg(chev),!=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?if(%Lk,=,5)<%trm(%LT,[])|%LT>>>
+%?La<|%?and(%if(%vg(shape),>,3),%if(%vg(chev),!=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?if(%Lk,=,5)<%trm(%LT,[])|%LT>%?Lz< — %Lz>>>
 %Vl(Rows,12,5,284,20,-)
-%?La<|%?and(%if(%vg(shape),=,3),%if(%vg(chev),=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>>
+%?La<|%?and(%if(%vg(shape),=,3),%if(%vg(chev),=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>%?Lz< — %Lz>>>
 %Vl(Rows,12,5,253,20,-)
-%?La<|%?and(%if(%vg(shape),=,3),%if(%vg(chev),!=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>>
+%?La<|%?and(%if(%vg(shape),=,3),%if(%vg(chev),!=,1))<%?Lc<%Vf(!ffffff)|%Vf(vivid>85:bdbdbd)>%s%?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>%?Lz< — %Lz>>>
 #
 # - Chevron, switch, slider or value icon. The slider's ten frames are
 #   empty only at the least of a range and full only at the greatest, with the
@@ -269,7 +269,7 @@
 %Vl(AlbumHead,74,66,233,20,4)%Vf(vivid>85:bdbdbd)
 %s%LH(artist)
 %Vl(AlbumHead,74,86,233,20,4)%Vf(vivid>85:bdbdbd)
-%s%?if(%LH,=,show)<%LH(tracks) %Sx(episodes)|%?LH(year)<%LH(year) · >%LH(tracks) %?if(%LH,=,book)<%Sx(chapters)|%Sx(tracks)>%?LH(length)< · %LH(length)>>
+%s%?if(%LH,=,show)<%LH(tracks) %Sx(episodes)|%?if(%LH,=,book)<%?LH(year)<%LH(year) · >%LH(tracks) %Sx(chapters)%?LH(length)< · %LH(length)>|%LH(genre)>>
 #
 # A show's short header: the cover, then its name and episode count
 %Vl(ShowHead,12,47,44,44,-)
@@ -287,4 +287,3 @@
 %Vs(gradient)%?pv<M|N|N>%arO
 %Vl(Volume,40,15,240,6,-)%Vf(!ffffff)
 %dr(0,0,240,6,000000)%pv(0,0,240,6,image,vwf,backdrop,vbg)
-
