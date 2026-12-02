@@ -1,11 +1,10 @@
 #!/bin/sh
-# Bundle this fork's theme into a rockbox.zip produced by `make zip`, and make
+# Bundle this fork's themes into a rockbox.zip produced by `make zip`, and make
 # scrim the first-boot default via a shipped default-config.cfg (applied before
 # any compiled DEFAULT_WPSNAME / DEFAULT_SBSNAME fallback takes effect).
 #
-# Scrim is the only theme the firmware zip carries. The others in themes/ are
-# published as their own download by release.sh, so a player takes only the
-# theme it starts with and picks up the rest if it wants them.
+# The firmware zip carries Scrim and iClassic, each in the version made for
+# the player's screen.
 #
 # This lives here rather than in tools/buildzip.pl so that file stays as close
 # to upstream as possible. `make zip` alone produces a themeless zip;
@@ -27,8 +26,21 @@ fi
 # Named rather than globbed, or a `git merge rockbox/master` would quietly start
 # shipping stock themes that were never converted. Trap: two themes shipping
 # different files under one name resolve to whichever copies last -- check for
-# filename collisions before adding a second one here.
-THEMES="scrim"
+# filename collisions before adding a theme here. Scrim goes last: its
+# 24x24-icons.fnt is iClassic Square's with one more glyph, so its copy serves
+# both.
+#
+# The iPod 4G's 160x128 greyscale screen takes Scrim 160 and iClassic 160
+# instead, with a first-boot config of its own: Scrim's would start it on
+# Scrim's skins and 18px fonts.
+MODEL="$(sed -n 's/^export MODELNAME=//p' "$BUILDDIR/Makefile" 2>/dev/null)"
+if [ "$MODEL" = ipod4g ]; then
+    THEMES="iclassic160 scrim160"
+    DEFAULT_CONFIG="default-config-ipod4g.cfg"
+else
+    THEMES="iclassic_square scrim"
+    DEFAULT_CONFIG="default-config.cfg"
+fi
 #
 # default-config.cfg is the build's first-boot config, not part of any theme,
 # so it sits beside them rather than inside one.
@@ -46,7 +58,13 @@ done
 # so shipping it never takes an existing player's settings with it. Never
 # ship config.cfg itself: that file is the device's, and an install that
 # overwrites or deletes it resets the player.
-cp "$ROOT/themes/default-config.cfg" "$STAGE/.rockbox/default-config.cfg"
+cp "$ROOT/themes/$DEFAULT_CONFIG" "$STAGE/.rockbox/default-config.cfg"
+# A `theme:` line only records the name, so the 4G's takes Scrim 160's
+# settings from the theme itself rather than a copy that could drift
+if [ "$MODEL" = ipod4g ]; then
+    cat "$ROOT/themes/scrim160/.rockbox/themes/scrim160.cfg" \
+        >> "$STAGE/.rockbox/default-config.cfg"
+fi
 
 # Faces the firmware itself needs, which is not the same as the ones a theme
 # brings.

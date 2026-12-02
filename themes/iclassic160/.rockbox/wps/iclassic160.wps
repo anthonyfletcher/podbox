@@ -1,0 +1,143 @@
+#-----------------------------------------------#
+#iclassic160
+#(CC-BY-SA 3.0) after iClassic Square by Humberto Santana
+#CC BY-SA 3.0
+#-----------------------------------------------#
+# iClassic's Now Playing for the iPod 4G: the title bar, the cover on the
+# left, the title and four rows of the theme options' choosing centred
+# beside it, shuffle and repeat under the battery, and the progress along
+# the foot with the times either side. The cover and the bar each have a
+# reflection, whose fade the screen dithers into thinning dots.
+#
+#--- Fonts ---#
+#
+%Fl(2,12x12-icons.fnt)
+%Fl(3,10-Galmuri7.fnt)
+#
+#--- Background layer ---#
+#
+%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)
+#
+# Title bar rule, the grey tile a missing cover leaves, and the progress
+# track: grey, two-toned by its fill
+%dr(0,15,160,1,555555)
+%dr(4,20,72,72,aaaaaa)
+%dr(35,107,90,8,aaaaaa)
+#- The track's reflection, fading into the page. Between the panel's greys
+#  the screen dithers, so the fade thins out in dots
+%dr(35,115,90,1,b8b8b8)
+%dr(35,116,90,1,c8c8c8)
+%dr(35,117,90,1,d4d4d4)
+%dr(35,118,90,1,e0e0e0)
+%dr(35,119,90,1,ececec)
+%dr(35,120,90,1,f6f6f6)
+#
+#--- Foreground layer ---#
+#
+# Disable the status bar, and the switches: one title line or two, volume or
+# progress along the foot, the battery's number or not, and each row shown
+# or left out. 1x1 because a flip clears its line, which at the top would
+# wipe the title bar
+%V(159,127,1,1,-)
+%wd
+%?if(%tw(%it,1),>,76)<%Vd(TitleT)|%Vd(TitleS)>%?mv(3)<%Vd(Volume)|%Vd(Progress)>%?St(battery display)<%Vd(BarW)|%Vd(BarN)>%?if(%ft(themes/iclassic160.preferences,info_1:),=,none)<|%Vd(Info1)>%?if(%ft(themes/iclassic160.preferences,info_2:),=,none)<|%Vd(Info2)>%?if(%ft(themes/iclassic160.preferences,info_3:),=,none)<|%Vd(Info3)>%?if(%ft(themes/iclassic160.preferences,info_4:),=,none)<|%Vd(Info4)>
+#
+# Play state, on the left as on the iPod
+%V(2,2,14,12,2)%Vf(000000)
+%?mh<À|%?mp<|A|B|G|F>>
+#
+# Title, centred: the time in its place if time_in_title is on. BarW
+# without the battery's number, BarN with it, narrower by its width
+%Vl(BarW,28,1,104,13,-)%Vf(000000)
+%ac%?if(%ft(themes/iclassic160.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
+%Vl(BarN,48,1,64,13,-)%Vf(000000)
+%ac%?if(%ft(themes/iclassic160.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
+#
+# The busy spinner, against the battery or its number
+%Vl(BarW,133,2,12,12,2)%Vf(000000)
+%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+%Vl(BarN,112,2,12,12,2)%Vf(000000)
+%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+#
+# The battery's number, "100%" wide, against the battery
+%Vl(BarN,124,3,22,11,3)%Vf(000000)
+%ar%bl%%
+#
+# Battery
+%V(146,2,12,12,2)%Vf(000000)
+%?bc<%?bl<·|·|¸|¸|¸|¸|¹|º>|%?bl<1|1|2|3|4|5|6|7>>
+#
+# Repeat and shuffle under the battery, as on the iPod
+%V(133,18,12,12,2)%Vf(000000)
+%?mm<|J|J|J|J>
+%V(146,18,12,12,2)%Vf(000000)
+%?ps<H|>
+#
+# Cover
+%V(4,20,72,72,-)
+%Cl(0,0,72,72,c,c)%Cd
+#
+# Its reflection, fading into the page
+%V(4,92,72,12,-)
+%Cd(-,-,-,-,-,reflect,40)
+#
+# Title, wrapped onto two lines when it is too wide for one, then four rows,
+# each what its theme option names. One stack, centred on the cover; a row
+# set to none is hidden and closes up
+%Vl(TitleS,82,24,76,13,-)%Vk(20,72)%Vf(000000)
+%s%?it<%it|%fn>
+%Vl(TitleT,82,24,76,26,-)%Vk(20,72)%Vf(000000)
+%wt(%it,tl)
+%Vl(Info1,82,50,76,11,3)%Vk(20,72)%Vf(000000)
+%s%?if(%ft(themes/iclassic160.preferences,info_1:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic160.preferences,info_1:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic160.preferences,info_1:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic160.preferences,info_1:),=,composer)<%ic|%?if(%ft(themes/iclassic160.preferences,info_1:),=,genre)<%ig|%?if(%ft(themes/iclassic160.preferences,info_1:),=,year)<%iy|%?if(%ft(themes/iclassic160.preferences,info_1:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic160.preferences,info_1:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic160.preferences,info_1:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic160.preferences,info_1:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic160.preferences,info_1:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic160.preferences,info_1:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic160.preferences,info_1:),=,comment)<%iC|>>>>>>>>>>>>>
+%Vl(Info2,82,61,76,11,3)%Vk(20,72)%Vf(555555)
+%s%?if(%ft(themes/iclassic160.preferences,info_2:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic160.preferences,info_2:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic160.preferences,info_2:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic160.preferences,info_2:),=,composer)<%ic|%?if(%ft(themes/iclassic160.preferences,info_2:),=,genre)<%ig|%?if(%ft(themes/iclassic160.preferences,info_2:),=,year)<%iy|%?if(%ft(themes/iclassic160.preferences,info_2:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic160.preferences,info_2:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic160.preferences,info_2:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic160.preferences,info_2:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic160.preferences,info_2:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic160.preferences,info_2:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic160.preferences,info_2:),=,comment)<%iC|>>>>>>>>>>>>>
+%Vl(Info3,82,72,76,11,3)%Vk(20,72)%Vf(555555)
+%s%?if(%ft(themes/iclassic160.preferences,info_3:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic160.preferences,info_3:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic160.preferences,info_3:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic160.preferences,info_3:),=,composer)<%ic|%?if(%ft(themes/iclassic160.preferences,info_3:),=,genre)<%ig|%?if(%ft(themes/iclassic160.preferences,info_3:),=,year)<%iy|%?if(%ft(themes/iclassic160.preferences,info_3:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic160.preferences,info_3:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic160.preferences,info_3:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic160.preferences,info_3:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic160.preferences,info_3:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic160.preferences,info_3:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic160.preferences,info_3:),=,comment)<%iC|>>>>>>>>>>>>>
+%Vl(Info4,82,83,76,11,3)%Vk(20,72)%Vf(555555)
+%s%?if(%ft(themes/iclassic160.preferences,info_4:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic160.preferences,info_4:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic160.preferences,info_4:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic160.preferences,info_4:),=,composer)<%ic|%?if(%ft(themes/iclassic160.preferences,info_4:),=,genre)<%ig|%?if(%ft(themes/iclassic160.preferences,info_4:),=,year)<%iy|%?if(%ft(themes/iclassic160.preferences,info_4:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic160.preferences,info_4:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic160.preferences,info_4:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic160.preferences,info_4:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic160.preferences,info_4:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic160.preferences,info_4:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic160.preferences,info_4:),=,comment)<%iC|>>>>>>>>>>>>>
+#
+# Progress: the time gone, the bar, the time left. Two-tone, dark over black
+%Vl(Progress,0,106,32,11,3)%Vf(000000)
+%ar%pc
+%Vl(Progress,35,107,90,4,-)%Vf(555555)
+%pb(0,0,-,-,noborder)
+%Vl(Progress,35,111,90,4,-)%Vf(000000)
+%pb(0,0,-,-,noborder)
+#- Its reflection, fading into the page as the track's does
+%Vl(Progress,35,115,90,1,-)%Vf(3a3a3a)
+%pb(0,0,-,-,noborder)
+%Vl(Progress,35,116,90,1,-)%Vf(666666)
+%pb(0,0,-,-,noborder)
+%Vl(Progress,35,117,90,1,-)%Vf(8e8e8e)
+%pb(0,0,-,-,noborder)
+%Vl(Progress,35,118,90,1,-)%Vf(b4b4b4)
+%pb(0,0,-,-,noborder)
+%Vl(Progress,35,119,90,1,-)%Vf(d6d6d6)
+%pb(0,0,-,-,noborder)
+%Vl(Progress,35,120,90,1,-)%Vf(f0f0f0)
+%pb(0,0,-,-,noborder)
+%Vl(Progress,128,106,32,11,3)%Vf(000000)
+%al-%pr
+#
+# Volume, in the progress bar's place
+%Vl(Volume,18,105,12,12,2)%Vf(000000)
+%?pv<M|N|N>
+%Vl(Volume,35,107,90,4,-)%Vf(555555)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,111,90,4,-)%Vf(000000)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,115,90,1,-)%Vf(3a3a3a)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,116,90,1,-)%Vf(666666)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,117,90,1,-)%Vf(8e8e8e)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,118,90,1,-)%Vf(b4b4b4)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,119,90,1,-)%Vf(d6d6d6)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,120,90,1,-)%Vf(f0f0f0)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,130,105,12,12,2)%Vf(000000)
+O

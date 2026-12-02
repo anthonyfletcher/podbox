@@ -1,0 +1,46 @@
+#-----------------------------------------------#
+#iclassic160
+#(CC-BY-SA 3.0) after iClassic Square by Humberto Santana
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+#-- Album header --#
+# The cover, name and counts above an album's tracks, a book's chapters
+# and a podcast's episodes. off keeps all the list's rows.
+# Possible Values: on, off
+album_header: on
+#
+#-- Episode notes --#
+# The selected podcast episode's notes in a box below its list. off keeps
+# all the list's rows.
+# Possible Values: on, off
+episode_notes: on
+#
+#-- Time in title --#
+# The time in place of Now Playing and of the main menu's title.
+# Possible Values: off, on
+time_in_title: on
+#
+#-- Now Playing row 1 --#
+# What row 1 under the song's title shows on the playing screen.
+# Possible Values: none, artist, album_artist, album, composer, genre,
+# year, track, position, format, bitrate, plays, next, comment
+info_1: artist
+#
+#-- Now Playing row 2 --#
+# What row 2 under the song's title shows on the playing screen.
+# Possible Values: none, artist, album_artist, album, composer, genre,
+# year, track, position, format, bitrate, plays, next, comment
+info_2: album
+#
+#-- Now Playing row 3 --#
+# What row 3 under the song's title shows on the playing screen.
+# Possible Values: none, artist, album_artist, album, composer, genre,
+# year, track, position, format, bitrate, plays, next, comment
+info_3: position
+#
+#-- Now Playing row 4 --#
+# What row 4 under the song's title shows on the playing screen.
+# Possible Values: none, artist, album_artist, album, composer, genre,
+# year, track, position, format, bitrate, plays, next, comment
+info_4: none
