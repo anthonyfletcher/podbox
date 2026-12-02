@@ -53,7 +53,7 @@ jobs:
         run: |
           ./build-hw.sh ipod6g
           test -s build-hw-ipod6g/rockbox.zip
-          unzip -l build-hw-ipod6g/rockbox.zip | grep -E '\\.rockbox/(rockbox\\.ipod|themes/scrim/.*\\.sbs)' | head -20
+          unzip -l build-hw-ipod6g/rockbox.zip | grep -E '\.rockbox/(rockbox\.ipod|themes/scrim/.*\.sbs)' | head -20
 
       - name: Upload iPod 6G firmware package
         uses: actions/upload-artifact@v4
