@@ -1360,6 +1360,7 @@ static int32_t handle_command(struct IAPContext* ctx, uint8_t lingo, uint16_t co
 
 static IAPBool send_sample_rate_caps_cb(struct IAPContext* ctx);
 static IAPBool send_acc_info_caps_cb(struct IAPContext* ctx);
+static IAPBool send_volume_cb(struct IAPContext* ctx);
 
 static IAPBool transition_idps_to_auth_cb(struct IAPContext* ctx) {
     print("starting accessory authentication");
@@ -1379,7 +1380,7 @@ static int32_t handle_in_connected(struct IAPContext* ctx, uint8_t lingo, uint16
             ctx->acc_info_asked = 0;
             switch(swap_32(request->options) & IAPIdentifyDeviceLingoesOptions_AuthMask) {
             case IAPIdentifyDeviceLingoesOptions_NoAuth:
-                /* The rates are asked for once authenticated, so digital
+                /* The rates are asked for once authenticating, so digital
                  * audio without authentication would never hear one: one
                  * with a device ID is authenticated all the same, as
                  * ipod-gadget does. Any other is asked about itself at
@@ -1457,6 +1458,12 @@ static IAPBool send_auth_challenge_sig_cb(struct IAPContext* ctx) {
         request->retry = 1;
     }
     check_ret(_iap_send_packet(ctx, IAPLingoID_General, IAPGeneralCommandID_GetAccessoryAuthenticationSignature, _iap_next_trans_id(ctx), request_span.ptr), iap_false);
+    /* The accessory is served from here on, as an iPod does once the
+     * certificate is in: a car (Renault Megane III) signs only a minute
+     * later, and opens its audio stream only once the rates are asked */
+    ctx->on_send_complete = ctx->lingoes & IAPIdentifyDeviceLingoesLingoBits_DisplayRemote ? send_volume_cb
+                          : ctx->lingoes != 0                                            ? send_acc_info_caps_cb
+                                                                                         : send_sample_rate_caps_cb;
     return iap_true;
 }
 
@@ -1467,8 +1474,8 @@ static IAPBool send_sample_rate_caps_cb(struct IAPContext* ctx) {
 }
 
 /* A Display Remote that identified by IdentifyDeviceLingoes is told the
- * volume once authenticated, unasked, as RetIPodStateInfo: a speaker dock
- * that never subscribes plays nothing until told. Trap: a
+ * volume once its certificate is in, unasked, as RetIPodStateInfo: a speaker
+ * dock that never subscribes plays nothing until told. Trap: a
  * RemoteEventNotification it did not subscribe to makes the dock reset the
  * bus. */
 static IAPBool send_volume_cb(struct IAPContext* ctx) {
@@ -1487,7 +1494,7 @@ static IAPBool send_volume_cb(struct IAPContext* ctx) {
 
 /* An accessory that identified by IdentifyDeviceLingoes is asked what it
  * can say about itself, as the serial side asks one, then for its rates if
- * it is authenticated or takes digital audio; each RetAccessoryInfo then
+ * it authenticates or takes digital audio; each RetAccessoryInfo then
  * asks for the next item it offers. */
 static IAPBool send_acc_info_caps_cb(struct IAPContext* ctx) {
     struct IAPSpan               request = _iap_get_buffer_for_send_payload(ctx);
@@ -1496,7 +1503,7 @@ static IAPBool send_acc_info_caps_cb(struct IAPContext* ctx) {
     payload->type        = IAPAccInfoType_AccInfoCaps;
     ctx->acc_info_asked |= 1 << IAPAccInfoType_AccInfoCaps;
     check_ret(_iap_send_packet(ctx, IAPLingoID_General, IAPGeneralCommandID_GetAccessoryInfo, _iap_next_trans_id(ctx), request.ptr), iap_false);
-    if(ctx->phase == IAPPhase_Authed || (ctx->lingoes & IAPIdentifyDeviceLingoesLingoBits_DigitalAudio)) {
+    if(ctx->phase != IAPPhase_Connected || (ctx->lingoes & IAPIdentifyDeviceLingoesLingoBits_DigitalAudio)) {
         ctx->on_send_complete = send_sample_rate_caps_cb;
     }
     return iap_true;
@@ -1549,10 +1556,7 @@ static int32_t handle_in_auth(struct IAPContext* ctx, uint8_t lingo, uint16_t co
             alloc_response(IAPAckAccAuthSigPayload);
             response->status = IAPAckStatus_Success;
 
-            ctx->phase            = IAPPhase_Authed;
-            ctx->on_send_complete = ctx->lingoes & IAPIdentifyDeviceLingoesLingoBits_DisplayRemote ? send_volume_cb
-                                  : ctx->lingoes != 0                                            ? send_acc_info_caps_cb
-                                                                                                 : send_sample_rate_caps_cb;
+            ctx->phase = IAPPhase_Authed;
 
             return IAPGeneralCommandID_AckAccessoryAuthenticationStatus;
         } break;
