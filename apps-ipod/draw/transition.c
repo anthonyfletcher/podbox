@@ -21,8 +21,8 @@
  * the bounding box of the old and new ones when they differ. Everything
  * outside it, the status bar and any panel, changes at once as the slide
  * starts. A change to or from a screen with no list, such as Now Playing,
- * slides the whole screen. Columns are kept even, as the 5G's BCM takes
- * pixels in pairs.
+ * slides the whole screen, less a status bar the two screens share. Columns
+ * are kept even, as the 5G's BCM takes pixels in pairs.
  *
  * The copy is static: taken from the heap when the setting is switched on,
  * it would come out of the audio buffer and stop the music.
@@ -96,6 +96,32 @@ static void area_union(struct area *a, const struct area *b)
     a->y = y0;
     a->w = x1 - x0;
     a->h = y1 - y0;
+}
+
+/* A whole-screen slide keeps a status bar still when both screens have one:
+ * the band above the list area, where the old and new pixels mostly agree.
+ * Its title may differ and changes at once, as it does between lists; a
+ * screen with art or anything else up there differs and slides with the
+ * rest. Taller than this is not a bar. */
+#define BAR_MAX     40
+#define BAR_SAME_PC 60
+
+static void keep_bar(struct area *a, const fb_data *screen)
+{
+    struct area now;
+    list_area(&now);
+    int band = MAX(old_area.y, now.y);
+    if (band <= 0 || band > BAR_MAX)
+        return;
+
+    int same = 0;
+    for (int i = 0; i < LCD_WIDTH * band; i++)
+        same += old_screen[i] == screen[i];
+    if (same * 100 < LCD_WIDTH * band * BAR_SAME_PC)
+        return;
+
+    a->y = band;
+    a->h = LCD_HEIGHT - band;
 }
 
 /* ---- the slide's frames ------------------------------------------------- */
@@ -214,6 +240,8 @@ void transition_run(void)
         list_area(&a);
         area_union(&a, &old_area);
     }
+    else
+        keep_bar(&a, FBADDR(0, 0));
     if (!lcd_updates_held() || area_empty(&a))
     {
         lcd_release_updates();
