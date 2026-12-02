@@ -6730,7 +6730,7 @@ bool browser_db_album_header(struct browser_context *c,
     int level = c->currextra;
     long seek, last_disc = -1;
     int row, i;
-    bool shared;
+    bool shared, genre_conflict = false, genre_seen = false;
 
     if (c->currtable != TABLE_NAVIBROWSE || level < 1
         || csi->tagorder[level] != tag_title
@@ -6786,12 +6786,30 @@ bool browser_db_album_header(struct browser_context *c,
     {
         struct tagentry *e = browser_db_get_entry(c, i);
         long v;
+        char genre[128];
 
         if (!e)
             break;
         if (e->newtable != TABLE_PLAYTRACK)
             continue;
         h->tracks++;
+        /* Genre is read from the browsed album's tracks, never playback state.
+         * A mixed-genre album has no single genre, so leave the field empty. */
+        if (!genre_conflict
+            && tagcache_entry_string(e->idx_id, tag_genre, genre, sizeof(genre))
+            && genre[0] && strcmp(genre, UNTAGGED))
+        {
+            if (!genre_seen)
+            {
+                strlcpy(h->genre, genre, sizeof(h->genre));
+                genre_seen = true;
+            }
+            else if (strcasecmp(h->genre, genre))
+            {
+                h->genre[0] = '\\0';
+                genre_conflict = true;
+            }
+        }
         if (tagcache_entry_numeric(e->idx_id, tag_length, &v) && v > 0)
             h->length_ms += v;
         if (!tagcache_entry_numeric(e->idx_id, tag_discnumber, &v) || v < 0)
@@ -7841,6 +7859,20 @@ int browser_db_get_entry_range(struct browser_context *c, int id)
         || (idx_id = book_single_track(row, &al)) < 0)
         return -1;
     return book_track_percent(row, &al, idx_id);
+}
+
+long browser_db_get_entry_duration(struct browser_context *c, int id)
+{
+    struct tagentry *entry;
+    long length;
+
+    if (id < c->special_entry_count
+        || browser_db_get_entry_kind(c, id) != LIST_ROW_TRACK
+        || !(entry = loaded_entry(c, id))
+        || !tagcache_entry_numeric(entry->idx_id, tag_length, &length)
+        || length <= 0)
+        return -1;
+    return length;
 }
 
 int browser_db_row_disc(struct browser_context *c, int row)
