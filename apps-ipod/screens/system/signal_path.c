@@ -82,10 +82,10 @@ enum icon
     IC_FILE, IC_USB, IC_REPLAYGAIN, IC_LOWER, IC_RATE, IC_CROSSFEED,
     IC_ROOM, IC_EQ, IC_LOUDNESS, IC_PBE, IC_AFR, IC_SURROUND, IC_CHANNELS,
     IC_COMPRESSOR, IC_DITHER, IC_TONE, IC_HEADPHONES, IC_LINE_OUT,
-    IC_SILENT, IC_COUNT
+    IC_SILENT, IC_VINYL, IC_COUNT
 };
 
-#define MAX_STAGES 18
+#define MAX_STAGES 19
 #define DETAIL_LEN 40
 
 struct stage
@@ -148,6 +148,10 @@ static const int crossfeed_names[] = {
 };
 static const int room_names[] = {
     LANG_OFF, LANG_ROOM_SMALL, LANG_ROOM_MEDIUM, LANG_ROOM_LARGE
+};
+static const int vinyl_noise_names[] = {
+    LANG_OFF, LANG_VINYL_NOISE_LIGHT, LANG_VINYL_NOISE_MEDIUM,
+    LANG_VINYL_NOISE_HEAVY
 };
 static const int channel_names[] = {
     LANG_CHANNEL_STEREO, LANG_CHANNEL_MONO, LANG_CHANNEL_CUSTOM,
@@ -230,6 +234,17 @@ static void add_changes(struct path *p, unsigned long rate)
             strlcpy(s->detail[1], str(LANG_SIGNAL_PATH_FILTERED), DETAIL_LEN);
     }
 
+    /* Vinyl stays active once used, passing the sound through when off */
+    if (global_settings.vinyl &&
+        !(dsp_proc_bypassed(dsp) & BIT_N(DSP_PROC_VINYL)))
+    {
+        s = add(p, IC_VINYL, true, str(LANG_VINYL));
+        snprintf(s->detail[0], DETAIL_LEN, "%s: %s", str(LANG_VINYL_NOISE),
+                 choice(vinyl_noise_names, ARRAYLEN(vinyl_noise_names),
+                        global_settings.vinyl_noise));
+        if (global_settings.vinyl_wow)
+            strlcpy(s->detail[1], str(LANG_VINYL_WOW), DETAIL_LEN);
+    }
     if (in_path(dsp, DSP_PROC_CROSSFEED))
         strlcpy(add(p, IC_CROSSFEED, true, str(LANG_CROSSFEED))->detail[0],
                 choice(crossfeed_names, ARRAYLEN(crossfeed_names),
@@ -469,7 +484,7 @@ static void load_layout(void)
 
 static struct
 {
-    unsigned char buf[6144];
+    unsigned char buf[6656];
     const unsigned char *glyph[IC_COUNT];
     int size;                   /* every glyph is size by size */
 } icons;

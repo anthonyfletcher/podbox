@@ -311,9 +311,23 @@ static int crossfeed_custom_row(int action,
               &compressor_threshold, &compressor_gain, &compressor_ratio,
               &compressor_knee, &compressor_attack, &compressor_release);
 
+/* Vinyl: its two settings show only while it is on */
+static int vinyl_row(int action, const struct menu_item_ex *this_item,
+                     struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.vinyl)
+        return ACTION_EXIT_MENUITEM;
+    return lowlatency_callback(action, this_item, this_list);
+}
+
+MENUITEM_SETTING(vinyl, &global_settings.vinyl, lowlatency_callback);
+MENUITEM_SETTING(vinyl_noise, &global_settings.vinyl_noise, vinyl_row);
+MENUITEM_SETTING(vinyl_wow, &global_settings.vinyl_wow, vinyl_row);
+
 MAKE_MENU(effects_menu, ID2P(LANG_EFFECTS), NULL, Icon_NOICON,
           &pbe, &pbe_precut, &afr_enabled, &channel_config, &stereo_width,
-          &spatial_menu, &compressor_menu, &compressor_standard);
+          &spatial_menu, &vinyl, &vinyl_noise, &vinyl_wow,
+          &compressor_menu, &compressor_standard);
 
 /* Every row here is advanced, so Standard hides the whole menu */
 MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
@@ -334,11 +348,13 @@ MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
  * listening rows, working on that set for as long as the menu is open */
 MAKE_MENU(edit_usb_dac_menu, ID2P(LANG_EDIT_USB_DAC_SOUND), NULL, Icon_Audio,
           &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
-          &stereo_width, &spatial_menu, &compressor_menu,
+          &stereo_width, &spatial_menu, &vinyl, &vinyl_noise, &vinyl_wow,
+          &compressor_menu,
           &compressor_standard);
 MAKE_MENU(edit_dock_menu, ID2P(LANG_EDIT_DOCK_CAR_SOUND), NULL, Icon_Audio,
           &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
-          &stereo_width, &spatial_menu, &compressor_menu,
+          &stereo_width, &spatial_menu, &vinyl, &vinyl_noise, &vinyl_wow,
+          &compressor_menu,
           &compressor_standard);
 
 static int edit_sound(void *param)

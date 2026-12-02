@@ -562,9 +562,9 @@ pga_process:
     ldmpc   regs=r4-r8
     .size   pga_process, .-pga_process
 
-/* Tone controls done in software and Loudness Compensation use it. Only
-   the tone controls put it in CPU_PP's IRAM: it is 584 bytes there, and
-   the PortalPlayer players' IRAM is short */
+/* Tone controls done in software and the Vinyl stage use it. Only the tone
+   controls put it in CPU_PP's IRAM: it is 584 bytes there, and the
+   PortalPlayer players' IRAM is short */
 #if !defined(CPU_ARM_MICRO)
 /****************************************************************************
  * void filter_process(struct dsp_filter *f, int32_t *buf[], int count,

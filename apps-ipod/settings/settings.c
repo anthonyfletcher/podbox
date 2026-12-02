@@ -106,6 +106,7 @@ static long lasttime = 0;
 
 #include "dsp_proc_settings.h"
 #include "room.h"
+#include "vinyl.h"
 #include "vspeakers.h"
 #include "audio/playback.h"
 #include "screens/browse/browser.h"    /* browser_albumart_invalidate */
@@ -1472,6 +1473,9 @@ void settings_apply_dsp(void)
 
 void settings_apply_listening(void)
 {
+    dsp_vinyl_set_noise(global_settings.vinyl_noise);
+    dsp_vinyl_set_wow(global_settings.vinyl_wow);
+    dsp_vinyl_enable(global_settings.vinyl);
     dsp_set_crossfeed_angle(global_settings.crossfeed_angle);
     dsp_set_crossfeed_type(global_settings.crossfeed);
     dsp_set_crossfeed_direct_gain(global_settings.crossfeed_direct_gain);

@@ -57,7 +57,7 @@
     X(surround_enabled) X(surround_balance) X(surround_fx1) \
     X(surround_fx2) X(surround_method2) X(surround_mix) \
     X(afr_enabled) X(pbe) X(pbe_precut) X(compressor_settings) \
-    X(compressor_strength)
+    X(compressor_strength) X(vinyl) X(vinyl_noise) X(vinyl_wow)
 
 struct listening
 {
@@ -166,7 +166,8 @@ int output_sound_choice(enum output_sound_to to)
 /** Off **/
 
 #define LISTENING_STAGES \
-    (BIT_N(DSP_PROC_CROSSFEED) | BIT_N(DSP_PROC_ROOM) | \
+    (BIT_N(DSP_PROC_VINYL) | \
+     BIT_N(DSP_PROC_CROSSFEED) | BIT_N(DSP_PROC_ROOM) | \
      BIT_N(DSP_PROC_EQUALIZER) | BIT_N(DSP_PROC_PBE) | BIT_N(DSP_PROC_AFR) | \
      BIT_N(DSP_PROC_SURROUND) | BIT_N(DSP_PROC_CHANNEL_MODE) | \
      BIT_N(DSP_PROC_COMPRESSOR))

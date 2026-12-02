@@ -15,6 +15,7 @@ dsp/surround.c
 dsp/surround_frames.c
 dsp/room.c
 dsp/room_frames.c
+dsp/vinyl.c
 dsp/dsp_filter.c
 dsp/dsp_misc.c
 dsp/dsp_sample_io.c

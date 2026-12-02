@@ -1177,6 +1177,9 @@ struct user_settings
     int room_level;             /* percent */
     bool room_tail;
     int room_reflections;       /* ROOM_REFLECT_* */
+    bool vinyl;
+    int vinyl_noise;            /* VINYL_NOISE_* */
+    bool vinyl_wow;
     bool loudness;              /* Loudness Compensation */
     int loudness_reference;     /* volume, dB */
     /* The sound profile last loaded or saved, its name without ".cfg" */

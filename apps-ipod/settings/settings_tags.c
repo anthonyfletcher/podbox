@@ -117,6 +117,9 @@ static const struct tag_row tag_rows[] = {
 { "room level",          TAG_SOUND,                              "room reflections" },
 { "room tail",           TAG_SOUND|TAG_BATTERY,                  "room reverb echo decay" },
 { "room reflections",    TAG_ADVANCED|TAG_SOUND|TAG_BATTERY,     "room cpu" },
+{ "vinyl",               TAG_SOUND,                              "record turntable lp analogue crackle" },
+{ "vinyl noise",         TAG_SOUND,                              "vinyl record crackle hiss surface" },
+{ "vinyl wow",           TAG_SOUND,                              "vinyl record turntable pitch flutter" },
 
 /* equalizer. The per-band filters carry no lang_id, so they are not here:
  * search would have no name to show for them. */

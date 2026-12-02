@@ -73,6 +73,7 @@
 #include "audio/voice_thread.h"
 #include "audio/spoken_speed.h"         /* spoken_speed_set */
 #include "room.h"                       /* dsp_room_set_* */
+#include "vinyl.h"                      /* dsp_vinyl_* */
 #include "vspeakers.h"                  /* dsp_set_crossfeed_angle */
 #include "system/output_sound.h"
 
@@ -1670,6 +1671,16 @@ const struct settings_list settings[] = {
                    dsp_room_set_reflections, 4,
                    ID2P(LANG_ROOM_REFLECT_8), ID2P(LANG_ROOM_REFLECT_8_HALF),
                    ID2P(LANG_ROOM_REFLECT_6), ID2P(LANG_ROOM_REFLECT_4)),
+    OFFON_SETTING(F_SOUNDSETTING, vinyl, LANG_VINYL, false, "vinyl",
+                  dsp_vinyl_enable),
+    CHOICE_SETTING(F_SOUNDSETTING, vinyl_noise, LANG_VINYL_NOISE,
+                   VINYL_NOISE_LIGHT, "vinyl noise", "off,light,medium,heavy",
+                   dsp_vinyl_set_noise, 4,
+                   ID2P(LANG_OFF), ID2P(LANG_VINYL_NOISE_LIGHT),
+                   ID2P(LANG_VINYL_NOISE_MEDIUM),
+                   ID2P(LANG_VINYL_NOISE_HEAVY)),
+    OFFON_SETTING(F_SOUNDSETTING, vinyl_wow, LANG_VINYL_WOW, false,
+                  "vinyl wow", dsp_vinyl_set_wow),
     OFFON_SETTING(F_SOUNDSETTING, loudness, LANG_LOUDNESS, false,
                   "loudness", loudness_enable),
     /* Up to the codec's greatest volume: +6 dB on the WM8758 and WM8975,
