@@ -896,6 +896,9 @@ static void track_list_free_info(struct track_info *infop)
     track_list_free_buf_info(tbip);
 }
 
+static void clear_last_folder_album_art(void);
+static bool art_fill_waiting(int hid);
+
 /* Close all open handles in the range except the for the current track
    if preserving that */
 static void track_list_clear(unsigned int action)
@@ -934,6 +937,29 @@ static void track_list_clear(unsigned int action)
         }
 
         hid = next_hid;
+    }
+
+    /* The current track is kept, and a seek can make its audio rebuffer in
+       place: don't leave cached folder art that no track uses right after
+       it, or there may be no room to rebuffer and nothing to free */
+    if (action == TRACK_LIST_KEEP_CURRENT)
+    {
+        struct track_info info;
+        bool used = false;
+
+        if (track_list_current(0, &info))
+        {
+            FOREACH_ALBUMART(i)
+            {
+                if (last_folder_aa_hid[i] != 0 &&
+                    (info.aa_hid[i] == last_folder_aa_hid[i] ||
+                     art_fill_waiting(last_folder_aa_hid[i])))
+                    used = true;
+            }
+        }
+
+        if (!used)
+            clear_last_folder_album_art();
     }
 }
 
@@ -2287,7 +2313,10 @@ static bool audio_load_cuesheet(struct track_info *infop,
                                 struct mp3entry *track_id3)
 {
     struct cuesheet *cue = get_current_cuesheet();
-    track_id3->cuesheet = NULL;
+
+    /* Loading the track again after a full buffer stopped it keeps the
+       cuesheet that an earlier attempt buffered */
+    track_id3->cuesheet = (cue && infop->cuesheet_hid >= 0) ? cue : NULL;
 
     if (cue && infop->cuesheet_hid == ERR_HANDLE_NOT_FOUND)
     {
@@ -3135,6 +3164,11 @@ static int audio_finish_load_track(struct track_info *infop)
         goto audio_finish_load_track_exit;
     }
 
+    /* Loading the cuesheet and album art yields, and the buffering thread
+       may then move unpinned handles, so keep track_id3 where it is until
+       we are done with it */
+    buf_pin_handle(infop->id3_hid, true);
+
     struct track_info user_cur;
 
     track_list_user_current(0, &user_cur);
@@ -3145,8 +3179,11 @@ static int audio_finish_load_track(struct track_info *infop)
         filling = STATE_STOPPED;
         logf("buffering stopped (current_track: %b, current_user: %b)", infop->self_hid == cur_info.self_hid, is_current_user);
         if (is_current_user)
+        {
+            buf_pin_handle(infop->id3_hid, false);
             /* audio_finish_load_track_exit not needed as playback restart is already initiated */
             return trackstat;
+        }
 
         goto audio_finish_load_track_exit;
     }
@@ -3293,6 +3330,9 @@ static int audio_finish_load_track(struct track_info *infop)
     }
 
 audio_finish_load_track_exit:
+    if (track_id3)
+        buf_pin_handle(infop->id3_hid, false);
+
     /* A track ready to decode has its art filled after the codec starts */
     if (trackstat != LOAD_TRACK_READY)
         art_fill_now(infop);
@@ -3637,13 +3677,13 @@ static void audio_finalise_track_change(void)
 
     struct track_info info;
     bool have_info = track_list_current(0, &info);
-    struct mp3entry *track_id3 = NULL;
+    int track_id3_hid = ERR_HANDLE_NOT_FOUND;
 
     /* Update the current cuesheet if any and enabled */
     if (have_info)
     {
         buf_read_cuesheet(info.cuesheet_hid);
-        track_id3 = bufgetid3(info.id3_hid);
+        track_id3_hid = info.id3_hid;
 
         /* Recomputed as well as remembered: when pause_on_track_change was
          * decided the next track_info may have been missing, on a low buffer
@@ -3662,7 +3702,10 @@ static void audio_finalise_track_change(void)
 
     id3_mutex_lock();
 
-    id3_write(PLAYING_ID3, track_id3);
+    /* Find the metadata only now: waiting for the lock may have let the
+       buffering thread move the handle, and a pointer taken before would
+       copy whatever is there now */
+    id3_write(PLAYING_ID3, bufgetid3(track_id3_hid));
 
     /* The skip is technically over */
     skip_pending = TRACK_SKIP_NONE;
@@ -3675,7 +3718,7 @@ static void audio_finalise_track_change(void)
     audio_playlist_track_change();
 
     if (filling == STATE_STOPPED)
-        audio_auto_change_frequency(track_id3, true);
+        audio_auto_change_frequency(id3_get(PLAYING_ID3), true);
 }
 
 /* Actually begin a transition and take care of the codec change - may complete

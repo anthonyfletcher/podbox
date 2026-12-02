@@ -1031,10 +1031,41 @@ static void draw_reflection(struct screen *display, const fb_data *pixels,
 void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
                     int handle_id, bool clear)
 {
-    if (!gwps || !gwps->data || !gwps->display || handle_id < 0 || !aa)
+    if (!gwps || !gwps->data || !gwps->display || !aa)
         return;
 
     struct wps_data *data = gwps->data;
+    struct skin_albumart_draw *win =
+            SKINOFFSETTOPTR(get_skin_buffer(data), aa->draw_win);
+
+    /* What is on screen may be another track's art, and the playing track
+     * may have none, so a clear takes the whole box, or the %Cd window's
+     * part of it, when the box's size is known. A reflection's height is
+     * the art's own, so it still needs the bitmap. */
+    if (clear && aa->width > 0 && aa->height > 0 && !(win && win->reflect))
+    {
+        int x = aa->x, y = aa->y, w = aa->width, h = aa->height;
+
+        if (win && win->w > 0 && win->h > 0)
+        {
+            int x2 = MIN(x + w, win->x + win->w);
+            int y2 = MIN(y + h, win->y + win->h);
+            x = MAX(x, win->x);
+            y = MAX(y, win->y);
+            w = x2 - x;
+            h = y2 - y;
+        }
+        if (w > 0 && h > 0)
+        {
+            gwps->display->set_drawmode(DRMODE_SOLID|DRMODE_INVERSEVID);
+            gwps->display->fillrect(x, y, w, h);
+            gwps->display->set_drawmode(DRMODE_SOLID);
+        }
+        return;
+    }
+
+    if (handle_id < 0)
+        return;
 
     /* A blurring chain has already rendered this track's art into the skin's
      * own buffer, at its own size; everything else drew, or will draw, from
@@ -1097,8 +1128,6 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
      * what lets one buffered bitmap serve several cut-outs. Clipped to the
      * art on both axes; a window that misses it entirely draws nothing. */
     short sx = 0, sy = 0;
-    struct skin_albumart_draw *win =
-            SKINOFFSETTOPTR(get_skin_buffer(data), aa->draw_win);
 
     if (win && win->reflect)
     {

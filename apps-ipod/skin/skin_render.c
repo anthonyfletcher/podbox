@@ -154,6 +154,10 @@ static bool flip_clear_owed;
 /* That repaint is one pass deep: a backdrop conditional the pass itself
  * flips again would otherwise recurse until the stack runs out */
 static bool flip_repainting;
+/* True during a full refresh, which draws every conditional's branch, not
+ * only the ones whose value changed: a viewport skipped with refresh mode 0
+ * would otherwise leave an unchanged %?C<%Cd|> showing the last cover. */
+static bool full_refresh;
 
 static inline struct skin_element*
 get_child(OFFSETTYPE(struct skin_element**) children, int child)
@@ -1246,11 +1250,11 @@ static bool skin_render_line(struct skin_element* line, struct skin_draw_info *i
                 else if (se_child->type == LINE)
                     func = skin_render_line;
 
-                if (value != last_value)
+                if (value != last_value || full_refresh)
                 {
                     info->refresh_type = SKIN_REFRESH_ALL;
                     info->force_redraw = true;
-                    if (last_value >= 0 &&
+                    if (value != last_value && last_value >= 0 &&
                         info->skin_vp->output_to_backdrop_buffer)
                         backdrop_flipped = true;
                 }
@@ -2250,6 +2254,7 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
     if (old_refresh_mode & (SKIN_REFRESH_DYNAMIC | SKIN_REFRESH_SCROLL))
         data->textbox_moving = false;
 
+    full_refresh = (old_refresh_mode&SKIN_REFRESH_ALL) == SKIN_REFRESH_ALL;
     for (viewport = SKINOFFSETTOPTR(skin_buffer, data->tree);
          viewport;
          viewport = SKINOFFSETTOPTR(skin_buffer, viewport->next))
@@ -2412,6 +2417,7 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
 
         refresh_mode = old_refresh_mode;
     }
+    full_refresh = false;
     skin_backdrop_set_buffer(-1, skin_viewport);
     skin_backdrop_show(data->backdrop_id);
     if (screen_clear_owed)
