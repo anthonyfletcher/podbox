@@ -237,6 +237,22 @@ bool skinlist_item_is_playing(int offset, bool wrap)
     return current_list->callback_item_is_playing(item, current_list->data);
 }
 
+const char *skinlist_get_item_duration(int offset, bool wrap,
+                                       char *buf, size_t buf_size)
+{
+    int item = offset_to_item(offset, wrap);
+    const char *ret;
+
+    if (item < 0 || !current_list || !current_list->callback_get_item_duration
+        || !current_list->callback_get_item_kind
+        || current_list->callback_get_item_kind(item, current_list->data)
+           != LIST_ROW_TRACK)
+        return NULL;
+    ret = current_list->callback_get_item_duration(item, current_list->data,
+                                                   buf, buf_size);
+    return ret ? P2STR((unsigned char *)ret) : NULL;
+}
+
 int skinlist_get_item_disc(int offset, bool wrap)
 {
     int item = offset_to_item(offset, wrap);
