@@ -102,8 +102,9 @@ static void system_restore(void)
 
 #ifdef HAVE_IDLE_SLEEP
 /* Falling asleep (idle_sleep.c): what a power-off writes, so that a reset
- * while asleep loses nothing. Not on a battery too low to write safely, as
- * the power-off does not either. */
+ * while asleep loses nothing, unless the screen showing then drops the event
+ * (the USB screen). Not on a battery too low to write safely, as the
+ * power-off does not either. */
 static void sleep_flush(void)
 {
     if (!battery_level_safe())
@@ -115,6 +116,7 @@ static void sleep_flush(void)
             playlist_update_resume_info(id3);
     }
     status_save(true);
+    output_sound_save();
     book_resume_save();
     add_playbacklog(NULL);
     call_storage_idle_notifys(true);
@@ -183,6 +185,7 @@ static bool clean_shutdown(enum shutdown_type sd_type,
 
         if (batt_safe) /* do not save on critical battery */
         {
+            output_sound_save();
             book_resume_save();
             shell_power_off();
 

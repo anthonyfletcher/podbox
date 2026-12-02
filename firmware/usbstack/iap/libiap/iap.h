@@ -27,7 +27,7 @@ IAPBool _iap_send_hid_reports(struct IAPContext* ctx, size_t begin, size_t end);
 IAPBool _iap_send_next_report(struct IAPContext* ctx);
 
 /* fid-token-values.c */
-int _iap_hanlde_set_fid_token_values(struct IAPSpan* request, struct IAPSpan* response);
+int _iap_hanlde_set_fid_token_values(struct IAPContext* ctx, struct IAPSpan* request, struct IAPSpan* response);
 
 /* notification.c */
 void iap_notify_track_time_position(struct IAPContext* ctx, uint32_t pos_ms);

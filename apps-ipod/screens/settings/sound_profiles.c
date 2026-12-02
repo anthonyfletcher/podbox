@@ -96,17 +96,27 @@ static void set_current(const char *name)
     settings_save();
 }
 
-static bool load(const char *name)
+/* Loads the profile and says its name, or that it failed */
+static void load(const char *name)
 {
     char path[MAX_PATH];
+    /* An older profile carries these two, and changing either remakes the
+     * audio buffer: they keep their values */
+    int crossfade = global_settings.crossfade;
+    int play_frequency = global_settings.play_frequency;
 
     profile_path(path, sizeof path, name);
     if (!settings_load_config(path, false))
-        return false;
+    {
+        splash(HZ, ID2P(LANG_FAILED));
+        return;
+    }
+    global_settings.crossfade = crossfade;
+    global_settings.play_frequency = play_frequency;
     sound_settings_apply();
     settings_apply_dsp();
     set_current(name);
-    return true;
+    splashf(HZ, "%s", name);
 }
 
 /* Asks before replacing a file when `ask` */
@@ -266,11 +276,7 @@ int sound_profiles_screen(void)
             continue;
         }
 
-        const char *name = names[info.selection - 1];
-        if (load(name))
-            splashf(HZ, "%s", name);
-        else
-            splash(HZ, ID2P(LANG_FAILED));
+        load(names[info.selection - 1]);
         return 0;
     }
 }
@@ -286,10 +292,6 @@ int sound_profile_next(void)
         return 0;
     }
 
-    const char *name = names[(current() + 1) % count];
-    if (load(name))
-        splashf(HZ, "%s", name);
-    else
-        splash(HZ, ID2P(LANG_FAILED));
+    load(names[(current() + 1) % count]);
     return 0;
 }

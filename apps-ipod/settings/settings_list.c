@@ -1614,10 +1614,11 @@ const struct settings_list settings[] = {
                        NULL, NULL, dsp_room_set_level),
     OFFON_SETTING(F_SOUNDSETTING, room_tail, LANG_ROOM_TAIL, false,
                   "room tail", dsp_room_set_tail),
-    /* The 5G's CPU has well under half the 6G's speed: it starts lighter.
-     * The player's budget, not the headphones': no sound profile carries it */
+    /* The 5G's and 4G's CPUs have well under half the 6G's speed: they
+     * start lighter. The player's budget, not the headphones': no sound
+     * profile carries it */
     CHOICE_SETTING(0, room_reflections, LANG_ROOM_REFLECTIONS,
-#if defined(IPOD_VIDEO)
+#if defined(IPOD_VIDEO) || defined(IPOD_4G)
                    ROOM_REFLECT_6,
 #else
                    ROOM_REFLECT_8,
@@ -1628,10 +1629,11 @@ const struct settings_list settings[] = {
                    ID2P(LANG_ROOM_REFLECT_6), ID2P(LANG_ROOM_REFLECT_4)),
     OFFON_SETTING(F_SOUNDSETTING, loudness, LANG_LOUDNESS, false,
                   "loudness", loudness_enable),
-    /* Up to the codec's greatest volume */
+    /* Up to the codec's greatest volume: +6 dB on the WM8758 and WM8975,
+     * +12 on the CS42L55 */
     INT_SETTING_NOWRAP(F_SOUNDSETTING, loudness_reference,
                        LANG_LOUDNESS_REFERENCE, -10, "loudness reference",
-#if defined(IPOD_VIDEO)
+#if defined(IPOD_VIDEO) || defined(IPOD_4G)
                        UNIT_DB, -60, 6, 1,
 #else
                        UNIT_DB, -60, 12, 1,

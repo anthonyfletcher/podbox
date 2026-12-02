@@ -16583,19 +16583,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_ACTIVE
-  desc: for splash
+  desc: deprecated
   user: core
   <source>
     *: none
-    usbdac: "USB Sound Card Active"
   </source>
   <dest>
     *: none
-    usbdac: "USBサウンドカード使用中"
   </dest>
   <voice>
     *: none
-    usbdac: "USBサウンドカード使用中"
   </voice>
 </phrase>
 <phrase>
@@ -29767,5 +29764,414 @@
   </dest>
   <voice>
     *: "2日"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_COMPUTER
+  desc: Signal Path: the source when a computer plays through the player
+  user: core
+  <source>
+    *: "Computer"
+  </source>
+  <dest>
+    *: "コンピュータ"
+  </dest>
+  <voice>
+    *: "コンピュータ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_SOURCE
+  desc: Signal Path: the source, the playing file
+  user: core
+  <source>
+    *: "Source"
+  </source>
+  <dest>
+    *: "ソース"
+  </dest>
+  <voice>
+    *: "ソース"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_IDLE
+  desc: Signal Path: the only stage when nothing plays
+  user: core
+  <source>
+    *: "Nothing is playing"
+  </source>
+  <dest>
+    *: "再生していません"
+  </dest>
+  <voice>
+    *: "再生していません"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_START
+  desc: Signal Path: detail of the stage when nothing plays
+  user: core
+  <source>
+    *: "Start a track to see its path"
+  </source>
+  <dest>
+    *: "曲を再生すると経路が表示されます"
+  </dest>
+  <voice>
+    *: "曲を再生すると経路が表示されます"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_OVER_USB_16
+  desc: Signal Path: the computer's detail, the sample rate
+  user: core
+  <source>
+    *: "Over USB, %s, 16-bit"
+  </source>
+  <dest>
+    *: "USB経由、%s、16ビット"
+  </dest>
+  <voice>
+    *: "USB経由"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_LOWERED
+  desc: Signal Path: a stage that lowers the level to leave headroom
+  user: core
+  <source>
+    *: "Level lowered"
+  </source>
+  <dest>
+    *: "レベルを下げています"
+  </dest>
+  <voice>
+    *: "レベルを下げています"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_FOR_EQ
+  desc: Signal Path: why the level is lowered
+  user: core
+  <source>
+    *: "For the Equalizer"
+  </source>
+  <dest>
+    *: "イコライザのため"
+  </dest>
+  <voice>
+    *: "イコライザのため"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_FOR_TONE
+  desc: Signal Path: why the level is lowered
+  user: core
+  <source>
+    *: "For Bass and Treble"
+  </source>
+  <dest>
+    *: "低音と高音のため"
+  </dest>
+  <voice>
+    *: "低音と高音のため"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_RATE
+  desc: Signal Path: the sample rate converter
+  user: core
+  <source>
+    *: "Rate change"
+  </source>
+  <dest>
+    *: "サンプルレート変換"
+  </dest>
+  <voice>
+    *: "サンプルレート変換"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_RATE_TO
+  desc: Signal Path: the rate change's detail, the rate from and the rate to
+  user: core
+  <source>
+    *: "%s to %s"
+  </source>
+  <dest>
+    *: "%s → %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_FILTERED
+  desc: Signal Path: the rate change runs its half-band filter
+  user: core
+  <source>
+    *: "Filtered"
+  </source>
+  <dest>
+    *: "フィルタ処理"
+  </dest>
+  <voice>
+    *: "フィルタ処理"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DITHER
+  desc: Signal Path: the output stage's dither
+  user: core
+  <source>
+    *: "Dither"
+  </source>
+  <dest>
+    *: "ディザリング"
+  </dest>
+  <voice>
+    *: "ディザリング"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_ROUNDED
+  desc: Signal Path: what the dither stage does
+  user: core
+  <source>
+    *: "Rounded to 16 bits"
+  </source>
+  <dest>
+    *: "16ビットに丸め"
+  </dest>
+  <voice>
+    *: "16ビットに丸め"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DB_IN_SAMPLES
+  desc: Signal Path: a USB DAC's volume applied to the samples, in decibels
+  user: core
+  <source>
+    *: "%d dB, in the samples"
+  </source>
+  <dest>
+    *: "%d dB、サンプルで"
+  </dest>
+  <voice>
+    *: "サンプルで"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_TONE
+  desc: Signal Path: the audio chip's bass and treble controls
+  user: core
+  <source>
+    *: "Bass and Treble"
+  </source>
+  <dest>
+    *: "低音と高音"
+  </dest>
+  <voice>
+    *: "低音と高音"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_IN_CHIP
+  desc: Signal Path: where Bass and Treble are applied
+  user: core
+  <source>
+    *: "In the audio chip"
+  </source>
+  <dest>
+    *: "オーディオチップで"
+  </dest>
+  <voice>
+    *: "オーディオチップで"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DOCK_OR_CAR
+  desc: Signal Path: the output, a dock or car over USB
+  user: core
+  <source>
+    *: "Dock or car"
+  </source>
+  <dest>
+    *: "ドックまたは車"
+  </dest>
+  <voice>
+    *: "ドックまたは車"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_OVER_USB
+  desc: Signal Path: the dock's detail, the sample rate
+  user: core
+  <source>
+    *: "Over USB, %s"
+  </source>
+  <dest>
+    *: "USB経由、%s"
+  </dest>
+  <voice>
+    *: "USB経由"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_DOCK
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: on the dock or car"
+  </source>
+  <dest>
+    *: "音量: ドックまたは車で"
+  </dest>
+  <voice>
+    *: "音量はドックまたは車で"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_USB_DAC
+  desc: Signal Path: the output, a USB DAC
+  user: core
+  <source>
+    *: "USB DAC"
+  </source>
+  <dest>
+    *: "USB DAC"
+  </dest>
+  <voice>
+    *: "USB DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_16_BIT
+  desc: Signal Path: the output's detail, the sample rate
+  user: core
+  <source>
+    *: "%s, 16-bit"
+  </source>
+  <dest>
+    *: "%s、16ビット"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_DAC
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: in the DAC"
+  </source>
+  <dest>
+    *: "音量: DACで"
+  </dest>
+  <voice>
+    *: "音量はDACで"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_SAMPLES
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: in the samples"
+  </source>
+  <dest>
+    *: "音量: サンプルで"
+  </dest>
+  <voice>
+    *: "音量はサンプルで"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DOCK_LINE_OUT
+  desc: Signal Path: the output, a dock's line out
+  user: core
+  <source>
+    *: "Dock, line out"
+  </source>
+  <dest>
+    *: "ドック、ライン出力"
+  </dest>
+  <voice>
+    *: "ドックのライン出力"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_HEADPHONES
+  desc: Signal Path: the output, the headphone socket
+  user: core
+  <source>
+    *: "Headphones"
+  </source>
+  <dest>
+    *: "ヘッドホン"
+  </dest>
+  <voice>
+    *: "ヘッドホン"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_CHIP
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: in the audio chip"
+  </source>
+  <dest>
+    *: "音量: オーディオチップで"
+  </dest>
+  <voice>
+    *: "音量はオーディオチップで"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_MUTED
+  desc: Signal Path: the computer has muted the USB sound card
+  user: core
+  <source>
+    *: "Muted by the computer"
+  </source>
+  <dest>
+    *: "コンピュータによりミュート"
+  </dest>
+  <voice>
+    *: "コンピュータによりミュート"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_COMPUTER
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: set by the computer"
+  </source>
+  <dest>
+    *: "音量: コンピュータが設定"
+  </dest>
+  <voice>
+    *: "音量はコンピュータが設定"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_LINE_IN
+  desc: Now Playing's title while a computer plays through the USB sound card
+  user: core
+  <source>
+    *: none
+    usbdac: "Line In"
+  </source>
+  <dest>
+    *: none
+    usbdac: "ライン入力"
+  </dest>
+  <voice>
+    *: none
+    usbdac: "ライン入力"
   </voice>
 </phrase>

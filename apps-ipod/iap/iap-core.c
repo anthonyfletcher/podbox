@@ -571,6 +571,10 @@ static int iap_task(struct timeout *tmo)
         iap_tick_idle = true;
         return 60 * HZ;
     }
+    /* A full queue drops its oldest event, which can be the tick */
+    if (tick_queued &&
+        !queue_peek_ex(&iap_queue, NULL, 0, QPEEK_FILTER1(IAP_EV_TICK)))
+        tick_queued = false;
     iap_post_once(&tick_queued, IAP_EV_TICK);
     return MS_TO_TICKS(100);
 }
@@ -1366,7 +1370,8 @@ static void iap_restore_modes(void)
     iap_restore_pending = false;
     if (iap_saved_shuffle < 0 && iap_saved_repeat < 0)
         return;
-    if (iap_saved_shuffle >= 0)
+    /* a lent Queue is not reordered, as SetShuffle is refused */
+    if (iap_saved_shuffle >= 0 && !iap_library_queue_lent())
         apply_shuffle(iap_saved_shuffle);
     if (iap_saved_repeat >= 0)
         apply_repeat(iap_saved_repeat);

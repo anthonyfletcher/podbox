@@ -139,6 +139,12 @@ static int32_t one_pole(int fc, unsigned int fs)
     return a >= 65536 ? ONE31 : (int32_t)(a << 15);
 }
 
+static void tail_clear(void)
+{
+    memset(tail_lines, 0, sizeof tail_lines);
+    memset(tail.d, 0, sizeof tail.d);
+}
+
 static void flush(void)
 {
     memset(room_lines, 0, sizeof room_lines);
@@ -146,8 +152,7 @@ static void flush(void)
     memset(run.prev, 0, sizeof run.prev);
     run.phase = 0;
     run.p = room_lines + ROOM_HIST;
-    memset(tail_lines, 0, sizeof tail_lines);
-    memset(tail.d, 0, sizeof tail.d);
+    tail_clear();
 }
 
 static void apply_gains(void)
@@ -176,8 +181,7 @@ static void load_tail(const struct room_preset *rp)
     tail.a_damp = one_pole(rp->damp_hz, fout);
     tail_gain = rp->tail_gain;
     /* It starts from silence, not from the last room's echo */
-    memset(tail_lines, 0, sizeof tail_lines);
-    memset(tail.d, 0, sizeof tail.d);
+    tail_clear();
 }
 
 static void load(int preset, int reflect, bool with_tail)

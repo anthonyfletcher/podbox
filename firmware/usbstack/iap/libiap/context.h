@@ -103,7 +103,9 @@ struct IAPContext {
     uint8_t                      db_record_type;
     uint8_t                      trans_id_support; /* TransIDSupport */
     uint8_t                      auth_major;       /* accessory's auth protocol */
+    IAPBool                      auth_challenged;  /* its signature asked for */
     uint32_t                     lingoes;          /* IdentifyDeviceLingoes' bits, 0 by IDPS */
+    uint32_t                     idps_lingoes;     /* IDPS IdentifyToken's, as those bits */
     uint32_t                     acc_info_caps;    /* RetAccessoryInfo's, those we ask */
     uint32_t                     acc_info_asked;   /* GetAccessoryInfo types sent */
     /* notification.c */

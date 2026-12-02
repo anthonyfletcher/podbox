@@ -576,13 +576,15 @@ void usb_iap_end_reset_hold(bool give_back) {
     }
 }
 
-/* One that identified the Extended Interface lingo, as a car does, starts
- * playback itself: it asks the play state as it connects and presses play
- * on finding the iPod paused, as an iPod always is */
+/* One that identified the Extended Interface lingo, by IdentifyDeviceLingoes
+ * or by IDPS, as a car does, starts playback itself: it asks the play state
+ * as it connects and presses play on finding the iPod paused, as an iPod
+ * always is */
 bool usb_iap_drives_playback(void) {
     struct IAPContext* ctx    = _iap_acquire_ctx(true);
     const bool         drives = iap_initialized &&
-        (ctx->lingoes & IAPIdentifyDeviceLingoesLingoBits_ExtendedInterface);
+        ((ctx->lingoes | ctx->idps_lingoes) &
+         IAPIdentifyDeviceLingoesLingoBits_ExtendedInterface);
     _iap_release_ctx();
     return drives;
 }

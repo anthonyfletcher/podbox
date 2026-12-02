@@ -16933,19 +16933,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_ACTIVE
-  desc: for splash
+  desc: deprecated
   user: core
   <source>
     *: none
-    usbdac: "USB Sound Card Active"
   </source>
   <dest>
     *: none
-    usbdac: "Karta dźwiękowa USB aktywna"
   </dest>
   <voice>
     *: none
-    usbdac: "Karta dźwiękowa uesbe aktywna"
   </voice>
 </phrase>
 <phrase>
@@ -29767,5 +29764,414 @@
   </dest>
   <voice>
     *: "2 dni"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_COMPUTER
+  desc: Signal Path: the source when a computer plays through the player
+  user: core
+  <source>
+    *: "Computer"
+  </source>
+  <dest>
+    *: "Komputer"
+  </dest>
+  <voice>
+    *: "Komputer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_SOURCE
+  desc: Signal Path: the source, the playing file
+  user: core
+  <source>
+    *: "Source"
+  </source>
+  <dest>
+    *: "Źródło"
+  </dest>
+  <voice>
+    *: "Źródło"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_IDLE
+  desc: Signal Path: the only stage when nothing plays
+  user: core
+  <source>
+    *: "Nothing is playing"
+  </source>
+  <dest>
+    *: "Nic nie jest odtwarzane"
+  </dest>
+  <voice>
+    *: "Nic nie jest odtwarzane"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_START
+  desc: Signal Path: detail of the stage when nothing plays
+  user: core
+  <source>
+    *: "Start a track to see its path"
+  </source>
+  <dest>
+    *: "Włącz utwór, aby zobaczyć jego ścieżkę"
+  </dest>
+  <voice>
+    *: "Włącz utwór, aby zobaczyć jego ścieżkę"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_OVER_USB_16
+  desc: Signal Path: the computer's detail, the sample rate
+  user: core
+  <source>
+    *: "Over USB, %s, 16-bit"
+  </source>
+  <dest>
+    *: "Przez USB, %s, 16 bitów"
+  </dest>
+  <voice>
+    *: "Przez uesbe"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_LOWERED
+  desc: Signal Path: a stage that lowers the level to leave headroom
+  user: core
+  <source>
+    *: "Level lowered"
+  </source>
+  <dest>
+    *: "Poziom obniżony"
+  </dest>
+  <voice>
+    *: "Poziom obniżony"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_FOR_EQ
+  desc: Signal Path: why the level is lowered
+  user: core
+  <source>
+    *: "For the Equalizer"
+  </source>
+  <dest>
+    *: "Dla korektora"
+  </dest>
+  <voice>
+    *: "Dla korektora"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_FOR_TONE
+  desc: Signal Path: why the level is lowered
+  user: core
+  <source>
+    *: "For Bass and Treble"
+  </source>
+  <dest>
+    *: "Dla basu i tonów wysokich"
+  </dest>
+  <voice>
+    *: "Dla basu i tonów wysokich"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_RATE
+  desc: Signal Path: the sample rate converter
+  user: core
+  <source>
+    *: "Rate change"
+  </source>
+  <dest>
+    *: "Zmiana częstotliwości"
+  </dest>
+  <voice>
+    *: "Zmiana częstotliwości"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_RATE_TO
+  desc: Signal Path: the rate change's detail, the rate from and the rate to
+  user: core
+  <source>
+    *: "%s to %s"
+  </source>
+  <dest>
+    *: "%s na %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_FILTERED
+  desc: Signal Path: the rate change runs its half-band filter
+  user: core
+  <source>
+    *: "Filtered"
+  </source>
+  <dest>
+    *: "Filtrowane"
+  </dest>
+  <voice>
+    *: "Filtrowane"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DITHER
+  desc: Signal Path: the output stage's dither
+  user: core
+  <source>
+    *: "Dither"
+  </source>
+  <dest>
+    *: "Rozpraszanie"
+  </dest>
+  <voice>
+    *: "Rozpraszanie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_ROUNDED
+  desc: Signal Path: what the dither stage does
+  user: core
+  <source>
+    *: "Rounded to 16 bits"
+  </source>
+  <dest>
+    *: "Zaokrąglone do 16 bitów"
+  </dest>
+  <voice>
+    *: "Zaokrąglone do 16 bitów"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DB_IN_SAMPLES
+  desc: Signal Path: a USB DAC's volume applied to the samples, in decibels
+  user: core
+  <source>
+    *: "%d dB, in the samples"
+  </source>
+  <dest>
+    *: "%d dB, w próbkach"
+  </dest>
+  <voice>
+    *: "W próbkach"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_TONE
+  desc: Signal Path: the audio chip's bass and treble controls
+  user: core
+  <source>
+    *: "Bass and Treble"
+  </source>
+  <dest>
+    *: "Bas i tony wysokie"
+  </dest>
+  <voice>
+    *: "Bas i tony wysokie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_IN_CHIP
+  desc: Signal Path: where Bass and Treble are applied
+  user: core
+  <source>
+    *: "In the audio chip"
+  </source>
+  <dest>
+    *: "W układzie audio"
+  </dest>
+  <voice>
+    *: "W układzie audio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DOCK_OR_CAR
+  desc: Signal Path: the output, a dock or car over USB
+  user: core
+  <source>
+    *: "Dock or car"
+  </source>
+  <dest>
+    *: "Stacja dokująca lub samochód"
+  </dest>
+  <voice>
+    *: "Stacja dokująca lub samochód"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_OVER_USB
+  desc: Signal Path: the dock's detail, the sample rate
+  user: core
+  <source>
+    *: "Over USB, %s"
+  </source>
+  <dest>
+    *: "Przez USB, %s"
+  </dest>
+  <voice>
+    *: "Przez uesbe"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_DOCK
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: on the dock or car"
+  </source>
+  <dest>
+    *: "Głośność: w stacji lub samochodzie"
+  </dest>
+  <voice>
+    *: "Głośność w stacji lub samochodzie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_USB_DAC
+  desc: Signal Path: the output, a USB DAC
+  user: core
+  <source>
+    *: "USB DAC"
+  </source>
+  <dest>
+    *: "Przetwornik USB"
+  </dest>
+  <voice>
+    *: "Przetwornik uesbe"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_16_BIT
+  desc: Signal Path: the output's detail, the sample rate
+  user: core
+  <source>
+    *: "%s, 16-bit"
+  </source>
+  <dest>
+    *: "%s, 16 bitów"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_DAC
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: in the DAC"
+  </source>
+  <dest>
+    *: "Głośność: w przetworniku"
+  </dest>
+  <voice>
+    *: "Głośność w przetworniku"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_SAMPLES
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: in the samples"
+  </source>
+  <dest>
+    *: "Głośność: w próbkach"
+  </dest>
+  <voice>
+    *: "Głośność w próbkach"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_DOCK_LINE_OUT
+  desc: Signal Path: the output, a dock's line out
+  user: core
+  <source>
+    *: "Dock, line out"
+  </source>
+  <dest>
+    *: "Stacja, wyjście liniowe"
+  </dest>
+  <voice>
+    *: "Wyjście liniowe stacji"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_HEADPHONES
+  desc: Signal Path: the output, the headphone socket
+  user: core
+  <source>
+    *: "Headphones"
+  </source>
+  <dest>
+    *: "Słuchawki"
+  </dest>
+  <voice>
+    *: "Słuchawki"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_CHIP
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: in the audio chip"
+  </source>
+  <dest>
+    *: "Głośność: w układzie audio"
+  </dest>
+  <voice>
+    *: "Głośność w układzie audio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_MUTED
+  desc: Signal Path: the computer has muted the USB sound card
+  user: core
+  <source>
+    *: "Muted by the computer"
+  </source>
+  <dest>
+    *: "Wyciszone przez komputer"
+  </dest>
+  <voice>
+    *: "Wyciszone przez komputer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_COMPUTER
+  desc: Signal Path: where the volume is applied
+  user: core
+  <source>
+    *: "Volume: set by the computer"
+  </source>
+  <dest>
+    *: "Głośność: ustawia komputer"
+  </dest>
+  <voice>
+    *: "Głośność ustawia komputer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_LINE_IN
+  desc: Now Playing's title while a computer plays through the USB sound card
+  user: core
+  <source>
+    *: none
+    usbdac: "Line In"
+  </source>
+  <dest>
+    *: none
+    usbdac: "Wejście liniowe"
+  </dest>
+  <voice>
+    *: none
+    usbdac: "Wejście liniowe"
   </voice>
 </phrase>

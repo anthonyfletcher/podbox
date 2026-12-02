@@ -983,6 +983,7 @@ static int audiobuf_handle;
  * not lay out a new one (see audio_fill_file_buffer()) */
 static bool audiobuf_shrinking;
 static bool audiobuf_shrink_refused; /* ...and it turned a start away */
+static struct audio_resume_info audiobuf_refused_resume; /* ...from here */
 #define AUDIO_BUFFER_RESERVE (256*1024)
 static size_t filebuflen;
 
@@ -1144,11 +1145,12 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
     bool play_queued = queue_peek_ex(&audio_queue, &ev, QPEEK_REMOVE_EVENTS,
                                      filter_list);
 
+    /* A queued start keeps the place it asked for */
+    if (play_queued)
+        resume = *(struct audio_resume_info *)ev.data;
+
     if (playing && (elapsed > 0 || offset > 0))
     {
-        if (play_queued)
-            resume = *(struct audio_resume_info *)ev.data;
-
         /* current id3->elapsed/offset are king */
         if (elapsed > 0)
             resume.elapsed = elapsed;
@@ -1162,6 +1164,7 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
      * name memory buflib has since given to someone else. */
     audiobuf_shrinking = true;
     audiobuf_shrink_refused = false;
+    audiobuf_refused_resume = (struct audio_resume_info){ 0 };
 
     /* don't call audio_hard_stop() as it frees this handle */
     if (thread_self() == audio_thread_id)
@@ -1175,7 +1178,9 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
     voice_stop();
     buffering_drop_damage();
 
-    /* Released while we waited: the space is free already */
+    /* Released while we waited (audio_release_buffer()): the space is free
+     * already, and a queued start goes too, as the release's queue_clear()
+     * drops every one behind it */
     if (audiobuf_handle != handle)
     {
         audiobuf_shrinking = false;
@@ -1209,9 +1214,9 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
     }
     audiobuf_shrinking = false;
 
-    /* A start audio_fill_file_buffer() turned away begins its track again */
+    /* A start audio_fill_file_buffer() turned away begins where it was to */
     if (audiobuf_shrink_refused && !playing && !play_queued)
-        resume = (struct audio_resume_info){ 0 };
+        resume = audiobuf_refused_resume;
 
     if (playing || play_queued || audiobuf_shrink_refused)
     {
@@ -1295,9 +1300,15 @@ static void audio_on_line_in_art(bool show)
     if (!show || play_status != PLAY_STOPPED)
         return;
 
-    /* audio_start_playback()'s test: laying out the buffer panics on less */
+    /* audio_start_playback()'s test: laying out the buffer panics on less.
+     * Nor while shrink_callback() holds the block (audio_fill_file_buffer()) */
     if (buffer_state != AUDIOBUF_STATE_INITIALIZED)
     {
+        if (audiobuf_shrinking)
+        {
+            line_in_art_loaded = true;
+            return;
+        }
         if (audiobuf_handle <= 0 &&
             core_allocatable() < pcmbuf_size_reqd() + scratch_mem_size()
                                  + AUDIO_BUFFER_RESERVE)
@@ -4060,6 +4071,10 @@ static void audio_start_playback(const struct audio_resume_info *resume_info,
     /* Fill the buffer */
     int trackstat = audio_fill_file_buffer();
 
+    /* Turned away: shrink_callback() starts it again from here */
+    if (audiobuf_shrinking && audiobuf_shrink_refused)
+        audiobuf_refused_resume = resume;
+
     if (trackstat >= LOAD_TRACK_OK)
     {
         /* This is the currently playing track - get metadata, stat */
@@ -5066,15 +5081,13 @@ void audio_stop_for_usb_audio(void)
 }
 
 /* Album art for Now Playing's Line In: the picture while show, else none.
- * Showing returns at once, so the screen draws while the picture decodes. */
+ * Both return at once: the screen draws while the picture decodes, and
+ * leaving does not wait for a decode still running. */
 void audio_show_line_in_art(bool show)
 {
     LOGFQUEUE("audio > audio Q_AUDIO_LINE_IN_ART: %d", (int)show);
     line_in_art_loaded = false;
-    if (show)
-        audio_queue_post(Q_AUDIO_LINE_IN_ART, true);
-    else
-        audio_queue_send(Q_AUDIO_LINE_IN_ART, false);
+    audio_queue_post(Q_AUDIO_LINE_IN_ART, show);
 }
 
 bool audio_line_in_art_loaded(void)

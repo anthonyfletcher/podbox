@@ -17,14 +17,16 @@
 #include "queue.h"
 
 /* To the UI thread as the player falls asleep: write what a power-off
-   would, so that a reset while asleep loses nothing */
+   would. Only default_event_handler() writes it; a screen that reads the
+   button queue itself (the USB screen, while a computer holds the disk)
+   drops it, and a reset in that sleep loses what it would have written */
 #define SYS_SLEEP_FLUSH MAKE_SYS_EVENT(SYS_EVENT_CLS_POWER, 5)
 
 /* A held Play, from the button tick: dark at once, asleep at the power
    thread's next step */
 void sys_sleep(void);
-/* Play held on past that sleep: the power-off, at the next step; never on a
-   power input, where it stays asleep */
+/* Play held on past that sleep: the power-off, at the next step. On a power
+   input only with HAVE_POWEROFF_WHILE_CHARGING; elsewhere it stays asleep */
 void sys_sleep_poweroff(void);
 bool idle_sleep_asleep(void);
 /* Turn Off After Sleep's choice: Auto, 2 h, 6 h, 12 h, 24 h, 2 days, Never */

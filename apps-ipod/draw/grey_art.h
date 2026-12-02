@@ -30,6 +30,12 @@ const fb_data *grey_art(const fb_data *src, int *stride, int w, int h);
  * the side `c` is on, for something that has to show against it. */
 unsigned grey_exact(unsigned c);
 unsigned grey_exact_apart(unsigned c, unsigned ground);
+
+/* The four exact greys, black to white; a colour's luma, 0-255; and which
+ * of the four it is nearest, 0-3 */
+extern const unsigned grey4[4];
+int grey_luma(unsigned c);
+int grey_level(unsigned c);
 #else
 #define grey_exact(c) (c)
 #define grey_exact_apart(c, ground) (c)

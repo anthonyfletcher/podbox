@@ -18,6 +18,7 @@
 #include "power.h"
 #include "powermgmt.h"
 #include "dac_standby.h"
+#include "usb.h"
 #include "idle_sleep.h"
 
 /* Auto lets the sleep take this share of Battery Capacity, at the player's
@@ -80,11 +81,11 @@ static long poweroff_ticks(void)
 /* ---- going to sleep and waking ------------------------------------------ */
 
 /* The 6G's low clock, on battery only: a charger or USB has no current to
-   save, and USB wants the bus clock */
+   save, and USB, a DAC on the host port too, wants the bus clock */
 static void sleep_clock(bool low)
 {
 #ifdef CPUFREQ_ASLEEP
-    cpu_asleep_clock(low);
+    cpu_asleep_clock(low && !usb_host_probe_active());
 #else
     (void)low;
 #endif
@@ -160,10 +161,19 @@ static void asleep_step(long last_event, long tick)
 #if CONFIG_CHARGING
     if (power_input_present())
     {
-        /* no power-off on one: the hours start as it is unplugged */
-        sleep_off_requested = false;
+        /* the hours start as it is unplugged; a held Play's power-off goes
+           ahead only where the player can power off on one */
         sleep_since = tick;
         sleep_clock(false);
+#ifdef HAVE_POWEROFF_WHILE_CHARGING
+        if (sleep_off_requested && TIME_AFTER(tick, sleep_retry_tick))
+        {
+            sleep_retry_tick = tick + SLEEP_RETRY_TICKS;
+            sys_poweroff();
+        }
+#else
+        sleep_off_requested = false;
+#endif
         return;
     }
 #endif

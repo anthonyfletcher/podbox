@@ -61,7 +61,9 @@ static int volume_in_range(void)
 /* Loudness Compensation follows the headphones' volume, in whole dB on both
  * codecs, whichever way it is set: sound.c asks at every change. An
  * external output plays at a level this volume does not set, so there it
- * is off. */
+ * is off. It counts down from the reference or Maximum Volume Limit,
+ * whichever is lower, so the cut made up never lifts the analog volume past
+ * the limit. */
 static bool loudness_on;
 static int loudness_reference;
 
@@ -74,7 +76,7 @@ static int loudness_follow(int volume)
         && output_sound_playing() == OUTPUT_TO_HEADPHONES
 #endif
        )
-        under = loudness_reference - volume;
+        under = MIN(loudness_reference, volume_ceiling()) - volume;
     return dsp_loudness_set(under);
 }
 

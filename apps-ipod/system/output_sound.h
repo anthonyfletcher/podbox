@@ -41,6 +41,10 @@ void output_sound_init(void);
 /* UI thread: SYS_OUTPUT_CHANGED */
 void output_sound_changed(void);
 
+/* Write the own set global_settings holds, if it changed: at power-off,
+ * which does not leave it */
+void output_sound_save(void);
+
 /* The settings' callback */
 void output_sound_choice_set(int choice);
 

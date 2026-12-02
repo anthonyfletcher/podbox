@@ -42,8 +42,9 @@ bool db_spoken_is_episode(const char *genre);
  * both; see spoken_table_update() there.
  *
  * The seeks are valid only for the commit they were read at, since a commit
- * re-sorts the tag files and moves every seek in them. A library with more
- * spoken-word genres than the table holds keeps the first of them. */
+ * re-sorts the tag files and moves every seek in them. The table holds runs
+ * of spoken-word genres next to each other in the sorted file; a library with
+ * more runs than it holds keeps the first of them. */
 bool db_spoken_build(void);
 
 /* Whether 'genre_seek' -- a track's index_entry.tag_seek[tag_genre] -- is one

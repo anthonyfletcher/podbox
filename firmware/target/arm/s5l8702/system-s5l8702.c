@@ -439,27 +439,22 @@ void set_cpu_frequency(long frequency)
 #else
     if (frequency == CPUFREQ_MAX)
     {
-#ifdef CPUFREQ_ASLEEP
-        cpu_asleep_crystal(false);
-#endif
         pmu_set_cpu_voltage(true); /* high */
         set_clocking_level(CLK_BOOST);
     }
-#ifdef CPUFREQ_ASLEEP
-    else if (frequency == CPUFREQ_ASLEEP)
-    {
-        set_clocking_level(CLK_ASLEEP);
-        pmu_set_cpu_voltage(false); /* low */
-        cpu_asleep_crystal(true);
-    }
-#endif
     else
     {
 #ifdef CPUFREQ_ASLEEP
-        cpu_asleep_crystal(false);
-#endif
+        set_clocking_level(frequency == CPUFREQ_ASLEEP ? CLK_ASLEEP
+                                                       : CLK_UNBOOST);
+#else
         set_clocking_level(CLK_UNBOOST);
+#endif
+        /* Recorded before the voltage write, which can yield: a boost from
+         * another thread then finds a clock to raise, and its record stands */
+        cpu_frequency = frequency;
         pmu_set_cpu_voltage(false); /* low */
+        return;
     }
 #endif
 

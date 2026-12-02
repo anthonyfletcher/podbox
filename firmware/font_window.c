@@ -6,9 +6,10 @@
  *
  * That load asks for its glyphs in code-point order, so their bitmaps come
  * in a forward run through the file. A file descriptor keeps one sector, and
- * file data has no other cache, so each glyph past it was a storage command
- * of its own: one a sector, some sixty for Latin-1 in an 18 px font. Here
- * the run is read FONT_WINDOW_SIZE at a time and each glyph copied out.
+ * file data has no other cache, so a glyph read past that sector costs a
+ * storage command of its own: one a sector, some sixty for Latin-1 in an
+ * 18 px font. Here the run is read FONT_WINDOW_SIZE at a time and each glyph
+ * copied out.
  *
  * One window, used only on the UI thread, where fonts load.
  ****************************************************************************/

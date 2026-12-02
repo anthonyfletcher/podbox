@@ -427,6 +427,11 @@ static int dac_volume_for(int cb, int *served)
  * it too. */
 static struct mutex rate_mutex;
 
+/* Set by the stream interrupt when it asks for a volume change, cleared
+ * here before status.gain_cb is read: one request covers every step taken
+ * meanwhile, so turning the wheel cannot flood the USB queue */
+static volatile bool volume_asked;
+
 /* USB thread. The samples are scaled meanwhile by what the DAC's volume
  * does not yet give, so turning down is heard at once. */
 void usb_host_audio_volume(void)
@@ -434,6 +439,7 @@ void usb_host_audio_volume(void)
     int served, value;
     bool ok = true;
 
+    volume_asked = false;
     if (!dac_volume_follows())
         return;
     value = dac_volume_for(status.gain_cb, &served);
@@ -465,8 +471,11 @@ static bool sink_begin(void)
     if (locked)
         return false;
     cb = volume_cb(sound_current(SOUND_VOLUME));
-    if (cb != status.gain_cb && status.dac_volume)
+    if (cb != status.gain_cb && status.dac_volume && !volume_asked)
+    {
+        volume_asked = true;
         usb_host_volume_changed();
+    }
     sample_cb = MIN(status.dac_volume ? cb - status.dac_cb : cb, 0);
     if (cb != status.gain_cb || sample_cb != status.sample_cb || gain == 0)
     {

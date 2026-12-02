@@ -35,27 +35,28 @@ fi
 
 TOOL="$ROOT/tools/soundscan/soundscan.exe"
 
-# The Windows simulator supplies the autoconf.h the tool compiles against and
-# the codecs it loads, which are the player's own built for the host.
-# Both players' tools are built against the 5G simulator, which is right only
-# while the database and art cache formats they write do not depend on the
-# target's config. One that comes to depend on it needs the 6G simulator here
-# for the 6G zip.
-CODECS="$ROOT/build-sim-ipodvideo-win32"
+# The Windows simulator supplies the autoconf.h and target the tool compiles
+# against and the codecs it loads, which are the player's own built for the
+# host. Each player's tools are built against that player's own simulator:
+# the art cache's format depends on the screen, so a tool built for another
+# player writes files this one purges.
+MODEL="$(sed -n 's/^export MODELNAME=//p' "$BUILDDIR/Makefile")"
+CODECS="$ROOT/build-sim-$MODEL-win32"
 if [ ! -f "$CODECS/autoconf.h" ]; then
-    echo "bundle-tools.sh: no Windows simulator yet, so no desktop tools in this zip" >&2
-    echo "bundle-tools.sh: to add them: ./build-sim.sh 5g win, then run this again" >&2
+    echo "bundle-tools.sh: no $MODEL Windows simulator yet, so no desktop tools in this zip" >&2
+    echo "bundle-tools.sh: to add them: ./build-sim.sh $MODEL win, then run this again" >&2
     exit 0
 fi
 
-# make decides whether the binary is current; under set -e its failure, with
+# One binary in tools/ serves every player, so each zip's is made afresh
+# (-B) rather than taken from the last player's. Under set -e a failure, with
 # its own output, ends the script before anything is added to the zip.
-echo "bundle-tools.sh: making soundscan.exe"
-make -C "$ROOT/tools/soundscan" win
-echo "bundle-tools.sh: making database_pb.exe"
-make -C "$ROOT/tools/database_pb" win
-echo "bundle-tools.sh: making artcache_pb.exe"
-make -C "$ROOT/tools/artcache_pb" win
+echo "bundle-tools.sh: making soundscan.exe for $MODEL"
+make -B -C "$ROOT/tools/soundscan" win SIMDIR="$CODECS"
+echo "bundle-tools.sh: making database_pb.exe for $MODEL"
+make -B -C "$ROOT/tools/database_pb" win SIMDIR="$CODECS"
+echo "bundle-tools.sh: making artcache_pb.exe for $MODEL"
+make -B -C "$ROOT/tools/artcache_pb" win SIMDIR="$CODECS"
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT

@@ -8,6 +8,9 @@
 #     ./build-sim.sh 5g win          (or 5g, for a native simulator)
 #     make -C tools/database_pb win  (or make, to match)
 #
+# That builds it for the Video. For another player, name that player's
+# simulator: SIMDIR=../../build-sim-ipod4g-win32 (NATDIR for make).
+#
 # Only the .exe is for a player. The native build is for testing: its file
 # times come out an hour off in summer, so every track looks changed.
 #
@@ -26,15 +29,18 @@ NATDIR ?= $(ROOT)/build-sim-ipodvideo
 CC     ?= gcc
 WINCC  ?= x86_64-w64-mingw32-gcc
 
-DEFINES := -DSIMULATOR -DIPOD_VIDEO -DTARGET_ID=15 -DDBTOOL
+# The player is the simulator build's: its Makefile names the model and the
+# target tree's include directories.
+build_var = $(shell sed -n 's/^export $(1)=//p' $(BUILD)/Makefile 2>/dev/null)
+
+DEFINES = -DSIMULATOR $(call build_var,TARGET) \
+          -DTARGET_ID=$(call build_var,TARGET_ID) -DDBTOOL
 # config.h sets UNICODE32 only from MEMORYSIZE, which only tools/configure
 # passes. Without it a path holding a character past U+FFFF cannot be opened.
 DEFINES += -DUNICODE32
 
 INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
-           -I$(FIRM)/target/arm/ipod/video -I$(FIRM)/target/hosted/sdl \
-           -I$(FIRM)/target/hosted -I$(FIRM)/target/arm/ipod \
-           -I$(FIRM)/target/arm/pp -I$(FIRM)/target/arm \
+           $(subst $$(FIRMDIR),$(FIRM),$(call build_var,TARGET_INC)) \
            -I$(FIRM) -I$(FIRM)/export -I$(FIRM)/drivers -I$(FIRM)/include \
            -I$(FIRM)/kernel/include -I$(APPS)/api -I$(APPS) \
            -I$(RBC) -I$(RBC)/dsp -I$(RBC)/codecs -I$(RBC)/metadata \

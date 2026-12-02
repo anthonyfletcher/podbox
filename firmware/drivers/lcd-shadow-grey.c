@@ -53,16 +53,11 @@ void lcd_shadow_grey_row_c(unsigned char *dst, const fb_data *src,
 #ifdef SIMULATOR
 /* The panel as it looks: black on white, its four levels exactly the greys a
  * theme names (ffffff, aaaaaa, 555555, 000000). */
-#define SHADE(c, s) ((((c) >> 16 & 0xff) * (3 - (s)) / 3) >> 3 << 11 | \
-                     (((c) >> 8 & 0xff) * (3 - (s)) / 3) >> 2 << 5 | \
-                     (((c) & 0xff) * (3 - (s)) / 3) >> 3)
-
 unsigned lcd_shadow_grey_sim_pixel(fb_data px, int x, int y)
 {
     static const unsigned short shades[4] =
     {
-        SHADE(0xffffff, 0), SHADE(0xffffff, 1),
-        SHADE(0xffffff, 2), SHADE(0xffffff, 3),
+        0xffff, 0xad55, 0x52aa, 0x0000,
     };
     return shades[lcd_shadow_grey_pixel(px, x, y)];
 }

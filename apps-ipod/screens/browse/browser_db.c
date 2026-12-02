@@ -134,6 +134,14 @@ static bool loaded_unnumbered;
 static bool loaded_podcast_shows;
 static bool loaded_show_unplayed;
 static bool loaded_split_paged;
+/* The list the current playlist was built from, so that selecting its
+ * playing track goes to Now Playing only from that list */
+static unsigned long played_created_tick;
+static uint32_t played_entries_crc;
+static int played_table, played_extra, played_level;
+static const struct search_instruction *played_si;
+static void remember_played(struct browser_context *c);
+static bool played_from(struct browser_context *c);
 
 
 /* this needs to be same size as struct entry (tree.h) and name needs to be
@@ -5894,8 +5902,10 @@ int browser_db_enter(struct browser_context* c, bool is_visible)
                     break;
                 }
                 c->dirlevel--;
-                /* The track already playing goes on where it is */
-                if (browser_db_entry_is_playing(c, c->selected_item))
+                /* The track already playing goes on where it is, when the
+                 * playlist is this list's */
+                if (played_from(c)
+                    && browser_db_entry_is_playing(c, c->selected_item))
                 {
                     rc = 2;
                     break;
@@ -7152,6 +7162,7 @@ static int browser_db_play_folder(struct browser_context* c)
         {
             playlist_start(index, resume_pos.elapsed, resume_pos.offset);
             remember_loaded(c);
+            remember_played(c);
             return 0;
         }
     }
@@ -7176,7 +7187,27 @@ static int browser_db_play_folder(struct browser_context* c)
 
     playlist_start(start_index, 0, 0);
     remember_loaded(c); /* in case we return */
+    remember_played(c);
     return 0;
+}
+
+static void remember_played(struct browser_context *c)
+{
+    played_created_tick = playlist_get_current()->created_tick;
+    played_entries_crc = loaded_entries_crc;
+    played_table = c->currtable;
+    played_extra = c->currextra;
+    played_level = c->dirlevel;
+    played_si = csi;
+}
+
+static bool played_from(struct browser_context *c)
+{
+    return played_entries_crc != 0
+        && playlist_get_current()->created_tick == played_created_tick
+        && c->currtable == played_table && c->currextra == played_extra
+        && c->dirlevel == played_level && csi == played_si
+        && browser_db_data_crc(c) == played_entries_crc;
 }
 
 static struct tagentry* browser_db_get_entry(struct browser_context *c, int id)

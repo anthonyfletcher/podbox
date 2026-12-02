@@ -70,8 +70,19 @@ void media_kind_fold(struct mp3entry *id3)
         return;
 
     if (genre && *genre)
+    {
+        size_t keep = sizeof(id3->media_genre) - strlen(mark) - 2;
+
         snprintf(id3->media_genre, sizeof(id3->media_genre), "%s/%s",
                  mark, genre);
+        /* A cut genre ends at a character, not inside one */
+        if (strlen(genre) > keep)
+        {
+            while (keep > 0 && ((unsigned char)genre[keep] & 0xc0) == 0x80)
+                keep--;
+            id3->media_genre[strlen(mark) + 1 + keep] = '\0';
+        }
+    }
     else
         strlcpy(id3->media_genre, mark, sizeof(id3->media_genre));
     id3->genre_string = id3->media_genre;

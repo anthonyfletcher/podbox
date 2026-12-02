@@ -141,6 +141,9 @@ static intptr_t proc_broadcast(struct dsp_config *dsp, unsigned int setting,
     return 0;
 }
 
+static void dsp_empty_process(struct dsp_proc_entry *this,
+                              struct dsp_buffer **buf_p);
+
 /* Add an item to the enabled list */
 static struct dsp_proc_slot *
 dsp_proc_enable_enlink(struct dsp_config *dsp, uint32_t mask)
@@ -174,22 +177,29 @@ dsp_proc_enable_enlink(struct dsp_config *dsp, uint32_t mask)
 
     struct dsp_proc_slot *s = &dsp_proc_slot_arr[slot];
 
+    /* Filled before it is linked: dsp_process() can walk the list from an
+     * interrupt meanwhile, and runs nothing marked NACT_BIT */
+    s->proc_entry.data = 0;
+    s->proc_entry.process = dsp_empty_process;
+    s->mask = mask | NACT_BIT;
+    s->version = 0;
+    s->db_index = db_index;
+
     if (db_index_prev < DSP_NUM_PROC_STAGES)
     {
         struct dsp_proc_slot *prev =
             find_proc_slot(dsp, dsp_proc_database[db_index_prev]->id);
         s->next = prev->next;
+        membarrier();
         prev->next = s;
     }
     else
     {
         s->next = dsp->proc_slots;
+        membarrier();
         dsp->proc_slots = s;
     }
 
-    s->mask = mask | NACT_BIT;
-    s->version = 0;
-    s->db_index = db_index;
     dsp->proc_mask_enabled |= mask;
     dsp->slot_free_mask &= ~BIT_N(slot);
 
@@ -245,13 +255,6 @@ void dsp_proc_enable(struct dsp_config *dsp, enum dsp_proc_ids id,
         {
             DEBUGF("DSP- proc id not valid: %d\n", (int)id);
             return;
-        }
-
-        if (!enabled)
-        {
-            /* New entry - set defaults */
-            s->proc_entry.data = 0;
-            s->proc_entry.process = dsp_empty_process;
         }
 
         enabled = proc_db_entry(s)->configure(&s->proc_entry, dsp,

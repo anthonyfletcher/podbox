@@ -70,10 +70,8 @@ void usb_remove_int(void);
 #ifdef CPUFREQ_ASLEEP
 /* From the power thread: the unboosted clock is CPUFREQ_ASLEEP while true */
 void cpu_asleep_clock(bool on);
-/* set_cpu_frequency()'s: the frequency it is to set, and the crystal taken
-   at CLK_ASLEEP and left before any other level */
+/* set_cpu_frequency()'s: the frequency it is to set */
 long cpu_asleep_frequency(long frequency);
-void cpu_asleep_crystal(bool on);
 #endif
 
 #ifdef BOOTLOADER

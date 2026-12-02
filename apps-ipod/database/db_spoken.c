@@ -13,9 +13,10 @@
  * Genre is unique-valued in the database (TAGCACHE_UNIQUE_TAGS), so a track's
  * index entry holds the *seek* of its genre's single entry in the genre tag
  * file. That is what keeps this cheap. The strings are matched once, over the
- * hundred-odd distinct genres a library has, and what is kept is their seeks;
- * asking about a track is then a walk of that short array with no string work
- * at all, and it costs the same whether or not the database is in RAM.
+ * hundred-odd distinct genres a library has, and what is kept is runs of
+ * their seeks; asking about a track is then a walk of that short array with
+ * no string work at all, and it costs the same whether or not the database is
+ * in RAM.
  *
  * Books and podcasts are each kept apart from the music by a setting of their
  * own, Segregate Audiobooks and Segregate Podcasts. A kind left in is music
@@ -167,18 +168,21 @@ size_t db_spoken_mark_len(const char *genre)
  * the seek table                                                     *
  * ------------------------------------------------------------------ */
 
-/* Generous: this counts distinct genre *strings* naming spoken word, and a
- * library needs a remarkable number of ways of spelling it to reach the end.
- * Static rather than allocated, because a core_alloc shrinks the audio buffer
- * and rebuffers the current track. */
+/* A run is spoken genres of one kind lying next to each other in the genre
+ * tag file, which is sorted, so each mark's genres ("Audiobook/Fantasy",
+ * "Podcast/News") form one run however many a library has. Only spellings
+ * that sort between music genres take a run of their own. Static rather than
+ * allocated, because a core_alloc shrinks the audio buffer and rebuffers the
+ * current track. */
 #define SPOKEN_SEEK_MAX 64
 
 /* Long enough for any genre worth matching; a longer one arrives truncated
  * and simply fails to match. */
 #define SPOKEN_GENRE_BUFSZ 128
 
-static long spoken_seek[SPOKEN_SEEK_MAX];
-static bool spoken_podcast[SPOKEN_SEEK_MAX];   /* that genre is a podcast's */
+static long spoken_seek[SPOKEN_SEEK_MAX];     /* a run's first genre */
+static long spoken_last[SPOKEN_SEEK_MAX];     /* and its last */
+static bool spoken_podcast[SPOKEN_SEEK_MAX];  /* that run is a podcast's */
 static int spoken_ct;
 static bool spoken_read;        /* a build has finished since boot */
 
@@ -196,6 +200,8 @@ static char build_buf[TAGCACHE_BUFSZ];
 
 bool db_spoken_build(void)
 {
+    long run_next = -1;     /* the seek just past the last spoken genre */
+
     spoken_read = false;    /* not "none" while the table is half built */
     spoken_ct = 0;
     /* The album and artist seeks below are into tag files the commit that
@@ -210,23 +216,37 @@ bool db_spoken_build(void)
      * every track. */
     while (tagcache_get_next(&build_tcs, build_buf, sizeof build_buf))
     {
+        bool podcast;
+
         if (!db_spoken_is_spoken_genre(build_buf))
             continue;
 
-        if (spoken_ct >= SPOKEN_SEEK_MAX)
+        /* A run grows only by the very next entry in the file, so no genre
+         * of another kind can lie inside one. */
+        podcast = db_spoken_is_podcast_genre(build_buf);
+        if (spoken_ct > 0 && build_tcs.result_seek == run_next
+            && spoken_podcast[spoken_ct - 1] == podcast)
+        {
+            spoken_last[spoken_ct - 1] = build_tcs.result_seek;
+        }
+        else if (spoken_ct >= SPOKEN_SEEK_MAX)
         {
             logf("db_spoken: seek table full");
             break;
         }
-
-        spoken_podcast[spoken_ct] = db_spoken_is_podcast_genre(build_buf);
-        spoken_seek[spoken_ct++] = build_tcs.result_seek;
+        else
+        {
+            spoken_podcast[spoken_ct] = podcast;
+            spoken_seek[spoken_ct] = build_tcs.result_seek;
+            spoken_last[spoken_ct++] = build_tcs.result_seek;
+        }
+        run_next = build_tcs.position;
     }
 
     tagcache_search_finish(&build_tcs);
     spoken_read = !build_tcs.failed;
 
-    logf("db_spoken: %d spoken genres", spoken_ct);
+    logf("db_spoken: %d runs of spoken genres", spoken_ct);
 
     /* A partial table would class the genres past the failure as music. */
     return !build_tcs.failed;
@@ -243,7 +263,7 @@ int db_spoken_kind_seek(long genre_seek)
 
     for (i = 0; i < spoken_ct; i++)
     {
-        if (spoken_seek[i] == genre_seek)
+        if (genre_seek >= spoken_seek[i] && genre_seek <= spoken_last[i])
             return spoken_podcast[i] ? 2 : 1;
     }
 

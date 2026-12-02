@@ -38,6 +38,7 @@
 #include "draw/screen_access.h"
 #include "draw/card_row.h"
 #include "draw/card_paint.h"
+#include "draw/grey_art.h"
 #include "root_menu.h"            /* GO_TO_*, MENU_ATTACHED_USB */
 #include "pv_stats.h"
 #include "pv_badges.h"
@@ -894,12 +895,7 @@ static int row_session(bool *again)
 
 #ifdef HAVE_LCD_SHADOW_GREY
     /* The report takes the theme's side: black on white under a light one */
-    {
-        unsigned bg = global_settings.bg_color;
-
-        card_paint_set_paper(RGB_UNPACK_RED(bg) * 77 + RGB_UNPACK_GREEN(bg) * 150
-                             + RGB_UNPACK_BLUE(bg) * 29 >= 128 * 256);
-    }
+    card_paint_set_paper(grey_luma(global_settings.bg_color) >= 128);
 #endif
     band_bg = card_paint_exact(LCD_RGBPACK(8, 8, 12));
 

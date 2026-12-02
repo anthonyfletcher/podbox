@@ -1068,8 +1068,12 @@ static bool settings_write_config(const char* filename, int options)
                     continue;
                 break;
             case SETTINGS_SAVE_SOUND_PROFILE:
+                /* Crossfade and the playback frequency are left out:
+                 * changing either remakes the audio buffer */
                 if (!(setting->flags & (F_SOUNDSETTING|F_EQSETTING))
-                    || (setting->flags & F_RESUMESETTING))
+                    || (setting->flags & F_RESUMESETTING)
+                    || setting->setting == &global_settings.crossfade
+                    || setting->setting == &global_settings.play_frequency)
                     continue;
                 break;
             case SETTINGS_SAVE_LISTENING:
@@ -1328,6 +1332,29 @@ int font_get_ui_small(void)
     return screens[SCREEN_MAIN].getuifont();
 }
 
+/* One of the theme's extra fonts into *id, unloaded when `file` names none;
+ * a font that fails to load leaves *id negative */
+static void reload_ui_font(int *id, const unsigned char *file)
+{
+    char buf[MAX_PATH];
+
+    if (file[0] && file[0] != '-')
+    {
+        snprintf(buf, sizeof buf, FONT_DIR "/%s.fnt", file);
+        if (*id < 0 || !font_filename_matches_loaded_id(*id, buf))
+        {
+            if (*id >= 0)
+                font_unload(*id);
+            *id = font_load(buf);
+        }
+    }
+    else if (*id >= 0)
+    {
+        font_unload(*id);
+        *id = -1;
+    }
+}
+
 static int clamp_int(int v, int lo, int hi)
 {
     if (v < lo)
@@ -1438,9 +1465,6 @@ void tv_standard_set(int standard)
 
 void settings_apply_dsp(void)
 {
-    /* before crossfade */
-    audio_set_playback_frequency(global_settings.play_frequency);
-    audio_set_crossfade(global_settings.crossfade);
     replaygain_update();
     dsp_dither_enable(global_settings.dithering_enabled);
     settings_apply_listening();
@@ -1567,60 +1591,10 @@ void settings_apply(bool read_disk)
         /* Optional shared bold UI font (font_get_ui_bold()). Loaded here right
          * after the UI font so it and its consumers (album covers, USB screen)
          * share a single font-buffer slot rather than each loading their own. */
-        if (global_settings.bold_font_file[0]
-            && global_settings.bold_font_file[0] != '-')
-        {
-            snprintf(buf, sizeof buf, FONT_DIR "/%s.fnt",
-                     global_settings.bold_font_file);
-            if (ui_bold_font_id < 0
-                || !font_filename_matches_loaded_id(ui_bold_font_id, buf))
-            {
-                if (ui_bold_font_id >= 0)
-                    font_unload(ui_bold_font_id);
-                ui_bold_font_id = font_load(buf); /* <0 -> falls back to UI font */
-            }
-        }
-        else if (ui_bold_font_id >= 0)
-        {
-            font_unload(ui_bold_font_id);
-            ui_bold_font_id = -1;
-        }
-        if (global_settings.heading_font_file[0]
-            && global_settings.heading_font_file[0] != '-')
-        {
-            snprintf(buf, sizeof buf, FONT_DIR "/%s.fnt",
-                     global_settings.heading_font_file);
-            if (ui_heading_font_id < 0
-                || !font_filename_matches_loaded_id(ui_heading_font_id, buf))
-            {
-                if (ui_heading_font_id >= 0)
-                    font_unload(ui_heading_font_id);
-                ui_heading_font_id = font_load(buf);
-            }
-        }
-        else if (ui_heading_font_id >= 0)
-        {
-            font_unload(ui_heading_font_id);
-            ui_heading_font_id = -1;
-        }
-        if (global_settings.small_font_file[0]
-            && global_settings.small_font_file[0] != '-')
-        {
-            snprintf(buf, sizeof buf, FONT_DIR "/%s.fnt",
-                     global_settings.small_font_file);
-            if (ui_small_font_id < 0
-                || !font_filename_matches_loaded_id(ui_small_font_id, buf))
-            {
-                if (ui_small_font_id >= 0)
-                    font_unload(ui_small_font_id);
-                ui_small_font_id = font_load(buf);
-            }
-        }
-        else if (ui_small_font_id >= 0)
-        {
-            font_unload(ui_small_font_id);
-            ui_small_font_id = -1;
-        }
+        reload_ui_font(&ui_bold_font_id, global_settings.bold_font_file);
+        reload_ui_font(&ui_heading_font_id,
+                       global_settings.heading_font_file);
+        reload_ui_font(&ui_small_font_id, global_settings.small_font_file);
         /* Loadable keyboard layouts are gone (click-wheel editor); the
          * kbd_file setting is inert. */
         /* With no .lng, or one that fails to load, the strings are reset to
@@ -1667,6 +1641,9 @@ void settings_apply(bool read_disk)
 
     set_albumart_mode(global_settings.album_art);
 
+    /* before crossfade */
+    audio_set_playback_frequency(global_settings.play_frequency);
+    audio_set_crossfade(global_settings.crossfade);
     settings_apply_dsp();
 
     set_backlight_filter_keypress(global_settings.bl_filter_first_keypress);

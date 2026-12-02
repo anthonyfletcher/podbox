@@ -4477,8 +4477,7 @@ static int album_covers_loop(void)
     /* The first button wait comes before the first frame: the slide in is
      * sent after the first frame that has every visible cover, or as the
      * hold runs out, whichever is sooner */
-    transition_defer();
-    bool slide_in_owed = true;
+    bool slide_in_owed = transition_defer();
     bool drew_all_covers = false;
 
     while (true) {

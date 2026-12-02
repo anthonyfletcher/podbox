@@ -100,10 +100,11 @@ static long   announced_tick;
  * on the stream plays that rate, once it has sent nothing for two seconds,
  * neither a SET_CUR nor a report: one still identifying lists its rates
  * after. One that keeps talking, polling the play status, plays it four
- * seconds after the SET_CUR. */
+ * seconds after the SET_CUR or the authentication challenge, whichever is
+ * later. */
 static int8_t host_rate = -1; /* index into samprs[], or -1 */
 static long   host_rate_tick;     /* the last SET_CUR or report */
-static long   host_rate_set_tick; /* the last SET_CUR */
+static long   host_rate_set_tick; /* the last SET_CUR, or the challenge */
 /* libiap sends no notification while a TrackNewAudioAttributes ack is owed,
  * so one owed for a second is written off: an accessory that never acks
  * still hears of track changes */
@@ -399,14 +400,23 @@ void iap_audio_tick(void) {
         usb_log(USB_LOG_IAP_RATE, 0, 1, RATE(set_freq), 0);
         cur_freq = set_freq;
     }
-    if(!accessory_ready && host_rate >= 0 &&
-       (TIME_AFTER(current_tick, host_rate_tick + 2 * HZ) ||
-        TIME_AFTER(current_tick, host_rate_set_tick + 4 * HZ))) {
-        usb_log(USB_LOG_IAP_RATE, 0, 2, samprs[host_rate],
-                !TIME_AFTER(current_tick, host_rate_tick + 2 * HZ));
-        offer_rates(1u << host_rate);
-        host_rate = -1;
-        iap_platform_take_sink();
+    if(!accessory_ready && host_rate >= 0) {
+        /* not while its certificate comes in: the rates are asked for once
+         * the challenge is sent, so the limit counts from then */
+        struct IAPContext* ctx     = _iap_acquire_ctx(true);
+        const bool         certing = ctx->phase == IAPPhase_Auth &&
+                                     !ctx->auth_challenged;
+        _iap_release_ctx();
+        if(certing) {
+            host_rate_set_tick = current_tick;
+        } else if(TIME_AFTER(current_tick, host_rate_tick + 2 * HZ) ||
+                  TIME_AFTER(current_tick, host_rate_set_tick + 4 * HZ)) {
+            usb_log(USB_LOG_IAP_RATE, 0, 2, samprs[host_rate],
+                    !TIME_AFTER(current_tick, host_rate_tick + 2 * HZ));
+            offer_rates(1u << host_rate);
+            host_rate = -1;
+            iap_platform_take_sink();
+        }
     }
 }
 

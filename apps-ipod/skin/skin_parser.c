@@ -1843,7 +1843,7 @@ static int parse_albumart_load(struct skin_element* element,
 
     aa->filter_handle = -1;
     aa->filtered_art = -1;
-    aa->filtered_gen = 0;       /* no render is stamped 0 */
+    aa->filtered_gen = 0;       /* moot: filtered_art matches no handle */
     aa->filter_avoid = -1;
     aa->slot = -1;
     aa->label = PTRTOSKINOFFSET(skin_buffer, NULL);

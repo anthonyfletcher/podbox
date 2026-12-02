@@ -454,6 +454,8 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
     fb_data mix[LCD_WIDTH];
     int ux = x >> 3, units = ((x + width + 7) >> 3) - ux;
 
+    if (width <= 0 || height <= 0)
+        return true;
     if (!lcd_on)
         return false;
     for (int r = y; r < y + height && r < LCD_HEIGHT; r++)
@@ -502,7 +504,8 @@ void lcd_update_rect(int x, int y, int width, int height)
 
     void* (*fbaddr)(int x, int y) = FB_CURRENTVP_BUFFER->get_address_fn;
 #ifdef HAVE_LCD_SHADOW_GREY
-    if (od_ticks)
+    /* No overdrive with interrupts off: a panic screen cannot sleep. */
+    if (od_ticks && irq_enabled())
     {
         lcd_shadow_overdrive(fbaddr, x, y, ymax, width);
         return;

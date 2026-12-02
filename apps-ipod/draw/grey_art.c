@@ -326,19 +326,19 @@ const fb_data *grey_art(const fb_data *src, int *stride, int w, int h)
 }
 
 /* The four greys the panel shows exactly, black to white */
-static const unsigned grey4[4] =
+const unsigned grey4[4] =
 {
     LCD_RGBPACK(0x00, 0x00, 0x00), LCD_RGBPACK(0x55, 0x55, 0x55),
     LCD_RGBPACK(0xaa, 0xaa, 0xaa), LCD_RGBPACK(0xff, 0xff, 0xff),
 };
 
-static int grey_luma(unsigned c)
+int grey_luma(unsigned c)
 {
     return (RGB_UNPACK_RED(c) * 77 + RGB_UNPACK_GREEN(c) * 150
             + RGB_UNPACK_BLUE(c) * 29) >> 8;
 }
 
-static int grey_level(unsigned c)
+int grey_level(unsigned c)
 {
     return (grey_luma(c) * 3 + 127) / 255;
 }

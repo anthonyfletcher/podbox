@@ -199,13 +199,14 @@ void transition_whole_screen(void)
     whole = true;
 }
 
-void transition_defer(void)
+bool transition_defer(void)
 {
     if (!armed || !lcd_updates_held())
-        return;
+        return false;
     deferred = true;
     whole = true;
     lcd_hold_updates(HOLD_TICKS);
+    return true;
 }
 
 void transition_run_deferred(void)

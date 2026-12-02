@@ -546,31 +546,38 @@ def fold_media_kind(genre: str, kind: str) -> str:
     return folded.encode("utf-8")[:63].decode("utf-8", "ignore")
 
 
-def _raw_media_type(path: Path) -> str:
-    """A media type from the frames and atoms the easy tags hide: ID3's
+def _first_media_kind(values: Iterable[str]) -> str:
+    """The first value naming a book or a podcast, as the player keeps it,
+    or "" where none does."""
+    for v in values:
+        if kind_of_media_type(v) != MUSIC:
+            return v
+    return ""
+
+
+def _raw_media_values(path: Path) -> Iterable[str]:
+    """The media types in the frames and atoms the easy tags hide: ID3's
     TXXX and TMED, and MP4's freeform atoms and stik."""
     raw = MutagenFile(str(path))
     tags = getattr(raw, "tags", None)
     if tags is None:
-        return ""
+        return
     if hasattr(tags, "getall"):  # ID3
         for frame in tags.getall("TXXX"):
-            if frame.desc.translate(_ASCII_LOWER) in _MEDIA_KEYS and frame.text:
-                return str(frame.text[0])
+            if frame.desc.translate(_ASCII_LOWER) in _MEDIA_KEYS:
+                yield from (str(t) for t in frame.text)
         for frame in tags.getall("TMED"):
-            if frame.text:
-                return str(frame.text[0])
-        return ""
+            yield from (str(t) for t in frame.text)
+        return
     for key, values in tags.items():  # MP4
-        if key.startswith("----:") and values:
+        if key.startswith("----:"):
             name = key.rsplit(":", 1)[-1].translate(_ASCII_LOWER)
             if name in _MEDIA_KEYS:
-                v = values[0]
-                return v.decode("utf-8", "ignore") if isinstance(v, bytes) else str(v)
-    stik = tags.get("stik")
-    if stik:
-        return {2: "Audiobook", 21: "Podcast"}.get(int(stik[0]), "")
-    return ""
+                for v in values:
+                    yield (v.decode("utf-8", "ignore")
+                           if isinstance(v, bytes) else str(v))
+    for n in tags.get("stik") or ():
+        yield {2: "Audiobook", 21: "Podcast"}.get(int(n), "")
 
 
 @dataclass
@@ -604,6 +611,15 @@ def read_tags(path: Path) -> TrackTags:
             return TrackTags(path=path, error="Unsupported metadata")
         tags = audio.tags or {}
 
+        def get_all(k: str) -> list:
+            try:
+                v = tags.get(k)
+            except (KeyError, ValueError):
+                return []
+            if v is None:
+                return []
+            return [str(x) for x in v] if isinstance(v, list) else [str(v)]
+
         def get(*keys: str) -> str:
             for k in keys:
                 try:
@@ -617,8 +633,11 @@ def read_tags(path: Path) -> TrackTags:
         # The easy ID3 and MP4 tags have no media type to offer; every other
         # format's easy tags are its own user tags
         easy_name = type(tags).__name__
-        media = (_raw_media_type(path) if easy_name in ("EasyID3", "EasyMP4Tags")
-                 else get(*_MEDIA_KEYS))
+        if easy_name in ("EasyID3", "EasyMP4Tags"):
+            media = _first_media_kind(_raw_media_values(path))
+        else:
+            media = _first_media_kind(
+                v for k in _MEDIA_KEYS for v in get_all(k))
         genre = fold_media_kind(get("genre"), kind_of_media_type(media))
         return TrackTags(path, get("artist"),
                          get("albumartist", "album artist", "performer"),

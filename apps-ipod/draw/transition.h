@@ -6,6 +6,8 @@
 #ifndef TRANSITION_H
 #define TRANSITION_H
 
+#include <stdbool.h>
+
 enum transition_dir
 {
     TRANSITION_FORWARD,     /* into a menu or a deeper list: from the right */
@@ -25,8 +27,9 @@ void transition_whole_screen(void);
 void transition_run(void);
 /* For a screen that waits for a button before it first draws: the slide
  * begun, whole-screen, waits for transition_run_deferred() instead, and the
- * panel is held afresh from now. Does nothing without a slide held. */
-void transition_defer(void);
+ * panel is held afresh from now. Does nothing without a slide held. True
+ * when it deferred one. */
+bool transition_defer(void);
 /* Runs a deferred slide; nothing otherwise. Cheap enough for every frame. */
 void transition_run_deferred(void);
 /* Drops a slide begun and shows the screen as it is: for anything that

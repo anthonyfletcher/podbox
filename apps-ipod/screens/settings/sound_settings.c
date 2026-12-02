@@ -33,6 +33,13 @@
 #include "root_menu.h"              /* GO_TO_PREVIOUS */
 
 #ifdef HAVE_OUTPUT_SOUND
+/* A row callback's answer: a hidden row is left out of the list */
+static int hide_row(int action, bool hidden)
+{
+    return action == ACTION_REQUEST_MENUITEM && hidden ?
+           ACTION_EXIT_MENUITEM : action;
+}
+
 /* While an external output plays, rows that do nothing there are hidden:
  * the codec's own controls, and on a dock or car the player's volume */
 static int codec_row_callback(int action,
@@ -41,16 +48,12 @@ static int codec_row_callback(int action,
 {
     (void)this_item;
     (void)this_list;
-    if (action == ACTION_REQUEST_MENUITEM
-        && output_sound_playing() != OUTPUT_TO_HEADPHONES)
-        return ACTION_EXIT_MENUITEM;
-    return action;
+    return hide_row(action, output_sound_playing() != OUTPUT_TO_HEADPHONES);
 }
 
-static bool volume_hidden(int action)
+static bool volume_hidden(void)
 {
-    return action == ACTION_REQUEST_MENUITEM
-           && output_sound_playing() == OUTPUT_TO_DOCK;
+    return output_sound_playing() == OUTPUT_TO_DOCK;
 }
 
 static int volume_callback(int action,
@@ -59,7 +62,7 @@ static int volume_callback(int action,
 {
     (void)this_item;
     (void)this_list;
-    return volume_hidden(action) ? ACTION_EXIT_MENUITEM : action;
+    return hide_row(action, volume_hidden());
 }
 #define CODEC_ROW codec_row_callback
 #define VOLUME_ROW volume_callback
@@ -111,7 +114,7 @@ static int volume_limit_callback(int action,
     (void)this_list;
 
 #ifdef HAVE_OUTPUT_SOUND
-    if (volume_hidden(action))
+    if (action == ACTION_REQUEST_MENUITEM && volume_hidden())
         return ACTION_EXIT_MENUITEM;
 #endif
     switch (action)
@@ -340,12 +343,6 @@ static int edit_sound(void *param)
     return ret == GO_TO_PREVIOUS ? 0 : ret;
 }
 
-/* Edit is offered only while the output is set to Own */
-static bool own_hidden(int action, int choice)
-{
-    return action == ACTION_REQUEST_MENUITEM && choice != OUTPUT_SOUND_OWN;
-}
-
 /* While an output plays, its menu is reached from the top row instead */
 static int output_menu_callback(int action,
                                 const struct menu_item_ex *this_item,
@@ -359,8 +356,8 @@ static int edit_usb_dac_callback(int action,
 {
     (void)this_item;
     (void)this_list;
-    return own_hidden(action, global_settings.usb_dac_sound) ?
-           ACTION_EXIT_MENUITEM : action;
+    /* Edit is offered only while the output is set to Own */
+    return hide_row(action, global_settings.usb_dac_sound != OUTPUT_SOUND_OWN);
 }
 
 MENUITEM_SETTING(usb_dac_sound, &global_settings.usb_dac_sound, NULL);
@@ -380,8 +377,7 @@ static int edit_dock_callback(int action,
 {
     (void)this_item;
     (void)this_list;
-    return own_hidden(action, global_settings.dock_sound) ?
-           ACTION_EXIT_MENUITEM : action;
+    return hide_row(action, global_settings.dock_sound != OUTPUT_SOUND_OWN);
 }
 
 MENUITEM_SETTING(dock_sound, &global_settings.dock_sound, NULL);
@@ -429,16 +425,21 @@ static int output_menu_callback(int action,
                                 struct gui_synclist *this_list)
 {
     (void)this_list;
-    if (action == ACTION_REQUEST_MENUITEM && this_item == playing_menu())
-        return ACTION_EXIT_MENUITEM;
-    return action;
+    return hide_row(action, this_item == playing_menu());
 }
 
 /* The top row while an external output plays: names it, so the rows hidden
  * below are explained, and opens its menu */
 static int playing_to(void)
 {
-    int ret = do_menu(playing_menu(), NULL, NULL, false);
+    const struct menu_item_ex *menu = playing_menu();
+    int ret;
+
+    /* The list is not rebuilt when the output stops, so the row can
+     * outlive it */
+    if (menu == NULL)
+        return 0;
+    ret = do_menu(menu, NULL, NULL, false);
 
     /* Back returns here; Menu and USB go on up */
     return ret == GO_TO_PREVIOUS ? 0 : ret;
@@ -461,9 +462,7 @@ static int playing_to_callback(int action,
 {
     (void)this_item;
     (void)this_list;
-    if (action == ACTION_REQUEST_MENUITEM && playing_menu() == NULL)
-        return ACTION_EXIT_MENUITEM;
-    return action;
+    return hide_row(action, playing_menu() == NULL);
 }
 
 MENUITEM_FUNCTION_DYNTEXT(playing_to_item, MENU_FUNC_CHECK_RETVAL,

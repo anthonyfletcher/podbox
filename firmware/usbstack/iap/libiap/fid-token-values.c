@@ -12,7 +12,7 @@
     ack->subtype = token_header->subtype;                           \
     ack->status  = IAPFIDTokenValuesIdentifyAckStatus_Accepted;
 
-int _iap_hanlde_set_fid_token_values(struct IAPSpan* request, struct IAPSpan* response) {
+int _iap_hanlde_set_fid_token_values(struct IAPContext* ctx, struct IAPSpan* request, struct IAPSpan* response) {
     const struct IAPSetFIDTokenValuesPayload* request_payload = iap_span_read(request, sizeof(*request_payload));
     check_ret(request_payload != NULL, -IAPAckStatus_EBadParameter);
     check_ret(iap_span_write_8(response, request_payload->num_token_values), -IAPAckStatus_EOutOfResource);
@@ -34,6 +34,9 @@ int _iap_hanlde_set_fid_token_values(struct IAPSpan* request, struct IAPSpan* re
             for(int i = 0; i < token_head->num_lingoes; i += 1) {
                 uint8_t lingo_id;
                 check_ret(iap_span_read_8(&token_span, &lingo_id), -IAPAckStatus_EBadParameter);
+                if(lingo_id < 32) {
+                    ctx->idps_lingoes |= 1u << lingo_id;
+                }
             }
             const struct IAPFIDTokenValuesIdentifyTokenTail* token_tail = iap_span_read(&token_span, sizeof(*token_tail));
             check_ret(token_tail != NULL, -IAPAckStatus_EBadParameter);

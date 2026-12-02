@@ -280,6 +280,12 @@ void output_sound_changed(void)
     follow();
 }
 
+void output_sound_save(void)
+{
+    if (live >= 0)
+        leave(live);
+}
+
 void output_sound_choice_set(int choice)
 {
     (void)choice;

@@ -76,11 +76,11 @@ void wm8758_pwr_write(int reg, unsigned short val)
 static void standby_enter(void)
 {
     standby = true;
-    wmcodec_write(DACCTRL, pwr_reg[0] | DACCTRL_SOFTMUTE);
-    wmcodec_write(PWRMGMT2, pwr_reg[2] & ~STANDBY_PWR2_OFF);
+    wmcodec_write(DACCTRL, standby_value(DACCTRL, pwr_reg[0]));
+    wmcodec_write(PWRMGMT2, standby_value(PWRMGMT2, pwr_reg[2]));
     wmcodec_write(PWRMGMT3, pwr_reg[3] & ~STANDBY_PWR3_OUT2);
-    wmcodec_write(PWRMGMT3, pwr_reg[3] & ~STANDBY_PWR3_OFF);
-    wmcodec_write(PWRMGMT1, pwr_reg[1] & ~STANDBY_PWR1_OFF);
+    wmcodec_write(PWRMGMT3, standby_value(PWRMGMT3, pwr_reg[3]));
+    wmcodec_write(PWRMGMT1, standby_value(PWRMGMT1, pwr_reg[1]));
 }
 
 static void standby_exit(void)

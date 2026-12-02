@@ -1364,7 +1364,8 @@ static IAPBool send_volume_cb(struct IAPContext* ctx);
 
 static IAPBool transition_idps_to_auth_cb(struct IAPContext* ctx) {
     print("starting accessory authentication");
-    ctx->phase = IAPPhase_Auth;
+    ctx->phase           = IAPPhase_Auth;
+    ctx->auth_challenged = iap_false;
     check_ret(_iap_send_packet(ctx, IAPLingoID_General, IAPGeneralCommandID_GetAccessoryAuthenticationInfo, _iap_next_trans_id(ctx), _iap_get_buffer_for_send_payload(ctx).ptr), iap_false);
     return iap_true;
 }
@@ -1376,6 +1377,7 @@ static int32_t handle_in_connected(struct IAPContext* ctx, uint8_t lingo, uint16
         case IAPGeneralCommandID_IdentifyDeviceLingoes: {
             read_request(IAPIdentifyDeviceLingoesPayload);
             ctx->lingoes        = swap_32(request->lingoes_bits);
+            ctx->idps_lingoes   = 0;
             ctx->acc_info_caps  = 0;
             ctx->acc_info_asked = 0;
             switch(swap_32(request->options) & IAPIdentifyDeviceLingoesOptions_AuthMask) {
@@ -1401,8 +1403,9 @@ static int32_t handle_in_connected(struct IAPContext* ctx, uint8_t lingo, uint16
             return ipod_ack(command, IAPAckStatus_Success, response_span, IAPGeneralCommandID_IPodAck);
         } break;
         case IAPGeneralCommandID_StartIDPS: {
-            ctx->lingoes = 0;
-            ctx->phase   = IAPPhase_IDPS;
+            ctx->lingoes      = 0;
+            ctx->idps_lingoes = 0;
+            ctx->phase        = IAPPhase_IDPS;
             return ipod_ack(command, IAPAckStatus_Success, response_span, IAPGeneralCommandID_IPodAck);
         } break;
         }
@@ -1416,7 +1419,7 @@ static int32_t handle_in_idps(struct IAPContext* ctx, uint8_t lingo, uint16_t co
     case IAPLingoID_General:
         switch(command) {
         case IAPGeneralCommandID_SetFIDTokenValues: {
-            const int ret = _iap_hanlde_set_fid_token_values(request_span, response_span);
+            const int ret = _iap_hanlde_set_fid_token_values(ctx, request_span, response_span);
             check_ret(ret == 0, ret);
             return IAPGeneralCommandID_AckFIDTokenValues;
         } break;
@@ -1458,6 +1461,7 @@ static IAPBool send_auth_challenge_sig_cb(struct IAPContext* ctx) {
         request->retry = 1;
     }
     check_ret(_iap_send_packet(ctx, IAPLingoID_General, IAPGeneralCommandID_GetAccessoryAuthenticationSignature, _iap_next_trans_id(ctx), request_span.ptr), iap_false);
+    ctx->auth_challenged = iap_true;
     /* The accessory is served from here on, as an iPod does once the
      * certificate is in: a car (Renault Megane III) signs only a minute
      * later, and opens its audio stream only once the rates are asked */

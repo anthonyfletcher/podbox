@@ -18,6 +18,7 @@
 #include <string.h>
 #include "card_text.h"
 #include "card_paint.h"
+#include "grey_art.h"
 
 static card_paint_art_fn art_fn;
 
@@ -189,15 +190,10 @@ static unsigned mix(unsigned a, unsigned b, int t)
  * breaks text into dots. So a card there is drawn in those four alone: hue
  * cannot part a section or a sleeve, so neighbours part by alternating black
  * and dark grey, and a lit card is light grey. */
-static const unsigned grey4[4] =
-{
-    LCD_RGBPACK(0x00, 0x00, 0x00), LCD_RGBPACK(0x55, 0x55, 0x55),
-    LCD_RGBPACK(0xaa, 0xaa, 0xaa), LCD_RGBPACK(0xff, 0xff, 0xff),
-};
 
 /* Black on white: the whole scheme turned over, every grey drawn as its
  * opposite. Everything below works in the dark scheme's levels; GREY() is
- * where a level becomes a colour, and grey_level() reads one of those colours
+ * where a level becomes a colour, and card_level() reads one of those colours
  * back, so the two inversions cancel and the rules hold either way round. */
 static bool paper;
 
@@ -208,19 +204,10 @@ void card_paint_set_paper(bool on)
 
 #define GREY(k) grey4[paper ? 3 - (k) : (k)]
 
-/* Which of the four a colour is nearest, black 0 to white 3, by luma */
-static int raw_level(unsigned c)
-{
-    int y = (RGB_UNPACK_RED(c) * 77 + RGB_UNPACK_GREEN(c) * 150
-             + RGB_UNPACK_BLUE(c) * 29) >> 8;
-
-    return (y * 3 + 127) / 255;
-}
-
 /* The level of a colour this file handed out */
-static int grey_level(unsigned c)
+static int card_level(unsigned c)
 {
-    int g = raw_level(c);
+    int g = grey_level(c);
 
     return paper ? 3 - g : g;
 }
@@ -228,7 +215,7 @@ static int grey_level(unsigned c)
 /* A colour from outside, written for the dark scheme */
 unsigned card_paint_exact(unsigned c)
 {
-    return GREY(raw_level(c));
+    return GREY(grey_level(c));
 }
 
 /* What each role takes on a card of each grey, black to white: light text on
@@ -261,7 +248,7 @@ void card_paint_ink(unsigned base, struct card_ink *ink)
     unsigned lift;
 
 #ifdef HAVE_LCD_SHADOW_GREY
-    int g = grey_level(base);
+    int g = card_level(base);
 
     /* The panel's middle greys barely show as text, so text that would
      * recede is set in the text colour all the same */
@@ -397,7 +384,7 @@ unsigned card_paint_step(unsigned base, int depth)
     /* A grey darker per position, and past black between black and dark
      * grey, so each card in a run still parts from the one before */
     {
-        int g = grey_level(base) - depth;
+        int g = card_level(base) - depth;
 
         return GREY(g >= 0 ? g : (g & 1));
     }
@@ -873,11 +860,11 @@ void card_paint_grid(int x, int y, int w, int h,
         {
             /* The nearest grey, and never the card's own, or an empty cell
              * would vanish into it */
-            int gb = grey_level(base);
-            int g = grey_level(mix(base, ink, 30 + lv * (226 / CARD_GRID_MAX)));
+            int gb = card_level(base);
+            int g = card_level(mix(base, ink, 30 + lv * (226 / CARD_GRID_MAX)));
 
             if (g == gb)
-                g += grey_level(ink) > gb ? 1 : -1;
+                g += card_level(ink) > gb ? 1 : -1;
             lcd_set_foreground(GREY(g));
         }
 #else

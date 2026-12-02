@@ -329,8 +329,9 @@ static void button_tick(void)
 #ifdef HAVE_IDLE_SLEEP
                         /* Held about 3 s, Play sleeps; the rest of the press,
                            its release too, goes nowhere. Held as long again,
-                           the sleep powers off the orderly way, never on a
-                           power input (idle_sleep.c). No power_off() as a
+                           the sleep powers off the orderly way, on a power
+                           input only with HAVE_POWEROFF_WHILE_CHARGING
+                           (idle_sleep.c). No power_off() as a
                            last resort: a Play held in a pocket would cut the
                            power with nothing saved. */
                         if (enable_sw_poweroff &&

@@ -1249,15 +1249,16 @@ static void nv_heading_links(void)
     {
         const unsigned char *s = nv.text + nv.lines[i].off;
         uint32_t off = nv.lines[i].off, end;
-        int idx, k;
+        int idx, k, heading_disc;
         struct nv_link *lk;
 
         if (!(nv.lines[i].flags & NV_HEAD) || memcmp(s, TL_HEAD_OPEN, 3))
             continue;
         nv_heading_text(i, text, sizeof(text));
-        if (nv_disc_heading(text))
+        heading_disc = nv_disc_heading(text);
+        if (heading_disc)
         {
-            disc = nv_disc_heading(text);
+            disc = heading_disc;
             continue;
         }
         idx = nv_album_track(&row, nv.doc.album,
@@ -2241,6 +2242,7 @@ static int nv_track_part(uint32_t key, long disc, char *buf, size_t size)
         for (s = buf; s && *s; s = strchr(s, '\n'), s = s ? s + 1 : NULL)
         {
             size_t n = 0;
+            int heading_disc;
 
             if (*s != '#')
                 continue;
@@ -2255,8 +2257,9 @@ static int nv_track_part(uint32_t key, long disc, char *buf, size_t size)
                 n++;
             }
             text[n] = '\0';
-            if (nv_disc_heading(text))
-                on = nv_disc_heading(text);
+            heading_disc = nv_disc_heading(text);
+            if (heading_disc)
+                on = heading_disc;
             else if ((!on || on == disc)
                      && art_name_hash(notes_numbered(text)) == key)
                 return i;
@@ -2383,7 +2386,7 @@ static bool nv_build(const struct nv_req *r)
         uint32_t key = tagcache_entry_string(focus, tag_title, title,
                                              sizeof(title))
                        ? art_name_hash(title) : 0;
-        int line = -1, disc = 0;
+        int line = -1, disc = 0, heading_disc;
         long track_disc = 0;
 
         if (!tagcache_entry_numeric(focus, tag_discnumber, &track_disc)
@@ -2394,8 +2397,9 @@ static bool nv_build(const struct nv_req *r)
                 && !memcmp(nv.text + nv.lines[i].off, TL_HEAD_OPEN, 3))
             {
                 nv_heading_text(i, text, sizeof(text));
-                if (nv_disc_heading(text))
-                    disc = nv_disc_heading(text);
+                heading_disc = nv_disc_heading(text);
+                if (heading_disc)
+                    disc = heading_disc;
                 else if ((!disc || disc == track_disc)
                          && art_name_hash(notes_numbered(text)) == key)
                     line = i;

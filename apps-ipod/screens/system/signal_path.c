@@ -175,14 +175,15 @@ static void add_source(struct path *p, unsigned long *rate)
 #ifdef USB_ENABLE_AUDIO
         *rate = usb_audio_get_playback_sampling_frequency();
 #endif
-        s = add(p, IC_USB, false, "Computer");
+        s = add(p, IC_USB, false, str(LANG_SIGNAL_PATH_COMPUTER));
         khz(hz, sizeof hz, *rate);
-        snprintf(s->detail[0], DETAIL_LEN, "Over USB, %s, 16-bit", hz);
+        snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_OVER_USB_16),
+                 hz);
     }
     else if ((audio_status() & AUDIO_STATUS_PLAY) && id3)
     {
         *rate = id3->frequency;
-        s = add(p, IC_FILE, false, "Source");
+        s = add(p, IC_FILE, false, str(LANG_SIGNAL_PATH_SOURCE));
         khz(hz, sizeof hz, *rate);
         snprintf(s->detail[0], DETAIL_LEN, "%s, %s",
                  audio_formats[id3->codectype].label, hz);
@@ -190,8 +191,8 @@ static void add_source(struct path *p, unsigned long *rate)
     else
     {
         p->idle = true;
-        s = add(p, IC_SILENT, false, "Nothing is playing");
-        strlcpy(s->detail[0], "Start a track to see its path", DETAIL_LEN);
+        s = add(p, IC_SILENT, false, str(LANG_SIGNAL_PATH_IDLE));
+        strlcpy(s->detail[0], str(LANG_SIGNAL_PATH_START), DETAIL_LEN);
     }
 }
 
@@ -210,20 +211,23 @@ static void add_changes(struct path *p, unsigned long rate)
                 global_settings.replaygain_settings.type), DETAIL_LEN);
     }
     if (pga_gain_enabled(PGA_EQ_PRECUT))
-        strlcpy(add(p, IC_LOWER, true, "Level lowered")->detail[0],
-                "For the Equalizer", DETAIL_LEN);
+        strlcpy(add(p, IC_LOWER, true,
+                    str(LANG_SIGNAL_PATH_LOWERED))->detail[0],
+                str(LANG_SIGNAL_PATH_FOR_EQ), DETAIL_LEN);
     if (pga_gain_enabled(PGA_TONE_PRECUT))
-        strlcpy(add(p, IC_LOWER, true, "Level lowered")->detail[0],
-                "For Bass and Treble", DETAIL_LEN);
+        strlcpy(add(p, IC_LOWER, true,
+                    str(LANG_SIGNAL_PATH_LOWERED))->detail[0],
+                str(LANG_SIGNAL_PATH_FOR_TONE), DETAIL_LEN);
 
     if (dsp_proc_active(dsp, DSP_PROC_RESAMPLE))
     {
-        s = add(p, IC_RATE, true, "Rate change");
+        s = add(p, IC_RATE, true, str(LANG_SIGNAL_PATH_RATE));
         khz(from, sizeof from, rate);
         khz(to, sizeof to, mixer_get_frequency());
-        snprintf(s->detail[0], DETAIL_LEN, "%s to %s", from, to);
+        snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_RATE_TO),
+                 from, to);
         if (halfband_active(CODEC_IDX_AUDIO))
-            strlcpy(s->detail[1], "Filtered", DETAIL_LEN);
+            strlcpy(s->detail[1], str(LANG_SIGNAL_PATH_FILTERED), DETAIL_LEN);
     }
 
     if (in_path(dsp, DSP_PROC_CROSSFEED))
@@ -267,16 +271,18 @@ static void add_changes(struct path *p, unsigned long rate)
     if (!(audio_status() & AUDIO_STATUS_PAUSE) || p->sound_card)
         dithered = dsp_dither_active();
     if (dithered)
-        strlcpy(add(p, IC_DITHER, true, "Dither")->detail[0],
-                "Rounded to 16 bits", DETAIL_LEN);
+        strlcpy(add(p, IC_DITHER, true,
+                    str(LANG_SIGNAL_PATH_DITHER))->detail[0],
+                str(LANG_SIGNAL_PATH_ROUNDED), DETAIL_LEN);
 
 #ifdef HAVE_USB_HOST_AUDIO
     if (pcm_current_sink() == PCM_SINK_USB_HOST)
     {
         const struct usb_host_audio_status *a = usb_host_audio_get_status();
         if (a->sample_cb != 0)
-            snprintf(add(p, IC_LOWER, true, "Volume")->detail[0], DETAIL_LEN,
-                     "%d dB, in the samples", a->sample_cb / 10);
+            snprintf(add(p, IC_LOWER, true, str(LANG_VOLUME))->detail[0],
+                     DETAIL_LEN, str(LANG_SIGNAL_PATH_DB_IN_SAMPLES),
+                     a->sample_cb / 10);
     }
 #endif
 
@@ -284,8 +290,8 @@ static void add_changes(struct path *p, unsigned long rate)
      * built-in socket */
     if (pcm_current_sink() == PCM_SINK_BUILTIN &&
         (global_settings.bass != 0 || global_settings.treble != 0))
-        strlcpy(add(p, IC_TONE, true, "Bass and Treble")->detail[0],
-                "In the audio chip", DETAIL_LEN);
+        strlcpy(add(p, IC_TONE, true, str(LANG_SIGNAL_PATH_TONE))->detail[0],
+                str(LANG_SIGNAL_PATH_IN_CHIP), DETAIL_LEN);
 }
 
 /* The output, and where its volume is applied */
@@ -299,17 +305,18 @@ static void add_output(struct path *p)
     {
 #ifdef USB_ENABLE_IAP
     case PCM_SINK_IAP:
-        s = add(p, IC_USB, false, "Dock or car");
-        snprintf(s->detail[0], DETAIL_LEN, "Over USB, %s", hz);
-        strlcpy(s->detail[1], "Volume: on the dock or car", DETAIL_LEN);
+        s = add(p, IC_USB, false, str(LANG_SIGNAL_PATH_DOCK_OR_CAR));
+        snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_OVER_USB), hz);
+        strlcpy(s->detail[1], str(LANG_SIGNAL_PATH_VOL_DOCK), DETAIL_LEN);
         return;
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
     case PCM_SINK_USB_HOST:
-        s = add(p, IC_USB, false, "USB DAC");
-        snprintf(s->detail[0], DETAIL_LEN, "%s, 16-bit", hz);
-        strlcpy(s->detail[1], usb_host_audio_get_status()->dac_volume ?
-                "Volume: in the DAC" : "Volume: in the samples", DETAIL_LEN);
+        s = add(p, IC_USB, false, str(LANG_SIGNAL_PATH_USB_DAC));
+        snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_16_BIT), hz);
+        strlcpy(s->detail[1], str(usb_host_audio_get_status()->dac_volume ?
+                                  LANG_SIGNAL_PATH_VOL_DAC :
+                                  LANG_SIGNAL_PATH_VOL_SAMPLES), DETAIL_LEN);
         return;
 #endif
     default:
@@ -319,27 +326,27 @@ static void add_output(struct path *p)
 #ifdef IPOD_ACCESSORY_PROTOCOL
     /* A serial dock takes the built-in output's line out */
     if (iap_docked())
-        s = add(p, IC_LINE_OUT, false, "Dock, line out");
+        s = add(p, IC_LINE_OUT, false, str(LANG_SIGNAL_PATH_DOCK_LINE_OUT));
     else
 #endif
-        s = add(p, IC_HEADPHONES, false, "Headphones");
+        s = add(p, IC_HEADPHONES, false, str(LANG_SIGNAL_PATH_HEADPHONES));
 
     if (p->idle)
-        strlcpy(s->detail[0], "Volume: in the audio chip", DETAIL_LEN);
-    else
-        snprintf(s->detail[0], DETAIL_LEN, "%s, 16-bit", hz);
-    if (p->idle)
+    {
+        strlcpy(s->detail[0], str(LANG_SIGNAL_PATH_VOL_CHIP), DETAIL_LEN);
         return;
+    }
+    snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_16_BIT), hz);
 #ifdef USB_ENABLE_AUDIO
     if (p->sound_card && usb_audio_get_muted())
     {
         s->icon = IC_SILENT;
-        strlcpy(s->detail[1], "Muted by the computer", DETAIL_LEN);
+        strlcpy(s->detail[1], str(LANG_SIGNAL_PATH_MUTED), DETAIL_LEN);
         return;
     }
 #endif
-    strlcpy(s->detail[1], p->sound_card ? "Volume: set by the computer"
-                                        : "Volume: in the audio chip",
+    strlcpy(s->detail[1], str(p->sound_card ? LANG_SIGNAL_PATH_VOL_COMPUTER
+                                            : LANG_SIGNAL_PATH_VOL_CHIP),
             DETAIL_LEN);
 }
 
@@ -348,7 +355,7 @@ static void collect(struct path *p)
     unsigned long rate = 0;
 
     p->count = 0;
-    p->idle = p->unknown = false;
+    p->idle = false;
     p->sound_card = sound_card_playing();
 
     add_source(p, &rate);
@@ -569,12 +576,21 @@ static void dashed(int x1, int x2, int y, int dash)
 /* One line of text, centred, cut to the screen at a character boundary */
 static void text_centred(int font, int y, unsigned colour, const char *s)
 {
+    const unsigned char *u = (const unsigned char *)s;
     char buf[DETAIL_LEN + 8];
-    int w, len;
+    int w, len, i;
 
     lcd_setfont(font);
-    strlcpy(buf, s, sizeof buf);
-    len = strlen(buf);
+    /* Room for the "...", and no part of a character at the end: the
+     * detail's own buffer may have cut one */
+    len = MIN(strlen(s), sizeof buf - 4);
+    for (i = len; i > 0 && (u[i - 1] & 0xc0) == 0x80; i--)
+        ;
+    if (i > 0 && u[i - 1] >= 0xc0 &&
+        len - i + 1 < (u[i - 1] >= 0xf0 ? 4 : u[i - 1] >= 0xe0 ? 3 : 2))
+        len = i - 1;
+    memcpy(buf, s, len);
+    strcpy(buf + len, s[len] ? "..." : "");
     lcd_getstringsize(buf, &w, NULL);
     while (len > 0 && w > LCD_WIDTH - 12)
     {
@@ -588,6 +604,12 @@ static void text_centred(int font, int y, unsigned colour, const char *s)
     lcd_set_foreground(colour);
     lcd_putsxy((LCD_WIDTH - w) / 2, y, buf);
     lcd_set_drawmode(DRMODE_SOLID);
+}
+
+/* Before the first stage that alters, on a path that can be told */
+static bool untouched(const struct path *p, int i)
+{
+    return !p->idle && !p->unknown && i < p->boundary;
 }
 
 static void draw_icon(int icon, int cx, int cy, unsigned colour)
@@ -634,9 +656,8 @@ static void draw_overview(void)
     for (int i = 0; i < n; i++)
     {
         int x = n > 1 ? x0 + (x1 - x0) * i / (n - 1) : x0;
-        bool untouched = !p->idle && !p->unknown && i < p->boundary;
         fill_circle(x, OV_Y, i == sel ? DOT_SEL : DOT,
-                    i == sel ? ui.fg : untouched ? ui.accent : ui.faint);
+                    i == sel ? ui.fg : untouched(p, i) ? ui.accent : ui.faint);
     }
 }
 
@@ -688,8 +709,7 @@ static void draw_timeline(void)
         int t = 256 - MIN(256, d < 0 ? -d : d);
         int r = R_NEAR + (R_SEL - R_NEAR) * t / 256;
         bool current = i == sel && t > 128;
-        unsigned side = !p->idle && !p->unknown && i < p->boundary ?
-                        ui.accent : ui.faint;
+        unsigned side = untouched(p, i) ? ui.accent : ui.faint;
 
         if (x < -r || x > LCD_WIDTH + r)
             continue;
@@ -905,7 +925,6 @@ bool signal_path_screen(void)
     load_layout();
     memset(level, 0, sizeof level);
     memset(&mo, 0, sizeof mo);
-    path.count = 0;
     sel = cam = bump = 0;
     collect(&path);
     next_collect = current_tick + HZ;

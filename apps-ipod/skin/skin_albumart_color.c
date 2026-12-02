@@ -1225,8 +1225,9 @@ static int filtered_next;
  * any handle is too much -- the next track's cover, buffered ahead, would
  * make every blur stale. Per handle, a blur goes stale only when its own id
  * is opened again for another picture. Sized like filtered_art; a handle
- * that has fallen out answers 0, which no render is stamped with, and is
- * rendered again. */
+ * that has fallen out answers 0, and a render of it is stamped 0. Opening
+ * that id again puts it back with a count that is never 0, so the render
+ * goes stale. */
 static volatile int opened_hid[AA_FILTERED_MAX];
 static volatile unsigned opened_count[AA_FILTERED_MAX];
 static int opened_next;
@@ -1278,8 +1279,8 @@ void skin_albumart_art_opened(int handle)
      * track changes is what stops it re-rendering the same art once per track
      * of an album.
      *
-     * Never 0, which is what a skin's art carries before it has rendered
-     * anything. The count is written before the id, so the UI thread never
+     * Never 0, which is what a handle fallen out of opened_hid answers, so
+     * reopening one makes its render stale. The count is written before the id, so the UI thread never
      * pairs a new id with an old count. */
     if (++open_count == 0)
         open_count = 1;

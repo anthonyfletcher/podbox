@@ -1347,9 +1347,9 @@ long gui_wps_show_line_in(void)
     long ret = GO_TO_PREVIOUS;
 
     wipe_mp3entry(&line_in_id3);
-    line_in_id3.title = "Line In";
-    line_in_id3.artist = "Computer";
-    line_in_id3.album = "USB Sound Card";
+    line_in_id3.title = str(LANG_USB_LINE_IN);
+    line_in_id3.artist = str(LANG_SIGNAL_PATH_COMPUTER);
+    line_in_id3.album = str(LANG_USB_DAC);
     state->id3 = &line_in_id3;
     state->nid3 = NULL;
     state->paused = false;
