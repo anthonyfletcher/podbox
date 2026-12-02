@@ -31,6 +31,23 @@ choice  = on  | On
 choice  = off | Off
 default = on
 
+[title_bar]
+name    = Title Bar
+help    = The bar along the top of the screen: light grey, as the iPod's, or
+help    = dark. It keeps its colour whatever the album.
+type    = choice
+choice  = light | Light
+choice  = dark  | Dark
+default = light
+
+[vivid_transport_icon]
+name    = Transport Icon
+help    = The play, pause, fast-forward, rewind and hold icon in the title bar.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | Bar Text Colour
+default = no
+
 [time_in_title]
 name    = Time in Title
 help    = The time in place of Now Playing and of the main menu's title, on

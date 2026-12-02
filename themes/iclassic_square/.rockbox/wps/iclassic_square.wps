@@ -18,6 +18,8 @@
 #Battery: a frame per charge level, and the same while charging
 %xl(battery,battery.bmp,0,4,8)
 %xl(charging,battery_charging.bmp,0,4,8)
+%xl(batteryd,battery_dark.bmp,0,4,8)
+%xl(chargingd,battery_charging_dark.bmp,0,4,8)
 #Shuffle, and repeat's four modes: all, one, shuffle, A-B
 %xl(shuffle,shuffle.bmp,0,0)
 %xl(repeat,repeat.bmp,0,0,4)
@@ -29,8 +31,8 @@
 #
 #- Title bar
 %V(0,0,-,-,-)%VB%Vb(ffffff)%Vf(000000)
-%dr(0,0,320,19,e4e4e4,a8a8a8)
-%dr(0,19,320,1,707070)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%dr(0,0,320,19,!4a4a4a,!161616)|%dr(0,0,320,19,!e4e4e4,!a8a8a8)>
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%dr(0,19,320,1,!505050)|%dr(0,19,320,1,!707070)>
 #
 #- Progress track: a light upper half over a darker lower one. Here, not
 #  %Vb: %pb clears to the backdrop
@@ -54,28 +56,28 @@
 %?if(%tw(%it,3),>,162)<%Vd(TitleT)|%Vd(TitleS)>%?mv(2)<%Vd(Volume)|%?ms<%Vd(Scrub)|%Vd(Progress)>>%?St(battery display)<%Vd(BarW)|%Vd(BarN)>%?if(%ft(themes/iclassic_square.preferences,info_1:),=,rating)<%Vd(Stars1)|%?if(%ft(themes/iclassic_square.preferences,info_1:),=,none)<|%Vd(Info1)>>%?if(%ft(themes/iclassic_square.preferences,info_2:),=,rating)<%Vd(Stars2)|%?if(%ft(themes/iclassic_square.preferences,info_2:),=,none)<|%Vd(Info2)>>%?if(%ft(themes/iclassic_square.preferences,info_3:),=,rating)<%Vd(Stars3)|%?if(%ft(themes/iclassic_square.preferences,info_3:),=,none)<|%Vd(Info3)>>%?if(%ft(themes/iclassic_square.preferences,info_4:),=,rating)<%Vd(Stars4)|%?if(%ft(themes/iclassic_square.preferences,info_4:),=,none)<|%Vd(Info4)>>%?if(%ft(themes/iclassic_square.preferences,info_5:),=,rating)<%Vd(Stars5)|%?if(%ft(themes/iclassic_square.preferences,info_5:),=,none)<|%Vd(Info5)>>%?if(%ft(themes/iclassic_square.preferences,info_top:),=,rating)<%Vd(StarsT)|%?if(%ft(themes/iclassic_square.preferences,info_top:),=,none)<|%Vd(InfoT)>>
 #
 #- Play state, on the left as on the iPod
-%V(6,0,20,19,6)%Vf(accent<50:2f7fd6)
-%al%?mh<À|%?mp<|A|B|G|F>>
+%V(6,0,20,19,6)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,vivid_transport_icon:),=,yes)<%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(accent>60:5ea8f0)|%Vf(accent<50:2f7fd6)>|%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>>%al%?mh<À|%?mp<|A|B|G|F>>
 #
 #- Title, centred. BarW without the battery's number, BarN with it
-%Vl(BarW,80,1,160,17,4)%Vf(000000)
-%ac%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
-%Vl(BarN,100,1,102,17,4)%Vf(000000)
-%ac%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
+%Vl(BarW,80,1,160,17,4)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ac%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
+%Vl(BarN,100,1,102,17,4)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ac%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
 #
 #- The busy spinner
-%Vl(BarW,242,0,48,19,6)%Vf(000000)
-%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
-%Vl(BarN,222,0,32,19,6)%Vf(000000)
-%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+%Vl(BarW,242,0,48,19,6)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+%Vl(BarN,222,0,32,19,6)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
 #
 #- The battery's number, "100%" wide, against the battery
-%Vl(BarN,256,3,34,15,7)%Vf(000000)
-%ar%bl%%
+%Vl(BarN,256,3,34,15,7)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ar%bl%%
 #
 #- Battery
 %V(292,0,26,19,-)
-%?bc<%xd(charging,%bl)|%xd(battery,%bl)>
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%?bc<%xd(chargingd,%bl)|%xd(batteryd,%bl)>|%?bc<%xd(charging,%bl)|%xd(battery,%bl)>>
 #
 #- Shuffle and repeat under the battery, as on the iPod
 %V(269,26,19,20,-)

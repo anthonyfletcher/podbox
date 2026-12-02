@@ -18,13 +18,15 @@
 #Battery: a frame per charge level, and the same while charging
 %xl(battery,battery.bmp,0,4,8)
 %xl(charging,battery_charging.bmp,0,4,8)
+%xl(batteryd,battery_dark.bmp,0,4,8)
+%xl(chargingd,battery_charging_dark.bmp,0,4,8)
 #
 #Background layer
 #
 #- Title bar, 20px as on the iPod, and the list rule
 %V(0,0,-,-,-)%VB%Vb(ffffff)%Vf(000000)
-%dr(0,0,320,19,e4e4e4,a8a8a8)
-%dr(0,19,320,1,707070)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%dr(0,0,320,19,!4a4a4a,!161616)|%dr(0,0,320,19,!e4e4e4,!a8a8a8)>
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%dr(0,19,320,1,!505050)|%dr(0,19,320,1,!707070)>
 #
 #Foreground layer
 #
@@ -90,28 +92,28 @@
 #- Title, centred between the two: the time in place of the main menu's, if
 #  time_in_title is on. ChromeW without the battery's number,
 #  ChromeN with it, narrower by its width on each side
-%Vl(ChromeW,56,1,208,17,4)%Vf(000000)
-%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
-%Vl(ChromeN,84,1,152,17,4)%Vf(000000)
-%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
+%Vl(ChromeW,56,1,208,17,4)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
+%Vl(ChromeN,84,1,152,17,4)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
 #
 #- Play state, on the left as on the iPod
-%Vl(Chrome,6,0,20,19,6)%Vf(accent<50:2f7fd6)
-%al%?mh<À|%?mp<|A|B|G|F>>
+%Vl(Chrome,6,0,20,19,6)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,vivid_transport_icon:),=,yes)<%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(accent>60:5ea8f0)|%Vf(accent<50:2f7fd6)>|%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>>%al%?mh<À|%?mp<|A|B|G|F>>
 #
 #- Busy spinner, against the battery or its number
-%Vl(ChromeW,268,0,22,19,6)%Vf(000000)
-%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
-%Vl(ChromeN,236,0,20,19,6)%Vf(000000)
-%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+%Vl(ChromeW,268,0,22,19,6)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+%Vl(ChromeN,236,0,20,19,6)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
 #
 #- The battery's number, "100%" wide, against the battery
-%Vl(ChromeN,256,3,34,15,7)%Vf(000000)
-%ar%bl%%
+%Vl(ChromeN,256,3,34,15,7)%Vf(!000000)
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%Vf(!ffffff)|>%ar%bl%%
 #
 #- Battery
 %Vl(Chrome,292,0,26,19,-)
-%?bc<%xd(charging,%bl)|%xd(battery,%bl)>
+%?if(%ft(themes/iclassic_square.preferences,title_bar:),=,dark)<%?bc<%xd(chargingd,%bl)|%xd(batteryd,%bl)>|%?bc<%xd(charging,%bl)|%xd(battery,%bl)>>
 #
 #- Plain row, the full width where there is no chevron
 %Vl(Rows,0,0,160,24,3)%Vy

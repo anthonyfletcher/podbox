@@ -93,6 +93,14 @@ Each of the five rows can show:
 | `plays` | How many times the song has been played. |
 | `next` | The next song's title. |
 
+The original look keeps its title bar out of the album's colours, light or
+dark as you choose, and can give the play state the album's colour:
+
+| Preference | Values | Default | What it does |
+|---|---|---|---|
+| `title_bar` | `light`, `dark` | `light` | The bar along the top of the screen: light grey, as the iPod's, or dark, each with a battery drawn for it. |
+| `vivid_transport_icon` | `yes`, `no` | `no` | The play, pause, fast-forward, rewind and hold icon in the title bar: the album's colour, or the bar's text colour. |
+
 Dark and Light also choose which parts take the album's colour. `yes` gives a
 part the album's colour and `no` keeps it white in Dark, black in Light.
 

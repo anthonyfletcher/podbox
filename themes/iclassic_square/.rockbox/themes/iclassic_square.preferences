@@ -23,6 +23,16 @@ album_header: on
 # Possible Values: on, off
 episode_notes: on
 #
+#-- Title bar --#
+# The bar along the top of the screen.
+# Possible Values: light, dark
+title_bar: light
+#
+#-- Transport icon --#
+# The play, pause, fast-forward, rewind and hold icon in the title bar.
+# Possible Values: yes, no
+vivid_transport_icon: no
+#
 #-- Time in title --#
 # The time in place of Now Playing and of the main menu's title.
 # Possible Values: off, on
