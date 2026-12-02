@@ -29183,3 +29183,491 @@
     *: "ルーム残響"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IAP_IDENTITY_VIDEO
+  desc: in Identify As: an iPod Video, the fifth generation
+  user: core
+  <source>
+    *: "iPod Video"
+  </source>
+  <dest>
+    *: "~iPod Video"
+  </dest>
+  <voice>
+    *: "~i Pod Video"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IAP_IDENTITY_IPHONE5
+  desc: in Identify As: a Lightning iPhone, the iPhone 5 or later
+  user: core
+  <source>
+    *: "iPhone 5 or later"
+  </source>
+  <dest>
+    *: "iPhone 5以降"
+  </dest>
+  <voice>
+    *: "i Phone 5以降"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_STARTING
+  desc: boot screen caption from power-on until the fonts are loaded
+  user: core
+  <source>
+    *: "Starting up..."
+  </source>
+  <dest>
+    *: "起動中..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_LIBRARY
+  desc: boot screen caption while the directory cache and database are loaded
+  user: core
+  <source>
+    *: "Loading library..."
+  </source>
+  <dest>
+    *: "ライブラリを読み込み中..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_AUDIO
+  desc: boot screen caption while the playback engine starts
+  user: core
+  <source>
+    *: "Starting audio..."
+  </source>
+  <dest>
+    *: "オーディオを起動中..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_SOUND
+  desc: Sound Settings: which sound settings reach a USB DAC
+  user: core
+  <source>
+    *: "USB DAC Sound"
+  </source>
+  <dest>
+    *: "USB DACのサウンド"
+  </dest>
+  <voice>
+    *: "USB DACのサウンド"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DOCK_CAR_SOUND
+  desc: Sound Settings: which sound settings reach a dock or car playing over USB
+  user: core
+  <source>
+    *: "Dock and Car Sound"
+  </source>
+  <dest>
+    *: "ドック・車のサウンド"
+  </dest>
+  <voice>
+    *: "ドック・車のサウンド"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_SOUND_SAME
+  desc: USB DAC Sound, Dock and Car Sound: the headphones' sound settings
+  user: core
+  <source>
+    *: "Same as Headphones"
+  </source>
+  <dest>
+    *: "ヘッドホンと同じ"
+  </dest>
+  <voice>
+    *: "ヘッドホンと同じ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_SOUND_OWN
+  desc: USB DAC Sound, Dock and Car Sound: a set of sound settings of its own
+  user: core
+  <source>
+    *: "Own"
+  </source>
+  <dest>
+    *: "個別"
+  </dest>
+  <voice>
+    *: "個別"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_USB_DAC
+  desc: Sound Settings, top row while a USB DAC plays: opens its menu
+  user: core
+  <source>
+    *: "Playing to USB DAC"
+  </source>
+  <dest>
+    *: "USB DACで再生中"
+  </dest>
+  <voice>
+    *: "USB DACで再生中"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_DOCK_CAR
+  desc: Sound Settings, top row while a dock or car plays: opens its menu
+  user: core
+  <source>
+    *: "Playing to Dock or Car"
+  </source>
+  <dest>
+    *: "ドック・車で再生中"
+  </dest>
+  <voice>
+    *: "ドック・車で再生中"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_USB_DAC_SOUND
+  desc: USB DAC Sound: opens the sound settings of the DAC's own set
+  user: core
+  <source>
+    *: "Edit USB DAC Sound"
+  </source>
+  <dest>
+    *: "USB DACのサウンドを編集"
+  </dest>
+  <voice>
+    *: "USB DACのサウンドを編集"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_DOCK_CAR_SOUND
+  desc: Dock and Car Sound: opens the sound settings of the dock and car's own set
+  user: core
+  <source>
+    *: "Edit Dock and Car Sound"
+  </source>
+  <dest>
+    *: "ドック・車のサウンドを編集"
+  </dest>
+  <voice>
+    *: "ドック・車のサウンドを編集"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMEMBER_LIST_POSITIONS
+  desc: in Settings -> Appearance -> Menus: lists and menus open on the row they were left on
+  user: core
+  <source>
+    *: "Remember List Positions"
+  </source>
+  <dest>
+    *: "リストの位置を記憶"
+  </dest>
+  <voice>
+    *: "リストの位置を記憶"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MENU_RETURNS_TO_TOP
+  desc: in Settings -> Appearance -> Menus: the Menu button opens the main menu on its first row
+  user: core
+  <source>
+    *: "Menu Returns to Top"
+  </source>
+  <dest>
+    *: "メニューで先頭に戻る"
+  </dest>
+  <voice>
+    *: "メニューで先頭に戻る"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_VIRTUAL
+  desc: in Sound Settings -> Spatial -> Crossfeed: speakers in front, from measured heads
+  user: core
+  <source>
+    *: "Virtual Speakers"
+  </source>
+  <dest>
+    *: "仮想スピーカー"
+  </dest>
+  <voice>
+    *: "仮想スピーカー"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE
+  desc: in Sound Settings -> Spatial -> Crossfeed: how far either side of ahead Virtual Speakers places its speakers
+  user: core
+  <source>
+    *: "Speaker Angle"
+  </source>
+  <dest>
+    *: "スピーカー角度"
+  </dest>
+  <voice>
+    *: "スピーカー角度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE_30
+  desc: Speaker Angle: 30 degrees either side
+  user: core
+  <source>
+    *: "30 Degrees"
+  </source>
+  <dest>
+    *: "30度"
+  </dest>
+  <voice>
+    *: "30度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE_45
+  desc: Speaker Angle: 45 degrees either side
+  user: core
+  <source>
+    *: "45 Degrees"
+  </source>
+  <dest>
+    *: "45度"
+  </dest>
+  <voice>
+    *: "45度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_SUBHEADINGS
+  desc: liner notes setting: how a page's lesser headings are set
+  user: core
+  <source>
+    *: "Subheadings"
+  </source>
+  <dest>
+    *: "小見出し"
+  </dest>
+  <voice>
+    *: "小見出し"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_UNDERLINED
+  desc: liner notes Subheadings choice: underlined
+  user: core
+  <source>
+    *: "Underlined"
+  </source>
+  <dest>
+    *: "下線"
+  </dest>
+  <voice>
+    *: "下線"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_BOLD
+  desc: liner notes Subheadings choice: bold, not underlined
+  user: core
+  <source>
+    *: "Bold"
+  </source>
+  <dest>
+    *: "太字"
+  </dest>
+  <voice>
+    *: "太字"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_OPEN_AT
+  desc: liner notes setting: where Liner Notes opened from Now Playing lands
+  user: core
+  <source>
+    *: "Open At"
+  </source>
+  <dest>
+    *: "開く位置"
+  </dest>
+  <voice>
+    *: "開く位置"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_PLAYING_TRACK
+  desc: liner notes Open At choice: the playing track's place on its album's pages
+  user: core
+  <source>
+    *: "Playing Track"
+  </source>
+  <dest>
+    *: "再生中の曲"
+  </dest>
+  <voice>
+    *: "再生中の曲"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_ALBUM_PAGE
+  desc: liner notes Open At choice: the top of the album's page
+  user: core
+  <source>
+    *: "Top of Album Page"
+  </source>
+  <dest>
+    *: "アルバムページの先頭"
+  </dest>
+  <voice>
+    *: "アルバムページの先頭"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_WHEN_PLAYING
+  desc: liner notes setting: where playing a track or album from a page goes
+  user: core
+  <source>
+    *: "When Playing"
+  </source>
+  <dest>
+    *: "再生時"
+  </dest>
+  <voice>
+    *: "再生時"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_GO_TO_WPS
+  desc: liner notes When Playing choice: to the now-playing screen
+  user: core
+  <source>
+    *: "Go to Now Playing"
+  </source>
+  <dest>
+    *: "再生中画面へ"
+  </dest>
+  <voice>
+    *: "再生中画面へ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_STAY
+  desc: liner notes When Playing choice: the music starts and the page stays
+  user: core
+  <source>
+    *: "Stay on Page"
+  </source>
+  <dest>
+    *: "ページに留まる"
+  </dest>
+  <voice>
+    *: "ページに留まる"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_LOUDNESS
+  desc: Loudness Compensation: lifts the bass as the volume falls
+  user: core
+  <source>
+    *: "Loudness Compensation"
+  </source>
+  <dest>
+    *: "ラウドネス補正"
+  </dest>
+  <voice>
+    *: "ラウドネス補正"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_LOUDNESS_REFERENCE
+  desc: Loudness Compensation: the volume at which it lifts nothing
+  user: core
+  <source>
+    *: "Reference Volume"
+  </source>
+  <dest>
+    *: "基準音量"
+  </dest>
+  <voice>
+    *: "基準音量"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHERING
+  desc: in Interface Elements on a greyscale screen: how pictures are drawn in four greys
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Art Dithering"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "画像ディザリング"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "画像ディザリング"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_SMOOTH
+  desc: Art Dithering: the error spread to the neighbouring pixels, for photographs
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Smooth"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "なめらか"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "なめらか"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_PATTERN
+  desc: Art Dithering: the screen's own regular pattern
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Pattern"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "パターン"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "パターン"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_CLASSIC
+  desc: Art Dithering: high contrast, as early Macintosh pictures were drawn
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Classic"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "クラシック"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "クラシック"
+  </voice>
+</phrase>

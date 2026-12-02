@@ -29178,3 +29178,491 @@
     *: "Reverberação da Sala"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_IAP_IDENTITY_VIDEO
+  desc: in Identify As: an iPod Video, the fifth generation
+  user: core
+  <source>
+    *: "iPod Video"
+  </source>
+  <dest>
+    *: "~iPod Video"
+  </dest>
+  <voice>
+    *: "~i Pod Video"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IAP_IDENTITY_IPHONE5
+  desc: in Identify As: a Lightning iPhone, the iPhone 5 or later
+  user: core
+  <source>
+    *: "iPhone 5 or later"
+  </source>
+  <dest>
+    *: "iPhone 5 ou posterior"
+  </dest>
+  <voice>
+    *: "i Phone 5 ou posterior"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_STARTING
+  desc: boot screen caption from power-on until the fonts are loaded
+  user: core
+  <source>
+    *: "Starting up..."
+  </source>
+  <dest>
+    *: "Iniciando..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_LIBRARY
+  desc: boot screen caption while the directory cache and database are loaded
+  user: core
+  <source>
+    *: "Loading library..."
+  </source>
+  <dest>
+    *: "Carregando biblioteca..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BOOT_AUDIO
+  desc: boot screen caption while the playback engine starts
+  user: core
+  <source>
+    *: "Starting audio..."
+  </source>
+  <dest>
+    *: "Iniciando áudio..."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_SOUND
+  desc: Sound Settings: which sound settings reach a USB DAC
+  user: core
+  <source>
+    *: "USB DAC Sound"
+  </source>
+  <dest>
+    *: "Som do DAC USB"
+  </dest>
+  <voice>
+    *: "Som do DAC USB"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DOCK_CAR_SOUND
+  desc: Sound Settings: which sound settings reach a dock or car playing over USB
+  user: core
+  <source>
+    *: "Dock and Car Sound"
+  </source>
+  <dest>
+    *: "Som de dock e carro"
+  </dest>
+  <voice>
+    *: "Som de dock e carro"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_SOUND_SAME
+  desc: USB DAC Sound, Dock and Car Sound: the headphones' sound settings
+  user: core
+  <source>
+    *: "Same as Headphones"
+  </source>
+  <dest>
+    *: "Igual aos fones"
+  </dest>
+  <voice>
+    *: "Igual aos fones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_SOUND_OWN
+  desc: USB DAC Sound, Dock and Car Sound: a set of sound settings of its own
+  user: core
+  <source>
+    *: "Own"
+  </source>
+  <dest>
+    *: "Próprios"
+  </dest>
+  <voice>
+    *: "Próprios"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_USB_DAC
+  desc: Sound Settings, top row while a USB DAC plays: opens its menu
+  user: core
+  <source>
+    *: "Playing to USB DAC"
+  </source>
+  <dest>
+    *: "Tocando no DAC USB"
+  </dest>
+  <voice>
+    *: "Tocando no DAC USB"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_DOCK_CAR
+  desc: Sound Settings, top row while a dock or car plays: opens its menu
+  user: core
+  <source>
+    *: "Playing to Dock or Car"
+  </source>
+  <dest>
+    *: "Tocando no dock ou carro"
+  </dest>
+  <voice>
+    *: "Tocando no dock ou carro"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_USB_DAC_SOUND
+  desc: USB DAC Sound: opens the sound settings of the DAC's own set
+  user: core
+  <source>
+    *: "Edit USB DAC Sound"
+  </source>
+  <dest>
+    *: "Editar som do DAC USB"
+  </dest>
+  <voice>
+    *: "Editar som do DAC USB"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_DOCK_CAR_SOUND
+  desc: Dock and Car Sound: opens the sound settings of the dock and car's own set
+  user: core
+  <source>
+    *: "Edit Dock and Car Sound"
+  </source>
+  <dest>
+    *: "Editar som de dock e carro"
+  </dest>
+  <voice>
+    *: "Editar som de dock e carro"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMEMBER_LIST_POSITIONS
+  desc: in Settings -> Appearance -> Menus: lists and menus open on the row they were left on
+  user: core
+  <source>
+    *: "Remember List Positions"
+  </source>
+  <dest>
+    *: "Lembrar posição nas listas"
+  </dest>
+  <voice>
+    *: "Lembrar posição nas listas"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MENU_RETURNS_TO_TOP
+  desc: in Settings -> Appearance -> Menus: the Menu button opens the main menu on its first row
+  user: core
+  <source>
+    *: "Menu Returns to Top"
+  </source>
+  <dest>
+    *: "Menu volta ao topo"
+  </dest>
+  <voice>
+    *: "Menu volta ao topo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_VIRTUAL
+  desc: in Sound Settings -> Spatial -> Crossfeed: speakers in front, from measured heads
+  user: core
+  <source>
+    *: "Virtual Speakers"
+  </source>
+  <dest>
+    *: "Alto-falantes virtuais"
+  </dest>
+  <voice>
+    *: "Alto-falantes virtuais"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE
+  desc: in Sound Settings -> Spatial -> Crossfeed: how far either side of ahead Virtual Speakers places its speakers
+  user: core
+  <source>
+    *: "Speaker Angle"
+  </source>
+  <dest>
+    *: "Ângulo dos alto-falantes"
+  </dest>
+  <voice>
+    *: "Ângulo dos alto-falantes"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE_30
+  desc: Speaker Angle: 30 degrees either side
+  user: core
+  <source>
+    *: "30 Degrees"
+  </source>
+  <dest>
+    *: "30 graus"
+  </dest>
+  <voice>
+    *: "30 graus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CROSSFEED_ANGLE_45
+  desc: Speaker Angle: 45 degrees either side
+  user: core
+  <source>
+    *: "45 Degrees"
+  </source>
+  <dest>
+    *: "45 graus"
+  </dest>
+  <voice>
+    *: "45 graus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_SUBHEADINGS
+  desc: liner notes setting: how a page's lesser headings are set
+  user: core
+  <source>
+    *: "Subheadings"
+  </source>
+  <dest>
+    *: "Subtítulos"
+  </dest>
+  <voice>
+    *: "Subtítulos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_UNDERLINED
+  desc: liner notes Subheadings choice: underlined
+  user: core
+  <source>
+    *: "Underlined"
+  </source>
+  <dest>
+    *: "Sublinhados"
+  </dest>
+  <voice>
+    *: "Sublinhados"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_BOLD
+  desc: liner notes Subheadings choice: bold, not underlined
+  user: core
+  <source>
+    *: "Bold"
+  </source>
+  <dest>
+    *: "Negrito"
+  </dest>
+  <voice>
+    *: "Negrito"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_OPEN_AT
+  desc: liner notes setting: where Liner Notes opened from Now Playing lands
+  user: core
+  <source>
+    *: "Open At"
+  </source>
+  <dest>
+    *: "Abrir em"
+  </dest>
+  <voice>
+    *: "Abrir em"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_PLAYING_TRACK
+  desc: liner notes Open At choice: the playing track's place on its album's pages
+  user: core
+  <source>
+    *: "Playing Track"
+  </source>
+  <dest>
+    *: "Faixa atual"
+  </dest>
+  <voice>
+    *: "Faixa atual"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_ALBUM_PAGE
+  desc: liner notes Open At choice: the top of the album's page
+  user: core
+  <source>
+    *: "Top of Album Page"
+  </source>
+  <dest>
+    *: "Topo da página do álbum"
+  </dest>
+  <voice>
+    *: "Topo da página do álbum"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_WHEN_PLAYING
+  desc: liner notes setting: where playing a track or album from a page goes
+  user: core
+  <source>
+    *: "When Playing"
+  </source>
+  <dest>
+    *: "Ao tocar"
+  </dest>
+  <voice>
+    *: "Ao tocar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_GO_TO_WPS
+  desc: liner notes When Playing choice: to the now-playing screen
+  user: core
+  <source>
+    *: "Go to Now Playing"
+  </source>
+  <dest>
+    *: "Ir para Tocando"
+  </dest>
+  <voice>
+    *: "Ir para Tocando"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_STAY
+  desc: liner notes When Playing choice: the music starts and the page stays
+  user: core
+  <source>
+    *: "Stay on Page"
+  </source>
+  <dest>
+    *: "Ficar na página"
+  </dest>
+  <voice>
+    *: "Ficar na página"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_LOUDNESS
+  desc: Loudness Compensation: lifts the bass as the volume falls
+  user: core
+  <source>
+    *: "Loudness Compensation"
+  </source>
+  <dest>
+    *: "Compensação de loudness"
+  </dest>
+  <voice>
+    *: "Compensação de loudness"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_LOUDNESS_REFERENCE
+  desc: Loudness Compensation: the volume at which it lifts nothing
+  user: core
+  <source>
+    *: "Reference Volume"
+  </source>
+  <dest>
+    *: "Volume de referência"
+  </dest>
+  <voice>
+    *: "Volume de referência"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHERING
+  desc: in Interface Elements on a greyscale screen: how pictures are drawn in four greys
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Art Dithering"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Pontilhado de imagens"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Pontilhado de imagens"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_SMOOTH
+  desc: Art Dithering: the error spread to the neighbouring pixels, for photographs
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Smooth"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Suave"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Suave"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_PATTERN
+  desc: Art Dithering: the screen's own regular pattern
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Pattern"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Padrão"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Padrão"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ART_DITHER_CLASSIC
+  desc: Art Dithering: high contrast, as early Macintosh pictures were drawn
+  user: core
+  <source>
+    *: none
+    lcd_shadow_grey: "Classic"
+  </source>
+  <dest>
+    *: none
+    lcd_shadow_grey: "Clássico"
+  </dest>
+  <voice>
+    *: none
+    lcd_shadow_grey: "Clássico"
+  </voice>
+</phrase>
