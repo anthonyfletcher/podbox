@@ -90,7 +90,7 @@
 #include "cpu.h"
 #include "skin/skin_engine.h"  /* skin_inhibit_flush */
 #include "skin/skin_albumart_color.h" /* dynamic_colors_resolve */
-#include "skin/statusbar_skinned.h" /* sb_set_persistent_title */
+#include "skin/statusbar_skinned.h" /* sb_set_persistent_title, sb_skin_settle */
 #include "album_covers.h"
 #include "carousel.h"     /* the shared engine: carousel_idx, the model */
 #include "speech/talk.h"
@@ -3935,13 +3935,17 @@ static bool init(void)
      * and restoring it after reading the viewport loses the bar on that
      * path.
      *
-     * Trap: %Vi is whichever %VI the SBS last selected, so this is read before
-     * the SBS has seen the new activity -- a theme picking none for it leaves
-     * the previous screen's in force. */
+     * %Vi is whichever %VI the SBS last selected, so the bar is settled first:
+     * it renders with this activity and takes the viewport it picks for it.
+     * Read unsettled, it is the last screen's -- from the WPS, which does not
+     * draw the bar, the album list's from before it. */
     pf_show_statusbar = global_settings.album_covers_statusbar;
     pf_theme_pushed = true;
     FOR_NB_SCREENS(i)
+    {
         viewportmanager_theme_enable(i, pf_show_statusbar, NULL);
+        sb_skin_settle(i);
+    }
     viewport_set_defaults(&pf_vp, SCREEN_MAIN);
 
     pf_vp.buffer = &pf_framebuffer;
@@ -3949,12 +3953,11 @@ static bool init(void)
     pf_vp.width = LCD_WIDTH;
     /* Down to the bottom edge, for the same reason x and width are overridden
      * above: viewport_set_defaults() hands back the theme's %Vi, which is
-     * sized for a list, and this screen fills what it is given.
-     *
-     * Trap: %Vi is whichever %VI the SBS last selected, so a theme that picks
-     * none for this activity leaves the previous screen's in force and the
-     * height follows where you came from. LCD_HEIGHT - y is what the skin
-     * engine itself uses for a viewport with no height (parse_viewport()). */
+     * sized for a list, and this screen fills what it is given. A theme that
+     * picks no %VI for this activity leaves the previous screen's, so the
+     * height still follows where you came from there. LCD_HEIGHT - y is what
+     * the skin engine itself uses for a viewport with no height
+     * (parse_viewport()). */
     pf_vp.height = LCD_HEIGHT - pf_vp.y;
 
     pf_vp_y = pf_vp.y;
