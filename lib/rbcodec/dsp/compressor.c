@@ -19,7 +19,6 @@
  ****************************************************************************/
 #include "rbcodecconfig.h"
 #include "fixedpoint.h"
-#include "fracmul.h"
 #include <string.h>
 #include "core_alloc.h"
 
@@ -29,10 +28,11 @@
 #include "logf.h"
 #include "dsp_proc_entry.h"
 #include "compressor.h"
+#include "compressor_frames.h"
 #include "dsp_misc.h"
 
 #define UNITY (1L << 24)                    /* unity gain in S7.24 format */
-#define MAX_DLY 960                         /* Max number of samples to delay
+#define MAX_DLY COMPRESSOR_DLY              /* Max number of samples to delay
                                                output (960 = 5ms @ 192 kHz)
                                             */
 #define MAX_CH  4                           /* Is there a good malloc() or equal
@@ -393,53 +393,6 @@ static bool compressor_update(struct dsp_config *dsp,
     return active;
 }
 
-/** GET COMPRESSION GAIN
- *  Returns the required gain factor in S7.24 format in order to compress the
- *  sample in accordance with the compression curve.  Always 1 or less.
- */
-static inline int32_t get_compression_gain(struct sample_format *format,
-                                           int32_t sample)
-{
-    const int frac_bits_offset = format->frac_bits - 15;
-
-    /* sample must be positive */
-    if (sample < 0)
-        sample = -(sample + 1);
-
-    /* shift sample into 15 frac bit range */
-    if (frac_bits_offset > 0)
-        sample >>= frac_bits_offset;
-    if (frac_bits_offset < 0)
-        sample <<= -frac_bits_offset;
-
-    /* normal case: sample isn't clipped */
-    if (sample < (1 << 15))
-    {
-        /* index is 6 MSB, rem is 9 LSB */
-        int index = sample >> 9;
-        int32_t rem = (sample & 0x1FF) << 22;
-
-        /** interpolate from the compression curve:
-         * higher gain - ((rem / (1 << 31)) * (higher gain - lower gain))
-         */
-        return comp_curve[index] - (FRACMUL(rem,
-            (comp_curve[index] - comp_curve[index + 1])));
-    }
-    /* sample is somewhat clipped, up to 2 bits of overhead */
-    if (sample < (1 << 17))
-    {
-        /** straight interpolation:
-         *  higher gain - ((clipped portion of sample * 4/3
-         *  / (1 << 31)) * (higher gain - lower gain))
-         */
-        return comp_curve[64] - (FRACMUL(((sample - (1 << 15)) / 3) << 16,
-            (comp_curve[64] - comp_curve[65])));
-    }
-
-    /* sample is too clipped, return invalid value */
-    return -1;
-}
-
 /** DSP interface **/
 
 /** SET COMPRESSOR
@@ -461,124 +414,28 @@ static void compressor_process(struct dsp_proc_entry *this,
                                struct dsp_buffer **buf_p)
 {
     struct dsp_buffer *buf = *buf_p;
-    int count = buf->remcount;
-    int32_t *in_buf[2] = { buf->p32[0], buf->p32[1] };
-    const int num_chan = MIN(buf->format.num_channels, MAX_CH);
-    int32_t (*labufp)[MAX_CH][MAX_DLY] = core_get_data(labuf_handle);
-
-    while (count-- > 0)
+    struct compressor_run run =
     {
+        .hp1ca = hp1ca, .hp2ca = hp2ca, .curve = comp_curve,
+        .shift = buf->format.frac_bits - 15,
+        .attca = attca, .attcb = attcb, .rlsca = rlsca, .rlscb = rlscb,
+        .makeup_gain = comp_makeup_gain, .limitca = limitca,
+        .delay_time = delay_time, .release_holdoff = release_holdoff,
+        .hpfx1 = hpfx1, .hp1y1 = hp1y1, .hp2y1 = hp2y1,
+        .release_gain = release_gain, .lines = core_get_data(labuf_handle),
+        .delay_write = delay_write, .delay_read = delay_read,
+        .channels = MIN(buf->format.num_channels, 2),
+    };
 
-        /* Use the average of the channels */
+    compressor_frames(&run, buf->p32[0], buf->p32[1], buf->remcount);
 
-        int32_t sample_gain = UNITY;
-        int32_t x = 0;
-        int32_t tmpx = 0;
-        int32_t in_buf_max_level = 0;
-        for (int ch = 0; ch < num_chan; ch++)
-        {
-            tmpx = *in_buf[ch];
-            x += tmpx;
-            (*labufp)[ch][delay_write] = tmpx;
-            /* Limiter detection */
-            if(tmpx < 0) tmpx = -(tmpx + 1);
-            if(tmpx > in_buf_max_level) in_buf_max_level = tmpx;
-        }
-
-        /** Divide it by the number of channels, roughly
-         *  It will be exact if the number of channels a power of 2
-         *  it will be imperfect otherwise.  Real division costs too
-         *  much here, and most of the time it will be 2 channels (stereo)
-         */
-        x >>= (num_chan >> 1);
-
-        /** 1p HP Filters: y[n] = a*(y[n-1] + x - x[n-1])
-         *  Zero and Pole in the same place to reduce computation
-         *  Run the first pre-emphasis filter
-         */
-        int32_t tmp1 = x - hpfx1 + hp1y1;
-        hp1y1 = FRACMUL_SHL(hp1ca, tmp1, 7);
-
-        /* Run the second pre-emphasis filter */
-        tmp1 = x - hpfx1 + hp2y1;
-        hp2y1 = FRACMUL_SHL(hp2ca, tmp1, 7);
-        hpfx1 = x;
-
-        /* Apply weighted sum to the pre-emphasis network */
-        sample_gain = (x>>1) + hp1y1 + (hp2y1<<1); /* x/2 + hp1 + 2*hp2 */
-        sample_gain >>= 1;
-        sample_gain += sample_gain >> 1;
-        sample_gain = get_compression_gain(&buf->format, sample_gain);
-
-        /* Exponential Attack and Release */
-
-       if ((sample_gain <= release_gain) && (sample_gain > 0))
-       {
-           /* Attack */
-           if(attca != UNITY)
-           {
-               int32_t this_gain = FRACMUL_SHL(release_gain, attcb, 7);
-               this_gain +=  FRACMUL_SHL(sample_gain, attca, 7);
-               release_gain = this_gain;
-           }
-           else
-           {
-                release_gain = sample_gain;
-           }
-           /** reset it to delay time so it cannot release before the
-            *  delayed signal releases
-            */
-           release_holdoff = delay_time;   
-       }
-       else
-       /* Reverse exponential decay to current gain value */
-       {
-            /* Don't start release while output is still above thresh */
-            if(release_holdoff > 0)
-            {
-                release_holdoff--;
-            }
-            else
-            {
-               /* Release */
-               int32_t this_gain = FRACMUL_SHL(release_gain, rlscb, 7);
-               this_gain +=  FRACMUL_SHL(sample_gain,rlsca,7);
-               release_gain = this_gain;
-            }
-
-       }
-
-        /** total gain factor is the product of release gain and makeup gain,
-         *  but avoid computation if possible
-         */
-
-        int32_t total_gain = FRACMUL_SHL(release_gain, comp_makeup_gain, 7);
-
-        /* Look-ahead limiter */
-        int32_t test_gain = FRACMUL_SHL(total_gain, in_buf_max_level, 3);
-        if( test_gain > UNITY)
-        {
-            release_gain -= limitca;
-        }
-
-        /** Implement the compressor: apply total gain factor (if any) to the
-         *  output buffer sample pair/mono sample
-         */
-        if (total_gain != UNITY)
-        {
-            for (int ch = 0; ch < num_chan; ch++)
-            {
-              *in_buf[ch]  = FRACMUL_SHL(total_gain, (*labufp)[ch][delay_read], 7);
-            }
-        }
-        in_buf[0]++;
-        in_buf[1]++;
-        delay_write++;
-        delay_read++;
-        if(delay_write >= MAX_DLY) delay_write = 0;
-        if(delay_read >= MAX_DLY) delay_read = 0;
-    }
-
+    release_holdoff = run.release_holdoff;
+    hpfx1 = run.hpfx1;
+    hp1y1 = run.hp1y1;
+    hp2y1 = run.hp2y1;
+    release_gain = run.release_gain;
+    delay_write = run.delay_write;
+    delay_read = run.delay_read;
     (void)this;
 }
 

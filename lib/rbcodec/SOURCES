@@ -4,6 +4,7 @@ metadata/mp3.c
 metadata/mp3data.c
 dsp/channel_mode.c
 dsp/compressor.c
+dsp/compressor_frames.c
 dsp/crossfeed.c
 dsp/vspeakers.c
 dsp/dsp_core.c
@@ -40,6 +41,7 @@ dsp/eq_filter_arm.S
 dsp/pbe_delay_arm.S
 dsp/room_arm.S
 dsp/surround_arm.S
+dsp/compressor_arm.S
 dsp/dither_arm.S
 dsp/resample_halfband_arm.S
 #  if ARM_ARCH >= 6
