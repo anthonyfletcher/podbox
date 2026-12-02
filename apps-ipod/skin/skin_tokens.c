@@ -1773,6 +1773,12 @@ const char *get_token_value(struct gui_wps *gwps,
             itoa_buf(buf, buf_size, n);
             return buf;
         }
+        case SKIN_TOKEN_LIST_ITEM_DURATION:
+        {
+            struct listitem *li = (struct listitem *)SKINOFFSETTOPTR(get_skin_buffer(data), token->value.data);
+            if (!li) return NULL;
+            return skinlist_get_item_duration(li->offset, li->wrap, buf, buf_size);
+        }
         case SKIN_TOKEN_LIST_ITEM_PLAYING:
         {
             struct listitem *li = (struct listitem *)SKINOFFSETTOPTR(get_skin_buffer(data), token->value.data);
