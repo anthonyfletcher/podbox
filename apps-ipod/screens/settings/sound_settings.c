@@ -244,8 +244,6 @@ static int crossfeed_custom_row(int action,
                      &global_settings.pbe, lowlatency_callback);
     MENUITEM_SETTING(pbe_precut,
                      &global_settings.pbe_precut, lowlatency_callback);
-    MAKE_MENU(pbe_menu,ID2P(LANG_PBE), NULL, Icon_NOICON,
-              &pbe,&pbe_precut);
     MENUITEM_SETTING(surround_enabled,
                      &global_settings.surround_enabled, lowlatency_callback);
     MENUITEM_SETTING(surround_balance,
@@ -299,15 +297,33 @@ static int crossfeed_custom_row(int action,
               &compressor_threshold, &compressor_gain, &compressor_ratio,
               &compressor_knee, &compressor_attack, &compressor_release);
 
+MAKE_MENU(effects_menu, ID2P(LANG_EFFECTS), NULL, Icon_NOICON,
+          &pbe, &pbe_precut, &afr_enabled, &channel_config, &stereo_width,
+          &spatial_menu, &compressor_menu);
+
+/* Every row here is advanced, so Standard hides the whole menu */
+MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
+          &dithering_enabled
+#ifdef HAVE_CODEC_SUPPLY_LEVEL
+          ,&codec_supply_full
+#endif
+#ifdef HAVE_WM8758
+          ,&codec_reference
+#endif
+#ifdef HAVE_CS42L55
+          ,&hp_amp_supply
+#endif
+         );
+
 #ifdef HAVE_OUTPUT_SOUND
 /* An output's own set, edited with or without the output attached: the
  * listening rows, working on that set for as long as the menu is open */
 MAKE_MENU(edit_usb_dac_menu, ID2P(LANG_EDIT_USB_DAC_SOUND), NULL, Icon_Audio,
-          &channel_config, &stereo_width, &spatial_menu, &equalizer_menu,
-          &pbe_menu, &afr_enabled, &compressor_menu);
+          &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
+          &stereo_width, &spatial_menu, &compressor_menu);
 MAKE_MENU(edit_dock_menu, ID2P(LANG_EDIT_DOCK_CAR_SOUND), NULL, Icon_Audio,
-          &channel_config, &stereo_width, &spatial_menu, &equalizer_menu,
-          &pbe_menu, &afr_enabled, &compressor_menu);
+          &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
+          &stereo_width, &spatial_menu, &compressor_menu);
 
 static int edit_sound(void *param)
 {
@@ -376,6 +392,17 @@ MENUITEM_FUNCTION_W_PARAM(edit_dock, MENU_FUNC_CHECK_RETVAL,
 MAKE_MENU(dock_sound_menu, ID2P(LANG_DOCK_CAR_SOUND), output_menu_callback,
           Icon_NOICON,
           &dock_sound, &edit_dock);
+#endif
+
+#if defined(HAVE_OUTPUT_SOUND_DAC) || defined(HAVE_OUTPUT_SOUND_DOCK)
+MAKE_MENU(outputs_menu, ID2P(LANG_OUTPUTS), NULL, Icon_NOICON
+#ifdef HAVE_OUTPUT_SOUND_DAC
+          ,&usb_dac_sound_menu
+#endif
+#ifdef HAVE_OUTPUT_SOUND_DOCK
+          ,&dock_sound_menu
+#endif
+         );
 #endif
 
 #ifdef HAVE_OUTPUT_SOUND
@@ -451,6 +478,7 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
           &volume
           ,&volume_limit
           ,&sound_profiles
+          ,&equalizer_menu
           ,&bass
 #ifdef AUDIOHW_HAVE_BASS_CUTOFF
           ,&bass_cutoff
@@ -459,25 +487,12 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
 #ifdef AUDIOHW_HAVE_TREBLE_CUTOFF
           ,&treble_cutoff
 #endif
+          ,&balance
           ,&loudness
           ,&loudness_reference
-          ,&balance,&channel_config,&stereo_width
-          ,&spatial_menu, &equalizer_menu, &dithering_enabled
-#ifdef HAVE_CODEC_SUPPLY_LEVEL
-          ,&codec_supply_full
+          ,&effects_menu
+#if defined(HAVE_OUTPUT_SOUND_DAC) || defined(HAVE_OUTPUT_SOUND_DOCK)
+          ,&outputs_menu
 #endif
-#ifdef HAVE_WM8758
-          ,&codec_reference
-#endif
-#ifdef HAVE_CS42L55
-          ,&hp_amp_supply
-#endif
-          ,&pbe_menu, &afr_enabled
-          ,&compressor_menu
-#ifdef HAVE_OUTPUT_SOUND_DAC
-          ,&usb_dac_sound_menu
-#endif
-#ifdef HAVE_OUTPUT_SOUND_DOCK
-          ,&dock_sound_menu
-#endif
+          ,&output_quality_menu
          );

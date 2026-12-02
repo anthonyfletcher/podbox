@@ -1718,7 +1718,7 @@ const struct settings_list settings[] = {
                   dsp_surround_enable, 6,
                   0,5,8,10,15,30),
     INT_SETTING_NOWRAP(F_SOUNDSETTING, surround_balance,
-                       LANG_BALANCE, 35,
+                       LANG_SURROUND_BALANCE, 35,
                        "surround balance", UNIT_PERCENT, 0, 99,
                        1, NULL, NULL, dsp_surround_set_balance),
     INT_SETTING_NOWRAP(F_SOUNDSETTING, surround_fx1,
@@ -1746,7 +1746,7 @@ const struct settings_list settings[] = {
                        "pbe", UNIT_PERCENT, 0, 100,
                        25, NULL, NULL, dsp_pbe_enable),
     INT_SETTING_NOWRAP(F_SOUNDSETTING, pbe_precut,
-                       LANG_EQUALIZER_PRECUT, -25,
+                       LANG_PBE_PRECUT, -25,
                        "pbe precut", UNIT_DB, -45, 0,
                        1, db_format, NULL, dsp_pbe_precut),
     /* compressor */

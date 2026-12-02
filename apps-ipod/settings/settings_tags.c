@@ -81,7 +81,7 @@ static const struct tag_row tag_rows[] = {
 { "loudness",            TAG_SOUND,                              "bass quiet low volume contour" },
 { "loudness reference",  TAG_SOUND,                              "loudness bass volume" },
 { "balance",             TAG_SOUND,                              "left right" },
-{ "channels",            TAG_SOUND,                              "mono stereo karaoke swap" },
+{ "channels",            TAG_SOUND,                              "mono stereo karaoke swap configuration" },
 { "stereo_width",        TAG_SOUND,                              "stereo width" },
 { "volume fade",         TAG_SOUND|TAG_PLAYBACK,                 "fade stop pause" },
 { "dithering enabled",   TAG_ADVANCED|TAG_SOUND,                 "dither noise" },
@@ -94,7 +94,7 @@ static const struct tag_row tag_rows[] = {
 #ifdef HAVE_CS42L55
 { "headphone amp supply", TAG_ADVANCED|TAG_SOUND|TAG_BATTERY,    "class h rail distortion" },
 #endif
-{ "afr enabled",         TAG_SOUND,                              "fatigue harsh listening" },
+{ "afr enabled",         TAG_SOUND,                              "auditory fatigue harsh listening" },
 #ifdef HAVE_OUTPUT_SOUND_DAC
 { "usb dac sound",      TAG_SOUND|TAG_USB,                      "usb dac output eq equalizer flat" },
 #endif
@@ -114,7 +114,7 @@ static const struct tag_row tag_rows[] = {
 
 /* room: the first row turns it on */
 { "room",                TAG_SOUND,                              "spatial reverb reflections speakers front" },
-{ "room level",          TAG_ADVANCED|TAG_SOUND,                 "room reflections" },
+{ "room level",          TAG_SOUND,                              "room reflections" },
 { "room tail",           TAG_SOUND|TAG_BATTERY,                  "room reverb echo decay" },
 { "room reflections",    TAG_ADVANCED|TAG_SOUND|TAG_BATTERY,     "room cpu" },
 
@@ -127,10 +127,10 @@ static const struct tag_row tag_rows[] = {
 /* haas surround */
 { "surround enabled",    TAG_SOUND,                              "haas surround" },
 { "surround balance",    TAG_ADVANCED|TAG_SOUND,                 "haas surround" },
-{ "surround_fx1",        TAG_ADVANCED|TAG_SOUND,                 "haas surround band" },
-{ "surround_fx2",        TAG_ADVANCED|TAG_SOUND,                 "haas surround band" },
+{ "surround_fx1",        TAG_ADVANCED|TAG_SOUND,                 "haas surround band fx1" },
+{ "surround_fx2",        TAG_ADVANCED|TAG_SOUND,                 "haas surround band fx2" },
 { "side only",           TAG_ADVANCED|TAG_SOUND,                 "haas surround" },
-{ "surround mix",        TAG_ADVANCED|TAG_SOUND,                 "haas surround dry wet" },
+{ "surround mix",        TAG_SOUND,                              "haas surround dry wet mix" },
 
 /* perceptual bass enhancement */
 { "pbe",                 TAG_SOUND,                              "perceptual bass base" },

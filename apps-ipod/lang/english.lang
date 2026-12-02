@@ -738,13 +738,13 @@
   desc: in sound_settings
   user: core
   <source>
-    *: "Channel Configuration"
+    *: "Channels"
   </source>
   <dest>
-    *: "Channel Configuration"
+    *: "Channels"
   </dest>
   <voice>
-    *: "Channel Configuration"
+    *: "Channels"
   </voice>
 </phrase>
 <phrase>
@@ -12299,13 +12299,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </source>
   <dest>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </dest>
   <voice>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </voice>
 </phrase>
 <phrase>
@@ -12313,13 +12313,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </source>
   <dest>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </dest>
   <voice>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </voice>
 </phrase>
 <phrase>
@@ -12327,13 +12327,13 @@
   desc: in the sound settings menu
   user: core
   <source>
-    *: "Haas Surround"
+    *: "Surround"
   </source>
   <dest>
-    *: "Haas Surround"
+    *: "Surround"
   </dest>
   <voice>
-    *: "Haas Surround"
+    *: "Surround"
   </voice>
 </phrase>
 <phrase>
@@ -12341,13 +12341,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </source>
   <dest>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </dest>
   <voice>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </voice>
 </phrase>
 <phrase>
@@ -12355,13 +12355,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </source>
   <dest>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </dest>
   <voice>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </voice>
 </phrase>
 <phrase>
@@ -12383,13 +12383,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </source>
   <dest>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </dest>
   <voice>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </voice>
 </phrase>
 <phrase>
@@ -29748,5 +29748,75 @@
   <voice>
     *: none
     lcd_shadow_grey: "Classic"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EFFECTS
+  desc: Sound Settings: the menu of the DSP effects
+  user: core
+  <source>
+    *: "Effects"
+  </source>
+  <dest>
+    *: "Effects"
+  </dest>
+  <voice>
+    *: "Effects"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUTS
+  desc: Sound Settings: the menu of USB DAC Sound and Dock and Car Sound
+  user: core
+  <source>
+    *: "Outputs"
+  </source>
+  <dest>
+    *: "Outputs"
+  </dest>
+  <voice>
+    *: "Outputs"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_QUALITY
+  desc: Sound Settings: the menu of Dithering and the audio chip's options
+  user: core
+  <source>
+    *: "Output Quality"
+  </source>
+  <dest>
+    *: "Output Quality"
+  </dest>
+  <voice>
+    *: "Output Quality"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_BALANCE
+  desc: Sound Settings > Effects > Spatial > Surround: left-right weighting
+  user: core
+  <source>
+    *: "Surround Balance"
+  </source>
+  <dest>
+    *: "Surround Balance"
+  </dest>
+  <voice>
+    *: "Surround Balance"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PBE_PRECUT
+  desc: Sound Settings > Effects: Bass Enhancement's level cut
+  user: core
+  <source>
+    *: "Bass Enhancement Precut"
+  </source>
+  <dest>
+    *: "Bass Enhancement Precut"
+  </dest>
+  <voice>
+    *: "Bass Enhancement Precut"
   </voice>
 </phrase>
