@@ -30,6 +30,7 @@
  *   - drawing a line, including the scrolling case
  *   - the backdrop layer kept: a %VB viewport hashed by a run that draws
  *     nothing, and left alone when that matches what the buffer holds
+ *   - %Vk stacks: members packed and aligned by which are on show
  *   - viewport handling and the top-level skin_render() entry points
  ****************************************************************************/
 #include <stdarg.h>
@@ -2051,6 +2052,93 @@ static void clear_wps_screen(struct screen *display, unsigned ground_bg)
     display->set_background(saved_bg);
 }
 
+/* ---- %Vk stacks -----------------------------------------------------------
+ *
+ * Laid out when the render reaches a stack's first member, so the %Vd that
+ * show or hide its members must come earlier in the skin. Only whether a
+ * member is on show is weighed, never what it holds: a skin that wants a row
+ * to close up when it is empty hides it. When anything moves, every member
+ * that drew last pass is cleared where it stood and all of them draw in full,
+ * so the clears land before any member's new pixels. */
+
+#define STACK_MAX 32
+
+static bool stack_shown(const struct skin_viewport *vp)
+{
+    return !(vp->hidden_flags & (VP_DRAW_HIDDEN | VP_NEVER_VISIBLE));
+}
+
+static void stack_layout(struct screen *display, struct skin_element *from)
+{
+    struct skin_viewport *first = SKINOFFSETTOPTR(skin_buffer, from->data);
+    struct skin_viewport *m[STACK_MAX];
+    int off[STACK_MAX];
+    int n = 0, i, j, total = 0;
+    struct skin_element *el;
+
+    for (el = from; el && n < STACK_MAX;
+         el = SKINOFFSETTOPTR(skin_buffer, el->next))
+    {
+        struct skin_viewport *vp = SKINOFFSETTOPTR(skin_buffer, el->data);
+        if (vp && skin_vp_same_stack(vp, first))
+            m[n++] = vp;
+    }
+    /* by declared y; insertion keeps file order within a row */
+    for (i = 1; i < n; i++)
+    {
+        struct skin_viewport *v = m[i];
+        for (j = i; j > 0 && m[j - 1]->stack_decl_y > v->stack_decl_y; j--)
+            m[j] = m[j - 1];
+        m[j] = v;
+    }
+    for (i = 0; i < n; i = j)
+    {
+        int h = 0;
+        for (j = i; j < n && m[j]->stack_decl_y == m[i]->stack_decl_y; j++)
+        {
+            off[j] = total;
+            if (stack_shown(m[j]) && m[j]->vp.height > h)
+                h = m[j]->vp.height;
+        }
+        total += h;
+    }
+
+    int y = first->stack_top;
+    if (total < first->stack_height)
+    {
+        if (first->stack_align == 'c')
+            y += (first->stack_height - total) / 2;
+        else if (first->stack_align == 'b')
+            y += first->stack_height - total;
+    }
+
+    for (i = 0; i < n; i++)
+        if (stack_shown(m[i]) && m[i]->vp.y != y + off[i])
+            break;
+    if (i == n)
+        return;
+
+    for (i = 0; i < n; i++)
+    {
+        /* On show and not appearing: it drew last pass, where it stands */
+        if (stack_shown(m[i]) && !(m[i]->hidden_flags & VP_DRAW_WASHIDDEN))
+        {
+            display->scroll_stop_viewport(&m[i]->vp);
+            display->set_viewport_ex(&m[i]->vp, VP_FLAG_VP_SET_CLEAN);
+            m[i]->vp.bg_pattern = dynamic_colors_resolve(m[i]->dc_orig_bg);
+            display->clear_viewport();
+            skin_mark_dirty_rect(display->screen_type, m[i]->vp.x,
+                                 m[i]->vp.y, m[i]->vp.width,
+                                 m[i]->vp.height);
+        }
+    }
+    for (i = 0; i < n; i++)
+    {
+        m[i]->vp.y = y + off[i];
+        m[i]->stack_moved = stack_shown(m[i]);
+    }
+}
+
 void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
 {
     const int vp_is_appearing = (VP_DRAW_WASHIDDEN|VP_DRAW_HIDEABLE);
@@ -2224,6 +2312,9 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
             }
         }
 
+        if (skin_viewport->stack_first)
+            stack_layout(display, viewport);
+
         /* dont redraw the viewport if its disabled */
         if (skin_viewport->hidden_flags&VP_NEVER_VISIBLE)
         {   /* don't draw anything into this one */
@@ -2247,6 +2338,12 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
             vp_refresh_mode = SKIN_REFRESH_ALL;
             if (skin_viewport->output_to_backdrop_buffer)
                 backdrop_flipped = true;
+        }
+        if (skin_viewport->stack_moved)
+        {
+            skin_viewport->stack_moved = false;
+            if (vp_refresh_mode)
+                vp_refresh_mode = SKIN_REFRESH_ALL;
         }
 
         display->set_viewport_ex(&skin_viewport->vp, VP_FLAG_VP_SET_CLEAN);

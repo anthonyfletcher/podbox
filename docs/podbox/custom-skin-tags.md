@@ -39,6 +39,7 @@ preceding group repeats.
 | [`%Vw`, `%Vh`](#vw--vh--current-viewport-width--height) | current viewport width, height |
 | [`%Vy([height])`](#vyheight--the-height-of-the-line-text-sits-in) | height of the line box |
 | [`%Vt(colour[, x, y, blur, opacity])`](#vtcolour-x-y-blur-opacity--drop-shadow-behind-the-text) | text shadow |
+| [`%Vk(top, height[, align])`](#vktop-height-align--stack-viewports-and-centre-them) | stack viewports and centre them |
 | [`%wr(n, text)`](#wrn-text--nth-word-wrapped-line) | nth word-wrapped line |
 | [`%wt(text[, align[, fallback]])`](#wttext-align-fallback--wrapped-aligned-text-box) | wrapped, aligned text box |
 | [`%sel(subject, key, value, ...[, default])`](#selsubject-key1-value1-key2-value2--default--pick-by-match) | pick by match |
@@ -134,6 +135,57 @@ the text against the top edge and inverts only a font-high stripe of the row.
 Like `%Vf` and `%Vb`, `%Vy` suppresses the line break, so declare it on the
 viewport's own line and put the content on the line after — anything sharing a
 line with it is carried into the next one.
+
+---
+
+## Stacks
+
+### `%Vk(top, height[, align])` — stack viewports and centre them
+
+Puts the viewport in a stack: every viewport naming the same `top` and
+`height` is one stack, laid out in the band of the screen from `top` down
+`height` pixels. The stack packs its members one under another and aligns the
+block in the band — `t` top, `c` centred (the default) or `b` bottom.
+
+What decides the layout is which members are **on show**. Each pass:
+
+- the members go in the order of the `y` you declared them at, and members
+  declared at the same `y` share a row;
+- a row is as tall as its tallest member on show, and a row with none on show
+  takes no room;
+- the rows are packed and the block aligned in the band.
+
+So a theme closes up a row by hiding it with `%Vd`, and swaps a one-line
+title for a two-line one by showing the taller viewport instead; either way
+the block re-centres. What a member holds is never weighed: a row showing an
+empty tag still takes its room, so hide it if it should close up.
+
+```
+# A title of one line or two, then two rows, centred together beside a
+# 120px cover at y=50.
+%?if(%tw(%it,3),>,176)<%Vd(Title2)|%Vd(Title1)>%Vd(Artist)%?id<%Vd(Album)>
+...
+%Vl(Title1,136,0,176,22,3)%Vk(50,120)
+%s%it
+%Vl(Title2,136,0,176,44,3)%Vk(50,120)
+%wt(%it,tl)
+%Vl(Artist,136,44,176,20,5)%Vk(50,120)
+%s%ia
+%Vl(Album,136,64,176,20,5)%Vk(50,120)
+%s%id
+```
+
+`Title1` and `Title2` both sit at `y` 0, so they share the first row, and
+whichever is on show sets its height.
+
+- Write `%Vk` on the viewport's own line, as `%Vf` is.
+- The stack is laid out when the skin reaches its first member, so the `%Vd`
+  that show or hide its members must come before it in the file.
+- When the layout changes, every member is cleared where it stood and drawn
+  again. Keep other viewports out of the band, or they may lose what they drew.
+- A `%VB` viewport cannot be a member.
+- Rows that add up to more than the band start at its top and run past its
+  bottom.
 
 ---
 

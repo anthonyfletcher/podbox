@@ -1038,6 +1038,32 @@ static int parse_drawrectangle( struct skin_element *element,
     return 0;
 }
 
+/* %Vk(top,height[,align]): read only on the viewport's own line, as its
+ * rectangle is, since the stack moves that rectangle */
+static int parse_viewport_stack(struct skin_element *element,
+                                struct wps_token *token,
+                                struct wps_data *wps_data)
+{
+    (void)token;
+    (void)wps_data;
+    int height = get_param(element, 1)->data.number;
+    char align = 'c';
+
+    if (element->line != curr_viewport_element->line || height <= 0)
+        return -1;
+    if (element->params_count > 2 && !isdefault(get_param(element, 2)))
+    {
+        align = get_param_text(element, 2)[0];
+        if (align != 't' && align != 'c' && align != 'b')
+            return -1;
+    }
+    curr_vp->stack_top = get_param(element, 0)->data.number;
+    curr_vp->stack_height = height;
+    curr_vp->stack_align = align;
+    curr_vp->stack_decl_y = curr_vp->vp.y;
+    return 0;
+}
+
 static int parse_viewportcolour(struct skin_element *element,
                                 struct wps_token *token,
                                 struct wps_data *wps_data)
@@ -2319,6 +2345,40 @@ static int load_skin_bmp(struct wps_data *wps_data, struct gui_img *img, char* b
     return -1;
 }
 
+/* Marks the first member of each %Vk stack, which lays it out when the render
+ * reaches it, and no_hold on every member, which can move. A %VB viewport
+ * draws into the backdrop, which a move would not clear, so it is left out. */
+static void mark_stacks(struct skin_element *tree)
+{
+    struct skin_element *el, *earlier;
+
+    for (el = tree; el; el = SKINOFFSETTOPTR(skin_buffer, el->next))
+    {
+        struct skin_viewport *a = SKINOFFSETTOPTR(skin_buffer, el->data);
+
+        if (!a || !a->stack_height)
+            continue;
+        if (a->output_to_backdrop_buffer)
+        {
+            a->stack_height = 0;
+            continue;
+        }
+        a->no_hold = true;
+        a->stack_first = true;
+        for (earlier = tree; earlier != el;
+             earlier = SKINOFFSETTOPTR(skin_buffer, earlier->next))
+        {
+            struct skin_viewport *b = SKINOFFSETTOPTR(skin_buffer, earlier->data);
+
+            if (b && skin_vp_same_stack(a, b))
+            {
+                a->stack_first = false;
+                break;
+            }
+        }
+    }
+}
+
 /* Marks no_hold on each viewport a later one overlaps: the later one's clear,
  * when it is hidden, erases the earlier one's images after their pass */
 static void mark_overlapped(struct skin_element *el)
@@ -2529,6 +2589,9 @@ static int convert_viewport(struct wps_data *data, struct skin_element* element)
     skin_vp->output_to_backdrop_buffer = false;
     skin_vp->vb_unkeepable = false;
     skin_vp->vb_key = 0;
+    skin_vp->stack_top = skin_vp->stack_height = skin_vp->stack_decl_y = 0;
+    skin_vp->stack_align = 'c';
+    skin_vp->stack_first = skin_vp->stack_moved = false;
     skin_vp->start_gradient.start = global_settings.lss_color;
     skin_vp->start_gradient.end = global_settings.lse_color;
     skin_vp->start_gradient.text = global_settings.lst_color;
@@ -2792,6 +2855,9 @@ static int skin_element_callback(struct skin_element* element, void* data)
                 case SKIN_TOKEN_VIEWPORT_TEXTSHADOW:
                     function = parse_viewporttextshadow;
                     break;
+                case SKIN_TOKEN_VIEWPORT_STACK:
+                    function = parse_viewport_stack;
+                    break;
                 case SKIN_TOKEN_LINE_HEIGHT:
                     /* 0 stands for "the viewport's own height", which is only
                      * known at render; a written height is taken as it is, and
@@ -3010,6 +3076,7 @@ static bool load_skin_data(enum skinnable_screens skin,
     struct skin_element *tree = skin_parse(wps_buffer, skin_element_callback, wps_data);
     wps_data->tree = PTRTOSKINOFFSET(skin_buffer, tree);
     mark_overlapped(tree);
+    mark_stacks(tree);
     if (!SKINOFFSETTOPTR(skin_buffer, wps_data->tree)) {
 #ifdef DEBUG_SKIN_ENGINE
         if (isfile && debug_wps)

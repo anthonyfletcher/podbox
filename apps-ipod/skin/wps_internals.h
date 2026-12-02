@@ -219,10 +219,25 @@ struct skin_viewport {
      * backdrop buffer, 0 for none (skin_render.c, the backdrop layer kept) */
     bool vb_unkeepable;
     uint32_t vb_key;
+    /* %Vk: the stack's region and alignment, stack_height 0 for none; the y
+     * the skin wrote, which orders the members; whether this is the first,
+     * which lays the stack out; and whether that moved it this pass */
+    int16_t stack_top, stack_height, stack_decl_y;
+    char stack_align;
+    bool stack_first;
+    bool stack_moved;
     struct gradient_config start_gradient;
     unsigned int dc_orig_fg; /* original parsed fg for dynamic colors */
     unsigned int dc_orig_bg; /* original parsed bg for dynamic colors */
 };
+
+static inline bool skin_vp_same_stack(const struct skin_viewport *a,
+                                      const struct skin_viewport *b)
+{
+    return a->stack_height && a->stack_height == b->stack_height
+           && a->stack_top == b->stack_top
+           && a->stack_align == b->stack_align;
+}
 struct viewport_colour {
     unsigned colour;
     bool is_default; /* true if parsed from `-` (theme default) */

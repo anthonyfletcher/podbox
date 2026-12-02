@@ -61,6 +61,7 @@ const UPSTREAM = {
   Vg:["SS|s","Set up a gradient for the list selector",["start","end","text"]],
   Vy:["|i","Set the box a line of text sits in — bare means the viewport's own height",["height"]],
   Vt:["s|iiii","Drop shadow behind this viewport's text — '-' turns it off",["colour","x","y","blur","opacity"]],
+  Vk:["ii|s","Stack this viewport with the others naming the same band, packed and aligned by which are on show",["top","height","align"]],
   VB:["","Draw this viewport onto the backdrop layer"],
   Vl:["S[IP][IP][ip][ip]i","Declare a conditional viewport — hidden until %Vd names it",["label","x","y","width","height","font"]],
   Vi:["s[IP][IP][ip][ip]i","Declare a list (UI) viewport, shown by %VI",["label","x","y","width","height","font"]],
@@ -373,6 +374,9 @@ const ARG_HELP = {
   "Vf:0": "foreground colour, RRGGBB, or !RRGGBB to fix it against dynamic colours. On a viewport's own declaration line this becomes the viewport's starting colour; below it, it is a render-time instruction.",
   "Vb:0": "background colour, RRGGBB.",
   "Vy:0": "the height of the line box: what a line of text is centred in, and what %Vs(invert) fills. Bare or '-' means the viewport's own height. Left off entirely it is the font height, so a viewport taller than its font draws text at the top and fills only part of it. It does not change the step between lines.",
+  "Vk:0": "the top of the band the stack is laid out in, in pixels.",
+  "Vk:1": "the band's height. Every viewport naming the same top and height is one stack; members go in the order of their declared y, and those at the same y share a row.",
+  "Vk:2": "t, c or b: the block at the top, centred (the default) or at the bottom of the band.",
   "Vt:0": "shadow colour, RRGGBB, or '-' to switch the shadow off from here down.",
   "Vt:1": "horizontal offset in pixels, -8 to 8. Default 1.",
   "Vt:2": "vertical offset in pixels, -8 to 8. Default 1.",
@@ -545,7 +549,7 @@ const ESCAPABLE = "%(,);#<|>";
 /* Tags flagged NOBREAK in tag_table.c. Any one of them on a line sets
    info->no_line_break, and skin_render.c then skips line_number++ — so the
    next line draws on the same row. Note %Vs is NOT in this set. */
-const NOBREAK_TAGS = new Set(["xl","X","x","Vp","Vf","Vb","Vg","VB","Vy","Vt","we","wd","wi","Fl","Cl","T"]);
+const NOBREAK_TAGS = new Set(["xl","X","x","Vp","Vf","Vb","Vg","VB","Vy","Vt","Vk","we","wd","wi","Fl","Cl","T"]);
 
 /* Tags handled by do_non_text_tags() in skin_render.c: they draw themselves at
    their own coordinates, or just configure, and never append text to the line

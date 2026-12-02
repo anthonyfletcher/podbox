@@ -177,6 +177,16 @@ static const struct tag_info custom_tags[] =
     TAG(SKIN_TOKEN_VIEWPORT_TEXTSHADOW, "Vt", "s|iiii",
         SKIN_REFRESH_STATIC | NOBREAK),
 
+    /* %Vk(top,height[,align]), on a viewport's own line: the viewport joins
+     * the stack of every other naming the same region. Members keep their
+     * order by declared y, and those declared at one y share a row. Each pass
+     * a row is as tall as its tallest member on show -- 0 when none is -- and
+     * the rows are packed and aligned t, c (the default) or b in the region.
+     * A member that moves is cleared where it stood, which can take pixels
+     * from a viewport outside the stack drawn earlier in the pass. */
+    TAG(SKIN_TOKEN_VIEWPORT_STACK,     "Vk", "ii|s",
+        SKIN_REFRESH_STATIC | NOBREAK),
+
     TAG(SKIN_TOKEN_UNKNOWN,            "",   "",      0)   /* terminator */
 };
 #undef TAG
