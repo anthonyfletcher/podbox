@@ -94,7 +94,8 @@ SECTIONS
        *(.stack)
        stackbegin = .;
        _stackbegin = .;
-       . += 0x2000;
+       /* 12 KB: a theme loaded from the file browser takes over 7 KB */
+       . += 0x3000;
        stackend = .;
        _stackend = .;
        _irqstackbegin = .;

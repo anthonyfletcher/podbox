@@ -788,11 +788,12 @@ static struct mutex tv_lock;
 static long tv_stack[DEFAULT_STACK_SIZE / sizeof(long)];
 static bool tv_thread_running;
 
-/* RGB565 channels to 8 bits at TV levels. */
-static unsigned char tv_lvl5[32] IBSS_ATTR, tv_lvl6[64] IBSS_ATTR;
+/* RGB565 channels to 8 bits at TV levels. The TV path is all in DRAM: its
+ * IRAM goes to the main stack. */
+static unsigned char tv_lvl5[32], tv_lvl6[64];
 
 /* One LCD row, 4 pixels to 3 words. */
-static void ICODE_ATTR __attribute__((noinline))
+static void __attribute__((noinline))
 tv_write_row_1x(const fb_data *p)
 {
     const unsigned long *in = (const unsigned long *)p;
@@ -811,7 +812,7 @@ tv_write_row_1x(const fb_data *p)
 }
 
 /* One LCD row with every pixel doubled, 2 pixels to 3 words. */
-static void ICODE_ATTR __attribute__((noinline))
+static void __attribute__((noinline))
 tv_write_row_2x(const fb_data *p)
 {
     const unsigned long *in = (const unsigned long *)p;

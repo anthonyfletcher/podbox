@@ -135,7 +135,8 @@ SECTIONS
     {
        *(.stack)
        stackbegin = .;
-       . += 0x2000;
+       /* 10 KB: a theme loaded from the file browser takes over 7 KB */
+       . += 0x2800;
        stackend = .;
     } > IRAM
     

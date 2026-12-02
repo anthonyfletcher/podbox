@@ -2306,7 +2306,7 @@ static int load_skin_bmp(struct wps_data *wps_data, struct gui_img *img, char* b
 {
 
     (void)wps_data; /* only needed for remote targets */
-    char img_path[MAX_PATH];
+    static char img_path[MAX_PATH]; /* off the main stack, see load_skin_data() */
     struct bitmap *bitmap = &img->bm;
 
     get_image_filename(bitmap->data, bmpdir,
@@ -2428,7 +2428,7 @@ static bool load_skin_bitmaps(struct wps_data *wps_data, char *bmpdir)
             }
             else
             {
-                char path[MAX_PATH];
+                static char path[MAX_PATH]; /* see load_skin_data() */
                 int handle;
                 strmemccpy(path, img->bm.data, sizeof(path));
                 handle = load_skin_bmp(wps_data, img, bmpdir);
@@ -3091,7 +3091,11 @@ static bool load_skin_data(enum skinnable_screens skin,
         return false;
     }
 
-    char bmpdir[MAX_PATH];
+    /* This and the bitmap loaders' paths are static: as locals, a theme
+     * loaded from Settings > Theme's file browser reaches read_bmp_fd() with
+     * the 8 KB main stack all but spent. A nested load (a splash during
+     * skin_load_fonts()) comes after each buffer's last use. */
+    static char bmpdir[MAX_PATH];
     if (isfile)
     {
         /* get the bitmap dir */

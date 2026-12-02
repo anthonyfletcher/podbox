@@ -42,10 +42,6 @@
 
 #define LOGFQUEUE_SYS_TIMEOUT(...)
 
-#ifndef IBSS_ATTR_VOICE_STACK
-#define IBSS_ATTR_VOICE_STACK IBSS_ATTR
-#endif
-
 /* Minimum priority needs to be a bit elevated since voice has fairly low
    latency */
 #define PRIORITY_VOICE (PRIORITY_PLAYBACK-4)
@@ -65,8 +61,8 @@
 /* Voice thread variables */
 static unsigned int voice_thread_id = 0;
 #define VOICE_STACK_EXTRA   0x3c0
-static long voice_stack[(DEFAULT_STACK_SIZE + VOICE_STACK_EXTRA)/sizeof(long)]
-    IBSS_ATTR_VOICE_STACK;
+/* In DRAM: the IRAM goes to the main stack, and voice is seldom used */
+static long voice_stack[(DEFAULT_STACK_SIZE + VOICE_STACK_EXTRA)/sizeof(long)];
 static const char voice_thread_name[] = "voice";
 
 /* Voice thread synchronization objects */
