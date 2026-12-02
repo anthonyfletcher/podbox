@@ -73,12 +73,12 @@ function png(w, h, px, depth = 8, colour = 3) {
         chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
 }
 
-function run(dir, ticks = 1) {
+function run(dir, ticks = 1, extra = []) {
     const res = compileFiles(readFolder(dir), readAssets(dir));
     if (res.errors.length) return { errors: res.errors };
     const file = path.join(dir, 'cart.pbg');
     fs.writeFileSync(file, res.cart);
-    const r = spawnSync(exe, [file, '--ticks', String(ticks)],
+    const r = spawnSync(exe, [file, '--ticks', String(ticks)].concat(extra),
                         { encoding: 'utf8', timeout: 20000 });
     return { errors: [], out: r.stdout.replace(/\r/g, ''), err: r.stderr, status: r.status,
              cart: res.cart };
@@ -218,6 +218,52 @@ test('a cart with no assets keeps the empty 128x64 map and the default palette',
     assert.equal(r.out, '128x64 8192 ' + 0xe8304a + '\n');
 });
 
+function monoCart() {
+    return {
+        'cart.json': CART,
+        'palettes/a_day.gpl': 'GIMP Palette\n255 0 0\n0 0 255\n',
+        'palettes/b_night.gpl': 'GIMP Palette\n10 20 30\n',
+        'palettes/b_night_mono.gpl': 'GIMP Palette\n85 85 85\n',
+        'palettes/mono.gpl': 'GIMP Palette\n0 0 0\n255 255 255\n',
+        'main.js': `
+function init() {
+    printh("greys " + color.greys() + " start " + getpal(0) + " " + getpal(1));
+    loadpal(PAL.b_night);
+    printh("night " + getpal(0));
+    loadpal(PAL.a_day);
+    printh("day " + getpal(0));
+    loadpal(PAL.mono);
+    printh("asked " + getpal(1));
+}
+function update() {}
+`
+    };
+}
+
+test('on a screen of greys the mono palettes stand in, and color.greys() says so', () => {
+    const dir = folder('mono', monoCart());
+    const colour = run(dir), grey = run(dir, 1, ['--greys', '4']);
+    assert.equal(colour.status, 0, colour.err);
+    assert.equal(colour.out, ['greys 0 start 16711680 255', 'night 660510',
+                              'day 16711680', 'asked 16777215', ''].join('\n'));
+    assert.equal(grey.status, 0, grey.err);
+    /* a_day stands for the first, so mono stands in for it */
+    assert.equal(grey.out, ['greys 4 start 0 16777215', 'night 5592405',
+                            'day 0', 'asked 16777215', ''].join('\n'));
+    /* the stand-ins never come first, and calling color.greys() needs API 2 */
+    const cart = readCart(colour.cart);
+    assert.equal(cart.chunks.PBG1[2], 2);
+    assert.deepEqual([...cart.chunks.MONO], [4, 3, 0, 0]);
+});
+
+test('a cart with mono palettes and no call to color.greys() stays API 1', () => {
+    const files = monoCart();
+    files['main.js'] = 'function init() { printh(getpal(0)); }\nfunction update() {}';
+    const r = run(folder('mono1', files));
+    assert.equal(r.status, 0, r.err);
+    assert.equal(readCart(r.cart).chunks.PBG1[2], 1);
+});
+
 test('asset files that cannot be used are named with what to change', () => {
     const files = assetCart();
     files['sheet.png'] = png(64, 64, new Uint8Array(64 * 64));
@@ -225,6 +271,7 @@ test('asset files that cannot be used are named with what to change', () => {
     files['maps/rows.json'] = JSON.stringify({ width: 2, height: 1, rows: ['0g00'] });
     files['images/rgb.png'] = png(2, 2, new Uint8Array(4), 8, 2);
     files['palettes/x.gpl'] = 'GIMP Palette\n300 0 0\n';
+    files['palettes/dusk_mono.gpl'] = 'GIMP Palette\n0 0 0\n';
     files['maps/my-level.json'] = JSON.stringify({ width: 1, height: 1 });
     const r = run(folder('bad', files));
     const by = Object.fromEntries(r.errors.map((e) => [e.file, e.message]));
@@ -233,6 +280,7 @@ test('asset files that cannot be used are named with what to change', () => {
     assert.match(by['maps/rows.json'], /two hex digits a cell/);
     assert.match(by['images/rgb.png'], /indexed \(palette\) PNG/);
     assert.match(by['palettes/x.gpl'], /three numbers from 0 to 255/);
+    assert.match(by['palettes/dusk_mono.gpl'], /stands in for dusk/);
     assert.match(by['maps/my-level.json'], /usable as a name in code/);
 });
 

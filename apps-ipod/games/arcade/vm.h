@@ -410,6 +410,11 @@ struct vm
      * of them */
     const uint8_t *pals, *shet, *maps, *imgs;
     uint32_t pals_len, shet_len, maps_len, imgs_len;
+    /* MONO: a byte a palette, its stand-in's number + 1 on a screen of
+     * greys, or 0 */
+    const uint8_t *mono;
+    uint32_t mono_len;
+    uint8_t greys;              /* arcade_set_greys(), 0 in colour */
     struct lazy maps_left;      /* MAPS in the cart file, when maps is NULL */
     uint8_t *objbuf;            /* the active map's objects, read from there */
     struct mapinfo *mapdir;

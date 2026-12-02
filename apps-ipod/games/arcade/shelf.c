@@ -197,6 +197,7 @@ static struct
 {
     int cart;                       /* -1 empty */
     uint32_t filter_hash;
+    int ask_w, ask_h;               /* the row it was fitted to */
     int w, h;
     fb_data px[LOGO_PX];
 } slots[LOGO_SLOTS];
@@ -223,8 +224,34 @@ static uint32_t read_at(const char *path, uint32_t at, void *buf,
     return n < 0 ? 0 : (uint32_t)n;
 }
 
-/* Cart c's logo into slot s; false when it has none, or it is damaged */
-static bool logo_load(int c, int s, const struct img_filter *filter)
+/* A logo at half size, each 2x2 block averaged: pixel art stays square,
+ * where any other ratio blurs it */
+static void logo_halve(uint32_t *rgb, int *w, int *h)
+{
+    int hw = *w / 2, hh = *h / 2;
+    for (int y = 0; y < hh; y++)
+        for (int x = 0; x < hw; x++)
+        {
+            const uint32_t *p = rgb + 2 * y * *w + 2 * x;
+            uint32_t r = 0, g = 0, b = 0;
+            for (int k = 0; k < 4; k++)
+            {
+                uint32_t v = p[(k >> 1) * *w + (k & 1)];
+                r += v >> 16 & 0xff;
+                g += v >> 8 & 0xff;
+                b += v & 0xff;
+            }
+            rgb[y * hw + x] = (r + 2) / 4 << 16 | (g + 2) / 4 << 8
+                              | (b + 2) / 4;
+        }
+    *w = hw;
+    *h = hh;
+}
+
+/* Cart c's logo into slot s, halved until it fits size; false when it has
+ * none, or it is damaged */
+static bool logo_load(int c, int s, const struct dim *size,
+                      const struct img_filter *filter)
 {
     /* a logo LZ4-packs into less than its pixels and a little over; only
      * the first palette of PALS is read */
@@ -241,13 +268,36 @@ static bool logo_load(int c, int s, const struct img_filter *filter)
     if (nl != k->logo_len ||
         !arcade_logo_rgb(logo, nl, np ? pals : NULL, np, rgb, LOGO_PX, &w, &h))
         return false;
-    for (int i = 0; i < w * h; i++)
-        slots[s].px[i] = FB_RGBPACK(rgb[i] >> 16 & 0xff, rgb[i] >> 8 & 0xff,
-                                    rgb[i] & 0xff);
+    int ow = w, oh = h;
+    while (size && size->width > 0 && size->height > 0 && w > 1 && h > 1
+           && (w > size->width || h > size->height))
+        logo_halve(rgb, &w, &h);
+    /* A halved logo falls short of the row's art cell by the remainder;
+     * its edge pixels are repeated out to fill the cell, up to one either
+     * side, or the row behind shows through the gap */
+    if (w < ow)
+    {
+        ow = MIN(size->width, w + 2);
+        oh = MIN(size->height, h + 2);
+    }
+    else
+    {
+        ow = w;
+        oh = h;
+    }
+    int dx = (ow - w) / 2, dy = (oh - h) / 2;
+    for (int y = 0; y < oh; y++)
+        for (int x = 0; x < ow; x++)
+        {
+            uint32_t v = rgb[MIN(MAX(y - dy, 0), h - 1) * w
+                             + MIN(MAX(x - dx, 0), w - 1)];
+            slots[s].px[y * ow + x] = FB_RGBPACK(v >> 16 & 0xff,
+                                                 v >> 8 & 0xff, v & 0xff);
+        }
     if (filter)
-        img_filter_apply(slots[s].px, w, h, filter);
-    slots[s].w = w;
-    slots[s].h = h;
+        img_filter_apply(slots[s].px, ow, oh, filter);
+    slots[s].w = ow;
+    slots[s].h = oh;
     return true;
 }
 
@@ -255,21 +305,23 @@ static const struct bitmap *get_logo(int n, void *data, struct dim *size,
                                      const struct img_filter *filter,
                                      uint32_t filter_hash)
 {
-    int s;
+    int s, aw = size ? size->width : 0, ah = size ? size->height : 0;
     (void)data;
-    (void)size;
     if (n >= cart_ct)
         return NULL;
     for (s = 0; s < LOGO_SLOTS; s++)
-        if (slots[s].cart == n && slots[s].filter_hash == filter_hash)
+        if (slots[s].cart == n && slots[s].filter_hash == filter_hash
+            && slots[s].ask_w == aw && slots[s].ask_h == ah)
             goto hit;
     s = slot_next;
     slot_next = (slot_next + 1) % LOGO_SLOTS;
     slots[s].cart = -1;
-    if (!logo_load(n, s, filter))
+    if (!logo_load(n, s, size, filter))
         return NULL;
     slots[s].cart = n;
     slots[s].filter_hash = filter_hash;
+    slots[s].ask_w = aw;
+    slots[s].ask_h = ah;
 hit:
     logo_bm.width = slots[s].w;
     logo_bm.height = slots[s].h;

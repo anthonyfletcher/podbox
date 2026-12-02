@@ -759,8 +759,46 @@ const image = screen.createImageData(160, 120);
 
 function present() {
     if (!engine) return;
-    image.data.set(engine.rgba());
+    const rgba = engine.rgba();
+    if (DEVICES[device].greys) greyPanel(rgba, performance.now());
+    image.data.set(rgba);
     screen.putImageData(image, 0, 0);
+}
+
+/* The iPod 4G's screen: each colour to one of four greys as its driver
+ * does, its RGB565 luma against an 8x8 Bayer matrix, and then the panel,
+ * which moves toward each new picture over PANEL_MS rather than at once.
+ * PANEL_MS is judged by eye on a player, not measured. */
+const PANEL_MS = 90;
+const BAYER8 = (() => {
+    let m = [[0]];
+    while (m.length < 8) {
+        const k = m.length, r = [];
+        for (let y = 0; y < 2 * k; y++) {
+            r.push([]);
+            for (let x = 0; x < 2 * k; x++)
+                r[y].push(4 * m[y % k][x % k] + [[0, 2], [3, 1]][(y / k) | 0][(x / k) | 0]);
+        }
+        m = r;
+    }
+    return m;
+})();
+let panel = null, panelAt = 0;
+
+function greyPanel(rgba, now) {
+    const fresh = !panel || now - panelAt > 1000;
+    const t = fresh ? 1 : 1 - Math.exp(-(now - panelAt) / PANEL_MS);
+    if (!panel) panel = new Float32Array(160 * 120);
+    panelAt = now;
+    for (let y = 0, i = 0; y < 120; y++)
+        for (let x = 0; x < 160; x++, i++) {
+            const r5 = rgba[4 * i] >> 3, g6 = rgba[4 * i + 1] >> 2, b5 = rgba[4 * i + 2] >> 3;
+            const c = (3 * (r5 * 444 + g6 * 741 + b5 * 156)) >> 8;
+            const q = c + 8 + Math.floor(BAYER8[y & 7][x & 7] * 240 / 63);
+            const level = (q >= 255) + (q >= 510) + (q >= 765);
+            panel[i] += (level * 85 - panel[i]) * t;
+            rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = Math.round(panel[i]);
+        }
 }
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
@@ -768,10 +806,12 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
 /* The players a cart can be run as, in ms on each, all measured: a unit of
  * script, a whole screen's rows changed and sent, and a whole screen's rows
  * drawn but found unchanged against the last frame. Music means MP3, the
- * heaviest format, with the equalizer on. */
+ * heaviest format, with the equalizer on. The iPod 4G's are the iPod
+ * Video's, unmeasured; its screen shows greys, and draws at most fps. */
 const DEVICES = {
     '6g': { name: 'iPod Classic', unit: 0.00016, screen: 2.2, same: 0.5 },
     '5g': { name: 'iPod Video', unit: 0.00048, screen: 5.0, same: 1.8 },
+    '4g': { name: 'iPod 4G', unit: 0.00048, screen: 5.0, same: 1.8, greys: 4, fps: 12 },
     '5g-music': { name: 'iPod Video, playing MP3', unit: 0.00076, screen: 8.7, same: 2.7 },
     'free': { name: 'this computer, no limit', unit: 0, screen: 0, same: 0 }
 };
@@ -981,6 +1021,8 @@ async function runCart(replay) {
     }
     e.music({ playingFn: true, beat: true, playing: tape.music, bpm: 0 });
     if (!e.load(lastBuild.cart, BigInt(seed))) return fault();
+    if (DEVICES[device].greys) e.greys(DEVICES[device].greys);
+    panel = null;
     tape.kept = game.begin(e, replay ? replay.kept || {} : null);
     tape.start = replay && replay.start ? replay.start : Date.now();
     ticksRun = 0;
@@ -1048,7 +1090,9 @@ async function runCart(replay) {
         }
         const i = t ? t.b : live3();
         step.b = i;
-        const ok = await call(e.tick(i[0], i[1], i[2], true, Math.round(1000 / rate)));
+        const fps = DEVICES[device].fps;
+        const drawn = !fps || clock.frame % Math.ceil(rate / fps) === 0;
+        const ok = await call(e.tick(i[0], i[1], i[2], drawn, Math.round(1000 / rate)));
         if (!live()) break;
         if (!ok) return fault();
         step.h = hashScreen(e.pixels());
@@ -1060,7 +1104,7 @@ async function runCart(replay) {
         ticksRun++;
         if (dialogShown) rebase(e);
         else {
-            const c = cost(e, true);
+            const c = cost(e, drawn);
             clock.emu += c;
             profiler.frame(e.samples(), c, 1000 / rate, c - e.units() * DEVICES[device].unit, takeSections(), e.units());
             /* twice a second while the panel shows: the walk is the whole heap */
@@ -1077,7 +1121,7 @@ async function runCart(replay) {
         /* shown when the player would have it on its screen */
         await until(clock.emu, e, live);
         if (!live()) break;
-        present();
+        if (drawn) present();
         shown(rate);
         sound();
         music(e);

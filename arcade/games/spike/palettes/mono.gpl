@@ -1,0 +1,33 @@
+GIMP Palette
+Name: Spike, on a screen of greys
+Columns: 8
+#
+# spike.gpl as the iPod 4G shows it: each colour the nearest of the four
+# greys its screen draws without dithering, and the album's entries (16 on)
+# in field.js's dark scheme, as spike.gpl's are dark.
+  0   0   0	black
+  0   0   0	dark blue
+ 85  85  85	dark purple
+ 85  85  85	dark green
+ 85  85  85	brown
+ 85  85  85	dark grey
+170 170 170	light grey
+255 255 255	white
+ 85  85  85	red
+170 170 170	orange
+255 255 255	yellow
+170 170 170	green
+170 170 170	blue
+170 170 170	lavender
+170 170 170	pink
+170 170 170	peach
+  0   0   0	background
+ 85  85  85	background, shade 2
+ 85  85  85	background, shade 3
+255 255 255	foreground
+255 255 255	foreground, shade 2
+170 170 170	foreground, shade 3
+170 170 170	foreground, shade 4
+170 170 170	accent
+255 255 255	accent, toward the background
+ 85  85  85	accent, toward the foreground

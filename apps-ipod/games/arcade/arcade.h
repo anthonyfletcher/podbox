@@ -14,7 +14,7 @@
 #include <stdint.h>
 
 /* The newest API version this engine provides. */
-#define ARCADE_API_VERSION 1
+#define ARCADE_API_VERSION 2
 
 /* playback.sound()'s record: SOUND.SIZE in arcade_api.def */
 #define ARCADE_SOUND_FIELDS 31
@@ -323,6 +323,11 @@ int arcade_menu_choose(struct vm *vm, int i, int button);
 
 /* Whether the cart has called quit(). */
 int arcade_quit_asked(const struct vm *vm);
+
+/* The screen shows this many greys, 0 for one in colour: what
+ * color.greys() reports. Between arcade_load and arcade_start, so a cart
+ * with a mono stand-in for its first palette starts in that. */
+void arcade_set_greys(struct vm *vm, int greys);
 
 /* Runs the cart's global setup, then init(). */
 int arcade_start(struct vm *vm);

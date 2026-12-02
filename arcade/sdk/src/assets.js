@@ -8,7 +8,9 @@
  *                        set one takes; without it any kind and property
  *                        goes
  *   palettes/<name>.gpl  palettes, GIMP's text format; the first is loaded
- *                        when the cart starts
+ *                        when the cart starts. On a screen of greys, mono
+ *                        is loaded in the first's place and <name>_mono in
+ *                        <name>'s
  *   maps/<name>.json     { width, height, rows: ["0a0b..", ...], objects:
  *                        [{ kind, x, y, w, h, props: { name: value } }] }
  *   images/<name>.png    other images, indexed PNGs
@@ -24,6 +26,8 @@
  *
  * Chunks, little-endian (lengths and counts u16, sizes u32):
  *   PALS  count; each: entries, then r, g and b, a byte each
+ *   MONO  a byte a palette: its stand-in on a screen of greys, numbered
+ *         from 1, or 0 for none
  *   SHET  width, height, LZ4 size, LZ4 pixels; then the 256 flags
  *   MAPS  count; each: width, height, LZ4 size, object count; each
  *         object: kind u8, x y w h i16, prop count u8; each prop: key (a
@@ -141,9 +145,14 @@ export function buildAssets(assets, inflate, string, errors, lazy = []) {
         return false;
     }
 
-    /* palettes */
-    const pals = [];
-    for (const name of sortedNames(assets.palettes)) {
+    /* palettes: mono stands in for the first on a screen of greys, and
+     * <name>_mono for <name>. Stand-ins go after the rest, so the first is
+     * never one, even to a player that knows nothing of them. */
+    const pals = [], names = sortedNames(assets.palettes);
+    const plain = names.filter((n) => !/_mono$/.test(n) && (n !== 'mono' ||
+                                                            names.length === 1));
+    const standins = names.filter((n) => plain.indexOf(n) < 0);
+    for (const name of plain.concat(standins)) {
         const file = 'palettes/' + name + '.gpl';
         if (!named(file, name)) continue;
         if (pals.length === 255) {
@@ -154,6 +163,22 @@ export function buildAssets(assets, inflate, string, errors, lazy = []) {
             pals.push(parseGpl(assets.palettes[name]));
             out.groups.PAL[name] = { value: pals.length - 1, version: 1 };
         } catch (e) { err(file, e.message); }
+    }
+    const mono = new Uint8Array(pals.length);
+    for (const name of standins) {
+        const base = name === 'mono' ? plain[0] : name.slice(0, -5);
+        const file = 'palettes/' + name + '.gpl';
+        if (!out.groups.PAL[name]) continue;
+        if (!out.groups.PAL[base]) {
+            err(file, name + ' stands in for ' + base + ', and the cart has ' +
+                'no palette of that name');
+            continue;
+        }
+        if (name !== 'mono' && base === plain[0] && standins.indexOf('mono') >= 0) {
+            err(file, 'mono and ' + name + ' both stand in for ' + base);
+            continue;
+        }
+        mono[out.groups.PAL[base].value] = out.groups.PAL[name].value + 1;
     }
     /* the palette the cart starts in, for rgb() */
     if (pals.length) out.palette = pals[0].map((c) => c[0] << 16 | c[1] << 8 | c[2]);
@@ -166,6 +191,8 @@ export function buildAssets(assets, inflate, string, errors, lazy = []) {
         }
         out.chunks.push({ tag: 'PALS', data: w.done() });
     }
+    if (mono.some((v) => v))
+        out.chunks.push({ tag: 'MONO', data: mono });
 
     /* the sheet and its flags */
     let sheet = null, flags = new Uint8Array(256);

@@ -9,7 +9,7 @@
  *                  [--scores file] [--options file] [--opt t:i:v,...]
  *                  [--ui answer,...] [--speech] [--suspend-at t]
  *                  [--store dir] [--saves file] [--font font.bin]
- *                  [--pause t,...] [--memory]
+ *                  [--pause t,...] [--memory] [--greys n]
  *
  * printh() lines go to stdout. A runtime error goes to stderr as
  * file:line: message (in function), and the exit status is 1. With
@@ -58,6 +58,8 @@
  * "resumed" -- the run's output is then the same as one never suspended.
  * --pause pauses the game before each tick given, as the pause menu or
  * the hold switch does, for resumed(), printing "paused".
+ * --greys n runs the cart on a screen of n greys, as the iPod 4G's (4) is:
+ * color.greys() reports it and the cart's mono palettes stand in.
  * --store keeps store.* files in dir, as name.json, within the player's
  * bounds; without it nothing is kept. --saves keeps dset()'s numbers in
  * file, read before the start and written after the last tick. quit()
@@ -870,7 +872,7 @@ int main(int argc, char **argv)
     const char *saves_path = NULL;
     long suspend_at = -1;
     const char *pauses = NULL;
-    int memory_flag = 0;
+    int memory_flag = 0, greys = 0;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--ticks") && i + 1 < argc)
             ticks = atol(argv[++i]);
@@ -926,6 +928,8 @@ int main(int argc, char **argv)
             buttons = argv[++i];
         else if (!strcmp(argv[i], "--skip") && i + 1 < argc)
             skips = argv[++i];
+        else if (!strcmp(argv[i], "--greys") && i + 1 < argc)
+            greys = atoi(argv[++i]);
         else
             path = argv[i];
     }
@@ -984,6 +988,8 @@ int main(int argc, char **argv)
         options_read(vm, options_path);
     if (saves_path)
         saves_read(vm, saves_path);
+    if (greys)
+        arcade_set_greys(vm, greys);
     if (!arcade_start(vm))
         return report(vm);
     if (units)

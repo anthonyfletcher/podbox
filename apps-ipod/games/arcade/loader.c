@@ -694,7 +694,8 @@ static int read_chunks(struct vm *vm, arcade_read_fn read, void *ctx)
     uint8_t hd[8];
     static const char tags[][5] = { "PBG1", "CODE", "CNST", "GLOB", "LINE",
                                     "PALS", "SHET", "MAPS", "IMGS", "SFX_",
-                                    "BORD", "OPTN", "DATA", "ACHV", "FONT" };
+                                    "BORD", "OPTN", "DATA", "ACHV", "FONT",
+                                    "MONO" };
     enum { CHUNKS = sizeof(tags) / sizeof(tags[0]) };
     const uint8_t *chunk[CHUNKS] = { 0 };
     uint32_t clen[CHUNKS] = { 0 };
@@ -796,6 +797,8 @@ static int read_chunks(struct vm *vm, arcade_read_fn read, void *ctx)
     }
     vm->pals = chunk[5];
     vm->pals_len = clen[5];
+    vm->mono = chunk[15];
+    vm->mono_len = clen[15];
     vm->shet = chunk[6];
     vm->shet_len = clen[6];
     vm->maps = chunk[7];

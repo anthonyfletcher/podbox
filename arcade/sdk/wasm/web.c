@@ -178,6 +178,8 @@ EXPORT("web_load") int web_load(uint32_t len, uint32_t seed_lo,
     return vm && !arcade_error(vm, NULL, NULL, NULL);
 }
 
+/* between web_load and web_start: a screen of n greys, 0 in colour */
+EXPORT("web_greys") void web_greys(int n) { arcade_set_greys(vm, n); }
 EXPORT("web_start") int web_start(void) { return arcade_start(vm); }
 EXPORT("web_end") int web_end(void) { return arcade_end(vm); }
 EXPORT("web_rate") int web_rate(void) { return arcade_rate(vm); }

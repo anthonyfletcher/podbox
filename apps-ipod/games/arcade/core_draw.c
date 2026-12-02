@@ -153,6 +153,14 @@ static const uint8_t *palette_at(const struct vm *vm, uint32_t n,
     return palette_in(vm->pals, vm->pals_len, n, count);
 }
 
+/* Palette n, or on a screen of greys its mono stand-in where it has one */
+static uint32_t palette_shown(const struct vm *vm, uint32_t n)
+{
+    if (vm->greys && n < vm->mono_len && vm->mono[n])
+        return vm->mono[n] - 1u;
+    return n;
+}
+
 /* A cart's logo, read without loading the cart: the LOGO chunk's picture
  * in the colours of its first palette (PALS, or PodBox's sixteen without
  * one), 0xRRGGBB a pixel into rgb. 1 when it fitted in cap pixels whole. */
@@ -473,6 +481,9 @@ int core_draw_init(struct vm *vm)
         uint32_t k;
         for (uint32_t i = 0; i < vm->pals[0]; i++)
             if (!palette_at(vm, i, &k))
+                return damaged(vm, "palettes");
+        for (uint32_t i = 0; i < vm->mono_len; i++)
+            if (vm->mono[i] > vm->pals[0])
                 return damaged(vm, "palettes");
         const uint8_t *first = palette_at(vm, 0, &k);
         use_palette(vm, first, k);
@@ -4710,12 +4721,23 @@ NATIVE(pal)
     return 1;
 }
 
+void arcade_set_greys(struct vm *vm, int greys)
+{
+    uint32_t k, n;
+    vm->greys = (uint8_t)(greys < 0 ? 0 : greys > 255 ? 255 : greys);
+    if (!vm->pals || (n = palette_shown(vm, 0)) == 0)
+        return;
+    const uint8_t *rgb = palette_at(vm, n, &k);
+    use_palette(vm, rgb, k);
+}
+
 NATIVE(loadpal)
 {
     (void)out;
     WHOLE(0, 0, n, "loadpal");
     uint32_t k;
-    const uint8_t *rgb = n < 0 ? NULL : palette_at(vm, (uint32_t)n, &k);
+    const uint8_t *rgb = n < 0 || !palette_at(vm, (uint32_t)n, &k) ? NULL
+                         : palette_at(vm, palette_shown(vm, (uint32_t)n), &k);
     if (!rgb)
         return vm_fail(vm, "loadpal() needs one of the cart's palettes, "
                        "PAL.name", "", "");

@@ -1,0 +1,23 @@
+GIMP Palette
+Name: default, on a screen of greys
+#
+# default.gpl as the iPod 4G shows it: each colour the nearest of the four
+# greys its screen draws without dithering
+  0   0   0
+  0   0   0
+ 85  85  85
+ 85  85  85
+ 85  85  85
+ 85  85  85
+170 170 170
+255 255 255
+ 85  85  85
+170 170 170
+255 255 255
+170 170 170
+170 170 170
+170 170 170
+170 170 170
+170 170 170
+ 85  85  85
+170 170 170

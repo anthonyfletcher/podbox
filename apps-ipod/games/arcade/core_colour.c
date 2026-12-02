@@ -262,6 +262,15 @@ NATIVE(color_tone)
     return RET_INT(tone_of(luminance(c)));
 }
 
+/* color.greys(): how many greys the screen shows, 0 in colour */
+NATIVE(color_greys)
+{
+    (void)argc;
+    (void)a;
+    vm_charge(vm, 1);
+    return RET_INT(vm->greys);
+}
+
 /* color.toned(c, tone): c at that tone, its hue kept */
 NATIVE(color_toned)
 {

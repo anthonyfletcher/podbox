@@ -38,6 +38,7 @@
 #include "draw/viewport.h"
 #include "draw/color.h"
 #include "skin/skin_albumart_color.h"
+#include "draw/grey_art.h"      /* grey_exact */
 #include "games/arcade/arcade.h"
 #include "games/arcade/core_font.h"
 #include "games/arcade/shell_table.h"
@@ -45,7 +46,7 @@
 /* ---- drawing ------------------------------------------------------------- */
 
 #define W 160                   /* the game's screen, each dot 2x2 */
-#define DOT 2
+#define DOT (LCD_WIDTH >= 2 * W ? 2 : 1)   /* 1x1 on a 160-wide screen */
 #define CHAR_W 4                /* 3 wide and a space */
 #define ROW_H 9
 #define ACCENT_CONTRAST 300     /* hundredths: 3:1, for blocky capitals */
@@ -73,6 +74,12 @@ static void colours(void)
     c_accent = color_fit_contrast(c_accent, c_bg, ACCENT_CONTRAST);
     c_dim = mix(c_fg, c_bg, 3);
     c_faint = mix(c_fg, c_bg, 5);
+    /* flat greys on a grey panel, each off the ground's, so none is dithered */
+    c_bg = grey_exact(c_bg);
+    c_fg = grey_exact_apart(c_fg, c_bg);
+    c_accent = grey_exact_apart(c_accent, c_bg);
+    c_dim = grey_exact_apart(c_dim, c_bg);
+    c_faint = grey_exact_apart(c_faint, c_bg);
 }
 
 static void box(int x, int y, int w, int h, unsigned c)

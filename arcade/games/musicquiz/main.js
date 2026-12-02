@@ -43,6 +43,14 @@ var colours = [0x111217, 0xe8eaf0, 0xd9dce4, 0x8a8f9c, 0x6b7080, 0x23252e,
                0x9e3a31, 0xc4493e, 0xe8796f, 0x4a2522, 0x2c2e37, 0xf0aa28,
                0x6e5a33, 0xffffff];
 
+// The same, on a screen of greys: only the four it draws without
+// dithering, dark on light. The selection and a right answer are black, a
+// wrong pick dark grey, the troughs and rounds to come light grey.
+var greys = [0xffffff, 0x000000, 0x000000, 0x555555, 0x555555, 0xffffff,
+             0xffffff, 0x000000, 0x555555, 0xffffff, 0x000000, 0x000000,
+             0x555555, 0x555555, 0x000000, 0xaaaaaa, 0xaaaaaa, 0x000000,
+             0x555555, 0xffffff];
+
 // What each kind of round asks
 var asks = ["Name the Track", "Name the Artist", "Name the Album",
             "Name the Year"];
@@ -69,7 +77,8 @@ var fits = [], fits_marked = [];
 var record = false, best = 0;
 
 function init() {
-    for (var i = 0; i < colours.length; i++) setpal(C_BACK + i, colours[i]);
+    var set = color.greys() ? greys : colours;
+    for (var i = 0; i < set.length; i++) setpal(C_BACK + i, set[i]);
     to_title();
 }
 

@@ -1,0 +1,73 @@
+GIMP Palette
+Name: Brick Mania, on a screen of greys
+Columns: 16
+#
+# game.gpl as the iPod 4G shows it, in only the four greys its screen draws
+# without dithering, dark on light: the first sixteen and the effects at
+# their tone turned over, so white reads black; the background white and
+# its stars gone; every brick black with a light top edge and a dark grey
+# shadow, its cracks in that grey, and the grey ramp (40-42) light.
+255 255 255	c0
+255 255 255	c1
+170 170 170	c2
+170 170 170	c3
+170 170 170	c4
+170 170 170	c5
+85 85 85	c6
+0 0 0	c7
+170 170 170	c8
+85 85 85	c9
+0 0 0	c10
+85 85 85	c11
+85 85 85	c12
+85 85 85	c13
+85 85 85	c14
+85 85 85	c15
+170 170 170	c16
+0 0 0	c17
+85 85 85	c18
+170 170 170	c19
+0 0 0	c20
+85 85 85	c21
+170 170 170	c22
+0 0 0	c23
+85 85 85	c24
+170 170 170	c25
+0 0 0	c26
+85 85 85	c27
+170 170 170	c28
+0 0 0	c29
+85 85 85	c30
+170 170 170	c31
+0 0 0	c32
+85 85 85	c33
+170 170 170	c34
+0 0 0	c35
+85 85 85	c36
+170 170 170	c37
+0 0 0	c38
+85 85 85	c39
+255 255 255	c40
+170 170 170	c41
+85 85 85	c42
+170 170 170	c43
+0 0 0	c44
+85 85 85	c45
+170 170 170	c46
+0 0 0	c47
+85 85 85	c48
+255 255 255	c49
+255 255 255	c50
+255 255 255	c51
+255 255 255	c52
+85 85 85	c53
+85 85 85	c54
+85 85 85	c55
+85 85 85	c56
+85 85 85	c57
+85 85 85	c58
+170 170 170	c59
+170 170 170	c60
+85 85 85	c61
+85 85 85	c62
+170 170 170	c63

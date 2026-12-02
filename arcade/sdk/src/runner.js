@@ -154,6 +154,8 @@ export class Engine {
         return x.web_load(cart.length, Number(s & 0xffffffffn), Number(s >> 32n)) !== 0;
     }
 
+    /* between load and start: a screen of n greys, as pbgvm's --greys */
+    greys(n) { this.x.web_greys(n | 0); }
     start() { return this.run(() => this.x.web_start() !== 0); }
     /* the cart closing: its ending(), as the player runs it */
     end() { return this.run(() => this.x.web_end() !== 0); }

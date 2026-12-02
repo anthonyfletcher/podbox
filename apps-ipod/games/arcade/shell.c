@@ -29,6 +29,9 @@
 #include "kernel.h"
 #include "usb.h"                /* usb_inserted */
 #include "lcd.h"
+#ifdef HAVE_LCD_SHADOW_GREY
+#include "lcd-shadow-grey.h"  /* lcd_lab_set_overdrive */
+#endif
 #include "font.h"
 #include "button.h"
 #include "backlight.h"
@@ -88,6 +91,17 @@
 /* Untouched this long, the game pauses: the pause menu hands the
  * backlight, the CPU and idle power-off back to their settings. */
 #define IDLE_PAUSE (5 * 60 * HZ)
+
+/* The most frames a second the screen is drawn; the game still ticks at its
+ * own rate. The 4G's panel takes longer than a tick to change, so moving
+ * things smear at a full rate and stay sharp held this long. */
+#ifdef HAVE_LCD_SHADOW_GREY
+#ifndef PANEL_FPS
+#define PANEL_FPS 12
+#endif
+#else
+#define PANEL_FPS 50
+#endif
 
 
 /* ---- the cart file and the save file ------------------------------------- */
@@ -695,7 +709,26 @@ static void present_wait(void)
 #endif
 }
 
-#ifdef CPU_ARM
+/* Panel rows to a game row: two where the screen is twice the game's 160
+ * wide, else one, as on the iPod 4G's 160x128, centred in its height */
+#define PRESENT_SCALE (LCD_WIDTH >= 2 * 160 ? 2 : 1)
+#define PRESENT_Y0    ((LCD_HEIGHT - 120 * PRESENT_SCALE) / 2)
+
+#if PRESENT_SCALE == 1
+static void present_rows(const struct arcade_screen *s, void *fb, int stride,
+                         int r0, int r1)
+{
+    int w = MIN(s->width, LCD_WIDTH);
+
+    for (int y = r0; y <= r1; y++) {
+        const uint8_t *src = s->px + y * s->width;
+        uint16_t *d = (uint16_t *)fb + (PRESENT_Y0 + y) * stride;
+
+        for (int x = 0; x < w; x++)
+            d[x] = (uint16_t)lut2[src[x]];
+    }
+}
+#elif defined(CPU_ARM)
 void present_row_arm(const uint8_t *src, uint32_t *d0, uint32_t *d1,
                      const uint32_t lut2[256], int n);
 
@@ -832,7 +865,8 @@ static void present(struct vm *vm, bool all)
 #ifdef HAVE_LCD_UPDATE_ASYNC
         lcd_update_start(first * 2, (last - first + 1) * 2);
 #else
-        lcd_update_rect(0, first * 2, LCD_WIDTH, (last - first + 1) * 2);
+        lcd_update_rect(0, PRESENT_Y0 + first * PRESENT_SCALE, LCD_WIDTH,
+                        (last - first + 1) * PRESENT_SCALE);
 #endif
     }
     if (banner_ach >= 0)
@@ -942,12 +976,21 @@ static void hold_backlight(bool hold)
 /* The screen handed to the game, and handed back: each once, whichever
  * way the game ends, because the boost and the theme are counted. */
 static bool screen_held;
+#ifdef HAVE_LCD_SHADOW_GREY
+/* The 4G panel overdriven while a game has the screen, PANEL_OVERDRIVE ms;
+ * what it was outside, as the LCD lab left it, comes back after */
+#define PANEL_OVERDRIVE 20
+static int overdrive_outside;
+#endif
 
 static void take_screen(struct viewport *vp)
 {
     if (screen_held)
         return;
     screen_held = true;
+#ifdef HAVE_LCD_SHADOW_GREY
+    overdrive_outside = lcd_lab_set_overdrive(PANEL_OVERDRIVE * HZ / 1000);
+#endif
     if (banner_ach >= 0)
         banner_until += current_tick - banner_away;
     viewportmanager_theme_enable(SCREEN_MAIN, false, vp);
@@ -966,6 +1009,9 @@ static void give_screen(void)
     sound_stop();
     present_wait();
     screen_held = false;
+#ifdef HAVE_LCD_SHADOW_GREY
+    lcd_lab_set_overdrive(overdrive_outside);
+#endif
     banner_away = current_tick;
     cpu_boost(false);
     hold_backlight(false);
@@ -1494,6 +1540,10 @@ static int run(const char *path, void *mem, size_t size)
     int status = PLAYING;
     bool suspend = false;           /* left by the pause menu's Quit */
     call_began = current_tick;
+#ifdef HAVE_LCD_SHADOW_GREY
+    if (!resumed)
+        arcade_set_greys(vm, 4);
+#endif
     if (!resumed && !arcade_start(vm))
         status = FAILED;
     present(vm, true);
@@ -1616,7 +1666,8 @@ static int run(const char *path, void *mem, size_t size)
         arcade_input(vm, held, wheel_clicks(pos), pos);
         beat_tick(vm);
         call_began = current_tick;
-        if (!arcade_tick(vm, 1)) {
+        bool draw = frame % ((rate + PANEL_FPS - 1) / PANEL_FPS) == 0;
+        if (!arcade_tick(vm, draw)) {
             status = FAILED;
             break;
         }
@@ -1634,7 +1685,8 @@ static int run(const char *path, void *mem, size_t size)
                 break;
             }
         }
-        present(vm, false);
+        if (draw)
+            present(vm, false);
         int rank, board = arcade_score_shown(vm, &rank);
         if (board >= 0) {
             status = show_scores(vm, &vp, board, rank);

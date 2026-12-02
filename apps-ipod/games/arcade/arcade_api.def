@@ -375,6 +375,8 @@ API(color_tone,      216, 1, 1, VAL,  0, FLAT, LISTEN, 1)
 API(color_toned,     217, 2, 2, VAL,  0, FLAT, LISTEN, 1)
 API(color_turn,      218, 2, 2, VAL,  0, FLAT, LISTEN, 1)
 API(color_contrast,  219, 2, 2, VAL,  0, FLAT, LISTEN, 1)
+/* How many greys the screen shows: 0 for one in colour */
+API(color_greys,     240, 0, 0, VAL,  0, FLAT, LISTEN, 2)
 
 /* The owner's volume: read, and turned a step at a time */
 API(playback_volume,  220, 0, 0, VAL,  0, FLAT, LISTEN, 1)

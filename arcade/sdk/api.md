@@ -91,6 +91,9 @@ Colour `c` with its hue turned by `t` turns, its tone kept: 0.5 is the opposite 
 ### color.contrast(a, b)
 How well colours `a` and `b` stand apart, from 1.0 to 21.0. Text wants 4.5 against its background.
 
+### color.greys()
+How many greys the screen shows: 4 on the iPod 4G, 0 on a colour screen. The 4G's screen is also slow to change, so a moving thing smears: give it bolder shapes and slower movement there. A cart's `mono` palette, and each `<name>_mono`, is loaded in place of the first and of `<name>` on such a screen without asking. A PodBox older than this call says a cart that calls it "needs a newer PodBox"; the mono palettes need no call, and an older PodBox shows the colour ones.
+
 ### camera([x, y], [turn], [px], [py], [zoom])
 Moves everything drawn after by `-x, -y`: scrolling, and screen shake. With `turn` (turns, clockwise) the picture also turns about `px, py`, the middle of the target when left out, and with `zoom` (1 as it is, from 1/16 to 16) it grows about the same point: shapes turn and grow whole, their lines a pixel wide; `rspr` and `rblit` turn and grow too; other pictures, text and particles stay upright and their own size at their moved places; and map and tline are moved but not turned or grown, nor are the 3D systems' pictures, which have a camera of their own. `camera()` resets it.
 

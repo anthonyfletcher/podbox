@@ -75,6 +75,13 @@ var ACCENTS = [0xe8304a, 0xf5962a, 0xf8e43c, 0x3cd250, 0x2f9cf0, 0xf27ab4];
 // orange by WARM_TURN, as a darker yellow at its own hue is olive.
 const VIVID = 0.6, WARM_TURN = -0.06;
 
+// On a screen of greys, only the four it draws without dithering: a
+// dithered colour crawls as it moves, and the iPod 4G's slow panel smears
+// the crawl. PAPER to ACCENT3 in order, as greys 0 to 3 on a light paper;
+// a dark paper takes each from the other end.
+var GREYS = [0x000000, 0x555555, 0xaaaaaa, 0xffffff];
+var GREY_SHADES = [3, 2, 2, 0, 0, 1, 1, 1, 0, 2];
+
 var heard = new Int32Array(3);
 var oppA = 0, oppB = 0;     // opponent()'s answer
 
@@ -143,6 +150,11 @@ function colours() {
     playback.colors(heard);
     var paper = heard[0], ink = heard[1];
     var t = color.tone(paper), k = color.tone(ink);
+    if (color.greys()) {
+        for (var i = 0; i < GREY_SHADES.length; i++)
+            setpal(PAPER + i, GREYS[t >= 50 ? GREY_SHADES[i] : 3 - GREY_SHADES[i]]);
+        return;
+    }
     var away = t < k ? SHADE : -SHADE, step = away;
     opponent(paper);
     if (oppA * oppA + oppB * oppB < INK_CHROMA * INK_CHROMA) {
