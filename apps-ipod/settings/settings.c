@@ -370,6 +370,23 @@ bool copy_filename_setting(char *buf, size_t buflen, const char *input,
     return true;
 }
 
+/* The colour settings that take a palette word as well as rrggbb: the
+ * dialog's, which dialog.c resolves against the album at each draw. Others
+ * stay plain -- the theme's own pair is what the album's colours map from. */
+static bool rgb_takes_words(const void *p)
+{
+    return p == &global_settings.dialog_box_fg
+        || p == &global_settings.dialog_box_bg
+        || p == &global_settings.dialog_box_border
+        || p == &global_settings.dialog_btn_fg
+        || p == &global_settings.dialog_btn_bg
+        || p == &global_settings.dialog_btn_border
+        || p == &global_settings.dialog_btn_fg_sel
+        || p == &global_settings.dialog_btn_bg_sel
+        || p == &global_settings.dialog_btn_border_sel
+        || p == &global_settings.dialog_box_shadow_color;
+}
+
 bool string_to_cfg(const char *name, char* value, bool *theme_changed)
 {
     const struct settings_list *setting = find_setting_by_cfgname(name);
@@ -391,7 +408,10 @@ bool string_to_cfg(const char *name, char* value, bool *theme_changed)
     case F_T_UINT:
         if (flags & F_RGB)
         {
-            hex_to_rgb(value, (int*)setting->setting);
+            if (!rgb_takes_words(setting->setting)
+                || !color_setting_word(value, setting->setting,
+                                       (int*)setting->setting))
+                hex_to_rgb(value, (int*)setting->setting);
             logf("Val: %s\r\n", value);
         }
         else
@@ -872,6 +892,8 @@ void cfg_to_string(const struct settings_list *setting, char* buf, int buf_len)
             if (setting->flags & F_RGB)
             {
                 int colour = *(int*)setting->setting;
+                if (color_word_format(colour, buf, buf_len))
+                    break;
                 snprintf(buf,buf_len,"%02x%02x%02x",
                             (int)RGB_UNPACK_RED(colour),
                             (int)RGB_UNPACK_GREEN(colour),

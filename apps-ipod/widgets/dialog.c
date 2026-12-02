@@ -279,6 +279,14 @@ static bool resolve_derived(unsigned color, unsigned *out)
     return false;
 }
 
+/* A theme's own colour: as written, or a palette word (`vivid<50:186dbd`)
+ * taken from the album now. The sentinels above share its high bits, so they
+ * are resolved first. */
+static unsigned resolve_named(unsigned color)
+{
+    return (color & COLOR_WORD) ? dynamic_colors_resolve(color) : color;
+}
+
 /* INHERIT takes the screen's own pair, which is the theme's whenever the box
  * has not already been framed -- so it needs the same guard as the derived
  * colours above. Inside a framed box the screen carries the resolved pair,
@@ -290,7 +298,7 @@ static unsigned resolve_fg(struct screen *s, unsigned color)
     if (resolve_derived(color, &derived))
         return derived;
     if (color != DIALOG_COLOR_INHERIT)
-        return color;
+        return resolve_named(color);
     return theme_pair_broken(s->get_foreground(), s->get_background())
            ? DIALOG_FALLBACK_FG : s->get_foreground();
 }
@@ -302,7 +310,7 @@ static unsigned resolve_bg(struct screen *s, unsigned color)
     if (resolve_derived(color, &derived))
         return derived;
     if (color != DIALOG_COLOR_INHERIT)
-        return color;
+        return resolve_named(color);
     return theme_pair_broken(s->get_foreground(), s->get_background())
            ? DIALOG_FALLBACK_BG : s->get_background();
 }

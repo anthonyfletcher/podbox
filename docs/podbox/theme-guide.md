@@ -360,7 +360,7 @@ dialog colours: auto
 | Value | Meaning |
 |---|---|
 | `off` | Dialogs inherit your theme's colours, flat. |
-| `on` | The nine colours below are used exactly as written. |
+| `on` | The nine colours below, as written. |
 | `auto` | Derived from your foreground and background — or from the album's while album colours are running. **Default.** |
 
 `auto` is the right answer for most themes, and it is what keeps dialogs
@@ -382,6 +382,26 @@ dialog button border colour selected: ffffff
 
 The three `… selected` colours style the highlighted button; their defaults are
 the inverse of the plain one.
+
+Under `on`, any of these colours, and `dialog box shadow colour`, can be a
+palette word instead of `rrggbb` — the same `accent`, `dominant` and `vivid`,
+with a tone, shade, mix and fallback, that skins write (see *Palette colours*
+in `custom-skin-tags.md`). A word takes the album's colour each time a dialog
+draws; plain `rrggbb` stays as written. So a dialog can keep the theme's own
+colours and give only the selection the album's:
+
+```
+dialog colours: on
+dialog box foreground: 000000
+dialog box background: ffffff
+dialog box border colour: a8a8a8
+dialog button foreground: 000000
+dialog button background: ffffff
+dialog button border colour: a8a8a8
+dialog button foreground selected: ffffff
+dialog button background selected: vivid<50:186dbd
+dialog button border colour selected: vivid<50:186dbd
+```
 
 ---
 

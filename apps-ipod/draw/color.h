@@ -9,6 +9,7 @@
 #define _COLOR_H_
 
 #include <stdbool.h>
+#include <stddef.h>
 #include "draw/screen_access.h"
 
 /* Parse "#rrggbb" (or "rrggbb") into a packed RGB value. Returns 0 on
@@ -37,6 +38,11 @@ int hex_to_rgb(const char* hex, int* color);
  * emptied when the skins are reloaded (color_words_reset()), and a skin that
  * asks for more fails to load. */
 #define COLOR_WORDS_MAX 64
+
+/* Colour settings that take a palette word, the dialog's: one slot each,
+ * indexed after the skins' words and never emptied by their reset, since a
+ * setting is loaded once and outlives every skin reload. */
+#define COLOR_WORDS_SETTINGS 12
 
 enum color_word_kind
 {
@@ -72,6 +78,14 @@ void color_words_reset(void);
  * skins use, plus a leading '!' for COLOR_FIXED and the palette words above.
  * Returns true if text held a usable colour. */
 bool parse_color(enum screen_type screen, char *text, int *value);
+
+/* A palette word for the colour setting at `owner`, into that setting's own
+ * slot; false if text is not a word, or every slot has another owner. */
+bool color_setting_word(const char *text, const void *owner, int *value);
+
+/* A word colour written back as the text that parsed to it; false for a
+ * plain colour. */
+bool color_word_format(unsigned c, char *buf, size_t size);
 
 /* Tone is perceptual lightness, CIELAB L*: 0 is black, 100 white. Taken from
  * the same luminance color_contrast() uses, so the contrast between two

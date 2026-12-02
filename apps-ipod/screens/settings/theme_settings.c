@@ -29,6 +29,8 @@
 #include "exported_settings.h"
 #include "system/appevents.h"
 #include "draw/viewport.h"
+#include "draw/color.h"
+#include "skin/skin_albumart_color.h"
 #include "skin/statusbar_skinned.h"
 #include "skin/skin_engine.h"
 #include "widgets/splash.h"
@@ -131,9 +133,15 @@ static int set_color_func(void* color)
     else if (c == COLOR_FG || c == COLOR_SEP)
         banned_color = *colors[COLOR_BG].setting;
 
+    /* A theme's palette word opens the picker at the album's colour for it,
+     * and stays unless a colour is picked */
     old_color = *colors[c].setting;
-    res = (int)set_color(str(colors[c].lang_id),
-                         colors[c].setting, banned_color);
+    int pick = (old_color & COLOR_WORD) ? (int)dynamic_colors_resolve(old_color)
+                                        : old_color;
+    int opened = pick;
+    res = (int)set_color(str(colors[c].lang_id), &pick, banned_color);
+    if (pick != opened)
+        *colors[c].setting = pick;
     if (old_color != *colors[c].setting)
     {
         /* Colours never reach option_screen() -- every row here is a

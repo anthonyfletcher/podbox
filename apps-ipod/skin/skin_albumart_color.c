@@ -2124,11 +2124,14 @@ static unsigned int word_role(const struct color_word *w, bool palette)
 
 /* A palette word: its colour by role, then the tone bound, then the shade,
  * then the mix. With no palette it is the fallback the skin wrote, as
- * written, or failing that the theme's colours, treated the same way. */
+ * written, or failing that the theme's colours, treated the same way. A
+ * setting's word, indexed past the skins', is not cached: a theme load can
+ * change it, and only a dialog draws it. */
 static unsigned int resolve_word(unsigned int original, bool palette)
 {
     const struct color_word *w = color_word(original);
     int i = COLOR_WORD_INDEX(original);
+    bool cached = i < COLOR_WORDS_MAX;
     unsigned char from = palette ? WORD_FROM_PALETTE : WORD_FROM_THEME;
     unsigned int out;
 
@@ -2136,7 +2139,7 @@ static unsigned int resolve_word(unsigned int original, bool palette)
         return original & ~COLOR_WORD;  /* not reached: parsed as a word */
     if (!palette && w->has_fallback)
         return w->fallback;
-    if (word_from[i] == from)
+    if (cached && word_from[i] == from)
         return word_out[i];
 
     out = word_role(w, palette);
@@ -2155,8 +2158,11 @@ static unsigned int resolve_word(unsigned int original, bool palette)
         out = color_blend(out, to, ((w->mix - 1) * 256) / 100);
     }
 
-    word_out[i] = out;
-    word_from[i] = from;
+    if (cached)
+    {
+        word_out[i] = out;
+        word_from[i] = from;
+    }
     return out;
 }
 
