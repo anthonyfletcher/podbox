@@ -404,6 +404,18 @@ void settings_apply_dsp(void);
 /* The DSP stages that shape the sound for the listener, not the track's
  * levels or the output's rate; settings_apply_dsp() runs it too. */
 void settings_apply_listening(void);
+/* The Compressor's strength: one of three fitted presets for its six
+ * settings, Off (a threshold of 0 dB), or Custom for anything else. */
+enum
+{
+    COMPRESSOR_OFF = 0,
+    COMPRESSOR_LIGHT,
+    COMPRESSOR_MEDIUM,
+    COMPRESSOR_STRONG,
+    COMPRESSOR_CUSTOM,
+};
+/* Set compressor_strength from the six it summarises */
+void compressor_strength_sync(void);
 /* Write a sound profile to `path`, whole; false if the write failed. */
 bool settings_write_sound_profile(const char *path);
 /* Write the listening settings an output's own set holds to `path` */
@@ -1113,6 +1125,7 @@ struct user_settings
     unsigned char ui_vp_config[64]; /* viewport string for the lists */
 
     struct compressor_settings compressor_settings;
+    int compressor_strength;    /* COMPRESSOR_*, worked out from the six above */
 
     int sleeptimer_duration; /* In minutes; 0=off */
     bool sleeptimer_on_startup;

@@ -34,18 +34,28 @@ struct compressor_run
     int32_t attca, attcb;
     int32_t rlsca, rlscb;
     int32_t makeup_gain;
-    int32_t limitca;
-    int32_t delay_time;
+    int32_t limit_step;             /* the limiter's ramp, per frame */
+    int32_t delay_time;             /* the look-ahead, in frames, at least 1 */
     int32_t release_holdoff;
     int32_t hpfx1, hp1y1, hp2y1;
     int32_t release_gain;
     int32_t *lines;                 /* [channel][COMPRESSOR_DLY] */
     int delay_write, delay_read;
     int channels;                   /* 1 or 2 */
+    int32_t limit_left;             /* frames of the ramp still to run */
 };
 
 /* l and r (l alone for one channel) through the compressor in place */
 void compressor_frames(struct compressor_run *c, int32_t *l, int32_t *r,
                        int count);
+
+/* The most release gain that holds a frame peaking at `peak` (s3.28) at full
+ * scale, with this makeup gain */
+int32_t compressor_limit_most(int32_t peak, int32_t makeup);
+/* The limiter's ramp when such a frame arrives and would pass full scale on
+ * the way out: the step per frame that brings the release gain to that most
+ * in delay_time frames */
+int32_t compressor_limit_step(int32_t gain, int32_t peak, int32_t makeup,
+                              int32_t delay);
 
 #endif /* COMPRESSOR_FRAMES_H */

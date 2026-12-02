@@ -532,10 +532,53 @@ static void surround_set_factor(int val)
     dsp_surround_set_cutoff(global_settings.surround_fx1, global_settings.surround_fx2);
 }
 
+/* Each cuts the loudness range of ten varied tracks by about a quarter, a
+ * half and two thirds, with the least gain pumping of every combination
+ * that does; none passes full scale. Ratio, makeup and knee are the
+ * settings' choice indices. */
+static const struct compressor_settings compressor_presets[] =
+{
+    [COMPRESSOR_LIGHT]  = { .threshold = -6,  .ratio = 1, .makeup_gain = 0,
+                            .knee = 1, .attack_time = 30,
+                            .release_time = 1000 },
+    [COMPRESSOR_MEDIUM] = { .threshold = -12, .ratio = 3, .makeup_gain = 1,
+                            .knee = 1, .attack_time = 30,
+                            .release_time = 100 },
+    [COMPRESSOR_STRONG] = { .threshold = -18, .ratio = 4, .makeup_gain = 1,
+                            .knee = 1, .attack_time = 30,
+                            .release_time = 100 },
+};
+
+void compressor_strength_sync(void)
+{
+    const struct compressor_settings *s = &global_settings.compressor_settings;
+    int strength = COMPRESSOR_CUSTOM;
+
+    if (s->threshold == 0)
+        strength = COMPRESSOR_OFF;
+    else
+        for (int i = COMPRESSOR_LIGHT; i <= COMPRESSOR_STRONG; i++)
+            if (!memcmp(s, &compressor_presets[i], sizeof *s))
+                strength = i;
+    global_settings.compressor_strength = strength;
+}
+
 static void compressor_set(int val)
 {
     (void)val;
+    compressor_strength_sync();
     dsp_set_compressor(&global_settings.compressor_settings);
+}
+
+/* Off turns the compressor off and leaves the rest, so a hand-tuned set is
+ * kept; Custom changes nothing, and reads back as whatever the six are */
+static void compressor_strength_set(int val)
+{
+    if (val == COMPRESSOR_OFF)
+        global_settings.compressor_settings.threshold = 0;
+    else if (val != COMPRESSOR_CUSTOM)
+        global_settings.compressor_settings = compressor_presets[val];
+    compressor_set(0);
 }
 
 static const char* db_format(char* buffer, size_t buffer_size, int value,
@@ -1768,7 +1811,14 @@ const struct settings_list settings[] = {
                        LANG_PBE_PRECUT, -25,
                        "pbe precut", UNIT_DB, -45, 0,
                        1, db_format, NULL, dsp_pbe_precut),
-    /* compressor */
+    /* compressor: the strength first, so a file that names it and the six
+       loads the six last, and they decide (compressor_strength_sync) */
+    CHOICE_SETTING(F_SOUNDSETTING|F_NO_WRAP, compressor_strength,
+                   LANG_COMPRESSOR, COMPRESSOR_OFF, "compressor",
+                   "off,light,medium,strong,custom", compressor_strength_set, 5,
+                   ID2P(LANG_OFF), ID2P(LANG_COMPRESSOR_LIGHT),
+                   ID2P(LANG_COMPRESSOR_MEDIUM), ID2P(LANG_COMPRESSOR_STRONG),
+                   ID2P(LANG_COMPRESSOR_CUSTOM)),
     INT_SETTING_NOWRAP(F_SOUNDSETTING, compressor_settings.threshold,
                        LANG_COMPRESSOR_THRESHOLD, 0,
                        "compressor threshold", UNIT_DB, 0, -24,

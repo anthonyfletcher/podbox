@@ -1494,6 +1494,7 @@ void settings_apply_listening(void)
     dsp_afr_enable(global_settings.afr_enabled);
     dsp_pbe_precut(global_settings.pbe_precut);
     dsp_pbe_enable(global_settings.pbe);
+    compressor_strength_sync();
     dsp_set_compressor(&global_settings.compressor_settings);
     loudness_set_reference(global_settings.loudness_reference);
     loudness_enable(global_settings.loudness);

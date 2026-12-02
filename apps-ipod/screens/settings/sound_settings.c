@@ -277,7 +277,17 @@ static int crossfeed_custom_row(int action,
     MAKE_MENU(spatial_menu, ID2P(LANG_SPATIAL), NULL, Icon_NOICON,
               &crossfeed_menu, &room_menu, &surround_menu);
 
-    /* compressor submenu */
+    /* compressor submenu: the strength, then the six it sets. The strength
+       is advanced here as well, so Standard hides the whole menu and shows
+       the strength as one row of Effects instead. */
+    static const struct menu_item_ex compressor_strength =
+        { MT_SETTING|MENU_ADVANCED,
+          { .variable = (void*)&global_settings.compressor_strength },
+          { lowlatency_callback } };
+    static const struct menu_item_ex compressor_standard =
+        { MT_SETTING|MENU_STANDARD_ONLY,
+          { .variable = (void*)&global_settings.compressor_strength },
+          { lowlatency_callback } };
     MENUITEM_SETTING(compressor_threshold,
                      &global_settings.compressor_settings.threshold,
                      lowlatency_callback);
@@ -297,12 +307,13 @@ static int crossfeed_custom_row(int action,
                      &global_settings.compressor_settings.release_time,
                      lowlatency_callback);
     MAKE_MENU(compressor_menu,ID2P(LANG_COMPRESSOR), NULL, Icon_NOICON,
+              &compressor_strength,
               &compressor_threshold, &compressor_gain, &compressor_ratio,
               &compressor_knee, &compressor_attack, &compressor_release);
 
 MAKE_MENU(effects_menu, ID2P(LANG_EFFECTS), NULL, Icon_NOICON,
           &pbe, &pbe_precut, &afr_enabled, &channel_config, &stereo_width,
-          &spatial_menu, &compressor_menu);
+          &spatial_menu, &compressor_menu, &compressor_standard);
 
 /* Every row here is advanced, so Standard hides the whole menu */
 MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
@@ -323,10 +334,12 @@ MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
  * listening rows, working on that set for as long as the menu is open */
 MAKE_MENU(edit_usb_dac_menu, ID2P(LANG_EDIT_USB_DAC_SOUND), NULL, Icon_Audio,
           &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
-          &stereo_width, &spatial_menu, &compressor_menu);
+          &stereo_width, &spatial_menu, &compressor_menu,
+          &compressor_standard);
 MAKE_MENU(edit_dock_menu, ID2P(LANG_EDIT_DOCK_CAR_SOUND), NULL, Icon_Audio,
           &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
-          &stereo_width, &spatial_menu, &compressor_menu);
+          &stereo_width, &spatial_menu, &compressor_menu,
+          &compressor_standard);
 
 static int edit_sound(void *param)
 {

@@ -54,7 +54,9 @@ static int32_t rlscb IBSS_ATTR;             /* Release 'beta' */
 static int32_t attca IBSS_ATTR;             /* Attack 'alpha' */
 static int32_t attcb IBSS_ATTR;             /* Attack 'beta'  */
 
-static int32_t limitca IBSS_ATTR;           /* Limiter Attack 'alpha' */
+/* The look-ahead limiter's ramp (compressor_frames.c) */
+static int32_t limit_step IBSS_ATTR;
+static int32_t limit_left IBSS_ATTR;
 
 /* 1-pole filter coefficients for sidechain pre-emphasis filters */
 static int32_t hp1ca IBSS_ATTR;             /* hpf1 'alpha' */
@@ -419,16 +421,19 @@ static void compressor_process(struct dsp_proc_entry *this,
         .hp1ca = hp1ca, .hp2ca = hp2ca, .curve = comp_curve,
         .shift = buf->format.frac_bits - 15,
         .attca = attca, .attcb = attcb, .rlsca = rlsca, .rlscb = rlscb,
-        .makeup_gain = comp_makeup_gain, .limitca = limitca,
+        .makeup_gain = comp_makeup_gain, .limit_step = limit_step,
         .delay_time = delay_time, .release_holdoff = release_holdoff,
         .hpfx1 = hpfx1, .hp1y1 = hp1y1, .hp2y1 = hp2y1,
         .release_gain = release_gain, .lines = core_get_data(labuf_handle),
         .delay_write = delay_write, .delay_read = delay_read,
         .channels = MIN(buf->format.num_channels, 2),
+        .limit_left = limit_left,
     };
 
     compressor_frames(&run, buf->p32[0], buf->p32[1], buf->remcount);
 
+    limit_step = run.limit_step;
+    limit_left = run.limit_left;
     release_holdoff = run.release_holdoff;
     hpfx1 = run.hpfx1;
     hp1y1 = run.hp1y1;
@@ -480,9 +485,8 @@ static intptr_t compressor_configure(struct dsp_proc_entry *this,
 
         delay_time = delay_write;
         release_holdoff = delay_write;
-        limitca = get_att_rls_coeff(DLY_TIME, fs); /** Attack time for
-                                                    *  look-ahead limiter
-                                                    */
+        limit_step = 0;
+        limit_left = 0;
         break;
     }
     case DSP_SET_OUT_FREQUENCY:

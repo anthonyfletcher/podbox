@@ -10,7 +10,8 @@
  * The frames go in runs that end where either look-ahead position wraps,
  * so the frame loop tests neither; one frame loop for one channel and one
  * for two, chosen once a call. The second channel's line is the first's
- * plus COMPRESSOR_DLY words, reached by offset.
+ * plus COMPRESSOR_DLY words, reached by offset. A frame that starts the
+ * limiter's ramp calls compressor_limit_step() for it, out of line.
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -42,7 +43,7 @@
 #define F_RLSCA     24
 #define F_RLSCB     28
 #define F_MAKEUP    32
-#define F_LIMITCA   36
+#define F_LSTEP     36                      /* the limiter's ramp step */
 #define F_DTIME     40
 #define F_HOLD      44
 #define F_END       48                      /* the run's end in l */
@@ -50,12 +51,14 @@
 #define F_S         56
 #define F_START     60                      /* the first line */
 #define F_LOOP      64
-#define F_SIZE      68
+#define F_LLEFT     68                      /* the ramp's frames to run */
+#define F_SIZE      76          /* with the nine pushed, 8-byte aligned */
 
 /* struct compressor_run, past those twelve */
 #define S_STATE     48                      /* hpfx1, hp1y1, hp2y1, gain */
 #define S_WRITE     68
 #define S_READ      72
+#define S_LLEFT     80
 
 /* d = FRACMUL_SHL(n, c, z) for z of 3 or 7, t scratch */
 .macro  mulshl d, n, c, t, z
@@ -165,19 +168,39 @@ compressor_loop_\chans:
     mulshl  r12, r7, r9, r11, 7     @ the total gain
     mulshl  r10, r12, lr, r11, 3
     cmp     r10, #UNITY
-    ldrgt   r9, [sp, #F_LIMITCA]
-    subgt   r7, r7, r9
-    cmp     r12, #UNITY
-    beq     7f                      @ at unity the sample stays, undelayed
-    ldr     r8, [r3]
-    mulshl  r9, r12, r8, r11, 7
-    str     r9, [r0]
+    bgt     8f                      @ the peak would pass full scale
+9:
+    ldr     r10, [sp, #F_LLEFT]
+    cmp     r10, #0
+    ble     10f
+    ldr     r11, [sp, #F_LSTEP]     @ the ramp
+    subs    r7, r7, r11
+    movlt   r7, #0
+    sub     r10, r10, #1
+    str     r10, [sp, #F_LLEFT]
+    ldr     r9, [sp, #F_MAKEUP]
+    mulshl  r12, r7, r9, r11, 7
+10:
+    ldr     r8, [r3]                @ the frame going out
 .if \chans == 2
-    ldr     r8, [r3, #LINE]
-    mulshl  r9, r12, r8, r11, 7
-    str     r9, [r1]
+    ldr     r9, [r3, #LINE]
+    eor     r10, r8, r8, asr #31
+    eor     r11, r9, r9, asr #31
+    cmp     r11, r10
+    movgt   r10, r11                @ its peak
+.else
+    eor     r10, r8, r8, asr #31
 .endif
-7:
+    mulshl  lr, r12, r10, r11, 3
+    cmp     lr, #UNITY
+    bgt     11f                     @ it would pass full scale
+12:
+    mulshl  r11, r12, r8, r10, 7
+    str     r11, [r0]
+.if \chans == 2
+    mulshl  r11, r12, r9, r10, 7
+    str     r11, [r1]
+.endif
     add     r0, r0, #4
 .if \chans == 2
     add     r1, r1, #4
@@ -187,6 +210,38 @@ compressor_loop_\chans:
     cmp     r0, r8
     blo     1b
     b       .cmp_wrap
+8:  @ start or steepen the ramp, and hold the release until the peak is out
+    stmfd   sp!, { r0-r3 }
+    mov     r0, r7
+    mov     r1, lr
+    mov     r2, r9
+    ldr     r3, [sp, #F_DTIME + 16]
+    bl      compressor_limit_step
+    mov     r8, r0
+    ldmfd   sp!, { r0-r3 }
+    ldr     r10, [sp, #F_LLEFT]
+    ldr     r11, [sp, #F_LSTEP]
+    cmp     r10, #0
+    movle   r11, r8
+    cmp     r8, r11
+    movgt   r11, r8
+    str     r11, [sp, #F_LSTEP]
+    ldr     r10, [sp, #F_DTIME]
+    str     r10, [sp, #F_LLEFT]
+    str     r10, [sp, #F_HOLD]
+    b       9b
+11: @ the gain down to what holds the frame going out, and the release waits
+    stmfd   sp!, { r0-r3 }
+    mov     r0, r10
+    ldr     r1, [sp, #F_MAKEUP + 16]
+    bl      compressor_limit_most
+    mov     r7, r0
+    ldmfd   sp!, { r0-r3 }
+    ldr     r10, [sp, #F_DTIME]
+    str     r10, [sp, #F_HOLD]
+    ldr     r10, [sp, #F_MAKEUP]
+    mulshl  r12, r7, r10, r11, 7
+    b       12b
 .endm
 
 /* (c, l, r, count) */
@@ -206,6 +261,8 @@ compressor_frames:
     add     r6, sp, #F_MAKEUP
     stmia   r6, { r2-r5 }
     ldmia   r12, { r4-r11 }         @ hpfx1 .. gain, lines, write, read, chans
+    ldr     r12, [r12, #S_LLEFT - S_STATE]
+    str     r12, [sp, #F_LLEFT]
     str     r8, [sp, #F_START]
     add     r2, r8, r9, lsl #2
     add     r3, r8, r10, lsl #2
@@ -256,7 +313,11 @@ compressor_frames:
     str     r9, [r12, #S_WRITE]
     str     r10, [r12, #S_READ]
     ldr     r8, [sp, #F_HOLD]
-    str     r8, [r12, #F_HOLD]
+    str     r8, [r12, #F_HOLD]      @ the frame's first twelve are the run's
+    ldr     r8, [sp, #F_LSTEP]
+    str     r8, [r12, #F_LSTEP]
+    ldr     r8, [sp, #F_LLEFT]
+    str     r8, [r12, #S_LLEFT]
     add     sp, sp, #F_SIZE
     ldmpc   regs=r4-r11
     .ltorg

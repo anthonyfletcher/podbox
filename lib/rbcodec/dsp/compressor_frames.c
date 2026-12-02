@@ -9,10 +9,15 @@
  * The compressor's frame loop: the channels' average through two
  * pre-emphasis high-passes into the sidechain, the gain for that level read
  * from the curve, attack and release smoothing it, and the gain applied to
- * the samples 3 ms behind, a look-ahead limiter pulling it down when even
- * the delayed peak would pass full scale. The output is exactly what the
- * loop in compressor.c gave. compressor_arm.S stands in for this on ARM,
- * with the same output.
+ * the samples 3 ms behind. compressor_arm.S stands in for this on ARM, with
+ * the same output.
+ *
+ * The look-ahead limiter: a frame arriving whose peak would pass full scale
+ * at the gain in force starts a ramp that brings the gain, by the time that
+ * frame comes out, to the most that holds it at full scale, and holds off
+ * the release until it has. A frame going out is checked again, against a
+ * release that rose while it waited. So no frame comes out past full scale,
+ * whatever the makeup gain. Every frame comes out delayed, unity gain too.
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -27,8 +32,27 @@
 #include "fracmul.h"
 #include "compressor_frames.h"
 
-#if !defined(CPU_ARM) || defined(CPU_ARM_MICRO)
 #define UNITY (1L << 24)
+
+/* A frame peaking at `peak` comes out at full scale or under while the total
+ * gain t holds t * peak <= 2^52, the output being t * sample >> 24 in s3.28;
+ * the total is gain * makeup >> 24. Only reached for a frame that would pass
+ * full scale, so its peak is not 0. */
+int32_t compressor_limit_most(int32_t peak, int32_t makeup)
+{
+    int64_t total_most = ((int64_t)1 << 52) / peak;
+    return (int32_t)((total_most << 24) / makeup);
+}
+
+/* The gain is above the most here, so the step is at least 1 */
+int32_t compressor_limit_step(int32_t gain, int32_t peak, int32_t makeup,
+                              int32_t delay)
+{
+    int64_t over = (int64_t)gain - compressor_limit_most(peak, makeup);
+    return over > 0 ? (int32_t)((over + delay - 1) / delay) : 1;
+}
+
+#if !defined(CPU_ARM) || defined(CPU_ARM_MICRO)
 
 /* The gain for a sidechain level, always 1 or less; -1 for a level too far
    past full scale */
@@ -101,12 +125,45 @@ void compressor_frames(struct compressor_run *c, int32_t *l, int32_t *r,
 
         int32_t total = FRACMUL_SHL(c->release_gain, c->makeup_gain, 7);
         if (FRACMUL_SHL(total, peak, 3) > UNITY)
-            c->release_gain -= c->limitca;
+        {
+            int32_t step = compressor_limit_step(c->release_gain, peak,
+                                                 c->makeup_gain,
+                                                 c->delay_time);
+            if (c->limit_left == 0 || step > c->limit_step)
+                c->limit_step = step;
+            c->limit_left = c->delay_time;
+            c->release_holdoff = c->delay_time;
+        }
+        if (c->limit_left > 0)
+        {
+            c->release_gain -= c->limit_step;
+            if (c->release_gain < 0)
+                c->release_gain = 0;
+            c->limit_left--;
+            total = FRACMUL_SHL(c->release_gain, c->makeup_gain, 7);
+        }
 
-        /* At exactly unity the sample stays as it came, undelayed */
-        if (total != UNITY)
-            for (int ch = 0; ch < c->channels; ch++)
-                *buf[ch] = FRACMUL_SHL(total, line[ch][c->delay_read], 7);
+        /* The frame going out: one that arrived while the gain was lower can
+           still pass full scale if the release has raised it since, so the
+           gain drops to what holds it, and the release waits again */
+        int32_t out_peak = 0;
+        for (int ch = 0; ch < c->channels; ch++)
+        {
+            int32_t s = line[ch][c->delay_read];
+            if (s < 0)
+                s = -(s + 1);
+            if (s > out_peak)
+                out_peak = s;
+        }
+        if (FRACMUL_SHL(total, out_peak, 3) > UNITY)
+        {
+            c->release_gain = compressor_limit_most(out_peak, c->makeup_gain);
+            c->release_holdoff = c->delay_time;
+            total = FRACMUL_SHL(c->release_gain, c->makeup_gain, 7);
+        }
+
+        for (int ch = 0; ch < c->channels; ch++)
+            *buf[ch] = FRACMUL_SHL(total, line[ch][c->delay_read], 7);
 
         buf[0]++;
         buf[1]++;

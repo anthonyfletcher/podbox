@@ -136,7 +136,8 @@ static const struct tag_row tag_rows[] = {
 { "pbe",                 TAG_SOUND,                              "perceptual bass base" },
 { "pbe precut",          TAG_ADVANCED|TAG_SOUND,                 "perceptual bass clipping" },
 
-/* compressor: threshold is the on/off, the rest shape it */
+/* compressor: the strength turns it on and sets the rest */
+{ "compressor",              TAG_SOUND,                          "compressor dynamic range quiet loud night light medium strong" },
 { "compressor threshold",    TAG_ADVANCED|TAG_SOUND,                          "compressor dynamic range" },
 { "compressor makeup gain",  TAG_ADVANCED|TAG_SOUND,             "compressor" },
 { "compressor ratio",        TAG_ADVANCED|TAG_SOUND,             "compressor limit" },

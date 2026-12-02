@@ -56,7 +56,8 @@
     X(eq_enabled) X(eq_precut) X(eq_auto_headroom) X(eq_band_settings) \
     X(surround_enabled) X(surround_balance) X(surround_fx1) \
     X(surround_fx2) X(surround_method2) X(surround_mix) \
-    X(afr_enabled) X(pbe) X(pbe_precut) X(compressor_settings)
+    X(afr_enabled) X(pbe) X(pbe_precut) X(compressor_settings) \
+    X(compressor_strength)
 
 struct listening
 {
