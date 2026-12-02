@@ -284,6 +284,20 @@ static int browser_get_disc(int selected_item, void * data)
     return browser_db_row_disc((struct browser_context *)data, selected_item);
 }
 
+/* The length of this row's track, not the currently playing track. */
+static const char *browser_get_duration(int selected_item, void *data,
+                                        char *buf, size_t size)
+{
+    struct browser_context *local_tc = (struct browser_context *)data;
+    long length;
+
+    if (*local_tc->dirfilter != SHOW_ID3DB
+        || (length = browser_db_get_entry_duration(&tc, selected_item)) <= 0)
+        return NULL;
+    format_time(buf, size, length);
+    return buf;
+}
+
 static const char *browser_get_description(int selected_item, void *data,
                                            char *buf, size_t size)
 {
@@ -884,6 +898,8 @@ const char *browser_header_text(int field, char *buf, size_t size)
             return db_header.name[0] ? db_header.name : NULL;
         case BROWSER_HEADER_ARTIST:
             return db_header.artist[0] ? db_header.artist : NULL;
+        case BROWSER_HEADER_GENRE:
+            return db_header.genre[0] ? db_header.genre : NULL;
         case BROWSER_HEADER_YEAR:
             if (db_header.year <= 0)
                 return NULL;
@@ -1091,6 +1107,7 @@ static int update_dir(void)
                                          && db_header.several_discs
                                          ? browser_get_disc : NULL);
     gui_synclist_set_description_callback(list, browser_get_description);
+    gui_synclist_set_duration_callback(list, id3db ? browser_get_duration : NULL);
     /* Art (cover callback + tall uniform rows) on album lists (album art) and
      * artist lists (artist art), each behind its own toggle -- so ordinary lists
      * and the whole off path never touch the art-resolution code.
