@@ -409,6 +409,10 @@ drivers/lcd-slide.c
 #elif (LCD_DEPTH == 24) || (LCD_PIXELFORMAT == XRGB8888)
 drivers/lcd-24bit.c
 #endif /* LCD_DEPTH */
+#ifdef HAVE_LCD_SHADOW_GREY
+drivers/lcd-shadow-grey.c
+drivers/lcd-shadow-grey-tables.c
+#endif
 common/diacritic.c
 
 #ifdef HAVE_REMOTE_LCD
@@ -710,8 +714,11 @@ target/arm/ata-as-arm.S
 
 #if defined(CPU_PP) && defined(IPOD_ARCH)
 target/arm/ipod/power-ipod.c
-# if LCD_DEPTH == 2
+# if LCD_DEPTH == 2 || defined(HAVE_LCD_SHADOW_GREY)
 target/arm/ipod/lcd-as-gray.S
+# endif
+# ifdef HAVE_LCD_SHADOW_GREY
+target/arm/ipod/lcd-shadow-grey-arm.S
 # endif
 # if defined(CPU_PP502x)
 target/arm/ipod/piezo.c

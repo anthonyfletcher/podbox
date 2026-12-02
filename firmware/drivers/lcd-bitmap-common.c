@@ -298,6 +298,22 @@ struct viewport* LCDFN(init_viewport)(struct viewport* vp)
 struct viewport* LCDFN(set_viewport_ex)(struct viewport* vp, int flags)
 {
     vp = LCDFN(init_viewport)(vp);
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* The 4G's application still holds layouts made for 320x240, and drawing
+     * clips to the viewport, not the screen: a viewport over the screen's
+     * edge writes past the framebuffer. Cut it back to the screen. */
+    if (vp->buffer == &LCDFN(framebuffer_default))
+    {
+        if (vp->x < 0) { vp->width += vp->x; vp->x = 0; }
+        if (vp->y < 0) { vp->height += vp->y; vp->y = 0; }
+        if (vp->x > LCDM(WIDTH)) vp->x = LCDM(WIDTH);
+        if (vp->y > LCDM(HEIGHT)) vp->y = LCDM(HEIGHT);
+        if (vp->width > LCDM(WIDTH) - vp->x) vp->width = LCDM(WIDTH) - vp->x;
+        if (vp->height > LCDM(HEIGHT) - vp->y) vp->height = LCDM(HEIGHT) - vp->y;
+        if (vp->width < 0) vp->width = 0;
+        if (vp->height < 0) vp->height = 0;
+    }
+#endif
     struct viewport* last_vp = LCDFN(current_viewport);
     LCDFN(current_viewport) = vp;
 

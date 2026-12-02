@@ -90,7 +90,8 @@
 .endm
 
 .macro VV2 name, dim, op
-#ifdef USE_IRAM
+/* Out of IRAM where the target keeps Tremor's code outside the MDCT there. */
+#if defined(USE_IRAM) && !defined(ICODE_ATTR_TREMOR_NOT_MDCT)
     .section .icode,"ax",%progbits
 #else
     .section .text.\name,"ax",%progbits

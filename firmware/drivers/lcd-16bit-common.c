@@ -410,8 +410,8 @@ void lcd_mono_bitmap(const unsigned char *src, int x, int y, int width, int heig
 #define BLEND_OUT(acc) do {} while (0)
 #endif
 
-/* Blend the given two colors */
-static inline unsigned blend_two_colors(unsigned c1, unsigned c2, unsigned a)
+/* Mix the given two colors, a/ALPHA_MASK of c1 */
+static inline unsigned blend_mix(unsigned c1, unsigned c2, unsigned a)
 {
     a += a >> (ALPHA_BPP - 1);
 #if (LCD_PIXELFORMAT == RGB565SWAPPED)
@@ -433,13 +433,26 @@ static inline unsigned blend_two_colors(unsigned c1, unsigned c2, unsigned a)
 #endif
 }
 
+/* Blend the given two colors */
+static inline unsigned blend_two_colors(unsigned c1, unsigned c2, unsigned a)
+{
+#ifdef HAVE_LCD_SHADOW_GREY
+    /* A grey panel dithers any colour between two of its four greys, which
+     * breaks an anti-aliased edge into dots: the pixel takes whichever colour
+     * holds the greater share instead. */
+    return a > ALPHA_MASK / 2 ? c1 : c2;
+#else
+    return blend_mix(c1, c2, a);
+#endif
+}
+
 /* Fill a rectangle with the viewport's foreground colour at `opacity`, blended
  * with what is already in the destination. 0 draws nothing, ALPHA_MASK is fully
  * opaque. Always a foreground paint; drawmode is not consulted.
  *
  * Read-modify-write on the destination, so roughly an order of magnitude dearer
  * per pixel than lcd_fillrect()'s memset16. Colour and opacity are both
- * constant, which lets the compiler hoist blend_two_colors()' spread and its
+ * constant, which lets the compiler hoist blend_mix()'s spread and its
  * second multiply out of the loop -- the font path cannot, because its alpha
  * varies per pixel.
  *
@@ -462,8 +475,10 @@ void lcd_blendrect(int x, int y, int width, int height, unsigned opacity)
     if (!clip_viewport_rect(vp, &x, &y, &width, &height, NULL, NULL))
         return;
 
-    /* blend_two_colors() takes the font convention, which runs the other way:
-     * 0 is fully opaque foreground, ALPHA_MASK fully transparent. */
+    /* blend_mix() takes the font convention, which runs the other way: 0 is
+     * fully opaque foreground, ALPHA_MASK fully transparent. It mixes even on
+     * a grey panel, where the dither turns a translucent panel into a fine
+     * screen over what is under it; only an edge is better snapped. */
     alpha = ALPHA_MASK - opacity;
     fg = vp->fg_pattern;
 
@@ -478,7 +493,7 @@ void lcd_blendrect(int x, int y, int width, int height, unsigned opacity)
         fb_data *px = dst;
         fb_data *px_end = px + len;
         do
-            *px = blend_two_colors(*px, fg, alpha);
+            *px = blend_mix(*px, fg, alpha);
         while (++px < px_end);
         dst += step;
     }

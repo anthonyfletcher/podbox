@@ -4446,6 +4446,11 @@ fi
       ;;
 
   esac
+  # PodBox: the 4G's application draws in RGB565 and its bootloader in the
+  # panel's own 2 bpp (config/ipod4g.h), so their bitmaps differ too.
+  if [ "$modelname" = "ipod4g" ] && [ "$bootloader" != "1" ]; then
+    bmp2rb_native="$rootdir/tools/bmp2rb -f 4"
+  fi
   # to be able running "make manual" from non-manual configuration
   case $modelname in
       iriverh1??)

@@ -14,10 +14,12 @@ HOST="${2:-native}"
 case "$TARGET" in
     ipod6g|6g)    TARGET=ipod6g ;;
     ipodvideo|5g) TARGET=ipodvideo ;;
+    ipod4g|4g)    TARGET=ipod4g ;;
     *)
-        echo "Usage: $0 [ipod6g|6g|ipodvideo|5g] [native|win]"
+        echo "Usage: $0 [ipod6g|6g|ipodvideo|5g|ipod4g|4g] [native|win]"
         echo "  ipod6g / 6g      iPod Classic 6G/7G (default)"
         echo "  ipodvideo / 5g   iPod Video 5G/5.5G"
+        echo "  ipod4g / 4g      iPod 4G, greyscale"
         echo "  native           build for this machine (default)"
         echo "  win              cross-compile a 64-bit Windows .exe"
         exit 1

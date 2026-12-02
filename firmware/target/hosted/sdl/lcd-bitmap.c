@@ -25,6 +25,9 @@
 #include "lcd-sdl.h"
 #include "screendump.h"
 #include "lcd-slide.h"
+#ifdef HAVE_LCD_SHADOW_GREY
+#include "lcd-shadow-grey.h"
+#endif
 
 SDL_Surface* lcd_surface;
 
@@ -103,7 +106,9 @@ static unsigned long get_lcd_pixel(int x, int y)
     return colorindex[(bits | (bits >> 7)) & 3];
 #endif
 #elif LCD_DEPTH == 16
-#if LCD_PIXELFORMAT == RGB565SWAPPED
+#if defined(HAVE_LCD_SHADOW_GREY)
+    return lcd_shadow_grey_sim_pixel(*FBADDR(x, y), x, y);
+#elif LCD_PIXELFORMAT == RGB565SWAPPED
     unsigned bits = *FBADDR(x, y);
     return (bits >> 8) | (bits << 8);
 #else
@@ -185,7 +190,10 @@ void sim_backlight(int value)
 #endif
     }
 #else /* LCD_DEPTH > 8 */
-#if defined(HAVE_TRANSFLECTIVE_LCD) && defined(HAVE_LCD_SLEEP)
+#if defined(HAVE_LCD_SHADOW_GREY)
+    /* A reflective panel: the backlight does not darken its whites. */
+    (void)value;
+#elif defined(HAVE_TRANSFLECTIVE_LCD) && defined(HAVE_LCD_SLEEP)
     if (!lcd_active())
         SDL_SetSurfaceAlphaMod(lcd_surface, 0);
     else

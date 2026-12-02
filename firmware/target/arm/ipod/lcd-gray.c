@@ -30,6 +30,11 @@
 #include "kernel.h"
 #include "system.h"
 #include "hwcompat.h"
+#ifdef HAVE_LCD_SHADOW_GREY
+#include <string.h>
+#include "lcd-shadow-grey.h"
+#include "lcd-slide.h"
+#endif
 
 /* LCD command codes for HD66753 */
 
@@ -241,9 +246,56 @@ void lcd_set_flip(bool yesno)
 #endif
 }
 
+#ifdef HAVE_LCD_SHADOW_GREY
+/* The LCD lab's controls: the drive fields that change how the panel looks
+ * and how fast it settles. Bias and step-up stay as lcd_init_device() set
+ * them -- they set the voltages, and a wrong pair over-drives the glass. */
+void lcd_lab_set_contrast(int ct)
+{
+    lcd_cmd_and_data(R_CONTRAST_CONTROL, CONTRAST_REG_H | (ct & 0x7f));
+}
+
+void lcd_lab_set_waveform(bool c_waveform, bool eor, int lines)
+{
+    lcd_cmd_and_data(R_DRV_WAVEFORM_CONTROL,
+                     (c_waveform ? 0x40 : 0) | (eor ? 0x20 : 0)
+                     | ((lines - 1) & 0x1f));
+}
+
+/* 1..3; 0 would switch the drivers off */
+void lcd_lab_set_opamp(int level)
+{
+    lcd_cmd_and_data(R_POWER_CONTROL, POWER_REG_H | ((level & 3) << 2));
+}
+
+/* Overdrive: a pixel changing to one of the two middle levels is sent at the
+ * end it is heading for first, and at its own level od_ticks later, so the
+ * slow panel starts moving sooner. 0 is off. sent is what the panel holds,
+ * to know which pixels change. */
+static int od_ticks;
+static unsigned char sent[LCD_HEIGHT][LCD_WIDTH / 4];
+
+int lcd_lab_set_overdrive(int ticks)
+{
+    int was = od_ticks;
+    od_ticks = ticks;
+    return was;
+}
+#endif
+
 #ifdef HAVE_LCD_ENABLE
+static bool lcd_on = true;
+
+bool lcd_active(void)
+{
+    return lcd_on;
+}
+
 void lcd_enable(bool on)
 {
+    if (on == lcd_on)
+        return;
+    lcd_on = on;
     if (on)
     {
         lcd_cmd_and_data(R_START_OSC, 1);               /* start oscillation */
@@ -251,6 +303,11 @@ void lcd_enable(bool on)
         lcd_cmd_and_data(R_POWER_CONTROL, POWER_REG_H); /*clear standby mode */
         lcd_cmd_and_data(R_POWER_CONTROL, POWER_REG_H | 0xc);
                                                    /* enable opamp & booster */
+#ifdef HAVE_LCD_SHADOW_GREY
+        lcd_end_hold();
+#endif
+        lcd_update();
+        send_event(LCD_EVENT_ACTIVATION, NULL);
     }
     else
     {
@@ -311,10 +368,121 @@ void lcd_blit_grey_phase(unsigned char *values, unsigned char *phases,
 #endif
 }
 
+#ifdef HAVE_LCD_SHADOW_GREY
+/* Sends one panel row of `units` 8-pixel groups, already converted, from
+ * pixel 8*ux */
+static void lcd_shadow_send_row(const unsigned char *row, int ux, int y,
+                                int units)
+{
+    lcd_cmd_and_data(R_RAM_ADDR_SET, (y << 5) + addr_offset - ux);
+    lcd_prepare_cmd(R_RAM_DATA);
+    lcd_write_data((const fb_data *)row, units);
+}
+
+/* Converts and sends one panel row: src is that row's first pixel in an
+ * RGB565 screen */
+static void lcd_shadow_write_row(const fb_data *src, int ux, int y,
+                                 int units)
+{
+    unsigned char row[LCD_WIDTH / 4];
+
+    lcd_shadow_grey_row(row, src, 8*ux, y, units);
+    memcpy(&sent[y][2*ux], row, 2*units);
+    lcd_shadow_send_row(row, ux, y, units);
+}
+
+/* row as overdrive first sends it, against was: each pixel bound for a
+ * middle level from another taken to the end it moves toward. True when
+ * any was. */
+static bool lcd_shadow_overshoot(unsigned char *out, const unsigned char *row,
+                                 const unsigned char *was, int bytes)
+{
+    bool any = false;
+
+    for (int i = 0; i < bytes; i++)
+    {
+        unsigned b = 0;
+
+        for (int s = 6; s >= 0; s -= 2)
+        {
+            unsigned from = was[i] >> s & 3, to = row[i] >> s & 3;
+
+            if (to != from && to != 0 && to != 3)
+            {
+                to = to > from ? 3 : 0;
+                any = true;
+            }
+            b = b << 2 | to;
+        }
+        out[i] = b;
+    }
+    return any;
+}
+
+/* Rows y0..y1 with overdrive: each sent pushed, then those that were pushed
+ * sent as they are once the panel has started moving */
+static void lcd_shadow_overdrive(void *(*fbaddr)(int x, int y), int ux,
+                                 int y0, int y1, int units)
+{
+    static unsigned char rows[LCD_HEIGHT][LCD_WIDTH / 4];
+    static bool pushed[LCD_HEIGHT];
+    unsigned char push[LCD_WIDTH / 4];
+    bool any = false;
+
+    for (int y = y0; y <= y1; y++)
+    {
+        lcd_shadow_grey_row(rows[y], (const fb_data *)fbaddr(8*ux, y), 8*ux,
+                            y, units);
+        pushed[y] = lcd_shadow_overshoot(push, rows[y], &sent[y][2*ux],
+                                         2*units);
+        any |= pushed[y];
+        lcd_shadow_send_row(pushed[y] ? push : rows[y], ux, y, units);
+        memcpy(&sent[y][2*ux], rows[y], 2*units);
+    }
+    if (!any)
+        return;
+    sleep(od_ticks);
+    for (int y = y0; y <= y1; y++)
+        if (pushed[y])
+            lcd_shadow_send_row(rows[y], ux, y, units);
+}
+
+bool lcd_slide_rect(int x, int y, int width, int height, int split,
+                    const fb_data *left, int left_x,
+                    const fb_data *right, int right_x)
+{
+    fb_data mix[LCD_WIDTH];
+    int ux = x >> 3, units = ((x + width + 7) >> 3) - ux;
+
+    if (!lcd_on)
+        return false;
+    for (int r = y; r < y + height && r < LCD_HEIGHT; r++)
+    {
+        const fb_data *l = left + r * LCD_WIDTH + left_x;
+        const fb_data *rt = right + r * LCD_WIDTH + right_x;
+        const fb_data *fb = FBADDR(0, r);
+
+        /* Pixels of the end groups outside the rectangle keep the screen. */
+        for (int px = 8*ux; px < 8*(ux + units); px++)
+        {
+            int i = px - x;
+            mix[px] = i < 0 || i >= width ? fb[px]
+                    : i < split ? l[i] : rt[i - split];
+        }
+        lcd_shadow_write_row(mix + 8*ux, ux, r, units);
+    }
+    return true;
+}
+#endif /* HAVE_LCD_SHADOW_GREY */
+
 void lcd_update_rect(int x, int y, int width, int height)
 {
     int xmax, ymax;
 
+#ifdef HAVE_LCD_SHADOW_GREY
+    if (lcd_hold_rect(x, y, width, height))
+        return;
+#endif
     if (x + width > LCD_WIDTH)
         width = LCD_WIDTH - x;
     if (width <= 0)
@@ -333,8 +501,19 @@ void lcd_update_rect(int x, int y, int width, int height)
     width = xmax - x + 1;
 
     void* (*fbaddr)(int x, int y) = FB_CURRENTVP_BUFFER->get_address_fn;
+#ifdef HAVE_LCD_SHADOW_GREY
+    if (od_ticks)
+    {
+        lcd_shadow_overdrive(fbaddr, x, y, ymax, width);
+        return;
+    }
+#endif
     for (; y <= ymax; y++)
     {
+#ifdef HAVE_LCD_SHADOW_GREY
+        lcd_shadow_write_row(fbaddr(8*x, y), x, y, width);
+        continue;
+#endif
         lcd_cmd_and_data(R_RAM_ADDR_SET, (y << 5) + addr_offset - x);
         lcd_prepare_cmd(R_RAM_DATA);
         fb_data *data = fbaddr(2*x,y);
