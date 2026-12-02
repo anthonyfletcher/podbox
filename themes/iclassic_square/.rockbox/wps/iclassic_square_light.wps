@@ -22,15 +22,18 @@
 #
 #Preload fonts
 %Fl(2,24x24-icons.fnt)
-%Fl(3,18-noto-sans-bold.fnt)
+%Fl(3,20-noto-sans-bold.fnt)
 %Fl(4,16-noto-sans-bold.fnt)
 %Fl(5,16-noto-sans.fnt)
 %Fl(6,19-iclassic-icons.fnt)
-%Fl(7,14-noto-sans.fnt)
+%Fl(7,14-noto-sans-medium.fnt)
 #
 #Battery: a frame per charge level, and the same while charging
 %xl(battery,battery.bmp,0,4,8)
 %xl(charging,battery_charging.bmp,0,4,8)
+#Shuffle, and repeat's four modes: all, one, shuffle, A-B
+%xl(shuffle,shuffle.bmp,0,0)
+%xl(repeat,repeat.bmp,0,0,4)
 #Scrubbing's diamond: one bit, so it takes its viewport's colour and the
 #track shows through around it
 %xl(scrubber,scrubber.bmp,0,0)
@@ -42,43 +45,42 @@
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_title_bar:),=,yes)<%dr(0,0,320,19,vivid>60:4d96e1,vivid>60.85:4180bf)|%dr(0,0,320,19,!ebebeb,!d3d3d3)>
 %dr(0,19,320,1,!afafaf)
 #
-#- Progress track, glass: a light upper half over a darker lower one.
-#  Here, not %Vb: %pb clears to the backdrop. 199 wide, as a
-#  two-colour %dr draws one column past its width
-%dr(60,214,199,6,!f4f4f4,!e0e0e0)
-%dr(60,220,199,6,!c8c8c8,!d8d8d8)
+#- Progress track: a light upper half over a darker lower one. Here, not
+#  %Vb: %pb clears to the backdrop
+%dr(60,214,200,5,!eeeeee)
+%dr(60,219,200,5,!d4d4d4)
 #- Its reflection
-%dr(60,226,200,1,!eeeeee)
-%dr(60,227,200,1,!f0f0f0)
-%dr(60,228,200,1,!f2f2f2)
-%dr(60,229,200,1,!f4f4f4)
-%dr(60,230,200,1,!f6f6f6)
-%dr(60,231,200,1,!f9f9f9)
-%dr(60,232,200,1,!fbfbfb)
-%dr(60,233,200,1,!fdfdfd)
+%dr(60,224,200,1,!eeeeee)
+%dr(60,225,200,1,!f0f0f0)
+%dr(60,226,200,1,!f2f2f2)
+%dr(60,227,200,1,!f4f4f4)
+%dr(60,228,200,1,!f6f6f6)
+%dr(60,229,200,1,!f9f9f9)
+%dr(60,230,200,1,!fbfbfb)
+%dr(60,231,200,1,!fdfdfd)
 #
 #Foreground layer
 #
-#- Volume or progress, the title bar, and each row's text or stars. 1x1
-#  because a flip clears its line
+#- One title line or two, volume or progress, the title bar, and each row's
+#  text or stars. 1x1 because a flip clears its line
 %V(319,239,1,1,-)
-%?mv(2)<%Vd(Volume)|%?ms<%Vd(Scrub)|%Vd(Progress)>>%?if(%ft(themes/iclassic_square_light.preferences,battery_number:),=,on)<%Vd(BarN)|%Vd(BarW)>%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,rating)<%Vd(Stars1)|%Vd(Info1)>%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,rating)<%Vd(Stars2)|%Vd(Info2)>%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,rating)<%Vd(Stars3)|%Vd(Info3)>%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,rating)<%Vd(Stars4)|%Vd(Info4)>%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,rating)<%Vd(Stars5)|%Vd(Info5)>%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,rating)<%Vd(Stars6)|%Vd(Info6)>
+%?if(%tw(%it,3),>,162)<%Vd(TitleT)|%Vd(TitleS)>%?mv(2)<%Vd(Volume)|%?ms<%Vd(Scrub)|%Vd(Progress)>>%?St(battery display)<%Vd(BarW)|%Vd(BarN)>%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,rating)<%Vd(Stars1)|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,none)<|%Vd(Info1)>>%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,rating)<%Vd(Stars2)|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,none)<|%Vd(Info2)>>%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,rating)<%Vd(Stars3)|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,none)<|%Vd(Info3)>>%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,rating)<%Vd(Stars4)|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,none)<|%Vd(Info4)>>%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,rating)<%Vd(Stars5)|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,none)<|%Vd(Info5)>>%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,rating)<%Vd(StarsT)|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,none)<|%Vd(InfoT)>>
 #
 #- Play state, on the left as on the iPod
-%V(4,0,48,19,6)%Vf(!000000)
-%?if(%ft(themes/iclassic_square_light.preferences,vivid_transport_icon:),=,yes)<%Vf(vivid<50:186dbd)|>%?mh<À|%?mp<|A|B|G|F>>
+%V(6,0,20,19,6)%Vf(!000000)
+%al%?if(%ft(themes/iclassic_square_light.preferences,vivid_transport_icon:),=,yes)<%Vf(vivid<50:186dbd)|>%?mh<À|%?mp<|A|B|G|F>>
 #
 #- Title, centred. BarW without the battery's number, BarN with it
-%Vl(BarW,100,1,120,17,4)%Vf(!000000)
-%?if(%ft(themes/iclassic_square_light.preferences,vivid_title_text:),=,yes)<%Vf(vivid<50:186dbd)|>%ac%Sx(Now Playing)
+%Vl(BarW,80,1,160,17,4)%Vf(!000000)
+%?if(%ft(themes/iclassic_square_light.preferences,vivid_title_text:),=,yes)<%Vf(vivid<50:186dbd)|>%ac%?if(%ft(themes/iclassic_square_light.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
 %Vl(BarN,100,1,102,17,4)%Vf(!000000)
-%?if(%ft(themes/iclassic_square_light.preferences,vivid_title_text:),=,yes)<%Vf(vivid<50:186dbd)|>%ac%Sx(Now Playing)
+%?if(%ft(themes/iclassic_square_light.preferences,vivid_title_text:),=,yes)<%Vf(vivid<50:186dbd)|>%ac%?if(%ft(themes/iclassic_square_light.preferences,time_in_title:),=,off)<%Sx(Now Playing)|%?cf<%cH:%cM|%cl:%cM %cP>>
 #
-#- Shuffle, repeat and the busy spinner
-%Vl(BarW,222,0,68,19,6)%Vf(!000000)
-%ar%?ps<I|>%?mm<|K|L|H|K>%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
-%Vl(BarN,204,0,52,19,6)%Vf(!000000)
-%ar%?ps<I|>%?mm<|K|L|H|K>%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+#- The busy spinner
+%Vl(BarW,242,0,48,19,6)%Vf(!000000)
+%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+%Vl(BarN,222,0,32,19,6)%Vf(!000000)
+%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
 #
 #- The battery's number, "100%" wide, against the battery
 %Vl(BarN,256,3,34,15,7)%Vf(!000000)
@@ -88,117 +90,120 @@
 %V(292,0,26,19,-)
 %?bc<%xd(charging,%bl)|%xd(battery,%bl)>
 #
-#- Cover or grey tile. Same size and height as the .sbs framed cover, so it
-#  holds still between the screens. Not in %VB, which nothing here copies
-#  to screen once the art arrives
-%V(8,26,150,150,2)%Vy%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
+#- Shuffle and repeat under the battery, as on the iPod
+%V(269,26,19,20,-)
+%?mm<|%xd(repeat,1)|%xd(repeat,2)|%xd(repeat,3)|%xd(repeat,4)>
+%V(298,26,19,20,-)
+%?ps<%xd(shuffle)|>
+#
+#- Cover or grey tile, the .sbs framed cover's size: the player holds a cover
+#  at two sizes, and the .sbs full cover takes the other. Not in %VB, which
+#  nothing here copies to screen once the art arrives
+%V(8,48,132,132,2)%Vy%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
 %?C<|%ac%Vs(gradient)b>
-%Cl(0,0,150,150,c,c)%Cd
+%Cl(0,0,132,132,c,c)%Cd
 #
 #- Its reflection, fading into the page
-%V(8,176,150,24,-)
+%V(8,180,132,20,-)
 %Cd(-,-,-,-,-,reflect,35)
 #
 #Track
 #
-#- Title
-%V(170,30,146,22,3)%Vf(!000000)
+#- Title, word-wrapped onto two lines when it is too wide for one. It and
+#  the rows are one stack, centred on the cover; a row set to none is hidden
+#  and closes up
+%Vl(TitleS,150,50,162,22,3)%Vk(50,128)%Vf(!000000)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_song_text:),=,yes)<%Vf(vivid<50:186dbd)|>%s%?it<%it|%fn>
-#- Six rows under it, each showing what its theme option names. A
+%Vl(TitleT,150,50,162,44,3)%Vk(50,128)%Vf(!000000)
+%?if(%ft(themes/iclassic_square_light.preferences,vivid_song_text:),=,yes)<%Vf(vivid<50:186dbd)|>%wt(%it,tl)
+#- Five rows under it, each showing what its theme option names. A
 #  row shows text or the rating, two viewports in one place, so the
 #  switch above shows one of them
-%Vl(Info1,170,54,146,20,4)%Vf(!6f6f6f)
+%Vl(Info1,150,72,162,20,5)%Vk(50,128)%Vf(!3a3a3a)
 %s%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,composer)<%ic|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,genre)<%ig|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,year)<%iy|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,comment)<%iC|>>>>>>>>>>>>>
-%Vl(Stars1,170,54,146,20,6)%Vf(!6f6f6f)
+%Vl(Stars1,150,72,162,20,6)%Vk(50,128)%Vf(!6f6f6f)
 %sel(%rr,1,±°°°°,2,²°°°°,3,²±°°°,4,²²°°°,5,²²±°°,6,²²²°°,7,²²²±°,8,²²²²°,9,²²²²±,10,²²²²²)
-%Vl(Info2,170,74,146,20,5)%Vf(!6f6f6f)
+%Vl(Info2,150,92,162,20,5)%Vk(50,128)%Vf(!6f6f6f)
 %s%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,composer)<%ic|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,genre)<%ig|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,year)<%iy|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,comment)<%iC|>>>>>>>>>>>>>
-%Vl(Stars2,170,74,146,20,6)%Vf(!6f6f6f)
+%Vl(Stars2,150,92,162,20,6)%Vk(50,128)%Vf(!6f6f6f)
 %sel(%rr,1,±°°°°,2,²°°°°,3,²±°°°,4,²²°°°,5,²²±°°,6,²²²°°,7,²²²±°,8,²²²²°,9,²²²²±,10,²²²²²)
-%Vl(Info3,170,94,146,20,5)%Vf(!6f6f6f)
+%Vl(Info3,150,112,162,20,5)%Vk(50,128)%Vf(!6f6f6f)
 %s%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,composer)<%ic|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,genre)<%ig|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,year)<%iy|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,comment)<%iC|>>>>>>>>>>>>>
-%Vl(Stars3,170,94,146,20,6)%Vf(!6f6f6f)
+%Vl(Stars3,150,112,162,20,6)%Vk(50,128)%Vf(!6f6f6f)
 %sel(%rr,1,±°°°°,2,²°°°°,3,²±°°°,4,²²°°°,5,²²±°°,6,²²²°°,7,²²²±°,8,²²²²°,9,²²²²±,10,²²²²²)
-%Vl(Info4,170,114,146,20,5)%Vf(!6f6f6f)
+%Vl(Info4,150,132,162,20,5)%Vk(50,128)%Vf(!6f6f6f)
 %s%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,composer)<%ic|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,genre)<%ig|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,year)<%iy|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,comment)<%iC|>>>>>>>>>>>>>
-%Vl(Stars4,170,114,146,20,6)%Vf(!6f6f6f)
+%Vl(Stars4,150,132,162,20,6)%Vk(50,128)%Vf(!6f6f6f)
 %sel(%rr,1,±°°°°,2,²°°°°,3,²±°°°,4,²²°°°,5,²²±°°,6,²²²°°,7,²²²±°,8,²²²²°,9,²²²²±,10,²²²²²)
-%Vl(Info5,170,134,146,20,5)%Vf(!6f6f6f)
+%Vl(Info5,150,152,162,20,5)%Vk(50,128)%Vf(!6f6f6f)
 %s%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,composer)<%ic|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,genre)<%ig|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,year)<%iy|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,comment)<%iC|>>>>>>>>>>>>>
-%Vl(Stars5,170,134,146,20,6)%Vf(!6f6f6f)
+%Vl(Stars5,150,152,162,20,6)%Vk(50,128)%Vf(!6f6f6f)
 %sel(%rr,1,±°°°°,2,²°°°°,3,²±°°°,4,²²°°°,5,²²±°°,6,²²²°°,7,²²²±°,8,²²²²°,9,²²²²±,10,²²²²²)
-%Vl(Info6,170,154,146,20,5)%Vf(!6f6f6f)
-%s%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,composer)<%ic|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,genre)<%ig|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,year)<%iy|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic_square_light.preferences,info_6:),=,comment)<%iC|>>>>>>>>>>>>>
-%Vl(Stars6,170,154,146,20,6)%Vf(!6f6f6f)
+#- And one above the cover, on the left
+%Vl(InfoT,8,26,255,17,4)%Vf(!000000)
+%s%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,artist)<%?ia<%ia|%?d(2)<%d(2)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,album_artist)<%?iA<%iA|%ia>|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,album)<%?id<%id|%?d(1)<%d(1)|>>|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,composer)<%ic|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,genre)<%ig|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,year)<%iy|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,track)<%?in<%?ik<%Sx(Disc) %ik · |>%Sx(Track) %in|>|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,position)<%pp %Sx(of) %pe|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,format)<%fc · %fk kHz|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,bitrate)<%fb kbps%?fv< VBR|>|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,plays)<%rp %Sx(Plays)|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,next)<%?Fn<%Sx(Next:) %?It<%It|%Fn>|>|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,comment)<%iC|>>>>>>>>>>>>>
+%Vl(StarsT,8,25,255,19,6)%Vf(!000000)
 %sel(%rr,1,±°°°°,2,²°°°°,3,²±°°°,4,²²°°°,5,²²±°°,6,²²²°°,7,²²²±°,8,²²²²°,9,²²²²±,10,²²²²²)
 #
 #Progress, glass
-%Vl(Progress,2,212,52,20,4)%Vf(!000000)
-%ar%pc
-%Vl(Progress,60,214,200,2,-)%Vf(vivid>70:8cc4f8)
-%?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!707070)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,216,200,4,-)%Vf(vivid<60:186dbd)
+%Vl(Progress,14,213,44,17,7)%Vf(!000000)
+%al%pc
+%Vl(Progress,60,214,200,5,-)%Vf(vivid<60:186dbd)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!202020)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,220,200,4,-)%Vf(vivid<60.75:12528e)
+%Vl(Progress,60,219,200,5,-)%Vf(vivid<60.75:12528e)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!000000)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,224,200,2,-)%Vf(vivid<60.90:1662aa)
-%?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!181818)|>%pb(0,0,-,-,noborder)
 #- Its reflection, fading into the page
-%Vl(Progress,60,226,200,1,-)%Vf(vivid<60.90~ffffff60:a2c0dd)
+%Vl(Progress,60,224,200,1,-)%Vf(vivid<60.90~ffffff60:a2c0dd)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!a3a3a3)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,227,200,1,-)%Vf(vivid<60.90~ffffff65:adc8e1)
+%Vl(Progress,60,225,200,1,-)%Vf(vivid<60.90~ffffff65:adc8e1)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!aeaeae)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,228,200,1,-)%Vf(vivid<60.90~ffffff70:b9d0e6)
+%Vl(Progress,60,226,200,1,-)%Vf(vivid<60.90~ffffff70:b9d0e6)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!bababa)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,229,200,1,-)%Vf(vivid<60.90~ffffff75:c5d8ea)
+%Vl(Progress,60,227,200,1,-)%Vf(vivid<60.90~ffffff75:c5d8ea)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!c5c5c5)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,230,200,1,-)%Vf(vivid<60.90~ffffff80:d0e0ee)
+%Vl(Progress,60,228,200,1,-)%Vf(vivid<60.90~ffffff80:d0e0ee)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!d1d1d1)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,231,200,1,-)%Vf(vivid<60.90~ffffff85:dce7f2)
+%Vl(Progress,60,229,200,1,-)%Vf(vivid<60.90~ffffff85:dce7f2)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!dcdcdc)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,232,200,1,-)%Vf(vivid<60.90~ffffff90:e8eff6)
+%Vl(Progress,60,230,200,1,-)%Vf(vivid<60.90~ffffff90:e8eff6)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!e8e8e8)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,60,233,200,1,-)%Vf(vivid<60.90~ffffff95:f3f7fb)
+%Vl(Progress,60,231,200,1,-)%Vf(vivid<60.90~ffffff95:f3f7fb)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!f3f3f3)|>%pb(0,0,-,-,noborder)
-%Vl(Progress,266,212,52,20,4)%Vf(!000000)
-%al-%pr
+%Vl(Progress,262,213,44,17,7)%Vf(!000000)
+%ar-%pr
 #
 #Scrubbing: the track bare, with a diamond where the wheel has got to, as
 #Apple's scrubber. Six left of the track and 12 wider, so the diamond's
 #centre runs where the bar's end would
-%Vl(Scrub,2,212,52,20,4)%Vf(!000000)
-%ar%pc
+%Vl(Scrub,14,213,44,17,7)%Vf(!000000)
+%al%pc
 %Vl(Scrub,54,213,212,13,-)%Vf(vivid<60.75:12528e)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_progress_bar:),=,no)<%Vf(!000000)|>%pb(0,0,-,-,nobar,slider,scrubber)
-%Vl(Scrub,266,212,52,20,4)%Vf(!000000)
-%al-%pr
+%Vl(Scrub,262,213,44,17,7)%Vf(!000000)
+%ar-%pr
 #
 #Volume
 %Vl(Volume,32,208,24,24,2)%Vf(vivid<50:186dbd)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_icons:),=,no)<%Vf(!000000)|>N
-%Vl(Volume,60,214,200,2,-)%Vf(vivid>70:8cc4f8)
-%?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!707070)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,216,200,4,-)%Vf(vivid<60:186dbd)
+%Vl(Volume,60,214,200,5,-)%Vf(vivid<60:186dbd)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!202020)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,220,200,4,-)%Vf(vivid<60.75:12528e)
+%Vl(Volume,60,219,200,5,-)%Vf(vivid<60.75:12528e)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!000000)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,224,200,2,-)%Vf(vivid<60.90:1662aa)
-%?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!181818)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,226,200,1,-)%Vf(vivid<60.90~ffffff60:a2c0dd)
+%Vl(Volume,60,224,200,1,-)%Vf(vivid<60.90~ffffff60:a2c0dd)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!a3a3a3)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,227,200,1,-)%Vf(vivid<60.90~ffffff65:adc8e1)
+%Vl(Volume,60,225,200,1,-)%Vf(vivid<60.90~ffffff65:adc8e1)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!aeaeae)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,228,200,1,-)%Vf(vivid<60.90~ffffff70:b9d0e6)
+%Vl(Volume,60,226,200,1,-)%Vf(vivid<60.90~ffffff70:b9d0e6)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!bababa)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,229,200,1,-)%Vf(vivid<60.90~ffffff75:c5d8ea)
+%Vl(Volume,60,227,200,1,-)%Vf(vivid<60.90~ffffff75:c5d8ea)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!c5c5c5)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,230,200,1,-)%Vf(vivid<60.90~ffffff80:d0e0ee)
+%Vl(Volume,60,228,200,1,-)%Vf(vivid<60.90~ffffff80:d0e0ee)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!d1d1d1)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,231,200,1,-)%Vf(vivid<60.90~ffffff85:dce7f2)
+%Vl(Volume,60,229,200,1,-)%Vf(vivid<60.90~ffffff85:dce7f2)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!dcdcdc)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,232,200,1,-)%Vf(vivid<60.90~ffffff90:e8eff6)
+%Vl(Volume,60,230,200,1,-)%Vf(vivid<60.90~ffffff90:e8eff6)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!e8e8e8)|>%pv(0,0,-,-,noborder)
-%Vl(Volume,60,233,200,1,-)%Vf(vivid<60.90~ffffff95:f3f7fb)
+%Vl(Volume,60,231,200,1,-)%Vf(vivid<60.90~ffffff95:f3f7fb)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_bar:),=,no)<%Vf(!f3f3f3)|>%pv(0,0,-,-,noborder)
 %Vl(Volume,264,208,24,24,2)%Vf(vivid<50:186dbd)
 %?if(%ft(themes/iclassic_square_light.preferences,vivid_volume_icons:),=,no)<%Vf(!000000)|>O

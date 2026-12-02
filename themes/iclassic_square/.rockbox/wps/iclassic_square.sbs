@@ -34,12 +34,12 @@
 %dr(0,0,1,220,d8d8d8)
 #
 #- Cover or grey tile. Not in %VB, which nothing here copies to screen
-%Vl(Pane,166,26,150,150,2)%Vy%Vg(d8d8d8,a0a0a0,ffffff)
+%Vl(Pane,174,36,132,132,2)%Vy%Vg(d8d8d8,a0a0a0,ffffff)
 %?C<|%ac%Vs(gradient)b>
-%Cl(0,0,150,150,c,c,-,-,framed)%Cd
+%Cl(0,0,132,132,c,c,-,-,framed)%Cd
 #
 #- Its reflection, fading into the pane
-%Vl(Pane,166,176,150,18,-)
+%Vl(Pane,174,168,132,24,-)
 %Cd(framed,-,-,-,-,reflect,35)
 #
 #- Or the cover filling the pane, its middle 160 of 220 columns, as the
@@ -52,7 +52,7 @@
 #
 #- Screen switches. 1x1 because a flip clears its line
 %V(319,239,1,1,-)
-%?if(%cs,=,22)<|%Vd(Chrome)%?if(%ft(themes/iclassic_square.preferences,battery_number:),=,on)<%Vd(ChromeN)|%Vd(ChromeW)>>
+%?if(%cs,=,22)<|%Vd(Chrome)%?St(battery display)<%Vd(ChromeW)|%Vd(ChromeN)>>
 %?if(%cs,=,10)<%Vd(QuickBg)%?if(%QT,!=,ERR)<%Vd(QuickT)>%?if(%QL,!=,ERR)<%Vd(QuickL)>%?if(%QR,!=,ERR)<%Vd(QuickR)>%?if(%QB,!=,ERR)<%Vd(QuickB)>>
 %?if(%cs,=,22)<|%?Ld<|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%Vd(AlbumHead)|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%?if(%ft(themes/iclassic_square.preferences,menu_cover:),=,framed)<%Vd(Pane)|%Vd(Bleed)>|>>>>
 %?and(%LD,%if(%ft(themes/iclassic_square.preferences,episode_notes:),!=,off))<%Vd(Notes)>
@@ -70,9 +70,9 @@
 #Set up list
 %Vi(list,0,20,160,220,3)%Vb(ffffff)%Vf(000000)
 %Vi(full,0,20,320,220,3)%Vb(ffffff)%Vf(000000)
-%Vi(album,0,72,320,168,3)%Vb(ffffff)%Vf(000000)
-#- Under the header, over the notes: five rows
-%Vi(albumnotes,0,72,320,120,3)%Vb(ffffff)%Vf(000000)
+%Vi(album,0,96,320,144,3)%Vb(ffffff)%Vf(000000)
+#- Under the header, over the notes: four rows
+%Vi(albumnotes,0,96,320,96,3)%Vb(ffffff)%Vf(000000)
 #- Over the notes: seven rows
 %Vi(notes,0,20,320,168,3)%Vb(ffffff)%Vf(000000)
 #- Cover Flow takes the whole screen, title bar and all
@@ -87,21 +87,22 @@
 #  once dynamic colours have recoloured the backdrop
 %Vl(Chrome,0,0,320,20,-)
 #
-#- Play state, on the left as on the iPod
-%Vl(Chrome,4,0,48,19,6)%Vf(accent<50:2f7fd6)
-%?mh<À|%?mp<|A|B|G|F>>
-#
-#- Title, centred between the two. ChromeW without the battery's number,
+#- Title, centred between the two: the time in place of the main menu's, if
+#  time_in_title is on. ChromeW without the battery's number,
 #  ChromeN with it, narrower by its width on each side
 %Vl(ChromeW,56,1,208,17,4)%Vf(000000)
-%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<iPod|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
+%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
 %Vl(ChromeN,84,1,152,17,4)%Vf(000000)
-%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<iPod|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
+%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic_square.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic_square.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
 #
-#- Busy spinner, beside the battery or its number
-%Vl(ChromeW,264,0,26,19,6)%Vf(000000)
+#- Play state, on the left as on the iPod
+%Vl(Chrome,6,0,20,19,6)%Vf(accent<50:2f7fd6)
+%al%?mh<À|%?mp<|A|B|G|F>>
+#
+#- Busy spinner, against the battery or its number
+%Vl(ChromeW,268,0,22,19,6)%Vf(000000)
 %ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
-%Vl(ChromeN,238,0,18,19,6)%Vf(000000)
+%Vl(ChromeN,236,0,20,19,6)%Vf(000000)
 %ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
 #
 #- The battery's number, "100%" wide, against the battery
@@ -173,18 +174,18 @@
 #An album's header over its tracks, a book's over its chapters and a
 #show's over its episodes: the cover, then the name, the artist or
 #author, and the year and count
-%Vl(AlbumHead,0,20,320,52,-)
-%Vl(AlbumHead,4,24,44,44,-)
+%Vl(AlbumHead,0,20,320,75,-)
+%Vl(AlbumHead,10,36,44,44,-)
 %LH(art)
-%Vl(AlbumHead,56,20,260,17,4)%Vf(000000)
+%Vl(AlbumHead,66,31,246,19,3)%Vf(000000)
 %s%LH(name)
-%Vl(AlbumHead,56,37,260,17,5)%Vf(888888)
+%Vl(AlbumHead,66,51,246,17,5)%Vf(888888)
 %s%LH(artist)
-%Vl(AlbumHead,56,54,260,17,5)%Vf(888888)
+%Vl(AlbumHead,66,68,246,17,5)%Vf(888888)
 %s%?if(%LH,=,show)<%LH(tracks) %Sx(episodes)|%?LH(year)<%LH(year) · >%?if(%LH,=,book)<%LH(tracks) %Sx(chapters)%?LH(length)< · %LH(length)>|%LH(tracks) %Sx(tracks)>>
 #- The rule under it, in a row of its own: each scroll step of a line
-#  above clears that line's box, so none of them reaches row 71
-%Vl(AlbumHead,0,71,320,1,-)
+#  above clears that line's box, so none of them reaches row 95
+%Vl(AlbumHead,0,95,320,1,-)
 %dr(0,0,320,1,d8d8d8)
 #
 #A podcast episode's notes, two lines under a shorter list, scrolled
@@ -197,10 +198,10 @@
 %dr(0,0,320,1,d8d8d8)
 #
 #Now-playing pane
-%Vl(Pane,166,196,150,22,3)%Vf(000000)
-%s%?it<%it|%fn>
-%Vl(Pane,166,218,150,20,4)%Vf(888888)
-%s%?ia<%ia|%?d(2)<%d(2)|>>
+%Vl(Pane,166,194,150,22,3)%Vf(000000)
+%ac%s%?it<%it|%fn>
+%Vl(Pane,166,216,150,20,5)%Vf(888888)
+%ac%s%?ia<%ia|%?d(2)<%d(2)|>>
 #
 #Quick screen
 #

@@ -31,19 +31,19 @@ choice  = on  | On
 choice  = off | Off
 default = on
 
-[battery_number]
-name    = Battery Number
-help    = The charge left as a number beside the battery, in the title bar.
-help    = On, the title between them is narrower to make room.
+[time_in_title]
+name    = Time in Title
+help    = The time in place of Now Playing and of the main menu's title, on
+help    = the 12- or 24-hour clock Time Format sets.
 type    = choice
 choice  = off | Off
 choice  = on  | On
-default = off
+default = on
 
 [info_1]
 name    = Now Playing Row 1
-help    = The first row under the song's title on the playing screen, in
-help    = bold. Nothing leaves the row empty.
+help    = The first row under the song's title on the playing screen, a shade
+help    = stronger than the rest. Nothing leaves the row out.
 type    = choice
 choice  = none         | Nothing
 choice  = artist       | Artist
@@ -65,7 +65,7 @@ default = artist
 [info_2]
 name    = Now Playing Row 2
 help    = Row 2 under the song's title on the playing screen. Nothing
-help    = leaves the row empty.
+help    = leaves the row out.
 type    = choice
 choice  = none         | Nothing
 choice  = artist       | Artist
@@ -87,29 +87,7 @@ default = album
 [info_3]
 name    = Now Playing Row 3
 help    = Row 3 under the song's title on the playing screen. Nothing
-help    = leaves the row empty.
-type    = choice
-choice  = none         | Nothing
-choice  = artist       | Artist
-choice  = album_artist | Album Artist
-choice  = album        | Album
-choice  = composer     | Composer
-choice  = genre        | Genre
-choice  = year         | Year
-choice  = track        | Disc and Track
-choice  = position     | Place in Playlist
-choice  = format       | Format and Sample Rate
-choice  = bitrate      | Bitrate
-choice  = rating       | Rating
-choice  = plays        | Play Count
-choice  = next         | Next Song
-choice  = comment      | Comment
-default = rating
-
-[info_4]
-name    = Now Playing Row 4
-help    = Row 4 under the song's title on the playing screen. Nothing
-help    = leaves the row empty.
+help    = leaves the row out.
 type    = choice
 choice  = none         | Nothing
 choice  = artist       | Artist
@@ -128,10 +106,10 @@ choice  = next         | Next Song
 choice  = comment      | Comment
 default = position
 
-[info_5]
-name    = Now Playing Row 5
-help    = Row 5 under the song's title on the playing screen. Nothing
-help    = leaves the row empty.
+[info_4]
+name    = Now Playing Row 4
+help    = Row 4 under the song's title on the playing screen. Nothing
+help    = leaves the row out.
 type    = choice
 choice  = none         | Nothing
 choice  = artist       | Artist
@@ -150,10 +128,32 @@ choice  = next         | Next Song
 choice  = comment      | Comment
 default = none
 
-[info_6]
-name    = Now Playing Row 6
-help    = Row 6 under the song's title on the playing screen. Nothing
-help    = leaves the row empty.
+[info_5]
+name    = Now Playing Row 5
+help    = Row 5 under the song's title on the playing screen. Nothing
+help    = leaves the row out.
+type    = choice
+choice  = none         | Nothing
+choice  = artist       | Artist
+choice  = album_artist | Album Artist
+choice  = album        | Album
+choice  = composer     | Composer
+choice  = genre        | Genre
+choice  = year         | Year
+choice  = track        | Disc and Track
+choice  = position     | Place in Playlist
+choice  = format       | Format and Sample Rate
+choice  = bitrate      | Bitrate
+choice  = rating       | Rating
+choice  = plays        | Play Count
+choice  = next         | Next Song
+choice  = comment      | Comment
+default = none
+
+[info_top]
+name    = Above the Cover
+help    = The line above the cover on the playing screen, on the left. Nothing
+help    = leaves it empty.
 type    = choice
 choice  = none         | Nothing
 choice  = artist       | Artist

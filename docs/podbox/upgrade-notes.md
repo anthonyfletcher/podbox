@@ -12,3 +12,6 @@
 - With **Segregate Audiobooks** or **Segregate Podcasts** on, Music's
   **Genre** list no longer shows their genres. Books are listed by genre
   under **Audiobooks > By Genre** instead.
+- **iClassic Square** is redrawn closer to the iPod classic. Installing it
+  puts its Theme Options back to their defaults: Now Playing shows the
+  artist, album and place in the playlist, and the time in the title bar.

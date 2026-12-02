@@ -66,10 +66,10 @@ album_header: on
 # Possible Values: on, off
 episode_notes: on
 #
-#-- Battery number --#
-# The charge left as a number beside the battery, in the title bar.
+#-- Time in title --#
+# The time in place of Now Playing and of the main menu's title.
 # Possible Values: off, on
-battery_number: off
+time_in_title: on
 #
 #-- Now Playing row 1 --#
 # What row 1 under the song's title shows on the playing screen.
@@ -87,13 +87,13 @@ info_2: album
 # What row 3 under the song's title shows on the playing screen.
 # Possible Values: none, artist, album_artist, album, composer, genre,
 # year, track, position, format, bitrate, rating, plays, next, comment
-info_3: rating
+info_3: position
 #
 #-- Now Playing row 4 --#
 # What row 4 under the song's title shows on the playing screen.
 # Possible Values: none, artist, album_artist, album, composer, genre,
 # year, track, position, format, bitrate, rating, plays, next, comment
-info_4: position
+info_4: none
 #
 #-- Now Playing row 5 --#
 # What row 5 under the song's title shows on the playing screen.
@@ -101,8 +101,8 @@ info_4: position
 # year, track, position, format, bitrate, rating, plays, next, comment
 info_5: none
 #
-#-- Now Playing row 6 --#
-# What row 6 under the song's title shows on the playing screen.
+#-- Above the cover --#
+# What the line above the cover shows on the playing screen.
 # Possible Values: none, artist, album_artist, album, composer, genre,
 # year, track, position, format, bitrate, rating, plays, next, comment
-info_6: none
+info_top: none

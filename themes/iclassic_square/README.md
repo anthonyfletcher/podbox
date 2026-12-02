@@ -8,8 +8,9 @@
 
 Modified to support dynamic colours and album/artist art, and redrawn after
 the iPod classic: a 20px title bar with the play state on the left and a
-glass battery on the right, gradient selection, the cover's reflection, six
-rows of your choosing and a glass progress bar with its own reflection on the
+glass battery on the right, shuffle and repeat under the battery,
+gradient selection, the cover's reflection, five
+rows of your choosing and a two-tone progress bar with its own reflection on the
 playing screen, menus beside the cover and every other list across the whole
 screen, a header over an album's tracks, a book's chapters and a podcast's
 episodes, the iPod's blue dot for what is left to hear of an episode or
@@ -67,14 +68,19 @@ All three versions have these:
 | `menu_cover` | `full`, `framed` | `full` | The cover beside the menus. `full` fills the right half of the screen, as the iPod does; `framed` shows it smaller, with its reflection and the song playing under it. |
 | `album_header` | `on`, `off` | `on` | The cover, name and counts above an album's tracks, a book's chapters and a podcast's episodes. `off` gives the list all its rows. |
 | `episode_notes` | `on`, `off` | `on` | The selected podcast episode's notes in a box below its list. `off` gives the list all its rows. |
-| `battery_number` | `off`, `on` | `off` | The charge left as a number beside the battery, in the title bar. `on` narrows the title between them to make room. |
-| `info_1` to `info_6` | see below | `artist`, `album`, `rating`, `position`, `none`, `none` | The six rows under the song's title on the playing screen, top to bottom. The first is bold. |
+| `time_in_title` | `off`, `on` | `on` | The time in place of Now Playing and of the main menu's title, on the 12- or 24-hour clock `Settings > System > Time & Date > Time Format` sets. |
+| `info_1` to `info_5` | see below | `artist`, `album`, `position`, `none`, `none` | The five rows under the song's title on the playing screen, top to bottom. The first is a shade stronger than the rest. A title too long for one line wraps onto two, and the title and rows are centred beside the cover. |
+| `info_top` | as the rows | `none` | The line above the cover on the playing screen, on the left. |
 
-Each of the six rows can show:
+To show the battery's charge as a number beside it, set
+`Settings > Appearance > Interface Elements > Battery Display` to `Numeric`.
+The title between them narrows to make room.
+
+Each of the five rows can show:
 
 | Value | Shows |
 |---|---|
-| `none` | Nothing: the row stays empty. |
+| `none` | Nothing: the row is left out and the rows below close up. |
 | `artist` | The artist, or the folder above the album's if the song has none. |
 | `album_artist` | The album artist, or the artist if the song has none. |
 | `album` | The album, or the song's folder if it has none. |
