@@ -320,6 +320,7 @@ void gui_synclist_init(struct gui_synclist * gui_list,
     gui_list->count_down = false;
     gui_list->unnumbered = false;
     gui_list->callback_get_item_disc = NULL;
+    gui_list->callback_get_item_duration = NULL;
     gui_list->generation = ++last_generation;
 }
 
