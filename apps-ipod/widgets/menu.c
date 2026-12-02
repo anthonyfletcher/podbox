@@ -1185,7 +1185,10 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                 case MT_SETTING:
                 case MT_SETTING_W_TEXT:
                 {
-                    do_setting_from_menu(temp, vps);
+                    /* The choices are a screen of their own, laid out by the
+                     * theme: a menu's own viewports (Time & Date shares the
+                     * screen with its clock) would draw over the theme's */
+                    do_setting_from_menu(temp, NULL);
                     init_menu_lists(menu, &lists, selected, false, vps, buf, sizeof buf);
                     redraw_lists = true;
 
