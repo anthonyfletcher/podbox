@@ -9,7 +9,7 @@ by-file question instead: which files differ from upstream, and why.
 | Tree | Baseline | Parent |
 | --- | --- | --- |
 | `apps-ipod/` | **`dd21a1d1d9`**, 2026-02-10 | [RockPod](https://github.com/nuxcodes/rockpod.git), which was already ~5 months behind Rockbox. Merges from Rockbox never update this tree, and RockPod's later fixes are tracked in their own table below. |
-| Everything else | **`b433cd0d5e`**, merged 2026-11-28 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
+| Everything else | **`a9f8caab08`**, merged 2026-12-02 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
 
 ## Status
 
@@ -366,7 +366,21 @@ upstream reverses itself (`git log --oneline <base>..rockbox/master --
 | 2026-11-22 | `61d784e3de` `11b58b5f74` `2cd9df1d7d` | translation updates | **N/A** | Translation. |
 | 2026-11-18 | the PSP, YP-P2, nano 4G, erosqnative, Sansa utf8proc, Creative ZEN and manual commits | other targets | **N/A** | |
 
-Complete through `b433cd0d5e` (2026-11-28), merged as `1e5ad2631f`.
+| 2026-11-29 | `ec31d1cf1a` `effd6cedf6` `a10b1fa058` | playback: the new track's id3 found under `id3_mutex`; id3 pinned while a track finishes loading; a resumed load keeps its cuesheet | **Adopted** | Ported to `apps-ipod/audio/playback.c`. |
+| 2026-11-26 | `1c1bd84975` | playback: drop unused folder art when rebuffering | **Adopted** | Ported. Art still waiting for its fill, or used by the current track in any slot, is kept. |
+| 2026-11-28 | `0fa78a6a33` `5a4f73e898` `e9d0a21605` | cuesheet with no tracks; the last track's index and title; `last_shuffled_start` inside the playlist | **Adopted** | Ported. |
+| 2026-10-11 | `c9cdedfb93` `0b341c70c6` | skin_engine: conditionals draw on a full refresh; a clear takes the whole album art box | **Adopted** | Ported. A clear covers the `%Cd` window's part of the box; a reflection still clears from the bitmap. |
+| 2026-10-27 | `a80beb9fa1` | cuesheet strings in a shared pool | **Adopted (independently)** | `cue_text()` here. |
+| 2026-11-29 | `fc967dd718` | mp4: stop reading a chapter track once the cuesheet is full | **Adopted (in part)** | The `lib/` half; our chapters are read by `apps-ipod/metadata/chapters.c`, which does not call it. |
+| 2026-11-29 | `bd3aa6088d` | storage: probe order in `CONFIG_STORAGE`, `CONFIG_STORAGE_HAS()` | **Adopted** | Our `CONFIG_STORAGE &` tests converted, in `apps-ipod/`, the bootloader and `storage_ata-6g.c`. |
+| 2026-10-31 | `dd228a7b70` `235ecc8821` `07174f64f6` `013d71d396` `1292dae515` `3b1f381c75` | flac: buffers sized by the stream, 7.1, 32-bit, stepped wide LPC, ARM Rice for large parameters, seek to the end | **Adopted** | `013d71d396` is our `3af00accfd`. Our refusal of streams over 24 bits goes, as they now decode. |
+| 2026-11-27 | `cb8d42cf9c` `8bfca3e7ff` `8b82fa33fd` | dircache name scan bounds; libm4a short atoms; s5l87xx clock gates with interrupts off | **Adopted** | |
+| 2026-11-24 | `4396ab00cf` `9ff11fe357` | hardware video decoder API; S5L8702 LCD double buffer, rotation, video interface | **Adopted** | The 6G keeps one LCD buffer, and our interrupt-safe lock. The 6G's VPU is still built with nothing in `apps-ipod/` to call it. |
+| 2026-11-29 | `6fc1ecb214` `b9e38f18c1` `3f9d104b26` `224877c7f3` | checkwps: endianness, bundled fonts checked, `-Wall -Wundef` | **Adopted** | `settings_list.c` warnings are upstream's own. |
+| 2026-11-28 | `38f2d4c58a` `78ad6d5630` | translation updates | **N/A** | Translation. |
+| 2026-11-29 | the nano 4G video, h264_player, mikmod, oscilloscope, Creative ZEN and plugin build commits | other targets and plugins | **N/A** | |
+
+Complete through `a9f8caab08` (2026-12-02), merged as `4e0582c8ef`.
 
 ---
 
