@@ -6802,7 +6802,7 @@ bool browser_db_album_header(struct browser_context *c,
             {
                 /* A missing tag is not evidence that the remaining tracks
                  * share one genre. Require every track to agree. */
-                h->genre[0] = '\\0';
+                h->genre[0] = '\0';
                 genre_conflict = true;
             }
             else if (!genre_seen)
@@ -6812,7 +6812,7 @@ bool browser_db_album_header(struct browser_context *c,
             }
             else if (strcasecmp(h->genre, genre))
             {
-                h->genre[0] = '\\0';
+                h->genre[0] = '\0';
                 genre_conflict = true;
             }
         }
