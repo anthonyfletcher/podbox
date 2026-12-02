@@ -411,6 +411,8 @@ void usb_set_iap(bool enable);
 void usb_set_iap2_mode(int mode);
 /* The host has sent Apple's 0x53, as a car does; from the USB stack */
 void usb_car_found(void);
+/* The USB iAP accessory starts and stops playback itself, as a car does */
+bool usb_iap_drives_playback(void);
 
 /* Identify As: what an accessory is told the player is -- the USB product ID
  * and names from the next connection, and the iAP model number over USB and
