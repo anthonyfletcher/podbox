@@ -220,8 +220,8 @@ static enum themable_icons browser_get_fileicon(int selected_item, void * data)
          * the catalogue searches playlists, everything else searches files.
          *
          * Only themes that draw their own icon column override this -- Scrim
-         * and Themify_2 test for the row by name in their .sbs and use a
-         * search glyph. The rest fall through to here. */
+         * tests for the row by name in its .sbs and uses a search glyph. The
+         * rest fall through to here. */
         if (masked == FILE_ATTR_SEARCH)
             return (*local_tc->dirfilter == SHOW_M3U) ? Icon_Playlist
                                                       : Icon_Folder;
