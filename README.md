@@ -776,7 +776,7 @@ music**
 <summary>Details</summary>
 
 - Faster decoding with more ARM assembly resulting in less CPU usage - particularly beneficial for the iPod Video
-- Faster equalizer, Auditory Fatigue Reduction and Perceptual Bass Enhancement with more ARM
+- Faster equalizer, Reduce Harshness and Bass Enhancement with more ARM
   assembly resulting in less CPU usage - again - particularly beneficial for the iPod Video
 - Art is cached at the sizes the screens use, so lists and carousels stay smooth
   - `Settings > Library > Art Cache` for settings
@@ -786,6 +786,11 @@ music**
   the CPU to the decoder
 - The iPod Video's second processor decodes the music, MP3 included, leaving the main one for
   the equalizer, the screen, the menus and games
+- The iPod sleeps instead of switching off: left idle, or with Play held for about 3 seconds,
+  the screen goes dark and everything stays in memory, so any button wakes it where it was, with
+  no start-up
+  - `Settings > Battery & Power > Sleep After` sets how long it waits, and `Turn Off After Sleep`
+    how long it may sleep on battery before it switches off
 - Album and artist lists come straight from the database held in memory, so Album Covers, the
   charts and Random Album open quickly
 - The database loads into memory about five times faster at start-up
