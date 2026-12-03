@@ -291,9 +291,10 @@ static inline void usb_log_iap_error_args(int unused, ...)
                                     * the car asked for */
 #define USB_LOG_IAP2_COVER      11 /* c = AA_SOURCE_* << 24 | bytes, d = ms
                                     * to find it, and encode a cache one */
-#define USB_LOG_IAP2_RECONNECT  13 /* a car, while the sound card is on: the
-                                    * player leaves the bus and comes back
-                                    * without it */
+#define USB_LOG_IAP2_RECONNECT  13 /* the player leaves the bus and comes
+                                    * back: b = 0 a car, while the sound card
+                                    * is on, without it; b = 1 a car setting
+                                    * changed, with it */
 #define USB_LOG_IAP2_AUDIO_START 15 /* c = the mixer's rate, d = the stream's */
 #define USB_LOG_IAP2_AUDIO_TAKEN 16 /* b = ms counted, c = bytes the stream
                                      * took from playback, d = in chunks */

@@ -984,6 +984,25 @@ static void NORETURN_ATTR usb_thread(void)
             usb_configure_drivers(USB_INSERTED);
 #endif
             break;
+
+        /* A car setting changed with a host connected: off the bus and back,
+         * so the host enumerates the new offer, as at an unplug and a
+         * plug-in. Not with the disk handed over or about to be. */
+        case USB_CAR_SETTINGS:
+            if(usb_state != USB_INSERTED || !usb_host_present ||
+               exclusive_storage_enabled || usb_host_wants_storage())
+                break;
+            usb_log(USB_LOG_IAP2_EVENT, USB_LOG_IAP2_RECONNECT, 1, 0, 0);
+            usb_stack_enable(false);
+            sleep(HZ / 2);      /* long enough for a car to see it go */
+            usb_iap_set_iap2_mode(usb_iap2_mode);
+            usb_stack_enable(true);
+#ifdef HAVE_USB_POWER
+            usb_configure_drivers(usb_power_only ? USB_POWERED : USB_INSERTED);
+#else
+            usb_configure_drivers(USB_INSERTED);
+#endif
+            break;
 #endif
 
 #if defined(HAVE_USBSTACK) && !defined(BOOTLOADER)
@@ -1473,19 +1492,32 @@ void usb_set_hid(bool enable)
 #endif /* USB_ENABLE_HID */
 
 #ifdef USB_ENABLE_IAP
-/* Takes effect at the next connection, either way: off mid-connection would
+/* What a host is offered changed: one connected now is shown it at once
+ * (USB_CAR_SETTINGS), else the next connection takes it */
+static void usb_car_setting_changed(void)
+{
+    queue_post(&usb_queue, USB_CAR_SETTINGS, 0);
+}
+
+/* Takes effect at the next enumeration, either way: off mid-connection would
  * skip the driver's disconnect at unplug, leaving the mixer on the iAP
  * sink. */
 void usb_set_iap(bool enable)
 {
+    if(usb_iap == enable)
+        return;
     usb_iap = enable;
+    usb_car_setting_changed();
 }
 
-/* At the next connection too: off mid-session would leave a car's link
+/* At the next enumeration too: off mid-session would leave a car's link
  * running with nothing answering it */
 void usb_set_iap2_mode(int mode)
 {
+    if(usb_iap2_mode == mode)
+        return;
     usb_iap2_mode = mode;
+    usb_car_setting_changed();
 }
 
 /* The iPod Classic's are the 160 GB model's, which serial iAP reports where
@@ -1505,8 +1537,12 @@ static int identity = USB_IDENTITY_OWN;
 
 void usb_set_identity(int new_identity)
 {
-    if(new_identity >= 0 && new_identity < (int)ARRAYLEN(identities))
+    if(new_identity >= 0 && new_identity < (int)ARRAYLEN(identities) &&
+       new_identity != identity)
+    {
         identity = new_identity;
+        usb_car_setting_changed();
+    }
 }
 
 const struct usb_identity* usb_identity(void)

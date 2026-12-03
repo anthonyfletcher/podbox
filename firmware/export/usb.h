@@ -129,6 +129,7 @@ enum
 #endif
 #ifdef USB_ENABLE_IAP
     USB_CAR_RECONNECT,       /* Event - a car: again without the sound card */
+    USB_CAR_SETTINGS,        /* Event - a car setting changed: again with it */
 #endif
 #endif
 #ifdef USB_FIREWIRE_HANDLING

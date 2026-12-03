@@ -42,7 +42,7 @@
  *   - playlists for iAP2: the Playlist category's rows as lists of keys,
  *     read together, and the Queue as one of its own
  *   - artwork for iAP2: the playing track's JPEG, read on the worker, and
- *     the next one's encoded ahead
+ *     the next one's encoded ahead, or the disk woken for it
  *   - the player's name
  ****************************************************************************/
 
@@ -240,7 +240,7 @@ static void play_tracks(uint32_t start);
 static void play_mix(int mix);
 static void play_on_repeat(void);
 static void read_artwork(intptr_t request);
-static void prefetch_artwork(void);
+static void prefetch_artwork(bool wake);
 static void read_lists(intptr_t what);
 
 static void worker(void)
@@ -259,7 +259,7 @@ static void worker(void)
         }
         if (ev.id == EV_PREFETCH)
         {
-            prefetch_artwork();
+            prefetch_artwork(ev.data);
             continue;
         }
         if (ev.id == EV_LIST)
@@ -1832,8 +1832,9 @@ void iap_library_queue_done(void)
  * into a ring of blocks the USB side sends from a packet's worth at a time.
  * Trap: a read per packet seeks the disk away from the buffering thread
  * hundreds of times a cover, and on the 5G the new track's audio runs dry.
- * An image is sent as stored, and larger ones than ART_MAX not at all; a
- * cache thumbnail is encoded as a JPEG first, into art_jpeg. The next
+ * An image is sent as stored when it is a JPEG a car shows (car_jpeg()) of
+ * ART_MAX at most, and is otherwise replaced by the thumbnail; a cache
+ * thumbnail is encoded as a JPEG first, into art_jpeg. The next
  * track's thumbnail is encoded there ahead of time, once the playing one's
  * cover has gone, so that it is ready the moment the track starts. */
 #define ART_MAX   (512 * 1024)
@@ -1940,11 +1941,77 @@ static int car_preference(void)
     return global_settings.car_artwork - 1;
 }
 
+/* Whether the image at pos is a JPEG a car shows, as an iPhone sends one:
+ * SOI, a baseline frame (SOF0, or SOF1 of 8 bits) within 64 segments before
+ * the scan, and EOI at its end. A progressive JPEG, or a PNG named .jpg, is
+ * not. */
+static bool car_jpeg(int fd, off_t pos, off_t size)
+{
+    const off_t end = pos + size;
+    uint8_t b[5];
+    bool baseline = false;
+
+    if (size < 4 || lseek(fd, end - 2, SEEK_SET) != end - 2 ||
+        read(fd, b, 2) != 2 || b[0] != 0xFF || b[1] != 0xD9 ||
+        lseek(fd, pos, SEEK_SET) != pos ||
+        read(fd, b, 2) != 2 || b[0] != 0xFF || b[1] != 0xD8)
+        return false;
+    pos += 2;
+    for (int i = 0; i < 64 && pos + 4 <= end; i++)
+    {
+        if (lseek(fd, pos, SEEK_SET) != pos || read(fd, b, 5) < 4 ||
+            b[0] != 0xFF)
+            return false;
+        if (b[1] == 0xFF)       /* a fill byte */
+        {
+            pos++;
+            continue;
+        }
+        if (b[1] == 0xDA)
+            return baseline;
+        if (b[1] == 0xC0 || b[1] == 0xC1)
+            baseline = b[4] == 8;
+        else if (b[1] >= 0xC2 && b[1] <= 0xCF &&
+                 b[1] != 0xC4 && b[1] != 0xC8 && b[1] != 0xCC)
+            return false;       /* progressive, lossless or arithmetic */
+        pos += 2 + (b[2] << 8 | b[3]);
+    }
+    return false;
+}
+
+/* The stored image's size, positioned at its start, when it is one a car
+ * shows and not past ART_MAX; else 0 */
+static uint32_t stored_cover(int fd)
+{
+    off_t size = art_source.size;
+    if (size < 0)
+        size = lseek(fd, 0, SEEK_END);
+    if (size > 0 && size <= ART_MAX &&
+        car_jpeg(fd, art_source.pos, size) &&
+        lseek(fd, art_source.pos, SEEK_SET) == art_source.pos)
+        return size;
+    return 0;
+}
+
+/* The track's thumbnail, encoded. Trap: encoding at the worker's raised
+ * priority takes the CPU from the codec just as the new track starts. */
+static uint32_t thumbnail_cover(int priority)
+{
+#ifdef HAVE_PRIORITY_SCHEDULING
+    thread_set_priority(worker_id, priority);
+#else
+    (void)priority;
+#endif
+    return cache_jpeg(art_source.path, false);
+}
+
 static void read_artwork(intptr_t request)
 {
     int fd = -1;
     uint32_t left = 0, sent = 0;
     const long start = current_tick;
+    bool thumbnail_tried = false;
+    int priority = 0;
 
     /* Trap: a find that timed out can still be queued when the next is
      * posted, and reading both fills the ring a second time with nobody
@@ -1956,19 +2023,15 @@ static void read_artwork(intptr_t request)
     /* Trap: at background priority the worker waits behind the codec and
      * the library sync, seconds before the first bytes and a cover at a
      * fraction of the 140 KB/s the car takes from an iPhone */
-    int priority = thread_set_priority(worker_id, PRIORITY_USER_INTERFACE);
+    priority = thread_set_priority(worker_id, PRIORITY_USER_INTERFACE);
 #endif
     if (!albumart_find_source(&art_track, car_preference(), true,
                               &art_source))
         art_source.kind = AA_SOURCE_NONE;
     if (art_source.kind == AA_SOURCE_CACHE)
     {
-#ifdef HAVE_PRIORITY_SCHEDULING
-        /* Trap: encoding at the raised priority takes the CPU from the
-         * codec just as the new track starts */
-        thread_set_priority(worker_id, priority);
-#endif
-        left = cache_jpeg(art_source.path, false);
+        thumbnail_tried = true;
+        left = thumbnail_cover(priority);
         /* Unreadable, or too busy even at 60: the image itself, if any */
         if (!left &&
             (art.cancel || leaving ||
@@ -1979,14 +2042,18 @@ static void read_artwork(intptr_t request)
     }
     if (art_source.kind != AA_SOURCE_NONE &&
         art_source.kind != AA_SOURCE_CACHE &&
-        (fd = open(art_source.path, O_RDONLY)) >= 0)
+        (fd = open(art_source.path, O_RDONLY)) >= 0 &&
+        !(left = stored_cover(fd)))
     {
-        off_t size = art_source.size;
-        if (size < 0)
-            size = lseek(fd, 0, SEEK_END);
-        if (size > 0 && size <= ART_MAX &&
-            lseek(fd, art_source.pos, SEEK_SET) == art_source.pos)
-            left = size;
+        close(fd);
+        fd = -1;
+        /* Not one a car shows: the thumbnail instead, if there is one */
+        if (thumbnail_tried || art.cancel || leaving ||
+            !albumart_find_source(&art_track, AA_PREFER_CACHE, true,
+                                  &art_source) ||
+            art_source.kind != AA_SOURCE_CACHE ||
+            !(left = thumbnail_cover(priority)))
+            art_source.kind = AA_SOURCE_NONE;
     }
 
     usb_log(USB_LOG_IAP2_EVENT, USB_LOG_IAP2_COVER, 0,
@@ -2048,26 +2115,44 @@ bool iap_library_artwork_busy(void)
     return art.reading;
 }
 
-static void prefetch_artwork(void)
+/* The next track's thumbnail encoded; with wake, a stored image's head read
+ * as well, which spins the disk up for the change */
+static void prefetch_artwork(bool wake)
 {
     if (!art.prefetch_stop &&
         albumart_find_source(&pools->art_next, car_preference(), true,
-                             &art_source) &&
-        art_source.kind == AA_SOURCE_CACHE)
-        cache_jpeg(art_source.path, true);
+                             &art_source))
+    {
+        if (art_source.kind == AA_SOURCE_CACHE)
+            cache_jpeg(art_source.path, true);
+        else if (wake)
+        {
+            const int fd = open(art_source.path, O_RDONLY);
+            if (fd >= 0)
+            {
+                stored_cover(fd);
+                close(fd);
+            }
+        }
+    }
     art.prefetching = false;
 }
 
 /* Looked at once a second, and taken once a track: only while the disk is
  * spinning, or in the playing track's last PREFETCH_LEAD ms, when the cover
  * would be read at the change anyway. The lead covers the two to three
- * seconds the 5G takes to encode one. */
+ * seconds the 5G takes to encode one. A disk asleep in the last WAKE_LEAD
+ * ms is woken for a stored image, read at the change: its 1 to 2 s of
+ * spin-up are longer than a car waits for a cover. */
 #define PREFETCH_LEAD (20 * 1000)
+#define WAKE_LEAD     (3 * 1000)
 
 void iap_library_artwork_prefetch(void)
 {
     static long next_look;
-    const struct mp3entry *id3;
+    static bool woken;      /* art_next's disk wake has been posted */
+    const struct mp3entry *id3, *next;
+    bool wake;
 
     if (!pools || building || art.reading || art.prefetching ||
         car_preference() == AA_OFF || TIME_BEFORE(current_tick, next_look))
@@ -2077,13 +2162,24 @@ void iap_library_artwork_prefetch(void)
     if (!id3 || (!storage_disk_is_active() &&
                  id3->elapsed + PREFETCH_LEAD < id3->length))
         return;
-    id3 = audio_next_track();
-    if (!id3 || !strcmp(id3->path, pools->art_next.path))
+    next = audio_next_track();
+    if (!next)
         return;
-    copy_mp3entry(&pools->art_next, id3);
+    if (strcmp(next->path, pools->art_next.path))
+    {
+        copy_mp3entry(&pools->art_next, next);
+        woken = false;
+        wake = false;
+    }
+    else if (!woken && id3->elapsed + WAKE_LEAD >= id3->length &&
+             !storage_disk_is_active() &&
+             !(audio_status() & AUDIO_STATUS_PAUSE))
+        wake = woken = true;
+    else
+        return;
     art.prefetch_stop = false;
     art.prefetching = true;
-    queue_post(&worker_q, EV_PREFETCH, 0);
+    queue_post(&worker_q, EV_PREFETCH, wake);
 }
 
 int iap_library_artwork_state(uint32_t *size)

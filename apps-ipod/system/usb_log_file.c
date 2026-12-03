@@ -247,8 +247,9 @@ static void usb_log_format_iap2_event(const struct usb_log_entry *e, char *p,
                      "taken across the gap", c, d);
             break;
         case USB_LOG_IAP2_RECONNECT:
-            snprintf(p, size, "iap2: a car, so connecting again without the "
-                     "sound card");
+            snprintf(p, size, e->b ? "a car setting changed, so connecting "
+                     "again with it" : "iap2: a car, so connecting again "
+                     "without the sound card");
             break;
         case USB_LOG_IAP2_COVER:
         {
