@@ -1657,7 +1657,9 @@ Whether auto-repeat -- a held button -- clicks each time or only once.
 [accessory protocol]
 Answers docks, car kits and remotes that speak Apple's accessory protocol, over
 the dock connector or USB. Off, they get no reply: a dock charges but will not
-play or take its remote. Changes to USB take effect at the next connection.
+play or take its remote. Changed with something connected over USB, the
+player drops off USB for a moment and comes back with the change, unless a
+computer has the disk: then it waits for the next connection.
 
 [iap2 accessories]
 Answers cars and other accessories that expect an iPhone, over USB. Auto
@@ -1665,7 +1667,9 @@ knows a car by a request of Apple's that a car sends and a computer does
 not, and waits a second before handing a computer the disk, so a car never
 takes it. On answers any accessory that asks and never offers the disk: a
 computer gets none, and may retry the connection for a moment first. Off
-answers none, as an iPod does. Changes take effect at the next connection.
+answers none, as an iPod does. Changed with something connected over USB,
+the player drops off USB for a moment and comes back with the change, unless a
+computer has the disk: then it waits for the next connection.
 Shown only while Accessory Protocol is on.
 With USB Sound Card on, a car makes the player drop off USB for a moment and come back
 without the sound card.
@@ -1673,7 +1677,9 @@ without the sound card.
 [identify as]
 The model a car or dock is told the player is. Try another if an accessory
 takes control but plays nothing: some judge what a player can do by its model.
-Changes over USB take effect at the next connection. A computer with Apple's
+Changed with something connected over USB, the player drops off USB for a
+moment and comes back with the change, unless a computer has the disk: then it
+waits for the next connection. A computer with Apple's
 drivers may not show the disk with iPhone 4 or iPhone 5 or later. iPhone 5
 or later is for head units that accept only Lightning iPhones, such as
 Uconnect 5. Any model but This Player also gives Apple's maker and product
@@ -1737,8 +1743,9 @@ What a USB connection does: present the disk to the computer, or charge only.
 Charge only suits a plug that would otherwise take the disk and interrupt
 playback. Docks and cars that play from the player over USB still work.
 
-Drive Only presents the disk and nothing else, for a car stereo that reads
-iPods as USB drives but does not see this one. It overrides Accessory
+Drive Only presents the disk and nothing else, as an ordinary USB stick
+rather than an iPod, for a car stereo that does not see the player or says
+it is not supported. It overrides Accessory
 Protocol, Support iPhone Accessories, Identify As, USB Sound Card, USB HID and
 USB DAC Output without changing them, so cars and docks that play from the
 player over USB do not work until it is switched back. Docks on the dock

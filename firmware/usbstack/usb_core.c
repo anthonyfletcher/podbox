@@ -943,6 +943,7 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
 
     switch(type) {
         case USB_DT_DEVICE:
+            device_descriptor.idVendor = USB_VENDOR_ID;
             device_descriptor.idProduct = USB_PRODUCT_ID;
 #ifdef USB_ENABLE_IAP
             /* Identify As, only with Accessory Protocol on; the sound
@@ -954,6 +955,13 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
             if(drivers[USB_DRIVER_AUDIO]->enabled)
                 device_descriptor.idProduct = USB_PRODUCT_ID_AUDIO;
 #endif
+            /* Drive Only is a common USB stick (a SanDisk Cruzer Blade):
+             * some car stereos stop at Apple's IDs and never configure */
+            if(usb_drive_only())
+            {
+                device_descriptor.idVendor = 0x0781;
+                device_descriptor.idProduct = 0x5567;
+            }
             device_descriptor.bNumConfigurations = offered_configs();
             ptr = &device_descriptor;
             size = sizeof(struct usb_device_descriptor);
