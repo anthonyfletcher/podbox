@@ -78,7 +78,7 @@ static void prose_measure(struct dialog *d, struct screen *s,
     max = sh * PROSE_H_PCT / 100;
     /* Everything but the text: the gap above the button, the button, the
      * frame and the title */
-    fixed = fh / 2 + fh + 8 + in.top + in.bottom +
+    fixed = fh / 2 + fh + 2 * DIALOG_PX_Y(4) + in.top + in.bottom +
             dialog_title_height(p->title);
     lines = prose_wrap(p->body, box->width - in.left - in.right
                                 - PROSE_BAR_W - PROSE_BAR_GAP, box->font);
@@ -122,7 +122,7 @@ static void prose_draw(struct dialog *d, struct screen *s,
 {
     struct prose *p = data;
     int fh = font_get(content->font)->height;
-    int bh = fh + 8;
+    int bh = fh + 2 * DIALOG_PX_Y(4);
     int top = dialog_title_height(p->title);
     /* Room for the scrollbar whether or not one is drawn. Measuring against
      * the full width and re-measuring narrower once a bar turns out to be
@@ -185,7 +185,7 @@ static void prose_draw(struct dialog *d, struct screen *s,
                            p->focus == PROSE_BUTTONS);
         return;
     }
-    gap = 6;
+    gap = DIALOG_PX_X(6);
     btn_w = (content->width - gap) / 2;
 
     /* Neither button is highlighted while the text has focus: nothing is

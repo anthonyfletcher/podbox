@@ -32,9 +32,9 @@
 #include "edit_line.h"
 #include "speech/talk.h"
 
-#define KBD_MARGIN 12        /* horizontal gap from the display edge to the box */
-#define KBD_BTN_GAP 10       /* gap between the Cancel and OK buttons */
-#define KBD_BTN_PAD_Y 5      /* vertical padding inside each button */
+#define KBD_MARGIN DIALOG_PX_X(12) /* horizontal gap from the display edge */
+#define KBD_BTN_GAP DIALOG_PX_X(10) /* gap between the Cancel and OK buttons */
+#define KBD_BTN_PAD_Y DIALOG_PX_Y(5) /* vertical padding inside each button */
 
 struct kbd_edit {
     struct edit_line ed;

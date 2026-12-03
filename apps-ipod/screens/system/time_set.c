@@ -72,9 +72,9 @@ static void say_time(int cursorpos, const struct tm *tm)
 #define IDX_MONTH   4
 #define IDX_DAY     5
 
-#define TS_MARGIN    12   /* gap from the display edge to the box */
-#define TS_BTN_GAP   10   /* gap between the Cancel and OK buttons */
-#define TS_BTN_PAD_Y  5   /* vertical padding inside each button */
+#define TS_MARGIN    DIALOG_PX_X(12) /* gap from the display edge to the box */
+#define TS_BTN_GAP   DIALOG_PX_X(10) /* gap between the Cancel and OK buttons */
+#define TS_BTN_PAD_Y DIALOG_PX_Y(5)  /* vertical padding inside each button */
 
 /* Selection runs through the fields, then Cancel, then OK. */
 struct ts_edit

@@ -38,6 +38,10 @@ struct button_mapping;
 
 struct dialog;
 
+/* Spacing in pixels of a 320x240 screen, scaled to this one */
+#define DIALOG_PX_X(n) ((n) * LCD_WIDTH / 320)
+#define DIALOG_PX_Y(n) ((n) * LCD_HEIGHT / 240)
+
 /* ---------------------------------------------------------------------- *
  * Style                                                                  *
  * ---------------------------------------------------------------------- */

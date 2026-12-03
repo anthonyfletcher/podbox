@@ -25,11 +25,11 @@
 /* Message box geometry: at most the display width minus a horizontal margin,
  * height fitted to the content and centred vertically. The inner padding
  * between the border and the contents is the style's box_margin. */
-#define YN_MARGIN 12   /* horizontal gap from the display edge to the box */
+#define YN_MARGIN DIALOG_PX_X(12)   /* horizontal gap from the display edge */
 #define YN_MAX_LINES 16 /* cap on wrapped message display lines */
-#define YN_BTN_PAD_X 12 /* horizontal padding inside each button */
-#define YN_BTN_PAD_Y 5  /* vertical padding inside each button */
-#define YN_BTN_GAP   18 /* gap between the two buttons */
+#define YN_BTN_PAD_X DIALOG_PX_X(12) /* horizontal padding inside each button */
+#define YN_BTN_PAD_Y DIALOG_PX_Y(5)  /* vertical padding inside each button */
+#define YN_BTN_GAP   DIALOG_PX_X(18) /* gap between the two buttons */
 
 /* Per-run yes/no state, handed to the dialog callbacks via `data`. */
 struct yesno_ctx
