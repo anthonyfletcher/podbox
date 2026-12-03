@@ -1,24 +1,28 @@
-# Additional themes
+# Themes
 
-These themes have been modified to support features of PodBox. They are not in
-the build: each is a zip of its own on the
-[Themes release](https://github.com/anthonyfletcher/podbox/releases/tag/Themes),
-carrying the fonts it needs. Scrim, the theme PodBox starts with, ships with the
-firmware instead.
+These themes come in the PodBox zip and are updated with it. Pick one under
+`Settings > Appearance > Load Theme`.
 
-## themify_2
+## scrim
 
-<img src="themify_2/ss_2.png"/>
+<img src="scrim/ss_2.png"/>
 
-[Click for more information](themify_2/README.md)
+For the iPod Classic and iPod Video: the theme PodBox starts with on them.
+[Click for more information](scrim/README.md)
 
 ## iclassic_square
 
 <img src="iclassic_square/ss_1.png"/>
 
+For the iPod Classic and iPod Video.
 [Click for more information](iclassic_square/README.md)
+
+## For the iPod 4G
+
+[Scrim 160](scrim160/README.md), which the 4G starts with, and
+[iClassic 160](iclassic160/README.md).
 
 ## More
 
-Obsede' 2, Bony and Jive are in
+Themify 2, Obsede' 2, Bony and Jive are in
 [podbox-themes](https://github.com/anthonyfletcher/podbox-themes).

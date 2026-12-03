@@ -1167,8 +1167,8 @@ after the reveal.
   art's — that viewport clears its rectangle first, but if the rectangle fills
   it, nothing is lost.
 - **Use an antialiased font for text over a tint**, or the point is lost: the
-  blending happens at the glyph edges. Every font shipped with Themify_2 is
-  antialiased; one you convert yourself with `convbdf` is not.
+  blending happens at the glyph edges. A font converted with `convttf` is
+  antialiased by default; one converted with `convbdf` is not.
 - **Eight tints per viewport**; beyond that the extras are dropped.
 - **A conditional in a `%VB` viewport that changes branch repaints the whole
   skin**, because what the old branch drew there cannot be taken back out any

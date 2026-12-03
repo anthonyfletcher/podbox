@@ -5,7 +5,8 @@
   </picture>
 </h1>
 
-**PodBox is Rockbox, reworked for the iPod Classic and iPod Video.** Album covers and artist
+**PodBox is Rockbox, reworked for the iPod Classic and iPod Video, and for the iPod 4G's
+greyscale screen.** Album covers and artist
 photos sit beside every list, and the whole interface takes its colours from whatever is
 playing.
 
@@ -21,10 +22,11 @@ audiobook, read eBooks, and play games made for the click wheel - all on the pla
 
 # Quick start
 
-1. Check you have an iPod Classic (6th or 7th generation) or an iPod Video (5th or 5.5th
-   generation), with the Rockbox bootloader installed
+1. Check you have an iPod Classic (6th or 7th generation), an iPod Video (5th or 5.5th
+   generation) or an iPod 4G with a greyscale screen, with the Rockbox bootloader installed
 2. Coming from Rockbox or RockPod? Read [what changes](#coming-from-rockbox-or-rockpod) first
-3. Download `rockbox-ipod6g.zip` (Classic) or `rockbox-ipodvideo-5g.zip` (Video) from the
+3. Download `rockbox-ipod6g.zip` (Classic), `rockbox-ipodvideo-5g.zip` (Video) or
+   `rockbox-ipod4g.zip` (4G) from the
    [latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest)
 4. Unzip it into the root of the iPod's disk, so that the `.rockbox` folder sits alongside your
    music, and eject
@@ -37,9 +39,10 @@ The full steps are under [Installation](#installation).
 
 <img src="docs/podbox/images/ss_grid_art_colours.png" alt="Screenshot"/>
 
-The interface re-colours itself from the art of what is playing. PodBox ships with
+The interface re-colours itself from the art of what is playing. PodBox starts on
 [Scrim](themes/scrim/README.md), a new original theme built around it, with art filters, translucent
 panels and a spectrum visualiser. It comes in two variants with different Now Playing screens.
+[iClassic Square](themes/iclassic_square/README.md), after the iPod classic, comes with it.
 
 > **Want another look?** See [Installing themes](#installing-themes)
 
@@ -101,6 +104,10 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
     them out; in `Files`, `Cut`, `Copy` and `Delete`
   - `Menu` leaves without doing anything
 - `Back` and `Menu` behave the same way in every menu
+- Open the settings menus and Music lists on the row you last left, and the main menu on its
+  first row
+  - Off by default. `Settings > Appearance > Menus > Remember List Positions` and
+    `Menu Returns to Top`
 
 </details>
 
@@ -147,6 +154,12 @@ random and shuffled albums, playback history, and listening progress**
     plays every track
 - See an album's cover, artist, year, track count and length above its tracks
   - Theme dependent. Scrim shows it, and `Album Header` in its Theme Options turns it off
+  - An album on several discs numbers each disc from 1: 1-1, 1-2, then 2-1
+- Rate a track, or every track of an album, from 0 to 10
+  - Hold `Select` on it and select `Set Song Rating` or `Set Album Rating`
+- Choose a track while the queue plays and pick `Play Now`: it plays at once, and the rest of
+  the queue, shuffle and all, carries on after it
+  - Choosing the track that is already playing goes to Now Playing, without starting it again
 - See your most played, most recently played and forgotten albums and artists
   - `Music > Playback History`
 - Play what you have had on repeat: your most played tracks of last week, last month or the
@@ -155,6 +168,8 @@ random and shuffled albums, playback history, and listening progress**
   - `Settings > Playback > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
     tracks it holds, 30 by default
   - It counts the plays `Settings > Playback > Logging` records
+- Scrobble to Last.fm: set `Settings > Playback > Logging` to `On + Last.fm`, and it also
+  writes a scrobble log a computer can upload
 - See how much of an album or artist you have listened to
   - Hold `Select` on the album or artist and select `Listening Progress`
 - Add your own views to the Music menu or an artist's groupings above their albums
@@ -233,7 +248,8 @@ their own, a rewind when you resume and a sleep timer that stops at the end of a
     delete it
 - See the chapters of a book held in a single file
   - On by default for audiobooks and podcasts. `Settings > Playback > Chapter Marks`
-  - Reads the chapter marks in `.m4b` books and the chapter frames in `.mp3` ones
+  - Reads the chapter marks in `.m4b` and `.m4a` books, the chapter frames in `.mp3` ones and
+    the chapter comments in Ogg and Opus ones
   - While a book plays, hold `Select` on the Now Playing screen and choose `Browse Chapters`
 - Play audiobooks and podcasts faster or slower without changing the voice, and leave music as it is
   - `Settings > Playback > Spoken Word Speed`, or hold `Select` on the Now Playing screen
@@ -543,33 +559,78 @@ an album or your whole library sounds like**
 
 </details>
 
-## Equalizer
+## Sound
 
 <img src="docs/podbox/images/ss_grid_eq.png" alt="Screenshot"/>
 
-The equalizer is drawn as a curve, the sound it really makes, and you shape it while the music
-plays. Simple mode gives ten bands to raise and lower; Enhanced mode sets each band's frequency,
-Q and type as well.
+PodBox works on the sound before it leaves the player. On headphones it can put the music on a
+pair of speakers in a room in front of you, rather than inside your head, and keep the bass
+as you turn the volume down. Each pair of headphones, USB DAC, dock and car can have a sound
+setup of its own. See [`sound-guide.md`](docs/podbox/sound-guide.md) for what each effect
+does and when to use it.
 
-Features include: **a curve you shape while the music plays, presets you hear as you scroll, and
-boosts that never clip**
+Features include: **virtual speakers, bass kept at low volume, AutoEq headphone correction, sound
+profiles, bit-perfect playback, and an equalizer you shape as a curve while the music plays**
 
 <details>
 <summary>Details</summary>
 
-- `Settings > Sound > Equalizer > Edit EQ`
-  - The wheel sets a band's gain, `Left`/`Right` choose the band
-  - In Enhanced mode, `Select` moves between gain, frequency, Q and type
-  - Hold `Play` to hear the music without the EQ, and let go to hear it again
-  - Hold `Menu` for presets, saving, resetting, Auto Headroom and Enhanced Mode
-- Six built-in presets - Flat, Bass, Treble, Vocal, Loudness and Spoken - each played as you
-  scroll past it, then any you have saved
-  - `Settings > Sound > Equalizer > EQ Presets`
-- Boosting does not clip: Auto Headroom (on by default) turns the equalizer down by its highest
-  boost, and shows by how much
+- Hear the music on a pair of speakers in front of you rather than inside your head
+  - `Settings > Sound > Effects > Spatial > Crossfeed > Type` on `Virtual Speakers`, and
+    `Speaker Angle` for how wide they stand
+  - `Settings > Sound > Effects > Spatial > Room` adds the reflections of a small room
+    around them, so the music sounds in front and at a distance
+- Keep the bass when you turn the volume down: Loudness Compensation lifts it by as much as
+  your ears lose below the volume you usually play loud at
+  - Off by default. `Settings > Sound > Loudness Compensation` and `Reference Volume`
 - Sound Profiles save the whole sound setup but the volume, one per pair of headphones, and a
   Now Playing button switches between them
   - `Settings > Sound > Sound Profiles`
+- Give a USB DAC, or a dock or car, the same sound as your headphones, a setup of its own, or
+  none
+  - `Settings > Sound > Outputs > USB DAC Sound` and `Dock and Car Sound`
+  - A dock or car gets the music flat by default, so its own EQ is not stacked on yours
+- Shape the equalizer as a curve, the sound it really makes, while the music plays: ten bands
+  to raise and lower in Simple mode, and each band's frequency, Q and type in Enhanced mode
+  - `Settings > Sound > Equalizer > Edit EQ`. The wheel sets a band's gain, `Left`/`Right`
+    choose the band, and in Enhanced mode `Select` moves between gain, frequency, Q and type
+  - Hold `Play` to hear the music without the EQ, and let go to hear it again; a headphone
+    correction stays on, so you hear what your own bands add
+  - Hold `Menu` for presets, saving, resetting, Auto Headroom and Enhanced Mode
+  - Nine built-in presets - Flat, Neutral, Warm, Vivid, Bright, Bass Boost, Sub Bass, Late
+    Night and Spoken Word - each played as you scroll past it, then any you have saved:
+    `Settings > Sound > Equalizer > EQ Presets`
+  - Boosting does not clip: Auto Headroom (on by default) turns the equalizer down by its
+    highest boost, and shows by how much
+- Correct your headphones with AutoEq: a correction plays under your own EQ, so presets and
+  Edit EQ change only your bands, and the two are fitted into ten bands so they cost no more
+  than a full EQ curve
+  - Download your model's file from autoeq.app (equaliser: Rockbox), or AutoEq's
+    `ParametricEQ.txt`, into `.rockbox/eqs/headphones`, then choose it in
+    `Settings > Sound > Equalizer > Headphone Correction`
+  - A Sound Profile per pair of headphones carries its correction
+- Pause when headphones, a USB DAC, a dock or a car is unplugged, and carry on when it is
+  plugged back in
+  - `Settings > Playback > Pause on Unplug`
+- The volume bar ends at `Settings > Sound > Maximum Volume Limit`, 0 dB by default, so all of
+  it is usable. Raise the limit for headphones that need more power
+- Play 16-bit files bit for bit: with `Settings > Sound > Output Quality > Dithering` on
+  `Auto` and `Settings > Playback > Replaygain > Replaygain Type` on `Off` (both the default
+  on a new install), a 16-bit file reaches the DAC exactly as it is in the file
+- Hi-res files at 88.2, 96, 176.4 and 192 kHz are brought down to 44.1 or 48 kHz through a
+  proper filter, instead of by dropping samples, which let ultrasonic noise fold back into
+  what you hear
+- `System > Signal Path` draws the sound's way from the file to your headphones, dock, car
+  or DAC, with a stage for everything that changes it; the line stays in the accent colour
+  for as long as the track is still bit for bit. Turn the wheel to travel along it
+- On the iPod Video, power the audio chip at 3.0 V as Apple's firmware does, for a little less
+  hiss and a little more headroom
+  - Off by default. `Settings > Sound > Output Quality > Full Codec Voltage`
+- On the iPod Video, `Settings > Sound > Output Quality > Codec Reference` set to `Normal`
+  may lower hiss a little; on the iPod Classic, `Settings > Sound > Output Quality > Headphone
+  Amp Supply` set to `Full` keeps the headphone amplifier on its high supply, for some
+  battery - compare each by ear
+- `Output Quality` is hidden until `Settings > Settings Mode` is set to `Everything`
 
 </details>
 
@@ -707,7 +768,7 @@ reads the menus and your library's names, and documents read aloud**
 
 ## Performance Improvements
 
-Features include: **faster decoding and sound processing, bit-perfect 16-bit files, art cached for speed,
+Features include: **faster decoding and sound processing, art cached for speed,
 and - on the iPod Video - a second DMA engine for the screen and the second processor for the
 music**
 
@@ -727,12 +788,6 @@ music**
   the equalizer, the screen, the menus and games
 - Album and artist lists come straight from the database held in memory, so Album Covers, the
   charts and Random Album open quickly
-- Play 16-bit files bit for bit: with `Settings > Sound > Dithering` on `Auto` and
-  `Settings > Playback > Replaygain > Replaygain Type` on `Off` (both the default on a new
-  install), a 16-bit file reaches the DAC exactly as it is in the file
-- On the iPod Video, power the audio chip at 3.0 V as Apple's firmware does, for a little less
-  hiss and a little more headroom
-  - Off by default. `Settings > Sound > Full Codec Voltage`
 - The database loads into memory about five times faster at start-up
 - Saving a library update takes less time on a large library
 - A queue in which nothing can play stops, instead of trying the same tracks for ever under
@@ -748,16 +803,25 @@ music**
 
 | iPod | Generation | Years |
 |---|---|---|
-| **iPod Classic** | 6th / 7th gen | 2007–2014 |
+| **iPod 4G**, greyscale screen | 4th gen | 2004 |
 | **iPod Video** | 5th / 5.5th gen | 2005–2006 |
+| **iPod Classic** | 6th / 7th gen | 2007–2014 |
 
-Nothing else — not the Nano, Mini, Shuffle or Touch. If you have one of those,
+Nothing else — not the iPod photo (coming soon), Nano, Mini, Shuffle or Touch. If you have one of those,
 you want [Rockbox](https://www.rockbox.org) itself, which supports 80+ players.
 
-- **The 30 GB iPod Video**, with 32 MB of memory, is the one PodBox is tested on. The 60 and
-  80 GB models have 64 MB and have not been tested yet
-- **Flash storage** - iFlash boards and SD card adapters - works and is tested
-- **Large libraries** work; no upper limit has been tested
+### On the iPod 4G
+
+<img src="docs/podbox/images/ss_grid_ipod4g.png" alt="PodBox on the iPod 4G: the main menu and Now Playing"/>
+
+The 4G runs the same PodBox, drawn for its 160x128 screen in four greys, black on white.
+
+- **Two themes made for it come in its zip**: Scrim 160, which it starts on, and iClassic 160.
+  Themes made for the colour iPods do not fit its screen
+- **Covers are drawn in the four greys.** `Settings > Appearance > Interface Elements >
+  Art Dithering` chooses how: Smooth, Pattern or Classic
+- **`Settings > Appearance > Contrast`** sets how dark the screen draws
+- **The screen is slow to change**, so moving things smear: this impacts games
 
 ## Coming from Rockbox or RockPod
 
@@ -769,6 +833,11 @@ you want [Rockbox](https://www.rockbox.org) itself, which supports 80+ players.
 - **Any Rockbox theme works**, but without changes it will not show dynamic colours or art in
   lists
 - **Settings have moved.** Use `Settings > Search` to find one
+- **Rockbox's bookmarks are replaced** by each audiobook's own. The bookmarks you had in
+  audiobooks are carried over the first time; those in music are not
+- **Last.fm scrobbling** is `Settings > Playback > Logging` set to `On + Last.fm`
+- **A player synced by iTunes** keeps the click-wheel games' sounds out of the library, with
+  `Settings > Library > Database > Skip iPod Games` (on by default)
 
 ## Installing PodBox
 
@@ -779,15 +848,16 @@ you want [Rockbox](https://www.rockbox.org) itself, which supports 80+ players.
 
 Download the zip for your player from the
 [latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest) —
-`rockbox-ipod6g.zip` for the Classic, `rockbox-ipodvideo-5g.zip` for the Video — and unzip it
-into the root of the iPod's disk, so that the `.rockbox` folder sits alongside your music.
+`rockbox-ipod6g.zip` for the Classic, `rockbox-ipodvideo-5g.zip` for the Video,
+`rockbox-ipod4g.zip` for the 4G — and unzip it into the root of the iPod's disk, so that the
+`.rockbox` folder sits alongside your music.
 
 The zips include three Windows tools (see [First run](#first-run)). If your browser or
 antivirus blocks them, the `-no-tools` zips are the same without them.
 
-> **Optional: the PodBox bootloader.** With it the player starts PodBox even
-> when the hold switch is on, and holding Menu as it starts gives you Apple's
-> firmware. Download `podbox-bootloader.zip` from the
+> **Optional, on the iPod Classic and iPod Video: the PodBox bootloader.** With it the player
+> starts PodBox even when the hold switch is on, and holding Menu as it starts gives you
+> Apple's firmware. Download `podbox-bootloader.zip` from the
 > [Bootloader release](https://github.com/anthonyfletcher/podbox/releases/tag/Bootloader),
 > unzip it on a Windows PC and follow its `README.txt`. It installs over the
 > Rockbox bootloader.
@@ -801,9 +871,6 @@ a window on a Windows PC.
 Copy the iPod's `.rockbox` folder to your computer first, then unzip the new release over the
 old one. Your settings, library database, play counts and places in books are kept: the zip
 contains none of them.
-
-**If you use any of the [extra themes](#installing-themes), update them at the same time.**
-They are rebuilt for each release, and a theme made for new firmware can fail on old firmware.
 
 ## Going back
 
@@ -975,22 +1042,24 @@ The tools are for Windows only. On a Mac or Linux, leave the player to do the wo
 
 # Installing themes
 
-Scrim, the theme PodBox ships with, gets the most out of it. Any Rockbox theme works, but without
-changes it will not show dynamic colours or art in lists.
+PodBox comes with two themes, in the zip you install: Scrim, which it starts on and which gets
+the most out of it, and iClassic Square. Pick one under `Settings > Appearance > Load Theme`. Any
+Rockbox theme works too, but without changes it will not show dynamic colours or art in lists.
 
 <img src="docs/podbox/images/ss_grid_iclassic.png" alt="iClassic Square: the main menu and Now Playing"/>
 
-More [themes](themes/README.md) made for PodBox are a separate download, one zip each or all of
-them in `all-themes.zip`, from the
-[Themes release](https://github.com/anthonyfletcher/podbox/releases/tag/Themes):
+- [iClassic Square](themes/iclassic_square/README.md) - classic, dark and light, on the
+  iPod Classic and iPod Video
+- [iClassic 160](themes/iclassic160/README.md) - on the iPod 4G, beside Scrim 160
 
-- [themify 2](themes/themify_2/README.md)
-- [iclassic square](themes/iclassic_square/README.md) - classic, dark and light
+They are updated with PodBox itself, so there is nothing extra to download.
 
-Unzip onto the root of the iPod, the same way you installed PodBox, then pick
-it under `Settings > Appearance > Load Theme`. Each zip carries the fonts its theme needs, so
-they can be installed in any order and on their own. Update them whenever you
-[update PodBox](#updating).
+### More themes
+
+[PodBox Themes](https://github.com/anthonyfletcher/podbox-themes) has four more, made for
+PodBox, for the iPod Classic and iPod Video: Obsede' 2, Bony, Jive and Themify 2. Download one
+from its [latest release](https://github.com/anthonyfletcher/podbox-themes/releases/latest), or
+`all-themes.zip` for all four, and copy the `.rockbox` folder inside to the iPod.
 
 > **Find more themes in [Discussions](https://github.com/anthonyfletcher/podbox/discussions/categories/themes)**,
 > where people share the themes they make.
@@ -1007,9 +1076,10 @@ what a theme can do on PodBox that it cannot on stock Rockbox.
 
 # Connectivity
 
-Everything below works on both the iPod Video and the iPod Classic, apart from the earphone
+Everything below works on the iPod Video and the iPod Classic, apart from the earphone
 remote (see [Headphones](#headphones)), but it has been tested with only a small number
-of accessories. If you'd like to help with testing, please follow
+of accessories. The iPod 4G has all of it too, but only docks have been tested on it so far.
+If you'd like to help with testing, please follow
 [this guide](docs/podbox/connectivity-testing-guide.md).
 
 The USB and accessory settings below are under `Settings > System`, and some are shown only with
@@ -1017,11 +1087,10 @@ The USB and accessory settings below are under `Settings > System`, and some are
 
 ### Sound Card
 
-<img src="docs/podbox/images/conn_sound_card.svg" alt="The iPod as a USB sound card for a computer"/>
+<img src="docs/podbox/images/conn_sound_card.svg" alt="The iPod as a USB sound card for a laptop or an iPhone"/>
 
-Your iPod can act as a sound card - the computer plays through the iPod, out of its headphone
-socket, using the iPod's DAC.
-- Tested on Windows, macOS and Ubuntu
+Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays through the iPod, out of its headphone socket, using the iPod's hardware.
+- Tested on Windows, macOS, Ubuntu and iOS
 - `Settings > System > USB > USB Sound Card` - off by default; turning it on can need a restart
 - The click wheel sets the iPod's volume while the computer plays through it
 
@@ -1038,6 +1107,8 @@ headphone amp or DAC, which does the conversion instead of the iPod.
 - Most USB audio DACs should work; ones that only offer rates other than 44.1 and 48
   kHz will not
 - A DAC also works through a USB hub; the iPod uses the first device it finds on the hub
+- Where the DAC has its own volume control, the iPod's volume sets it, so the music reaches
+  the DAC bit for bit at any volume
 
 ### Docks and Receivers
 
@@ -1153,10 +1224,7 @@ Built on the work of:
 
 ### Themes
 
-- Themify 2
-  - Created by: Evan Kenny aka [Dook](https://d00k.net/)
-  - Licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.en)
-- iClassic Square (and its Dark and Light versions)
+- iClassic Square (and its Dark and Light versions, and iClassic 160 for the iPod 4G)
   - Created by: Humberto Santana
   - Licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.en)
 
@@ -1184,12 +1252,10 @@ its own `.rockbox/fonts/`. The links below point at one copy of each.
     Public License version 2 or later with the GNU font embedding exception, or
     the SIL Open Font License version 1.1 —
     [full text](themes/scrim/.rockbox/fonts/LICENSE-Seven-Fifteen.txt)
-- League Spartan Font
-  - Copyright 2020 The League Spartan Project Authors (https://github.com/theleagueof/league-spartan)
-  - Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari)
-  - Copyright 2026 Micro Noto Sans Authors (https://github.com/D0-0K/MicroNotoSans)
+- Galmuri Font, the iPod 4G themes' text font
+  - Copyright 2019-2025 Lee Minseo (https://github.com/quiple/galmuri)
   - Licensed under the SIL Open Font License, Version 1.1 —
-    [full text](themes/themify_2/.rockbox/fonts/LICENSE-LeagueSpartan.txt)
+    [full text](themes/scrim160/.rockbox/fonts/LICENSE-Galmuri.txt)
 - Fusion Pixel Font, the games' text font
   - Copyright 2022 TakWolf (https://github.com/TakWolf/fusion-pixel-font)
   - Drawn with Galmuri (Lee Minseo), Miseki Bitmap (Mark Li), BoutiqueBitmap7x7
@@ -1336,6 +1402,8 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - Playback, decoding, equalizer, carousel, damaged-file, file system and USB fixes, and
     MP3's decoding thread on the iPod Video's second processor; the designs of decoding
     there, screen transitions and Wheel Glide
+  - From its USB iAP work for cars: packets to a car no longer lost on the iPod Video,
+    and a car's repeat and shuffle kept to its session
 - RodBox by [@RodrigoM09](https://github.com/RodrigoM09)
   (https://github.com/RodrigoM09/RodBox), GPL v2
   - Disk, USB, earphone remote, playlist engine and Analyze Music fixes, and a USB DAC's
@@ -1343,7 +1411,7 @@ licences of everything inside it in full, in `LICENSES.txt`.
 - AstraPod by [@gfhdhytghd](https://github.com/gfhdhytghd)
   (https://github.com/gfhdhytghd/AstraPod), GPL v2
   - The USB Sound Card's mute, dock fixes, the iPod Classic's USB and file system fixes,
-    and crash screen and stack fixes
+    crash screen and stack fixes, and an audio buffer fix
 - rockbox-library-manager by cyberdeliaAI (https://github.com/cyberdeliaAI/rockbox-library-manager)
   - Album covers from Deezer, Apple and Discogs, and matching an album by its title and
     artist

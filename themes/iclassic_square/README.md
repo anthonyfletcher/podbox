@@ -20,7 +20,7 @@ With `Settings > Playback > Now Playing Screen > Select Action` set to
 `Scrub`, Select turns the progress bar into the iPod's scrubber: the bare
 track with a diamond that the wheel moves through the song.
 
-Three versions come in the one zip:
+Three versions come with PodBox:
 
 - `iclassic_square` - the original look.
 - `iclassic_square_dark` - white and grey on black.
@@ -46,16 +46,19 @@ do.
 
 <img src="ss_1.png"/>
 <img src="ss_2.png"/>
+<img src="ss_3.png"/>
 
 ### Dark:
 
 <img src="ss_dark_1.png"/>
 <img src="ss_dark_2.png"/>
+<img src="ss_dark_3.png"/>
 
 ### Light:
 
 <img src="ss_light_1.png"/>
 <img src="ss_light_2.png"/>
+<img src="ss_light_3.png"/>
 
 ## Preferences
 
@@ -68,7 +71,7 @@ All three versions have these:
 | `menu_cover` | `full`, `framed` | `full` | The cover beside the menus. `full` fills the right half of the screen, as the iPod does; `framed` shows it smaller, with its reflection and the song playing under it. |
 | `album_header` | `on`, `off` | `on` | The cover, name and counts above an album's tracks, a book's chapters and a podcast's episodes. `off` gives the list all its rows. |
 | `episode_notes` | `on`, `off` | `on` | The selected podcast episode's notes in a box below its list. `off` gives the list all its rows. |
-| `time_in_title` | `off`, `on` | `on` | The time in place of Now Playing and of the main menu's title, on the 12- or 24-hour clock `Settings > System > Time & Date > Time Format` sets. |
+| `time_in_title` | `off`, `on` | `on` | The time in place of Now Playing and of the main menu's title, on the 12- or 24-hour clock `Settings > System > Time & Date Settings > Time Format` sets. |
 | `info_1` to `info_5` | see below | `artist`, `album`, `position`, `none`, `none` | The five rows under the song's title on the playing screen, top to bottom. The first is a shade stronger than the rest. A title too long for one line wraps onto two, and the title and rows are centred beside the cover. |
 | `info_top` | as the rows | `none` | The line above the cover on the playing screen, on the left. |
 
@@ -117,9 +120,7 @@ part the album's colour and `no` keeps it white in Dark, black in Light.
 
 ## Installation
 
-Download the ZIP file from the release page [here](https://github.com/anthonyfletcher/podbox/releases/tag/Themes).
-
-Unzip and copy the .rockbox folder to the root of your iPod drive.
-
-Select `Settings > Appearance > Load Theme` and then `iclassic_square`,
-`iclassic_square_dark` or `iclassic_square_light` from the list
+iClassic Square comes in the PodBox zip for the iPod Classic and iPod Video,
+and is updated with it. Select `Settings > Appearance > Load Theme` and then
+`iclassic_square`, `iclassic_square_dark` or `iclassic_square_light` from the
+list.

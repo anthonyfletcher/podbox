@@ -9,6 +9,7 @@ own palettes.
 - What the colours look like: [setpal](#setpali-rgb), [getpal](#getpali),
   [loadpal](#loadpalpalname)
 - Colours made at run time: [the iPod's colours, and shades of any colour](#the-ipods-colours-and-shades-of-any-colour)
+- [On a screen of greys](#on-a-screen-of-greys): the iPod 4G
 - [Fades, flashes and cycling](#fades-flashes-and-cycling)
 
 ## How colour works
@@ -353,6 +354,51 @@ function draw() {
   background's tone.
 - In the IDE and `pbgvm`, each made-up album has colours of its own while
   its music plays. An exported web page gets black and white.
+
+## On a screen of greys
+
+The iPod 4G's screen shows four greys, `0x000000`, `0x555555`, `0xaaaaaa`
+and `0xffffff`, and is slow to change. Any other colour is made from a
+pattern of those four dots, and when it moves the pattern crawls and the
+slow screen smears it. Exactly those four greys are shown plain.
+
+| Call | Returns |
+|---|---|
+| `color.greys()` | how many greys the screen shows: 4 on the iPod 4G, 0 on a colour screen |
+
+A cart can look right there without a line of code: give it a palette
+file called `mono` and the iPod 4G loads that in place of the first
+palette at the start. `<name>_mono` does the same for each `<name>`
+that `loadpal` asks for. Colour players never load them, and `PAL.mono`
+still loads it on purpose anywhere.
+
+A cart that makes its colours at run time asks `color.greys()` and picks
+from the four instead. The example above, made ready for the iPod 4G:
+
+```js
+var GREYS = [0x000000, 0x555555, 0xaaaaaa, 0xffffff];
+
+function shades() {
+    playback.colors(c);
+    if (color.greys()) {
+        // 16-18 the sky and hills, 19-21 the text and ground, 22 the sun
+        var g = color.tone(c[0]) >= 50 ? [3, 2, 2, 0, 1, 1, 1]
+                                       : [0, 1, 1, 3, 2, 2, 2];
+        for (var i = 0; i < 7; i++) setpal(16 + i, GREYS[g[i]]);
+        return;
+    }
+    // ... the colour shades, as above
+}
+```
+
+- The iPod 4G draws at most 12 frames a second, however fast the cart
+  ticks: every tick still runs, so the game keeps its speed. Things that
+  move a few pixels a frame read better there than things that dart.
+- Choose **iPod 4G** under **Run as** in the IDE's Run menu to see a cart as that
+  screen shows it, and `pbgvm --greys 4` to run one so.
+- A cart that calls `color.greys()` needs a PodBox new enough to have it;
+  an older one says the game needs a newer PodBox. The `mono` palettes
+  need nothing: an older PodBox shows the colour ones.
 
 ---
 

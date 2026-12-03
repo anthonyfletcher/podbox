@@ -40,7 +40,8 @@ mygame/
   maps/*.json       MAP.<name>; objects as OBJ.<kind>
   objects.json      the object kinds and their properties, with defaults
   images/*.png      IMG.<name>; a lazy one needs img.load(IMG.<name>) first
-  palettes/*.gpl    PAL.<name>
+  palettes/*.gpl    PAL.<name>; mono.gpl and <name>_mono.gpl stand in on
+                    the iPod 4G's four greys (color.greys() is 4 there)
   sounds/*.json     SFX.<name> (jsfxr parameters)
   fonts/*.bdf       FONT.<name>
   data/*.json|txt   DATA.<name>

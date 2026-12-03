@@ -86,8 +86,9 @@ Inaudible on almost all material through headphones.
 
 Automatic adds it only where it is needed. A 16-bit file plays exactly as it is
 in the file, bit for bit, unless Replaygain or a sound effect changes it; 24-bit
-and lossy files are dithered. A USB DAC gets the same, with the volume at 0 dB
-or above. Always dithers everything.
+and lossy files are dithered. A USB DAC gets the same at any volume if it has
+its own volume control, and otherwise at 0 dB or above. Always dithers
+everything.
 
 [codec supply full]
 Powers the audio chip at 3.0 V, as Apple's firmware does, instead of 2.5 V. On
@@ -96,6 +97,18 @@ distorts.
 
 Changed while a track is playing or paused, it takes effect the next time the
 player starts.
+
+[codec reference]
+How firmly the audio chip holds the middle voltage its outputs swing around.
+Low Power is the long-standing default; Normal is the chip maker's value for
+playback, and may lower hiss a little. The difference has not been measured on
+a player, so listen to both.
+
+[headphone amp supply]
+How the headphone amplifier is powered. Adaptive moves it between a low and a
+high supply as the music needs, which saves battery; Full keeps it on the high
+one at all times, which costs some battery. The difference has not been
+measured on a player, so listen to both.
 
 [disk spindown]
 How long the drive sits idle before it is allowed to stop.
@@ -181,12 +194,15 @@ Output level, and the same value the volume buttons move. Shown in decibels
 below maximum, so -25 dB is quieter than -10 dB.
 
 [volume limit]
-A ceiling the volume control cannot pass. Useful with sensitive earphones,
-where the usable range is squeezed into the bottom of the scale.
+A ceiling the volume control cannot pass, and the top of the volume bar.
+Raise it above 0 dB for headphones that need more power; lower it for
+sensitive earphones, so the bar's whole length is usable.
 
 [action: Sound Profiles]
-Saves everything in Sound Settings except the volume under a name, so each
-pair of headphones keeps its own EQ, crossfeed and room. Pick one to load it;
+Saves the EQ, tone, effects, Replaygain and Dithering under a name, so each
+pair of headphones keeps its own EQ, crossfeed and room. The volume, Maximum
+Volume Limit and the audio chip's own settings stay as they are. Pick one to
+load it;
 its context menu saves over it, renames or deletes it. Set Select Action to
 Next Sound Profile to switch between them while listening.
 
@@ -204,7 +220,8 @@ balance it has when loud. Off on a dock, car or USB DAC.
 [loudness reference]
 The volume you play music loud at with these headphones. At or above it
 Loudness Compensation does nothing; below it the bass lift grows as you turn
-down, up to 12 dB.
+down, up to 12 dB. It can be set up to +6 dB on the iPod Video and the iPod
+4G, and +12 dB on the iPod Classic.
 
 [balance]
 Shifts the output towards one ear. Meant for correcting a hearing difference or
@@ -213,12 +230,13 @@ a worn earphone, not for effect.
 [channels]
 What ends up in each ear: normal stereo, both channels mixed to mono, one
 channel in both ears, the two swapped, or karaoke, which cancels whatever is
-common to both and so removes most centred vocals.
+common to both and so removes most centred vocals. Custom sets the width with
+Stereo Width.
 
 Mono is the useful one if you often listen with a single earbud.
 
 [stereo_width]
-Widens or narrows the stereo image. Below 100% pulls it towards mono; above
+Shown when Channels is Custom. Widens or narrows the stereo image. Below 100% pulls it towards mono; above
 pushes it apart, which can sound impressive briefly and tiring for long.
 
 [volume fade]
@@ -241,8 +259,7 @@ so it never clips. Direct Gain and the settings below it shape Custom only.
 
 [crossfeed angle]
 How far either side of straight ahead Virtual Speakers puts its speakers. 30
-Degrees is the usual stereo setup; 45 Degrees is wider. Has no effect on the
-other crossfeed types.
+Degrees is the usual stereo setup; 45 Degrees is wider.
 
 [crossfeed direct gain]
 The level of the sound that reaches the ear it was mixed for. Lowering it makes
@@ -275,13 +292,26 @@ higher levels sound further away, not louder.
 [room tail]
 Adds the room's fading echo after the reflections, so it sounds more like a
 real space. It can blur fast, busy music a little and uses more battery.
-Has no effect while Room is Off.
 
 [room reflections]
 How many reflections each ear hears. Fewer cost less battery. 8, Half Rate
 gives all eight for about the cost of four by working them out at half the
 sample rate, which can soften the very top of the reflections. It belongs to
 the player, so a sound profile leaves it as it is.
+
+[vinyl]
+Makes music sound as though it plays from a record: centred bass, a softer
+top end, a little distortion on loud passages, and surface noise. It is
+about 1 dB quieter than Off.
+
+[vinyl noise]
+How worn the record sounds. Light is a quiet hiss and the odd crackle;
+Medium adds pops and a tick on every turn; Heavy is a well-played record.
+Off keeps the rest of Vinyl with no noise.
+
+[vinyl wow]
+Adds the slow pitch wander of a turntable. Most easily heard on piano and
+long held notes.
 
 [eq enabled]
 Master switch for the ten-band equaliser. Changing a band in Edit EQ, or
@@ -317,6 +347,14 @@ it distorts if pushed.
 [pbe precut]
 Attenuates the signal so the harmonics the effect adds do not push it into
 clipping.
+
+[compressor]
+Evens out loud and quiet, so quiet passages stay audible on a noisy train or at
+a low volume. Light is barely noticeable; Strong holds the music close to one
+level, at the cost of its dynamics.
+
+Each choice sets the six settings below it, chosen by measuring real music so
+that none of them clips. Custom shows the six, to set by hand.
 
 [compressor threshold]
 The level above which compression starts, and the switch for the whole effect
@@ -363,13 +401,14 @@ Backs the gain off when applying it would push the track into clipping, rather
 than clipping it.
 
 [volume adjustment mode]
-Direct moves the volume in fixed decibel steps. Perceptual divides the range
-into steps that sound evenly spaced, which suits the bottom of the scale where
-a decibel is a large change.
+Direct moves the volume in fixed decibel steps. Perceptual divides the range,
+up to Maximum Volume Limit, into steps that sound evenly spaced, which suits
+the bottom of the scale where a decibel is a large change.
 
 [perceptual volume step count]
-How many steps Perceptual mode divides the range into. More steps mean finer
-control and more presses to cross the range. Used only in Perceptual mode.
+How many steps Perceptual mode divides the range into, up to Maximum Volume
+Limit. More steps mean finer control and more presses to cross the range. Used
+only in Perceptual mode.
 
 [shuffle]
 Plays the current list in a random order. Changing it reshuffles what is
@@ -1098,9 +1137,8 @@ size, in two piles either side of the current one.
 How far a flick of the wheel carries. Affects both view modes.
 
 [album covers random spin]
-How many covers go past when holding Play picks an album at random, or Left
-and Right jump to the next letter or year. Long makes more of a show of it and
-takes a little longer to land.
+How many covers go past when holding Play picks an album at random. Long
+makes more of a show of it and takes a little longer to land.
 
 [album covers wheel glide]
 After a quick flick of the wheel, the covers coast on and slow to a stop, each
@@ -1148,6 +1186,10 @@ emphasis. Unset means the regular font is used for both.
 The font for a Liner Notes page's name, set over its banner. Unset, the page
 takes the tallest text font the theme has loaded.
 
+[font small]
+A smaller font for the line under a name, such as the artist under an album in
+Album Covers. Unset means the regular font is used.
+
 [backdrop]
 An image drawn behind everything. Loading a theme replaces it, and a theme that
 names none clears it rather than keeping the last one.
@@ -1179,10 +1221,16 @@ The thickness of the rule between rows, in pixels. Auto follows the font, and
 off draws none.
 
 [screen transitions]
-How one screen gives way to the next when you go into a menu, a list or Now
-Playing and back. Slide moves the new screen in from the side, as an iPod
-does; Off changes it at once. A theme can set it, and a change you make is
-kept with the theme you are using.
+How one screen gives way to the next when you go into a menu, a list, a
+carousel or Now Playing and back. Slide moves the new screen in from the side,
+as an iPod does; Off changes it at once. A theme can set it, and a change you
+make is kept with the theme you are using.
+
+[art dithering]
+How covers and other pictures are drawn in the screen's four greys. Smooth
+keeps the most detail in a photograph; Pattern uses the screen's own even
+texture, as menus and backgrounds do; Classic is starker and higher in
+contrast, with less in the shadows. iPod 4G only.
 
 [list separator color]
 The colour of the rule drawn between rows in lists. Only visible where the
@@ -1516,13 +1564,18 @@ than the backlight alone, and costs a moment to wake.
 Panel brightness. Second only to the backlight timeout as a drain on the
 battery.
 
+[contrast]
+How dark the screen draws, on the iPod 4G's grey panel. Higher makes black
+blacker but darkens the two greys between; lower lightens everything.
+
 [idle poweroff]
 How long the player sits idle, not playing, before it goes to sleep: the
 screen goes dark and everything stays in memory, so any button wakes it where
 it was, with no start-up. Zero never sleeps.
 
 Holding Play for about 3 seconds also puts it to sleep, and holding it about 3
-seconds more switches it off. On the 4G the screen is blank while it sleeps.
+seconds more switches it off; the iPod Video and 4G do not switch off while
+charging. On the 4G the screen is blank while it sleeps.
 
 [sleep poweroff]
 How long the player may sleep on battery before it switches itself off.
@@ -1704,7 +1757,7 @@ Prefer Cache sends the art cache's 300-pixel cover, which appears at once,
 and the album's image while the cache has not reached it. The other choices
 send the image itself: sharper on a large screen, but a large one takes
 seconds to arrive; only a JPEG is sent as it is, and none over 512 KB. As Album
-Art follows the Album Art setting. Off sends none,
+Art follows the Now Playing Art Source setting. Off sends none,
 and a car that looks covers up itself shows its own.
 
 An older car or a dock gets the art cache's cover whichever is chosen, and none
@@ -2358,8 +2411,24 @@ right choose the band, and holding Menu opens a menu with presets, Save EQ
 Preset and the rest.
 
 Enhanced Mode adds each band's frequency, Q and type: Select moves between
-them. Hold Play to hear the music without the EQ. Leaving with a curve that
-is neither saved nor a built-in preset offers to save it.
+them. Hold Play to hear the music without your bands; a headphone correction
+stays on, drawn as the thin line. Leaving with a curve that is neither saved
+nor a built-in preset offers to save it.
+
+[action: Headphone Correction]
+Plays a correction for your headphones beside your own EQ, so presets and
+Edit EQ change only your bands and the correction stays. Put AutoEq's
+ParametricEQ.txt, or the Rockbox file autoeq.app makes, in
+/.rockbox/eqs/headphones; moving through the list plays each one.
+
+Corrections often lift the bass a lot, and with Auto Headroom on everything
+is turned down to make room, so the music gets quieter.
+
+[eq correction overflow]
+Your EQ and a headphone correction together can need more bands than the
+ten the player runs cheaply, so it fits them into ten. When no close fit
+exists, Keep Both plays them as they are, using more battery; Correction
+Only plays the correction alone.
 
 [action: EQ Presets]
 Nine built-in curves, then any presets you have saved. Moving through the

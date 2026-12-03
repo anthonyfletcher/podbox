@@ -51,74 +51,104 @@ Settings
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Volume | Output level, and the same value the volume buttons move. Shown in decibels below maximum, so -25 dB is quieter than -10 dB. | -25 dB |  |
-| Maximum Volume Limit | A ceiling the volume control cannot pass. Useful with sensitive earphones, where the usable range is squeezed into the bottom of the scale. | 12 dB (iPod Classic), 6 dB (iPod Video) |  |
-| Sound Profiles | Saves everything in Sound Settings except the volume under a name, so each pair of headphones keeps its own EQ, crossfeed and room. Pick one to load it; its context menu saves over it, renames or deletes it. Set Select Action to Next Sound Profile to switch between them while listening. | — |  |
+| Maximum Volume Limit | A ceiling the volume control cannot pass, and the top of the volume bar. Raise it above 0 dB for headphones that need more power; lower it for sensitive earphones, so the bar's whole length is usable. | 0 dB |  |
+| Sound Profiles | Saves the EQ, tone, effects, Replaygain and Dithering under a name, so each pair of headphones keeps its own EQ, crossfeed and room. The volume, Maximum Volume Limit and the audio chip's own settings stay as they are. Pick one to load it; its context menu saves over it, renames or deletes it. Set Select Action to Next Sound Profile to switch between them while listening. | — |  |
 | Bass | Lifts or cuts the low end. Bass Cutoff decides how far up it reaches. | 0 dB |  |
-| Bass Cutoff | The frequency Bass works below. A lower number lifts only the deepest notes; a higher one reaches up into the lower mids and can muddy voices. Only does anything while Bass is set away from zero. | 2 (iPod Classic), 1 (iPod Video) | **Adv** |
+| Bass Cutoff | The frequency Bass works below. A lower number lifts only the deepest notes; a higher one reaches up into the lower mids and can muddy voices. Only does anything while Bass is set away from zero. | 2 (iPod Classic), 1 (iPod Video); not on the iPod 4G | **Adv** |
 | Treble | Lifts or cuts the high end. Treble Cutoff decides how far down it reaches. | 0 dB |  |
-| Treble Cutoff | The frequency Treble works above. Lower reaches down towards voices, higher affects only the very top. Only does anything while Treble is set away from zero. | 1 | **Adv** |
+| Treble Cutoff | The frequency Treble works above. Lower reaches down towards voices, higher affects only the very top. Only does anything while Treble is set away from zero. | 1 (not on the iPod 4G) | **Adv** |
 | Balance | Shifts the output towards one ear. Meant for correcting a hearing difference or a worn earphone, not for effect. | 0% |  |
-| Channel Configuration | What ends up in each ear: normal stereo, both channels mixed to mono, one channel in both ears, the two swapped, or karaoke, which cancels whatever is common to both and so removes most centred vocals. Mono is the useful one if you often listen with a single earbud. | Stereo |  |
-| Stereo Width | Widens or narrows the stereo image. Below 100% pulls it towards mono; above pushes it apart, which can sound impressive briefly and tiring for long. | 100% |  |
-| Dithering | Adds a very quiet noise when reducing bit depth, which trades a little hiss for the absence of a particular kind of distortion on very quiet passages. Inaudible on almost all material through headphones. Automatic adds it only where it is needed. A 16-bit file plays exactly as it is in the file, bit for bit, unless Replaygain or a sound effect changes it; 24-bit and lossy files are dithered. A USB DAC gets the same, with the volume at 0 dB or above. Always dithers everything. | Auto on a new install | **Adv** |
-| Full Codec Voltage | Powers the audio chip at 3.0 V, as Apple's firmware does, instead of 2.5 V. On paper that is a little less hiss and a little more headroom before loud music distorts. Changed while a track is playing or paused, it takes effect the next time the player starts. | No | **Adv** |
-| Auditory Fatigue Reduction | Tames the harshness that makes long listening tiring, mostly in the upper mids. If you can hear it working, it is set too high. | Off |  |
-
-### Sound Settings — Spatial — Crossfeed
-
-| Setting | What it does | Default | |
-|---|---|---|---|
-| Crossfeed | Bleeds a little of each channel into the other, with a delay, so headphones sound less like two separate sources bolted to your head. Most noticeable on older recordings mixed hard left and right. | Off |  |
-| Direct Gain | The level of the sound that reaches the ear it was mixed for. Lowering it makes the effect stronger by making the crossfed path relatively louder. | -1.5 dB | **Adv** |
-| Cross Gain | The level of the sound crossing to the other ear. The main strength control: closer to the direct gain means a narrower, more speaker-like image. | -6.0 dB | **Adv** |
-| High-Frequency Attenuation | How much the crossed-over sound is dulled. A real head blocks high frequencies far more than low ones, so this is what makes the effect sound natural rather than like an echo. | -16.0 dB | **Adv** |
-| High-Frequency Cutoff | The frequency above which the crossfed signal -- the part bled into the opposite ear -- starts being dulled. Lower values roll it off earlier and give a warmer, more distant effect. | 700 Hz | **Adv** |
-
-### Sound Settings — Spatial — Room
-
-| Setting | What it does | Default | |
-|---|---|---|---|
-| Room | Adds the reflections of a small room around a pair of speakers in front of you, so the music sounds in front and at a distance rather than inside your head. Use it with Crossfeed on. Larger rooms sound further away. | Off |  |
-| Room Level | How much room you hear against the music: at 100% as much as the music itself, at 50% a quarter of it. The overall volume is kept the same, so higher levels sound further away, not louder. | 50% | **Adv** |
-| Room Tail | Adds the room's fading echo after the reflections, so it sounds more like a real space. It can blur fast, busy music a little and uses more battery. Has no effect while Room is Off. | Off |  |
-| Room Reflections | How many reflections each ear hears. Fewer cost less battery. 8, Half Rate gives all eight for about the cost of four by working them out at half the sample rate, which can soften the very top of the reflections. It belongs to the player, so a sound profile leaves it as it is. | 8 (iPod Classic), 6 (iPod Video) | **Adv** |
-
-### Sound Settings — Spatial — Haas Surround
-
-| Setting | What it does | Default | |
-|---|---|---|---|
-| Haas Surround | Delay in milliseconds for the Haas effect, which widens the image by delaying part of the signal rather than by changing its level. Zero is off. | Off |  |
-| Balance | How the widened signal is weighted between left and right. | 35% | **Adv** |
-| f(x1) | The upper frequency limit of the Haas effect. The effect works by delaying part of the signal, which smears sound that has sharp attacks. Keeping the band away from the top end leaves cymbals and consonants alone. | 3400 Hz | **Adv** |
-| f(x2) | The lower frequency limit of the Haas effect. Bass carries most of the energy and almost none of the directional information, so leaving it out of the effect keeps the low end solid. | 320 Hz | **Adv** |
-| Side Only | Applies the effect only to the difference between the channels, leaving anything mixed to the centre -- usually the voice -- untouched. | No | **Adv** |
-| Dry / Wet Mix | How much of the effect is blended with the untouched signal. Lower values keep the original intact and add a suggestion of width. | 50% | **Adv** |
+| Loudness Compensation | Quiet music loses its bass first. This lifts the bass as you turn the volume down below the Reference Volume, by as much as your ears lose, so it keeps the balance it has when loud. Off on a dock, car or USB DAC. | Off |  |
+| Reference Volume | The volume you play music loud at with these headphones. At or above it Loudness Compensation does nothing; below it the bass lift grows as you turn down, up to 12 dB. It can be set up to +6 dB on the iPod Video and the iPod 4G, and +12 dB on the iPod Classic. | -10 dB |  |
 
 ### Sound Settings — Equalizer
 
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Enable EQ | Master switch for the ten-band equaliser. Changing a band in Edit EQ, or choosing a preset, switches it on. | No |  |
+| Headphone Correction | Plays a correction for your headphones beside your own EQ, so presets and Edit EQ change only your bands and the correction stays. Put AutoEq's ParametricEQ.txt, or the Rockbox file autoeq.app makes, in /.rockbox/eqs/headphones; moving through the list plays each one. Corrections often lift the bass a lot, and with Auto Headroom on everything is turned down to make room, so the music gets quieter. | Off |  |
+| If Too Many Bands | Your EQ and a headphone correction together can need more bands than the ten the player runs cheaply, so it fits them into ten. When no close fit exists, Keep Both plays them as they are, using more battery; Correction Only plays the correction alone. | Keep Both | **Adv** |
 | Auto Headroom | Sets Precut from the curve: the equaliser is turned down by as much as its highest boost, so a boosted preset does not clip. Off leaves Precut where you set it; the curve editor then shows by how much the curve clips. | Yes | **Adv** |
 | Precut | Attenuates everything before the equaliser runs, to leave room for bands you have boosted. Boosting a band without precut can push the signal past what the output can represent, which clips and sounds harsh. While Auto Headroom is on it is set for you and reads Auto; turn Auto Headroom off to set it yourself. | 0 dB | **Adv** |
 
-### Sound Settings — Perceptual Bass Enhancement
+### Sound Settings — Effects
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Perceptual Bass Enhancement | Adds harmonics above notes that are too low for small drivers to reproduce, so the ear infers the bass that is not physically there. Strength is a percentage; it distorts if pushed. | 0% |  |
-| Precut | Attenuates the signal so the harmonics the effect adds do not push it into clipping. | -2.5 dB | **Adv** |
+| Bass Enhancement | Adds harmonics above notes that are too low for small drivers to reproduce, so the ear infers the bass that is not physically there. Strength is a percentage; it distorts if pushed. | 0% |  |
+| Bass Enhancement Precut | Attenuates the signal so the harmonics the effect adds do not push it into clipping. | -2.5 dB | **Adv** |
+| Reduce Harshness | Tames the harshness that makes long listening tiring, mostly in the upper mids. If you can hear it working, it is set too high. | Off |  |
+| Channels | What ends up in each ear: normal stereo, both channels mixed to mono, one channel in both ears, the two swapped, or karaoke, which cancels whatever is common to both and so removes most centred vocals. Custom sets the width with Stereo Width. Mono is the useful one if you often listen with a single earbud. | Stereo |  |
+| Stereo Width | Shown when Channels is Custom. Widens or narrows the stereo image. Below 100% pulls it towards mono; above pushes it apart, which can sound impressive briefly and tiring for long. | 100% |  |
+| Vinyl | Makes music sound as though it plays from a record: centred bass, a softer top end, a little distortion on loud passages, and surface noise. It is about 1 dB quieter than Off. | Off |  |
+| Surface Noise | How worn the record sounds. Light is a quiet hiss and the odd crackle; Medium adds pops and a tick on every turn; Heavy is a well-played record. Off keeps the rest of Vinyl with no noise. | Light |  |
+| Wow and Flutter | Adds the slow pitch wander of a turntable. Most easily heard on piano and long held notes. | Off |  |
 
-### Sound Settings — Compressor
+### Sound Settings — Effects — Spatial — Crossfeed
 
 | Setting | What it does | Default | |
 |---|---|---|---|
+| Type | Bleeds a little of each channel into the other, with a delay, so headphones sound less like two separate sources bolted to your head. Most noticeable on older recordings mixed hard left and right. Virtual Speakers places the music on a pair of speakers in front of you, using measurements of how heads and ears hear them. It is quieter than Off, so it never clips. Direct Gain and the settings below it shape Custom only. | Off |  |
+| Speaker Angle | How far either side of straight ahead Virtual Speakers puts its speakers. 30 Degrees is the usual stereo setup; 45 Degrees is wider. | 30 Degrees |  |
+| Direct Gain | The level of the sound that reaches the ear it was mixed for. Lowering it makes the effect stronger by making the crossfed path relatively louder. | -1.5 dB | **Adv** |
+| Cross Gain | The level of the sound crossing to the other ear. The main strength control: closer to the direct gain means a narrower, more speaker-like image. | -6.0 dB | **Adv** |
+| High-Frequency Attenuation | How much the crossed-over sound is dulled. A real head blocks high frequencies far more than low ones, so this is what makes the effect sound natural rather than like an echo. | -16.0 dB | **Adv** |
+| High-Frequency Cutoff | The frequency above which the crossfed signal -- the part bled into the opposite ear -- starts being dulled. Lower values roll it off earlier and give a warmer, more distant effect. | 700 Hz | **Adv** |
+
+### Sound Settings — Effects — Spatial — Room
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Room Size | Adds the reflections of a small room around a pair of speakers in front of you, so the music sounds in front and at a distance rather than inside your head. Use it with Crossfeed on. Larger rooms sound further away. | Off |  |
+| Room Level | How much room you hear against the music: at 100% as much as the music itself, at 50% a quarter of it. The overall volume is kept the same, so higher levels sound further away, not louder. | 50% |  |
+| Room Tail | Adds the room's fading echo after the reflections, so it sounds more like a real space. It can blur fast, busy music a little and uses more battery. | Off |  |
+| Room Reflections | How many reflections each ear hears. Fewer cost less battery. 8, Half Rate gives all eight for about the cost of four by working them out at half the sample rate, which can soften the very top of the reflections. It belongs to the player, so a sound profile leaves it as it is. | 8 (iPod Classic), 6 (iPod Video, iPod 4G) | **Adv** |
+
+### Sound Settings — Effects — Spatial — Surround
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Delay | Delay in milliseconds for the Haas effect, which widens the image by delaying part of the signal rather than by changing its level. Zero is off. | Off |  |
+| Surround Balance | How the widened signal is weighted between left and right. | 35% | **Adv** |
+| High Band Cutoff | The upper frequency limit of the Haas effect. The effect works by delaying part of the signal, which smears sound that has sharp attacks. Keeping the band away from the top end leaves cymbals and consonants alone. | 3400 Hz | **Adv** |
+| Low Band Cutoff | The lower frequency limit of the Haas effect. Bass carries most of the energy and almost none of the directional information, so leaving it out of the effect keeps the low end solid. | 320 Hz | **Adv** |
+| Side Only | Applies the effect only to the difference between the channels, leaving anything mixed to the centre -- usually the voice -- untouched. | No | **Adv** |
+| Surround Amount | How much of the effect is blended with the untouched signal. Lower values keep the original intact and add a suggestion of width. | 50% |  |
+
+### Sound Settings — Effects — Compressor
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Strength | Evens out loud and quiet, so quiet passages stay audible on a noisy train or at a low volume. Light is barely noticeable; Strong holds the music close to one level, at the cost of its dynamics. Each choice sets the six settings below it, chosen by measuring real music so that none of them clips. Custom shows the six, to set by hand. | Off |  |
 | Threshold | The level above which compression starts, and the switch for the whole effect -- at 0 dB nothing is compressed. Compression narrows the gap between loud and quiet, which keeps quiet passages audible on a noisy train at the cost of some dynamics. | Off | **Adv** |
 | Makeup Gain | Compression makes loud parts quieter, so the whole track ends up quieter. This puts the level back. Auto works out how much was lost and adds it back, which is what you want unless you are matching another device. | Auto | **Adv** |
 | Ratio | How hard the signal is held down once past the threshold. 2:1 is gentle, Limit allows essentially nothing above it. | 4:1 | **Adv** |
 | Knee | How abruptly compression starts once the signal passes the threshold. Hard knee applies the full ratio the moment the threshold is crossed. Soft knee eases it in over a few decibels, which is less audible on music. | Soft Knee | **Adv** |
 | Attack Time | How quickly compression clamps down after a loud passage begins. Short catches transients and can dull drums; longer lets the initial hit through. | 5 ms | **Adv** |
 | Release Time | How quickly it lets go again. Too short pumps audibly on bass notes; too long leaves quiet material compressed after the loud part has passed. | 500 ms | **Adv** |
+
+### Sound Settings — Outputs — USB DAC Sound
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| USB DAC Sound | Which sound settings reach a USB DAC: the headphones', a set of its own, or none. Set up its own with Edit USB DAC Sound, below this. ReplayGain and crossfade apply whichever you choose. | Same as Headphones |  |
+| Edit USB DAC Sound | The EQ and effects the USB DAC gets when USB DAC Sound is Own. You can set them up with or without the DAC attached, and you hear them on whatever is playing while you do. While the DAC plays, Sound Settings changes them too. | — |  |
+
+### Sound Settings — Outputs — Dock and Car Sound
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Dock and Car Sound | Which sound settings reach a dock, receiver or car playing over USB. Off, the default, sends the music flat, so the amplifier's or car's own EQ is not stacked on yours. Own gives it a set of its own, set up with Edit Dock and Car Sound. | Off |  |
+| Edit Dock and Car Sound | The EQ and effects a dock or car gets when Dock and Car Sound is Own. You can set them up with or without it attached, and you hear them on whatever is playing while you do. While it plays, Sound Settings changes them too. | — |  |
+
+### Sound Settings — Output Quality
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Dithering | Adds a very quiet noise when reducing bit depth, which trades a little hiss for the absence of a particular kind of distortion on very quiet passages. Inaudible on almost all material through headphones. Automatic adds it only where it is needed. A 16-bit file plays exactly as it is in the file, bit for bit, unless Replaygain or a sound effect changes it; 24-bit and lossy files are dithered. A USB DAC gets the same at any volume if it has its own volume control, and otherwise at 0 dB or above. Always dithers everything. | Auto on a new install | **Adv** |
+| Full Codec Voltage | Powers the audio chip at 3.0 V, as Apple's firmware does, instead of 2.5 V. On paper that is a little less hiss and a little more headroom before loud music distorts. Changed while a track is playing or paused, it takes effect the next time the player starts. | No (iPod Video only) | **Adv** |
+| Codec Reference | How firmly the audio chip holds the middle voltage its outputs swing around. Low Power is the long-standing default; Normal is the chip maker's value for playback, and may lower hiss a little. The difference has not been measured on a player, so listen to both. | Low Power (iPod Video only) | **Adv** |
+| Headphone Amp Supply | How the headphone amplifier is powered. Adaptive moves it between a low and a high supply as the music needs, which saves battery; Full keeps it on the high one at all times, which costs some battery. The difference has not been measured on a player, so listen to both. | Adaptive (iPod Classic only) | **Adv** |
 
 ### Playback
 
@@ -138,7 +168,7 @@ Settings
 | Spoken Word Skip Length | Skip Length for audiobooks and podcasts alone, so a book can skip 30 seconds while music skips whole tracks. Same as Music uses Skip Length. | Same as Music | **Adv** |
 | Spoken Word Speed | Plays audiobooks and podcasts faster or slower without changing the voice's pitch; music always plays at its own speed. Also in Now Playing's menu while spoken word plays. The first change from 100% restarts the playing track once. | 100% |  |
 | Prevent Track Skipping | Disables skipping entirely. For handing the player to someone else, or a pocket that presses buttons. | No | **Adv** |
-| Frequency | The sample rate the output runs at. Auto follows the file and is right almost always; forcing a rate resamples everything. | Auto | **Adv** |
+| Output Sample Rate | The sample rate the output runs at. Auto follows the file and is right almost always; forcing a rate resamples everything. | Auto | **Adv** |
 | Logging | Records what was played and when. On feeds the listening statistics; On + Last.fm also writes a scrobble log a computer can upload, and an uploader that empties it after sending leaves the Playback Report's totals and streaks as they were. | On | **Adv** |
 
 ### Playback — Fast-Forward/Rewind
@@ -177,7 +207,7 @@ Settings
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Pause on Unplug | Pauses when whatever is playing is unplugged -- headphones, a USB DAC, a dock or a car -- so the music does not carry on without you or out of the iPod's socket. Pause and Resume carries on when the same one is plugged back in, unless it is a car that starts the music itself. | Pause and Resume |  |
-| Disable resume on startup if phones unplugged | Stops the player resuming at power-on when nothing is plugged in, which otherwise plays into a dock or an empty socket. | No | **Adv** |
+| No Resume Without Headphones | Stops the player resuming at power-on when nothing is plugged in, which otherwise plays into a dock or an empty socket. | No | **Adv** |
 
 ### Playback — Playlists
 
@@ -187,9 +217,9 @@ Settings
 | Playlist Viewer Settings ▸ Show Icons | Draws icons beside the entries in the playing queue. | Yes |  |
 | Playlist Viewer Settings ▸ Show Indices | Numbers the entries in the playing queue. | Yes |  |
 | Playlist Viewer Settings ▸ Track Display | What each entry in the queue and in a saved playlist shows: the filename, the full path, or the title from the tags, alone or with the album. Number, Title & Album also puts the disc and track number first, which shows whether an album's tracks are still in order. | Title from ID3 Tags |  |
-| Recursively Insert Directories | Adding a folder to a playlist also adds everything in its subfolders. | On |  |
+| Include Subfolders | Adding a folder to a playlist also adds everything in its subfolders. | On |  |
 | On Repeat | Which plays On Repeat counts. Weekly uses last week's and keeps the same tracks all week, changing when the Weekly moods do. Monthly uses last month's and keeps them all month. Rolling uses the seven days up to now, so it can change every time. On Repeat is on the Playlists screen, above the saved playlists, and in a car's or dock's playlists, whenever there is something in it. It is read from Playback > Logging, so it knows nothing played while that was off. | Weekly |  |
-| On Repeat Length | The most tracks On Repeat holds; a quiet week gives fewer. They play in a new order each time, shuffled -- or with the Playlist Engine on and Shuffle off, from a random first track with each followed by one that sounds like it. | 30 |  |
+| On Repeat Length | The most tracks On Repeat holds; a quiet week gives fewer. They play in a new order each time, shuffled -- or with the Playlist Engine on and Shuffle off, from a random first track with each followed by one that sounds like it. | 30 | **Adv** |
 | Queue ▸ Warn When Replacing Queue | Asks before replacing a queue you have built up by hand, which is otherwise easy to lose with one Select. Choosing one track while the queue plays offers Play Now instead, which plays it at once and keeps the rest of the queue. | Yes |  |
 | Queue ▸ Party Mode | Anything selected is added to the end of the queue instead of replacing it, so a second person cannot wipe out what is already lined up. | No |  |
 | Queue ▸ Keep Current Track When Replacing Playlist | Leaves the playing track in place when a new selection replaces the queue, so the music does not stop mid-song. Shuffle Songs always starts at once. | Yes | **Adv** |
@@ -206,41 +236,46 @@ Settings
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Default Browser | Which browser the root and the now-playing screen return to: Music, Files or Playlists. | Music |  |
-| Select Action | What a press of Select does on the now-playing screen: go back to the previous screen as Menu Action does, or to the browser last used, to Music, Album Covers or Files, open the lyrics, the liner notes, the queue, Theme Options or Spoken Word Speed, or one of the now-playing menu's other actions. Go to Album opens the playing track's album on that track, where Go to Album Via says; a podcast or book kept apart opens in its own menu. Theme Options says Unavailable when the theme has none. Theme Toggle is offered once a theme option has been assigned to a button in Theme Options, or the theme names one. Scrub makes the wheel move through the song, as Select does on Apple's firmware: the music jumps there once the wheel rests, Select or five seconds untouched end it, and Menu leaves as usual. Next Sound Profile loads the next of the Sound Profiles. Holding Select always opens the now-playing menu. | Previous Browser | **Adv** |
+| Select Action | What a press of Select does on the now-playing screen: go back to the previous screen as Menu Action does, or to the browser last used, to Music, Album Covers or Files, open the lyrics, the liner notes, the queue, Theme Options or Spoken Word Speed, or one of the now-playing menu's other actions. Go to Album opens the playing track's album on that track, where Go to Album Via says; a podcast or book kept apart opens in its own menu. Theme Options says Unavailable when the theme has none. Theme Toggle is offered once a theme option has been assigned to a button in Theme Options, or the theme names one. Scrub makes the wheel move through the song, as Select does on Apple's firmware: the music jumps there once the wheel rests, Select or five seconds untouched end it, and Menu leaves as usual. Next Sound Profile loads the next of the Sound Profiles. Holding Select always opens the now-playing menu. | Previous Browser |  |
 | Select + Play Action | What pressing Select and Play together does on the now-playing screen: any of the actions Select offers, or the whole now-playing menu, or nothing. | Lyrics |  |
 | Menu Action | Where Menu goes from the now-playing screen. Previous Screen goes back to the list the music was started from, in the same place -- a Music list, Files, Playlists, Podcasts, the queue, Album Covers or Artist Portraits -- and Menu from there reaches the main menu. Music started anywhere else goes back to the main menu. Main Menu goes straight there. Menu can also go anywhere else Select can -- Music, Files, Go to Album -- or stop playback. | Previous Screen |  |
 | Long Press Play Action | What a long press of Play does on the now-playing screen: open Album Covers over it, stop playback, or any of the actions Select offers. | Album Covers |  |
-| Go to Album Via | Where Go to Album on the now-playing screen opens the album. Direct opens it on its own, and Left goes back to the now-playing screen. Album, Album Artist, Artist and Genre open it inside Music under that list, as though browsed to, and Left climbs back up it. Under Artist or Genre the album shows only that artist's or that genre's tracks. Where the list is hidden or does not reach the album, it opens on its own. | Direct |  |
+| Go to Album Via | Where Go to Album on the now-playing screen opens the album. Direct opens it on its own, and Left goes back to the now-playing screen. Album, Album Artist, Artist and Genre open it inside Music under that list, as though browsed to, and Left climbs back up it. Under Artist or Genre the album shows only that artist's or that genre's tracks. Where the list is hidden or does not reach the album, it opens on its own. | Direct | **Adv** |
 
 **Appearance** opens `Settings > Appearance > Now Playing Screen`, below.
+
+### Library
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Default Browser | Which browser the root and the now-playing screen return to: Music, Files or Playlists. | Music |  |
 
 ### Library — Files
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Sort ▸ Case Sensitive | Whether uppercase sorts separately from lowercase, so that "Zoo" can come before "apple". | No |  |
+| Sort ▸ Case Sensitive | Whether uppercase sorts separately from lowercase, so that "Zoo" can come before "apple". | No | **Adv** |
 | Sort ▸ Directories | The order folders are listed in: by name, or by when they were last written. | Alphabetical |  |
 | Sort ▸ Files | The order files are listed in, including grouping by type. | Alphabetical |  |
 | Sort ▸ Books | The order of the books in Books' lists: by name, or by author and then name, so each author's books sit together. One author's books are always in name order. | Name | **Adv** |
 | Sort ▸ Documents | The order of the Documents list: by name either way, or the newest file first. Newest goes by when a file was last changed. | Alphabetical | **Adv** |
 | Sort ▸ Images | The order of the Images list: by name either way, or the newest picture first. Newest goes by when a file was last changed. | Alphabetical | **Adv** |
-| Sort ▸ Interpret Numbers | Whether "track2" comes before "track10" by reading the digits as a number, or after it by comparing them one character at a time. | As Whole Numbers |  |
+| Sort ▸ Interpret Numbers | Whether "track2" comes before "track10" by reading the digits as a number, or after it by comparing them one character at a time. | As Whole Numbers | **Adv** |
 | Show Files | Which files the browser shows: everything, only what can be opened, only music, or only playlists. The quickest way to make a cluttered folder readable. | Supported |  |
 | Show Filename Extensions | Whether names are shown with their extension. Hiding it is tidier; showing it helps when several files share a name. | Only When Viewing All Types |  |
 | Follow Playlist | Opens the browser at the folder the playing track came from, rather than where you last were. | No |  |
 | Show Path | Puts the current folder, or the whole path to it, in the title bar. | Current Directory Only |  |
-| Directory Cache | Keeps the layout of the disk in memory so the file browser does not have to read it each time. Makes browsing much faster and costs a little memory. Takes effect when you leave the setting. | Yes |  |
+| Directory Cache | Keeps the layout of the disk in memory so the file browser does not have to read it each time. Makes browsing much faster and costs a little memory. Takes effect when you leave the setting. | Yes | **Adv** |
 | Hotkey | What the hotkey button does in the file browser. | Off | **Adv** |
 
 ### Library — Music
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Sort ▸ Albums By ▸ All Albums | The order for the Albums list opened straight from the Music menu, which holds every album on the player. Default follows Other Lists, so this row only needs setting when you want this one list to differ. | Default |  |
-| Sort ▸ Albums By ▸ Artist | The order for the album list inside an artist. Year here reads as a discography in release order, which is usually what an artist's albums want. Every album in the list is by the one artist, so the artist orders are not offered, and a Default that names one sorts by the rest. | Default |  |
-| Sort ▸ Albums By ▸ Album Artist | The order for the album list inside an album artist. Genre, Year and the Playback History artist lists group by album artist too, so they follow this row as well. The artist orders are not offered, as under Artist, and a Default that names one sorts by the rest. | Default |  |
-| Sort ▸ Albums By ▸ Composer | The order for the album list inside a composer. | Default |  |
+| Sort ▸ Albums By ▸ All Albums | The order for the Albums list opened straight from the Music menu, which holds every album on the player. Default follows Other Lists, so this row only needs setting when you want this one list to differ. | Default | **Adv** |
+| Sort ▸ Albums By ▸ Artist | The order for the album list inside an artist. Year here reads as a discography in release order, which is usually what an artist's albums want. Every album in the list is by the one artist, so the artist orders are not offered, and a Default that names one sorts by the rest. | Default | **Adv** |
+| Sort ▸ Albums By ▸ Album Artist | The order for the album list inside an album artist. Genre, Year and the Playback History artist lists group by album artist too, so they follow this row as well. The artist orders are not offered, as under Artist, and a Default that names one sorts by the rest. | Default | **Adv** |
+| Sort ▸ Albums By ▸ Composer | The order for the album list inside a composer. | Default | **Adv** |
 | Sort ▸ Albums By ▸ Other Lists | The order for every album list that has no row of its own under Albums By: by name, by release year with either end first, or by album artist and then name or year. The four rows above it override this for the lists they name, so this is what the rest of the Music menu follows. | Name |  |
 | Sort ▸ Artists By | The order of the artist lists in Music: by name, or most played first. Plays are counted from the albums an artist heads, so an artist who only guests on other albums sorts with the unplayed ones. | Name |  |
 | Sort ▸ Audiobooks By | The order of the books in Audiobooks: by name, or by author and then name, so each author's books sit together. | Name | **Adv** |
@@ -267,6 +302,9 @@ Settings
 | Liner Notes and Biographies ▸ When Playing | What happens when you play a track or album from a page. Go to Now Playing shows the now-playing screen. Stay on Page starts the music and leaves you on the page, where you were. | Go to Now Playing |  |
 | Segregate Audiobooks | Auto keeps audiobooks out of the music and gives them an Audiobooks row on the main menu, whenever the library has any; albums, artists, genres, the carousel, search and the Playback Report then show music only. Off lists them with the music. A book is a track whose genre contains "audiobook", "audio book" or "spoken word", or is exactly "book", "speech" and the like, or whose media type is Audiobook. Podcasts have their own setting. Books keep their place either way: open one again under Audiobooks and a Resume row heads its chapters. An album with one music track stays with the music. | Auto |  |
 | Segregate Podcasts | Auto keeps podcasts out of the music and gives them a Podcasts row on the main menu, listing each show with its newest episode first, whenever the library has any, and leaves them out of the genres and the Playback Report. Off lists them with the music. A podcast is a track whose genre is "Podcast" or "Podcasts", alone or before a slash as in "Podcast/News", or whose media type is Podcast. Either way, each episode keeps its place. | Auto |  |
+
+In Standard, **Sort** shows Other Lists as a single row, **Albums By**; the
+four lists it can be set apart for are shown in Everything.
 
 **Appearance** opens Art Rows, from
 `Settings > Appearance > Interface Elements`.
@@ -309,8 +347,8 @@ Audiobooks lists have no <All Tracks> or <Random> rows.
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Maximum Results | How many results a search keeps, in Music, Audiobooks, Podcasts and Books. More results take longer to scroll than to find; another letter is usually quicker. | 50 |  |
-| Minimum Letters | How many letters must be typed before searching starts, in Music, Audiobooks, Podcasts and Books. Raise it if one-letter searches return more than they are worth. | 1 |  |
+| Maximum Results | How many results a search keeps, in Music, Audiobooks, Podcasts and Books. More results take longer to scroll than to find; another letter is usually quicker. | 50 | **Adv** |
+| Minimum Letters | How many letters must be typed before searching starts, in Music, Audiobooks, Podcasts and Books. Raise it if one-letter searches return more than they are worth. | 1 | **Adv** |
 | Music Order | Which of tracks, albums and artists Music's search lists first. | Tracks, Albums, Artists | **Adv** |
 | Audiobook Order | Which of chapters, books and authors Audiobooks' search lists first. | Books, Authors, Chapters | **Adv** |
 | Podcast Order | Whether Podcasts' search lists matching episodes or matching shows first. | Episodes, Shows | **Adv** |
@@ -327,7 +365,7 @@ Audiobooks lists have no <All Tracks> or <Random> rows.
 | On Album Select | What Select does on a cover: open the album's track list, or start playing it. | Show tracks |  |
 | Scroll Speed | How far a flick of the wheel carries. Affects both view modes. | 175% |  |
 | Wheel Glide | After a quick flick of the wheel, the covers coast on and slow to a stop, each album clicking as it passes. Rest a finger on the wheel to stop them, or flick again the same way to go further. | No |  |
-| Random Spin Length | How many covers go past when holding Play picks an album at random, or Left and Right jump to the next letter or year. Long makes more of a show of it and takes a little longer to land. | Medium |  |
+| Random Spin Length | How many covers go past when holding Play picks an album at random. Long makes more of a show of it and takes a little longer to land. | Medium | **Adv** |
 
 **Appearance** opens `Settings > Appearance > Carousel`, below.
 
@@ -354,11 +392,11 @@ Audiobooks lists have no <All Tracks> or <Random> rows.
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Enabled | Measures how each track actually sounds -- its tempo, loudness, tonal balance and key -- so a playlist can be built from a song rather than from its tags. Switching this on starts the analysis, which asks before it begins. The analysis needs the charger and takes hours on a full library. Switching it off hides the feature and leaves what has been measured on disk, so switching it back on costs nothing. | No |  |
-| Analysis Depth | How much of each track the analysis listens to. Thorough takes forty seconds. Quick stops once the tempo has settled, around eleven, about three and a half times faster -- but loudness, tone and key are measured over that shorter stretch too, so its matches are noticeably worse. Use Quick only if a full analysis on the player is too long to sit through; the desktop tool does a whole library thoroughly. Changing this re-measures nothing: Rebuild Sound Analysis does. | Thorough |  |
+| Analysis Depth | How much of each track the analysis listens to. Thorough takes forty seconds. Quick stops once the tempo has settled, around eleven, about three and a half times faster -- but loudness, tone and key are measured over that shorter stretch too, so its matches are noticeably worse. Use Quick only if a full analysis on the player is too long to sit through; the desktop tool does a whole library thoroughly. Changing this re-measures nothing: Rebuild Sound Analysis does. | Thorough | **Adv** |
 | Playlist Length | The most tracks Play Similar, a mood or a journey puts in the playlist. Forty is about an evening. It is a limit rather than a target. Only tracks that really do sound like what was asked for are used, so a mood your library holds little of gives a short playlist rather than a long one filled out with whatever was nearest. A journey spreads its change across whatever length is set, so a short one moves between its two moods in fewer steps rather than covering less ground. | 40 |  |
-| Track Playlist | How much Play Similar varies between runs. Predictable gives the same playlist every time from the same song, until the library changes. Weekly gives the same one all week and a new one next week. Variable picks between the nearest few at each step, so every run differs. None of them reach further out for the difference -- the playlist is drawn from the same neighbourhood either way. | Predictable |  |
-| Mood Playlist | How much a mood or a journey varies between runs. Predictable gives the same playlist every time, until the library changes. Weekly gives the same one all week and a new one next week. Variable picks between the nearest few at each step, so every run differs. Moods and journeys are on the Playlists screen, above the saved playlists. | Weekly |  |
-| Play Selected First | Whether Play Similar and Wind Down play the track you chose them from first. Off, it is left out, and the playlist starts with the nearest match to it. | Yes |  |
+| Track Playlist | How much Play Similar varies between runs. Predictable gives the same playlist every time from the same song, until the library changes. Weekly gives the same one all week and a new one next week. Variable picks between the nearest few at each step, so every run differs. None of them reach further out for the difference -- the playlist is drawn from the same neighbourhood either way. | Predictable | **Adv** |
+| Mood Playlist | How much a mood or a journey varies between runs. Predictable gives the same playlist every time, until the library changes. Weekly gives the same one all week and a new one next week. Variable picks between the nearest few at each step, so every run differs. Moods and journeys are on the Playlists screen, above the saved playlists. | Weekly | **Adv** |
+| Play Chosen Track First | Whether Play Similar and Wind Down play the track you chose them from first. Off, it is left out, and the playlist starts with the nearest match to it. | Yes |  |
 | Continue Playing | Keeps the music going when a playlist runs out, by adding more tracks that sound like what has been playing and carrying on into them. Works for any playlist -- an album, a saved one, a folder, or one the engine built. A playlist the engine built is continued on its own terms: a mood keeps aiming at that mood rather than drifting away from it one extension at a time. Anything else is continued from the track that just finished. Nothing already in the playlist is added again. | No |  |
 | Library Sound | What the analysis found across the whole library: how much of it has been measured, how many tracks each mood can draw on, how tempos and keys are spread, and how loud each decade's music is. Percentages are of the measured tracks. Hold Select on a section to explain its rows. | — |  |
 
@@ -410,6 +448,12 @@ after new music, run it after `database_pb.exe`.
 | While Playing Screen | The skin drawn while music is playing. Part of a theme; loading a theme sets it. | — |  |
 | Base Skin | The base skin -- the frame drawn behind lists and menus. Part of a theme. | — |  |
 
+### Appearance (continued)
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Contrast | How dark the screen draws, on the iPod 4G's grey panel. Higher makes black blacker but darkens the two greys between; lower lightens everything. | 38 (iPod 4G only) |  |
+
 ### Appearance — Interface Colours
 
 | Setting | What it does | Default | |
@@ -434,14 +478,15 @@ Separator set above zero.
 |---|---|---|---|
 | Art Rows ▸ Album Art Rows | Draws album thumbnails beside the rows in the database browser and the album charts. Needs a theme that supports artwork in lists, or the rows are tall and empty. | Yes |  |
 | Art Rows ▸ Artist Art Rows | Draws artist photographs beside the rows in the database browser and the artist charts, from /Artwork/People or the artist's folder. Needs a theme that supports artwork in lists, or the rows are tall and empty. | No |  |
-| Art Rows ▸ Album Cover If No Photo | Shows the cover of an artist's latest album when there is no photograph of them, instead of the placeholder: beside their row, in Artist Portraits, and on the now-playing screen when it shows the artist photograph. | No |  |
-| Art Rows ▸ Featured Artist Art Rows | Draws a photograph beside each guest in Featured Artists, from an image named after them in /Artwork/People. Without one the row shows a placeholder. | No |  |
+| Art Rows ▸ Album Cover If No Photo | Shows the cover of an artist's latest album when there is no photograph of them, instead of the placeholder: beside their row, in Artist Portraits, and on the now-playing screen when it shows the artist photograph. | No | **Adv** |
+| Art Rows ▸ Featured Artist Art Rows | Draws a photograph beside each guest in Featured Artists, from an image named after them in /Artwork/People. Without one the row shows a placeholder. | No | **Adv** |
 | Art Rows ▸ Audiobook Art Rows | Draws cover art beside the rows in the Audiobooks browser. Needs a theme that supports artwork in lists, or the rows are tall and empty. | Yes |  |
-| Art Rows ▸ Audiobook Author Art Rows | Draws a photograph beside each author in the Audiobooks browser, from an image named after them in /Artwork/People or a folder.jpg in the author's folder. Without one the row shows a placeholder. | No |  |
-| Art Rows ▸ Audiobook Cover If No Photo | Shows the cover of an audiobook author's latest book beside their row when there is no photograph of them, instead of the placeholder. Only shown where Audiobook Author Art Rows is on. | No |  |
+| Art Rows ▸ Audiobook Author Art Rows | Draws a photograph beside each author in the Audiobooks browser, from an image named after them in /Artwork/People or a folder.jpg in the author's folder. Without one the row shows a placeholder. | No | **Adv** |
+| Art Rows ▸ Audiobook Cover If No Photo | Shows the cover of an audiobook author's latest book beside their row when there is no photograph of them, instead of the placeholder. Only shown where Audiobook Author Art Rows is on. | No | **Adv** |
 | Art Rows ▸ Book Art Rows | Draws each book's cover beside its row in the Books lists. Needs a theme that supports artwork in lists, or the rows are tall and empty. | Yes |  |
-| Art Rows ▸ Book Author Art Rows | Draws a photograph beside each author in Books > By Author, from an image named after them in /Artwork/People, or a folder.jpg in a folder named after them, or else in the folder the book is in or the one above. | No |  |
+| Art Rows ▸ Book Author Art Rows | Draws a photograph beside each author in Books > By Author, from an image named after them in /Artwork/People, or a folder.jpg in a folder named after them, or else in the folder the book is in or the one above. | No | **Adv** |
 | Art Rows ▸ Podcast Art Rows | Draws each show's art beside its row in the Podcasts list, from an image named after the show in /Artwork/Covers, the art its episodes carry or a folder.jpg beside them. Needs a theme that supports artwork in lists, or the rows are tall and empty. | Yes |  |
+| Art Dithering | How covers and other pictures are drawn in the screen's four greys. Smooth keeps the most detail in a photograph; Pattern uses the screen's own even texture, as menus and backgrounds do; Classic is starker and higher in contrast, with less in the shadows. iPod 4G only. | Smooth |  |
 | `database art row height` | Row height in the database browser when album or artist art is shown beside rows. A theme-author setting -- it has to match the artwork the theme draws. | 52 px | **Cfg** |
 | Show Icons | Draws an icon beside each row in lists and menus. Turning them off gives the text more room. | Yes |  |
 | Status Bar | Whether the clock and battery strip is drawn, and at which edge. | Top |  |
@@ -451,22 +496,22 @@ Separator set above zero.
 | Volume Display | Whether the status bar shows the volume as a bar or as a number. | Graphic |  |
 | Line Selector Type | How the highlighted row is marked: a pointer beside it, the row inverted, or a bar behind it in a flat or graduated colour. | Bar (Gradient Colour) |  |
 | Line Separator | The thickness of the rule between rows, in pixels. Auto follows the font, and off draws none. | Off | **Adv** |
-| Screen Transitions | How one screen gives way to the next when you go into a menu, a list or Now Playing and back. Slide moves the new screen in from the side, as an iPod does; Off changes it at once. A theme can set it, and a change you make is kept with the theme you are using. | Off |  |
+| Screen Transitions | How one screen gives way to the next when you go into a menu, a list, a carousel or Now Playing and back. Slide moves the new screen in from the side, as an iPod does; Off changes it at once. A theme can set it, and a change you make is kept with the theme you are using. | Off |  |
 
 ### Appearance — Interface Elements — Activity Indicators
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Show Disk Activity | Lets the theme show an indicator while the disk is being read or written. While music plays the disk is read often enough to keep it on, and every frame it animates repaints the status bar, which slows the screen underneath. | No |  |
-| Show Background Tasks | Lets the theme show an indicator while the database, the artwork cache or the document index is being built in the background. | Yes |  |
-| Show Working | Lets the theme show an indicator while the screen is busy loading something it was asked for. | Yes |  |
+| Show Disk Activity | Lets the theme show an indicator while the disk is being read or written. While music plays the disk is read often enough to keep it on, and every frame it animates repaints the status bar, which slows the screen underneath. | No | **Adv** |
+| Show Background Tasks | Lets the theme show an indicator while the database, the artwork cache or the document index is being built in the background. | Yes | **Adv** |
+| Show Working | Lets the theme show an indicator while the screen is busy loading something it was asked for. | Yes | **Adv** |
 
 ### Appearance — Now Playing Screen
 
 | Setting | What it does | Default | |
 |---|---|---|---|
+| Now Playing Art Source | Where cover art comes from: the thumbnail cache, image files in /Artwork/Covers or beside the music, or tags embedded in the files. Prefer Cache is fastest. | Prefer Cache | **Adv** |
 | Now Playing Artwork | Which picture the now-playing screen shows. Auto uses the artist photograph if you arrived through the artist menu, and the album cover otherwise. | Album Art |  |
-| Album Art | Where cover art comes from: the thumbnail cache, image files in /Artwork/Covers or beside the music, or tags embedded in the files. Prefer Cache is fastest. | Prefer Cache |  |
 | Trim Titles | Shortens the album and track names on the now playing screen by dropping a trailing note about the pressing -- "(feat. Clairo)", "[Live]", "- 2021 Remaster". Useful where long names scroll or get cut off. Files and the database are untouched, so browsing and search still see full names. The notes are patterns in /.rockbox/trim.config, one per line, with * matching anything. Add your own to /.rockbox/library/user/trim.txt, which an install leaves alone; switch this off and on to re-read them. | No |  |
 
 Also reached as **Appearance** under `Settings > Playback > Now Playing Screen`.
@@ -580,11 +625,18 @@ Shadow Colour only while there is a shadow to colour.
 | Minimum of Range | The quiet end of the meter's range. | -60 dB | **Adv** |
 | Maximum of Range | The loud end of the meter's range. | 0 dB | **Adv** |
 
+### Appearance — Menus
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Remember List Positions | Opens the settings menus and the Music lists on the row you last left them on, rather than at the top. The places are kept until the player is turned off. | Off |  |
+| Menu Returns to Top | Opens the main menu on its first row whenever you press Menu to reach it, rather than on the row you went in from. Left still goes back to that row. | Off |  |
+
 ### Battery & Power
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Brightness | Panel brightness. Second only to the backlight timeout as a drain on the battery. | 32 (iPod Classic), 16 (iPod Video) |  |
+| Brightness | Panel brightness. Second only to the backlight timeout as a drain on the battery. | 32 (iPod Classic), 16 (iPod Video), 20 (iPod 4G) |  |
 | Backlight ▸ On Battery | How long the backlight stays on after the last button press. The single biggest lever on battery life. | 15 s |  |
 | Backlight ▸ When Plugged In | How long the backlight stays on after the last button press while the player is charging. It can be set longer than On Battery without costing battery life. | 15 s |  |
 | Backlight ▸ When Locked | What the backlight does while the hold switch is on: behave normally, stay off, or stay on. | Off | **Adv** |
@@ -594,17 +646,18 @@ Shadow Colour only while there is a shadow to colour.
 | Backlight ▸ Screen Off After | Powers the panel down entirely a while after the backlight goes out. Saves more than the backlight alone, and costs a moment to wake. | 5 s | **Adv** |
 | Backlight ▸ First Button Press | Only Lights Screen: the press that wakes the screen does nothing else, so you cannot change a setting you could not see. Costs one extra press each time. Also Acts lets that press do its job as well. A remote's or dock's buttons always act. | Only Lights Screen | **Adv** |
 | Backlight ▸ Exemptions ▸ Enabled | Lets the presses chosen in Exemptions -- play, seek, skip or volume on the Now Playing screen and main menu -- work without lighting the screen. Saves battery when you control playback blind. | No | **Adv** |
-| Idle Poweroff | How long the player sits idle, not playing, before switching itself off. Zero never does. | 10 min |  |
+| Sleep After | How long the player sits idle, not playing, before it goes to sleep: the screen goes dark and everything stays in memory, so any button wakes it where it was, with no start-up. Zero never sleeps. Holding Play for about 3 seconds also puts it to sleep, and holding it about 3 seconds more switches it off; the iPod Video and 4G do not switch off while charging. On the 4G the screen is blank while it sleeps. | 5 min |  |
 | Storage ▸ Disk Spindown | How long the drive sits idle before it is allowed to stop. The single largest battery saving on a player with a spinning disk, and it does nothing at all on one with an SSD fitted. | 5 s | **Adv** |
 | Storage ▸ Mode | Tells power management what kind of drive is fitted, which decides whether it is worth spinning down and how aggressively. Auto detects it. Set it by hand only if a replacement drive is being detected wrongly. | Auto | **Adv** |
-| Battery Capacity | The capacity of the cell actually fitted, in mAh. Only affects the runtime estimate, not charging. Worth correcting after a battery replacement, since a new cell is often a different size from the original. | 550 mAh (iPod Classic), 400 or 600 mAh by model (iPod Video) | **Adv** |
+| Battery Capacity | The capacity of the cell actually fitted, in mAh. Only affects the runtime estimate and Turn Off After Sleep's Auto, not charging. Worth correcting after a battery replacement, since a new cell is often a different size from the original. | 550 mAh (iPod Classic), 400 or 600 mAh by model (iPod Video), 630 mAh (iPod 4G) | **Adv** |
+| Turn Off After Sleep | How long the player may sleep on battery before it switches itself off. Auto works it out from Battery Capacity, so that a sleep uses about 5 % of the battery. On a charger it never switches off, and below 20 % it does after 10 minutes, whatever this says. | Auto | **Adv** |
 | Charge During USB Connection | Whether the player charges from a USB connection. Force charges even from a port that does not advertise enough current, which not every port tolerates. On an iPod Classic, Force also tops up a nearly full battery from a plain charger, which it otherwise leaves alone. | Yes (iPod Classic), Force (iPod Video) |  |
 
 ### Battery & Power — Sleep Timer
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Default Sleep Timer Duration | How long the sleep timer runs for, after which the player switches itself off. Sets the length only; starting the timer is a separate entry on the same screen. | 30 min |  |
+| Default Sleep Timer Duration | How long the sleep timer runs for, after which the music pauses and the player goes to sleep. Sets the length only; starting the timer is a separate entry on the same screen. | 30 min |  |
 | Start Sleep Timer on Boot | Starts the sleep timer automatically at power-on, for a player used mostly to fall asleep to. | No | **Adv** |
 | Restart Sleep Timer on Keypress | Any button press resets the countdown, so the timer only fires once you have actually stopped touching it. | No | **Adv** |
 
@@ -620,8 +673,8 @@ Shadow Colour only while there is a shadow to colour.
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Quick Screen | Whether a long press opens the quick screen or the shortcuts menu. | On |  |
-| Volume Adjustment Mode | Direct moves the volume in fixed decibel steps. Perceptual divides the range into steps that sound evenly spaced, which suits the bottom of the scale where a decibel is a large change. | Direct | **Adv** |
-| Number of Volume Steps | How many steps Perceptual mode divides the range into. More steps mean finer control and more presses to cross the range. Used only in Perceptual mode. | 50 | **Adv** |
+| Volume Adjustment Mode | Direct moves the volume in fixed decibel steps. Perceptual divides the range, up to Maximum Volume Limit, into steps that sound evenly spaced, which suits the bottom of the scale where a decibel is a large change. | Perceptual | **Adv** |
+| Number of Volume Steps | How many steps Perceptual mode divides the range into, up to Maximum Volume Limit. More steps mean finer control and more presses to cross the range. Used only in Perceptual mode. | 50 | **Adv** |
 | Show Debug Menu | Reveals the debug screens under System. They read hardware and internal state; nothing there is needed in normal use. | No | **Adv** |
 
 ### System — USB
@@ -631,7 +684,7 @@ Shadow Colour only while there is a shadow to colour.
 | USB Mode | What a USB connection does: present the disk to the computer, or charge only. Charge only suits a plug that would otherwise take the disk and interrupt playback. Docks and cars that play from the player over USB still work. Drive Only presents the disk and nothing else, as an ordinary USB stick rather than an iPod, for a car stereo that does not see the player or says it is not supported. It overrides Accessory Protocol, Support iPhone Accessories, Identify As, USB Sound Card, USB HID and USB DAC Output without changing them, so cars and docks that play from the player over USB do not work until it is switched back. Docks on the dock connector still do. A change takes effect at the next connection. | Mass Storage |  |
 | USB HID | Presents the player as a keyboard or remote control to the computer, so its buttons can drive playback there. On an iPod Video in mass-storage mode, USB Sound Card takes its place when both are on. | No | **Adv** |
 | USB Keypad Mode | What the buttons send while acting as a USB device: media keys, a mouse, or presentation controls. | Multimedia | **Adv** |
-| USB Sound Card | Lets a computer play through the player: it shows up as a sound card, and what the computer plays comes out of the headphone socket. The wheel sets the player's volume, and so does the computer's volume control where it asks the player rather than turning the sound down itself. Takes effect at the next restart, and while on it keeps about 130K of memory back from playback. On an iPod Video in mass-storage mode it takes USB HID's place, as there is room for only one of the two beside the disk. | Off | **Adv** |
+| USB Sound Card | Lets a computer play through the player: it shows up as a sound card, and what the computer plays comes out of the headphone socket. The wheel sets the player's volume, and so does the computer's volume control where it asks the player rather than turning the sound down itself. Takes effect at the next restart, and while on it keeps about 130K of memory back from playback. On an iPod Video in mass-storage mode it takes USB HID's place, as there is room for only one of the two beside the disk. | Off |  |
 
 ### System — USB — USB DAC Output
 
@@ -649,7 +702,7 @@ Shadow Colour only while there is a shadow to colour.
 | Identify As | The model a car or dock is told the player is. Try another if an accessory takes control but plays nothing: some judge what a player can do by its model. Changed with something connected over USB, the player drops off USB for a moment and comes back with the change, unless a computer has the disk: then it waits for the next connection. A computer with Apple's drivers may not show the disk with iPhone 4 or iPhone 5 or later. iPhone 5 or later is for head units that accept only Lightning iPhones, such as Uconnect 5. Any model but This Player also gives Apple's maker and product names, so a computer shows an iPod or iPhone rather than PodBox; some head units look for them to find the player's sound card. Shown only while Accessory Protocol is on. | This Player | **Adv** |
 | Accessory Power Supply | Powers the accessory pin on the dock connector. Needed by some adapters, and a constant drain if nothing is attached. | Yes | **Adv** |
 | Accessory Browsing | Lets a receiver, car or dock browse artists, albums, genres, composers and audiobooks, up to this many songs in a list; a dock or receiver can also play Playlist Engine moods. Its memory is taken when browsing starts, or with a car's first cover, briefly rebuffering playback, and given back on unplugging. Needs the database in RAM. Off offers only the Queue and saved playlists, and a car no library at all; a car connected while it was Off sees one only once plugged in again. | 10000 | **Adv** |
-| Accessory Artwork | The cover a car shows with each track, sent over Apple's accessory protocol. Prefer Cache sends the art cache's 300-pixel cover, which appears at once, and the album's image while the cache has not reached it. The other choices send the image itself: sharper on a large screen, but a large one takes seconds to arrive; only a JPEG is sent as it is, and none over 512 KB. As Album Art follows the Album Art setting. Off sends none, and a car that looks covers up itself shows its own. An older car or a dock gets the art cache's cover whichever is chosen, and none with Off. | Prefer Cache |  |
+| Accessory Artwork | The cover a car shows with each track, sent over Apple's accessory protocol. Prefer Cache sends the art cache's 300-pixel cover, which appears at once, and the album's image while the cache has not reached it. The other choices send the image itself: sharper on a large screen, but a large one takes seconds to arrive; only a JPEG is sent as it is, and none over 512 KB. As Album Art follows the Now Playing Art Source setting. Off sends none, and a car that looks covers up itself shows its own. An older car or a dock gets the art cache's cover whichever is chosen, and none with Off. | Prefer Cache |  |
 | Serial Bitrate | The speed of the dock connector's serial line. Auto suits every accessory that follows the standard. | Auto | **Adv** |
 | Remote Track Skip (iPod Classic) | Two clicks on the earphone remote's centre button skip to the next track, and three go back to the previous one. The cost is that a single click waits about a third of a second to see whether another is coming, so play/pause responds that much later. Off, every click is play/pause and acts at once. | Yes |  |
 
@@ -686,7 +739,7 @@ restart, which costs battery life: restart the player afterwards.
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Max Entries in File Browser | The largest number of entries loaded from one folder or one Music list. A longer folder is cut short; a longer Music list is shown a page at a time in the database's order, so The/A/An and numbers are not sorted. Takes effect after a restart. | 5000 | **Adv** |
-| Max Playlist Size | The largest number of tracks a playlist may hold. Building very large lists is slow on this hardware, so raise it only if a playlist is being cut short. | 10000 (iPod Classic), 2000 (iPod Video) | **Adv** |
+| Max Playlist Size | The largest number of tracks a playlist may hold. Building very large lists is slow on this hardware, so raise it only if a playlist is being cut short. | 10000 (iPod Classic, iPod 4G), 2000 (iPod Video) | **Adv** |
 | Glyphs to Cache | How many characters of the font are kept in memory at once. The default is plenty for European languages. Raise it if text in Chinese, Japanese or Korean redraws slowly, since those need far more than 250 characters on screen over time. | 250 | **Adv** |
 
 ### System — Time & Date Settings
