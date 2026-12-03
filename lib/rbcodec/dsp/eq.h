@@ -22,6 +22,9 @@
 
 /* => support from 3 to 32 bands */
 #define EQ_NUM_BANDS 10
+/* Filters the DSP can run at once: the settings' bands and, past them,
+ * room for a headphone correction played alongside. At most 32. */
+#define EQ_DSP_SLOTS 20
 
 enum eq_filter_type
 {

@@ -42,18 +42,32 @@
 #error Band count must be greater than or equal to 3
 #endif
 
+#if EQ_DSP_SLOTS < EQ_NUM_BANDS || EQ_DSP_SLOTS > 32
+#error EQ_DSP_SLOTS must hold the bands and fit the enabled mask
+#endif
+
 /* Cached band settings */
-static struct eq_band_setting settings[EQ_NUM_BANDS];
+static struct eq_band_setting settings[EQ_DSP_SLOTS];
 
 static struct eq_state
 {
     uint32_t enabled;                        /* Mask of enabled bands */
-    uint8_t bands[EQ_NUM_BANDS+1];           /* Indexes of enabled bands */
+    uint8_t bands[EQ_DSP_SLOTS+1];           /* Indexes of enabled bands */
     struct dsp_filter filters[EQ_NUM_BANDS]; /* Data for each filter */
 } eq_data IBSS_ATTR;
 
+/* The slots past the settings' bands, used only while a headphone
+ * correction plays beside them, are out of IRAM */
+static struct dsp_filter eq_extra[EQ_DSP_SLOTS - EQ_NUM_BANDS];
+
+static inline struct dsp_filter *band_filter(int band)
+{
+    return band < EQ_NUM_BANDS ? &eq_data.filters[band]
+                               : &eq_extra[band - EQ_NUM_BANDS];
+}
+
 #define FOR_EACH_ENB_BAND(b) \
-    for (uint8_t *b = eq_data.bands; *b < EQ_NUM_BANDS; b++)
+    for (uint8_t *b = eq_data.bands; *b < EQ_DSP_SLOTS; b++)
 
 /* Clear histories of all enabled bands */
 static void eq_flush(void)
@@ -62,7 +76,7 @@ static void eq_flush(void)
         return; /* Not initialized yet/no bands on */
 
     FOR_EACH_ENB_BAND(b)
-        filter_flush(&eq_data.filters[*b]);
+        filter_flush(band_filter(*b));
 }
 
 static void update_band_filter(int band, unsigned int fout)
@@ -70,7 +84,7 @@ static void update_band_filter(int band, unsigned int fout)
     const struct eq_band_setting *setting = &settings[band];
 
     eq_filter_coefs(setting->type, fp_div(setting->cutoff, fout, 32),
-                    setting->q ?: 1, setting->gain, &eq_data.filters[band]);
+                    setting->q ?: 1, setting->gain, band_filter(band));
 }
 
 /* Resync all bands to a new DSP output frequency */
@@ -94,12 +108,12 @@ void dsp_set_eq_precut(int precut)
 /* Update the filter configuration for the band */
 void dsp_set_eq_coefs(int band, const struct eq_band_setting *setting)
 {
-    if (band < 0 || band >= EQ_NUM_BANDS)
+    if (band < 0 || band >= EQ_DSP_SLOTS)
         return;
 
     /* A band's history means something different to each filter type */
     if (setting->type != settings[band].type)
-        eq_filter_convert(&eq_data.filters[band], settings[band].type,
+        eq_filter_convert(band_filter(band), settings[band].type,
                           setting->type);
 
     settings[band] = *setting; /* cache setting */
@@ -124,7 +138,7 @@ void dsp_set_eq_coefs(int band, const struct eq_band_setting *setting)
         return; /* No change in band-enable state */
 
     if (mask & BIT_N(band))
-        filter_flush(&eq_data.filters[band]); /* Coming online */
+        filter_flush(band_filter(band)); /* Coming online */
 
     eq_data.enabled = mask;
 
@@ -136,7 +150,7 @@ void dsp_set_eq_coefs(int band, const struct eq_band_setting *setting)
     for (band = 0; mask != 0; mask &= mask - 1, band++)
         eq_data.bands[band] = (uint8_t)find_first_set_bit(mask);
 
-    eq_data.bands[band] = EQ_NUM_BANDS;
+    eq_data.bands[band] = EQ_DSP_SLOTS;
 }
 
 /* Enable or disable the equalizer */
@@ -163,7 +177,7 @@ static void eq_process(struct dsp_proc_entry *this,
     unsigned int channels = buf->format.num_channels;
 
     FOR_EACH_ENB_BAND(b)
-        eq_filter_process(&eq_data.filters[*b], settings[*b].type, buf->p32,
+        eq_filter_process(band_filter(*b), settings[*b].type, buf->p32,
                           count, channels);
 
     (void)this;

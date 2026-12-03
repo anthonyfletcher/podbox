@@ -60,6 +60,7 @@
 #include "resample_halfband.h"
 #include "room.h"                   /* ROOM_OFF */
 #include "settings/settings.h"
+#include "screens/settings/eq_correction.h"
 #include "input/action.h"
 #include "system/shutdown.h"        /* default_event_handler */
 #include "draw/viewport.h"
@@ -256,7 +257,14 @@ static void add_changes(struct path *p, unsigned long rate)
                 choice(room_names, ARRAYLEN(room_names),
                        global_settings.room), DETAIL_LEN);
     if (in_path(dsp, DSP_PROC_EQUALIZER))
-        add(p, IC_EQ, true, str(LANG_EQUALIZER));
+    {
+        /* With a correction, what it is and how many filters run: a fit
+         * of it and the owner's bands is ten at most */
+        s = add(p, IC_EQ, true, str(LANG_EQUALIZER));
+        if (eq_correction_name(s->detail[0], DETAIL_LEN))
+            snprintf(s->detail[1], DETAIL_LEN, str(LANG_EQ_FILTERS_RUNNING),
+                     eq_correction_running());
+    }
     if (in_path(dsp, DSP_PROC_LOUDNESS))
         add(p, IC_LOUDNESS, true, str(LANG_LOUDNESS));
     if (in_path(dsp, DSP_PROC_PBE))

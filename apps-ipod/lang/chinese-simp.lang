@@ -30232,3 +30232,143 @@
     *: "延迟"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_EQUALIZER_HEADPHONE_CORRECTION
+  desc: in the equalizer menu: the correction file for these headphones, and its list
+  user: core
+  <source>
+    *: "Headphone Correction"
+  </source>
+  <dest>
+    *: "耳机校正"
+  </dest>
+  <voice>
+    *: "耳机校正"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_CORRECTION_EMPTY
+  desc: Headphone Correction list: the row shown when the folder holds no correction files
+  user: core
+  <source>
+    *: "Put files in /.rockbox/eqs/headphones"
+  </source>
+  <dest>
+    *: "请将文件放入 /.rockbox/eqs/headphones"
+  </dest>
+  <voice>
+    *: "没有校正文件"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_CORRECTION_UNREADABLE
+  desc: Headphone Correction list: after a file name, why it cannot be used
+  user: core
+  <source>
+    *: "no filters found"
+  </source>
+  <dest>
+    *: "未找到滤波器"
+  </dest>
+  <voice>
+    *: "未找到滤波器"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_CORRECTION_TOO_MANY
+  desc: Headphone Correction list: after a file name, why it cannot be used: more than ten filters
+  user: core
+  <source>
+    *: "too many filters"
+  </source>
+  <dest>
+    *: "滤波器过多"
+  </dest>
+  <voice>
+    *: "滤波器过多"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_CORRECTION_BAD_FILTER
+  desc: Headphone Correction list: after a file name, why it cannot be used: a filter type the equalizer has not
+  user: core
+  <source>
+    *: "unknown filter type"
+  </source>
+  <dest>
+    *: "未知滤波器类型"
+  </dest>
+  <voice>
+    *: "未知滤波器类型"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_CORRECTION_OVERFLOW
+  desc: in the equalizer menu: what plays when Headphone Correction and the owner's bands cannot be fitted into ten
+  user: core
+  <source>
+    *: "If Too Many Bands"
+  </source>
+  <dest>
+    *: "频段过多时"
+  </dest>
+  <voice>
+    *: "频段过多时"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_KEEP_BOTH
+  desc: If Too Many Bands: play the correction and the owner's bands as they are, at a higher cost
+  user: core
+  <source>
+    *: "Keep Both"
+  </source>
+  <dest>
+    *: "两者都保留"
+  </dest>
+  <voice>
+    *: "两者都保留"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_CORRECTION_ONLY
+  desc: If Too Many Bands: play the correction alone
+  user: core
+  <source>
+    *: "Correction Only"
+  </source>
+  <dest>
+    *: "仅校正"
+  </dest>
+  <voice>
+    *: "仅校正"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_FILTERS_RUNNING
+  desc: Signal Path, under the equalizer with Headphone Correction on: how many filters it runs. %d is the number
+  user: core
+  <source>
+    *: "%d filters"
+  </source>
+  <dest>
+    *: "%d 个滤波器"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_COMPARE_CORRECTION
+  desc: in the EQ editor with Headphone Correction on: hear the correction without the owner's bands, as LANG_EQUALIZER_COMPARE does flat
+  user: core
+  <source>
+    *: "Compare with Correction"
+  </source>
+  <dest>
+    *: "与校正对比"
+  </dest>
+  <voice>
+    *: "与校正对比"
+  </voice>
+</phrase>

@@ -126,6 +126,7 @@ static const struct tag_row tag_rows[] = {
 { "eq enabled",          TAG_SOUND,                              "eq equalizer equaliser" },
 { "eq precut",           TAG_ADVANCED|TAG_SOUND,                 "eq equalizer headroom clipping" },
 { "eq auto headroom",    TAG_ADVANCED|TAG_SOUND,                 "eq equalizer precut clipping" },
+{ "eq correction overflow", TAG_ADVANCED|TAG_SOUND,              "headphone correction autoeq bands battery" },
 
 /* haas surround */
 { "surround enabled",    TAG_SOUND,                              "haas surround" },

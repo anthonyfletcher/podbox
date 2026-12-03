@@ -361,6 +361,7 @@ void dsp_surround_set_balance(int delay_ms) { (void)delay_ms; }
 void dsp_surround_set_cutoff(int frq_l, int frq_h) { (void)frq_l; (void)frq_h; }
 void dsp_surround_side_only(bool var) { (void)var; }
 void eq_enabled_option_callback(bool enabled) { (void)enabled; }
+void eq_correction_overflow_set(int choice) { (void)choice; }
 
 const char *eq_precut_format(char *buffer, size_t buffer_size, int value,
                              const char *unit)

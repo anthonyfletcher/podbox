@@ -30,6 +30,9 @@ extern struct eq_band_setting eq_defaults[EQ_NUM_BANDS];
 /* Sends every EQ setting to the DSP, first setting precut from the curve
  * when Auto Headroom is on. */
 void eq_apply(void);
+/* The owner's bands silent or back, a correction playing on: the EQ
+ * editor's compare. Leaves the exact set playing; eq_apply() fits again. */
+void eq_owner_mute(bool mute);
 /* Sends one band to the DSP; flat if it does not fit either output rate. */
 void eq_apply_band(int band);
 /* The DSP's output rate, which the filters are designed at. */
@@ -49,6 +52,7 @@ const char* eq_precut_format(char* buffer, size_t buffer_size, int value,
 
 /* callbacks for settings_list.c */
 void eq_enabled_option_callback(bool enabled);
+void eq_correction_overflow_set(int choice);
 
 /* Applies the curve on leaving the item. Any menu carrying an EQ setting needs
    this, including the copy of Enable EQ on the basic settings page. */

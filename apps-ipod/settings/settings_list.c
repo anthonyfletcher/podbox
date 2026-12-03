@@ -1758,6 +1758,15 @@ const struct settings_list settings[] = {
                        get_precut_talkid, dsp_set_eq_precut),
     OFFON_SETTING(F_EQSETTING, eq_auto_headroom, LANG_EQUALIZER_AUTO_HEADROOM, true,
                   "eq auto headroom", eq_enabled_option_callback),
+    /* Not F_EQSETTING: an EQ preset leaves the correction as it is */
+    TEXT_SETTING(F_SOUNDSETTING, eq_correction, "eq headphone correction",
+                 "", NULL, NULL),
+    /* The player's battery, not the sound: a profile leaves it alone */
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
+                   eq_correction_overflow, LANG_EQ_CORRECTION_OVERFLOW, 0,
+                   "eq correction overflow", "keep both,correction only",
+                   eq_correction_overflow_set, 2,
+                   ID2P(LANG_EQ_KEEP_BOTH), ID2P(LANG_EQ_CORRECTION_ONLY)),
     /* Remembered: the mode the curve editor last showed. */
     INT_SETTING(F_BANFROMQS, eq_editor_mode, -1, 0, "eq editor mode",
                 UNIT_INT, 0, 2, 1, NULL, NULL, NULL),

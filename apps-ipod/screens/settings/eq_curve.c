@@ -215,13 +215,17 @@ int eq_curve_total(const struct eq_curve *c, int point)
 /** peak and headroom **/
 
 /* Points first..last-1: the curve's, then each band's own frequency. */
-static int peak_over(const struct eq_band_setting *bands, unsigned int fs,
-                     int first, int last, int peak)
+/* Over points first to last of n bands: the curve's, then the bands' own
+ * frequencies. The prepared bands are static: at 64 bytes each, twenty of
+ * them would take 1.3 KB of the main stack. Nothing here yields, so the
+ * threads that call it never meet in it. */
+static int peak_over(const struct eq_band_setting *bands, int n,
+                     unsigned int fs, int first, int last, int peak)
 {
-    struct band_pre p[EQ_NUM_BANDS];
+    static struct band_pre p[EQ_DSP_SLOTS];
     int64_t top = (int64_t)(fs * 49 / 100) << 16;
 
-    for (int b = 0; b < EQ_NUM_BANDS; b++)
+    for (int b = 0; b < n; b++)
         band_prepare(&p[b], &bands[b], fs);
 
     for (int i = first; i < last; i++)
@@ -231,7 +235,7 @@ static int peak_over(const struct eq_band_setting *bands, unsigned int fs,
         int32_t sphi = sin_half(hz16 < top ? hz16 : top, fs);
         int sum = 0;
 
-        for (int b = 0; b < EQ_NUM_BANDS; b++)
+        for (int b = 0; b < n; b++)
             sum += band_eval(&p[b], sphi);
         if (sum > peak)
             peak = sum;
@@ -239,9 +243,15 @@ static int peak_over(const struct eq_band_setting *bands, unsigned int fs,
     return peak;
 }
 
-int eq_curve_peak(const struct eq_band_setting *bands, unsigned int fs)
+int eq_curve_peak(const struct eq_band_setting *bands, int n, unsigned int fs)
 {
-    return peak_over(bands, fs, 0, EQ_CURVE_POINTS + EQ_NUM_BANDS, -32767);
+    return peak_over(bands, n, fs, 0, EQ_CURVE_POINTS + n, -32767);
+}
+
+int eq_curve_peak_at_bands(const struct eq_band_setting *bands, int n,
+                           unsigned int fs, int peak)
+{
+    return peak_over(bands, n, fs, EQ_CURVE_POINTS, EQ_CURVE_POINTS + n, peak);
 }
 
 int eq_curve_peak_of(const struct eq_curve *c,
@@ -255,7 +265,7 @@ int eq_curve_peak_of(const struct eq_curve *c,
         if (sum > peak)
             peak = sum;
     }
-    return peak_over(bands, c->fs, EQ_CURVE_POINTS,
+    return peak_over(bands, EQ_NUM_BANDS, c->fs, EQ_CURVE_POINTS,
                      EQ_CURVE_POINTS + EQ_NUM_BANDS, peak);
 }
 

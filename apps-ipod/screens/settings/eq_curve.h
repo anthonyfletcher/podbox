@@ -33,13 +33,19 @@ int eq_curve_total(const struct eq_curve *c, int point);
 /* Where f sits along the axis, 0 (20 Hz) to 65536 (20 kHz). */
 int eq_curve_position(int hz);
 
-/* The highest the combined response reaches, hundredths of a dB: the points
- * above plus each band's own frequency, so a narrow peak is not missed. */
-int eq_curve_peak(const struct eq_band_setting *bands, unsigned int fs);
+/* The highest n bands' combined response reaches, hundredths of a dB: the
+ * points above plus each band's own frequency, so a narrow peak is not
+ * missed. n is at most EQ_DSP_SLOTS. */
+int eq_curve_peak(const struct eq_band_setting *bands, int n, unsigned int fs);
 /* The same, for the bands curve c holds: only their own frequencies are
  * evaluated, which is what lets the editor keep up with the wheel. */
 int eq_curve_peak_of(const struct eq_curve *c,
                      const struct eq_band_setting *bands);
+/* The higher of peak and n bands' combined response at each band's own
+ * frequency: with the points from eq_curve_total(), the peak of a curve
+ * held in more than one struct eq_curve. */
+int eq_curve_peak_at_bands(const struct eq_band_setting *bands, int n,
+                           unsigned int fs, int peak);
 /* Precut, in tenths of a dB, that keeps that peak at or below 0 dB --
  * rounded up to 0.5 dB and held within the Precut setting's range. */
 int eq_curve_headroom(int peak);

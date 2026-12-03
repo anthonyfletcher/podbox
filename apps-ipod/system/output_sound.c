@@ -54,6 +54,7 @@
     X(crossfeed_hf_attenuation) X(crossfeed_hf_cutoff) X(crossfeed_angle) \
     X(room) X(room_level) X(room_tail) X(loudness) X(loudness_reference) \
     X(eq_enabled) X(eq_precut) X(eq_auto_headroom) X(eq_band_settings) \
+    X(eq_correction) \
     X(surround_enabled) X(surround_balance) X(surround_fx1) \
     X(surround_fx2) X(surround_method2) X(surround_mix) \
     X(afr_enabled) X(pbe) X(pbe_precut) X(compressor_settings) \

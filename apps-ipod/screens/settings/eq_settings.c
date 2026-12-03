@@ -6,7 +6,8 @@
  *
  * Equaliser settings menu: applying the settings to the DSP, the numeric
  * band list, preset save/reset, and the menu itself. The curve editor and
- * the presets list are eq_editor.c.
+ * the presets list are eq_editor.c; Headphone Correction is
+ * eq_correction.c.
  *
  * The band list is not a plain settings list. Its list has one row per
  * band, but selecting a band expands it into that band's cutoff/gain/Q rows
@@ -51,6 +52,7 @@
 #include "pcm_sampr.h"
 #include "eq_curve.h"
 #include "eq_editor.h"
+#include "eq_correction.h"
 
 /*
  * Utility functions
@@ -81,6 +83,12 @@ void eq_enabled_option_callback(bool enabled)
     eq_apply();
 }
 
+void eq_correction_overflow_set(int choice)
+{
+    (void)choice;
+    eq_apply();
+}
+
 /*
  * Settings functions
  */
@@ -93,7 +101,7 @@ unsigned int eq_dsp_frequency(void)
 /* A band whose coefficients would wrap at either output rate, from the band
  * list or a preset, reaches the DSP flat. The setting keeps it, so the curve
  * editor can still bring it back toward 0 dB. */
-void eq_apply_band(int band)
+static void apply_band(int band)
 {
     struct eq_band_setting s = global_settings.eq_band_settings[band];
 
@@ -102,17 +110,61 @@ void eq_apply_band(int band)
     dsp_set_eq_coefs(band, &s);
 }
 
-void eq_apply(void)
+static int play_exact(void);
+
+/* A fit of the owner's bands and a correction holds every slot, so one
+ * band changing puts the exact set back first */
+void eq_apply_band(int band)
 {
+    if (eq_correction_unfit())
+        play_exact();
+    apply_band(band);
+}
+
+/* The exact set: the owner's bands in the DSP's first ten slots, Headphone
+ * Correction's filters in the rest, and Auto Headroom seeing the two
+ * together. Returns how many the correction has. UI thread only. */
+static int play_exact(void)
+{
+    static struct eq_band_setting all[EQ_DSP_SLOTS];
+    static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
+    int nc = eq_correction_bands(&all[EQ_NUM_BANDS]);
+
+    memcpy(all, global_settings.eq_band_settings,
+           sizeof global_settings.eq_band_settings);
     if (global_settings.eq_auto_headroom)
         global_settings.eq_precut = eq_curve_headroom(eq_curve_peak(
-            global_settings.eq_band_settings, eq_dsp_frequency()));
+            all, EQ_NUM_BANDS + nc, eq_dsp_frequency()));
     dsp_eq_enable(global_settings.eq_enabled);
     dsp_set_eq_precut(global_settings.eq_precut);
     /* Update all bands */
     for(int i = 0; i < EQ_NUM_BANDS; i++) {
-        eq_apply_band(i);
+        apply_band(i);
     }
+    for (int i = EQ_NUM_BANDS; i < EQ_DSP_SLOTS; i++)
+        dsp_set_eq_coefs(i, i < EQ_NUM_BANDS + nc ? &all[i] : &flat);
+    return nc;
+}
+
+void eq_owner_mute(bool mute)
+{
+    static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
+
+    if (eq_correction_unfit())
+        play_exact();
+    for (int b = 0; b < EQ_NUM_BANDS; b++)
+    {
+        if (mute)
+            dsp_set_eq_coefs(b, &flat);
+        else
+            apply_band(b);
+    }
+}
+
+/* The exact set at once, and a fit of it to follow */
+void eq_apply(void)
+{
+    eq_correction_fit(global_settings.eq_band_settings, play_exact());
 }
 
 int eq_setting_callback(int action,
@@ -483,9 +535,25 @@ void eq_reset_defaults(void)
 
 MENUITEM_FUNCTION(eq_edit, MENU_FUNC_CHECK_RETVAL, ID2P(LANG_EQUALIZER_EDIT),
                   eq_editor_screen, lowlatency_callback, Icon_EQ);
+MENUITEM_FUNCTION(eq_correction, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_EQUALIZER_HEADPHONE_CORRECTION),
+                  eq_correction_screen, lowlatency_callback, Icon_NOICON);
+/* If Too Many Bands means nothing without a correction */
+static int eq_overflow_callback(int action,
+                                const struct menu_item_ex *this_item,
+                                struct gui_synclist *this_list)
+{
+    (void)this_item; (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.eq_correction[0])
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MENUITEM_SETTING(eq_overflow, &global_settings.eq_correction_overflow,
+                 eq_overflow_callback);
 MENUITEM_FUNCTION(eq_presets, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_EQUALIZER_PRESETS),
                   eq_presets_screen, lowlatency_callback, Icon_NOICON);
 
 MAKE_MENU(equalizer_menu, ID2P(LANG_EQUALIZER), NULL, Icon_EQ,
-        &eq_enable, &eq_edit, &eq_presets, &eq_auto_headroom, &eq_precut);
+        &eq_enable, &eq_correction, &eq_overflow, &eq_edit, &eq_presets,
+        &eq_auto_headroom, &eq_precut);

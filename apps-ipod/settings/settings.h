@@ -599,6 +599,9 @@ struct user_settings
     bool eq_enabled;            /* Enable equalizer */
     unsigned int eq_precut;     /* dB */
     bool eq_auto_headroom;      /* precut follows the curve's peak */
+    /* Headphone Correction's file in EQS_DIR/headphones, "" for Off */
+    unsigned char eq_correction[80+1];
+    int eq_correction_overflow; /* If Too Many Bands: 0 keep both */
     int eq_editor_mode;         /* EQ_EDITOR_* in eq_editor.h */
     struct eq_band_setting eq_band_settings[EQ_NUM_BANDS]; /* for each band */
 
