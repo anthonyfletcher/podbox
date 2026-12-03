@@ -4,20 +4,22 @@
  * Copyright (C) 2026 Michael Giacomelli
  * GNU General Public License (version 2+)
  *
- * Fits Headphone Correction and the owner's own bands, up to twenty
- * filters, with at most the ten the DSP runs fast, so the two together
- * cost no more than the owner's EQ alone. Also fits a correction by itself,
- * to take back what rounding its Q to tenths would cost.
+ * Fits Headphone Correction, the owner's own bands and Virtual Speakers'
+ * peaks, up to twenty filters, with as few as stay within 0.5 dB and at
+ * most the ten the DSP runs fast, so they together cost no more than the
+ * owner's EQ alone. Also fits a correction by itself, to take back what
+ * rounding its Q to tenths would cost.
  *
  * The target is the summed dB response of the bands as given, Q in
  * hundredths, on a 128-point log grid from 20 Hz to 20 kHz. A fit starts
  * from a greedy merge of the bands down to ten, is refitted by
  * Levenberg-Marquardt, rounded to the EQ's units and polished; if that
  * misses 0.5 dB anywhere on a finer 512-point grid, upstream's backward
- * elimination is tried from the whole set. Everything is fixed point: each
- * band's response comes from its analog prototype through table-driven
- * log2 and exp2, within 0.0001 dB of the biquad. On ARM the per-point loops
- * are assembly (eq_fit_arm.S), bit for bit these.
+ * elimination is tried from the whole set. A passing fit is then merged a
+ * band at a time fewer and refitted while it still passes. Everything is
+ * fixed point: each band's response comes from its analog prototype
+ * through table-driven log2 and exp2, within 0.0001 dB of the biquad. On
+ * ARM the per-point loops are assembly (eq_fit_arm.S), bit for bit these.
  *
  * Parts, in order:
  *   - tables and fixed-point math
@@ -60,6 +62,9 @@
 #define L2_240       132655611  /* log2(240) */
 #define GAIN_MAX     (24 * ONE_Q24)
 #define PASS_DB      (ONE_Q24 / 2)  /* 0.5 dB */
+/* A band less is kept only within 0.45 dB: a fit taken right to 0.5 dB on
+ * the 512 points can pass it between them */
+#define FEWER_DB     (ONE_Q24 * 45 / 100)
 
 #define C_L2A_Q30    89172328   /* log2(10)/40: dB -> log2(A) */
 #define K_DB_Q28     808071242  /* 10*log10(2): log2(|H|^2) -> dB */
@@ -1215,13 +1220,14 @@ static void eliminate(struct band *b, int n, int to)
 
 /** the fit **/
 
-int eq_fit(const struct eq_fit_band *in, int n, unsigned int fs,
+int eq_fit(const struct eq_fit_band *in, int n, int most, unsigned int fs,
            struct eq_band_setting *out, bool (*abort)(void))
 {
     static struct band given[MAXB], work[MAXB];
     static struct qband q[FITB];
     int k;
 
+    most = MAX(1, MIN(most, FITB));
     abort_cb = abort;
     aborted = false;
     setup_grid(fs);
@@ -1248,15 +1254,16 @@ int eq_fit(const struct eq_fit_band *in, int n, unsigned int fs,
     memcpy(work, given, n * sizeof work[0]);
     for (int b = 0; b < n; b++)
         clamp_band(&work[b]);
-    k = greedy_merge(work, n, FITB);
+    k = greedy_merge(work, n, most);
     lm_fit(work, k, LM_ITERS);
     quantise_polish(work, k, q);
     if (aborted)
         return EQ_FIT_ABORTED;
 
-    /* Then, if that misses, the long way round */
+    /* Then, if that misses, the long way round: only to the DSP's ten,
+     * since it costs many times the rest */
     int32_t err = worst_error(given, n, q, k);
-    if (err > PASS_DB && n > FITB)
+    if (err > PASS_DB && n > FITB && most == FITB)
     {
         memcpy(work, given, n * sizeof work[0]);
         for (int b = 0; b < n; b++)
@@ -1271,6 +1278,28 @@ int eq_fit(const struct eq_fit_band *in, int n, unsigned int fs,
     }
     else if (err > PASS_DB)
         return EQ_FIT_NONE;
+
+    /* Then a band at a time fewer, while it still passes: each one saved
+     * is a filter less playing for as long as the fit does */
+    for (int b = 0; b < k; b++)
+        band_from_q(&q[b], &work[b]);
+    while (k > 1)
+    {
+        static struct band fewer[MAXB];
+        static struct qband qf[FITB];
+
+        memcpy(fewer, work, k * sizeof fewer[0]);
+        int kf = greedy_merge(fewer, k, k - 1);
+        lm_fit(fewer, kf, LM_ITERS);
+        quantise_polish(fewer, kf, qf);
+        if (aborted)
+            return EQ_FIT_ABORTED;
+        if (worst_error(given, n, qf, kf) > FEWER_DB)
+            break;
+        k = kf;
+        memcpy(work, fewer, k * sizeof work[0]);
+        memcpy(q, qf, k * sizeof q[0]);
+    }
 
     /* Cuts before boosts: the sum is the same in any order, but a fit can
      * pair a large boost with a large cut, and the level between them is

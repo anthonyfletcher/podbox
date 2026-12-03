@@ -152,6 +152,7 @@ void dsp_set_crossfeed_type(int type)
 
     struct dsp_config *dsp = dsp_get_config(CODEC_IDX_AUDIO);
     dsp_proc_enable(dsp, DSP_PROC_CROSSFEED, type != CROSSFEED_TYPE_NONE);
+    crossfeed_reactivate();     /* a mono track: only Virtual Speakers runs */
 }
 
 /* Set the gain of the dry mix */
@@ -317,6 +318,33 @@ static void update_process_fn(struct dsp_proc_entry *this,
     }
 }
 
+/* A mono track has nothing to cross, but Virtual Speakers takes back the
+ * peaks the EQ plays for it. 0 until the first format arrives. */
+static unsigned int crossfeed_channels;
+
+static bool wanted_active(void)
+{
+    return crossfeed_channels >= 2 ||
+           (crossfeed_type == CROSSFEED_TYPE_VIRTUAL &&
+            vspeakers_peaks_in_eq());
+}
+
+/* Only a mono track changes here, and only the peaks run on one: the
+ * crossfeed loop's state is set up by crossfeed_new_format() when the
+ * track turns stereo. Trap: activating for stereo here runs the loop on a
+ * delay line not yet set up. */
+void crossfeed_reactivate(void)
+{
+    struct dsp_config *dsp = dsp_get_config(CODEC_IDX_AUDIO);
+
+    if (crossfeed_channels != 1 || !dsp_proc_enabled(dsp, DSP_PROC_CROSSFEED))
+        return;
+    bool active = wanted_active();
+    if (active && !dsp_proc_active(dsp, DSP_PROC_CROSSFEED))
+        vspeakers_flush();
+    dsp_proc_activate(dsp, DSP_PROC_CROSSFEED, active);
+}
+
 /* Crossfeed boot/format change function */
 static intptr_t crossfeed_new_format(struct dsp_proc_entry *this,
                                      struct dsp_config *dsp,
@@ -325,13 +353,16 @@ static intptr_t crossfeed_new_format(struct dsp_proc_entry *this,
     DSP_PRINT_FORMAT(DSP_PROC_CROSSFEED, *format);
 
     bool was_active = dsp_proc_active(dsp, DSP_PROC_CROSSFEED);
-    bool active = format->num_channels >= 2;
+    unsigned int was_channels = crossfeed_channels;
+    crossfeed_channels = format->num_channels;
+    bool active = wanted_active();
     dsp_proc_activate(dsp, DSP_PROC_CROSSFEED, active);
 
     if (active)
     {
-        if (!was_active)
-            crossfeed_flush(this); /* Going online */
+        /* Going online, or from mono, where the loop never ran */
+        if (!was_active || was_channels != crossfeed_channels)
+            crossfeed_flush(this);
 
         return PROC_NEW_FORMAT_OK;
     }

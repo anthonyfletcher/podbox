@@ -22,9 +22,11 @@
 #define VSPEAKERS_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 struct dsp_proc_entry;
 struct dsp_buffer;
+struct eq_band_setting;
 
 /* Speaker Angle's choices */
 enum
@@ -39,9 +41,23 @@ enum
 
 void dsp_set_crossfeed_angle(int angle);        /* VSPEAKERS_* */
 
+/* The two peaks at the angle set, in the EQ's units, into out[2]; returns
+   2. The EQ can play them for Virtual Speakers: they are the same on both
+   channels, after the crossfeed. */
+#define VSPEAKERS_PEAKS 2
+int vspeakers_peaks(struct eq_band_setting *out);
+/* Whether the EQ plays the peaks. While it does, Virtual Speakers leaves
+   them out, and on a mono track, which it otherwise passes by, runs their
+   inverse so the track sounds as it did. */
+void dsp_vspeakers_peaks_in_eq(bool in_eq);
+bool vspeakers_peaks_in_eq(void);
+
 /* For crossfeed.c: writes its direct gain and shelf coefficients, sets up
    the peaks, and returns the far ear's delay in frames at fout */
 int vspeakers_update(int32_t *gain, int32_t coefs[3], unsigned int fout);
+/* crossfeed.c's: after the peaks move or the type changes, sets whether
+   the stage runs on a mono track */
+void crossfeed_reactivate(void);
 void vspeakers_flush(void);
 void vspeakers_process(struct dsp_proc_entry *this,
                        struct dsp_buffer **buf_p);

@@ -1141,7 +1141,8 @@ static void wheel(int dir)
 static void set_bypass(bool on)
 {
     ed.bypass = on;
-    if (corr_n && global_settings.eq_enabled)
+    /* Through the exact set: a fit can hold Virtual Speakers' peaks */
+    if (global_settings.eq_enabled)
         eq_owner_mute(on);
     else
         dsp_eq_enable(on ? false : global_settings.eq_enabled);
@@ -1450,10 +1451,9 @@ int eq_editor_screen(void)
 done:
     button_set_sw_poweroff_state(true);
     set_bypass(false);
-    /* The wheel and a compare play a correction and the bands as they are;
-     * leaving asks for their fit again */
-    if (corr_n)
-        eq_apply();
+    /* The wheel and a compare play the exact set; leaving asks for the fit
+     * again, a correction's or Virtual Speakers' */
+    eq_apply();
 #ifdef HAVE_ADJUSTABLE_CPU_FREQ
     cpu_boost(false);
 #endif

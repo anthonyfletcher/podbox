@@ -11,11 +11,12 @@
  * and, later and duller, the other one; then both ears take the colouring
  * an ear gives sound from in front. The first part is Custom crossfeed's
  * loop with fitted values, the second two EQ peaks, so nothing here runs
- * per sample of its own.
+ * per sample of its own. The equalizer can take the peaks into its own fit
+ * (apps' eq_correction.c), saving their pass.
  *
  * Parts, in order:
  *   - the fitted values, one row per angle
- *   - the setting
+ *   - the setting, and the peaks in the EQ
  *   - what crossfeed.c calls: coefficients, flush, process
  *
  * This program is free software; you can redistribute it and/or
@@ -35,6 +36,7 @@
 #include "dsp_proc_entry.h"
 #include "dsp_filter.h"
 #include "eq_filter.h"
+#include "eq.h"
 #include "vspeakers.h"
 #include <string.h>
 
@@ -72,10 +74,12 @@ static const struct vspeakers_fit
                        { { 5677, 7, 132 }, { 7347, 8, -133 } } },
 };
 
-#define NUM_PEAKS 2
+#define NUM_PEAKS VSPEAKERS_PEAKS
 
 static int vspeakers_angle = VSPEAKERS_30;
 static struct dsp_filter peaks[NUM_PEAKS];
+static struct dsp_filter unpeaks[NUM_PEAKS];   /* their inverse, for mono */
+static bool peaks_in_eq;
 
 /** The setting **/
 
@@ -90,6 +94,30 @@ void dsp_set_crossfeed_angle(int angle)
     struct dsp_config *dsp = dsp_get_config(CODEC_IDX_AUDIO);
     if (dsp_proc_enabled(dsp, DSP_PROC_CROSSFEED))
         dsp_proc_enable(dsp, DSP_PROC_CROSSFEED, true);
+}
+
+int vspeakers_peaks(struct eq_band_setting *out)
+{
+    const struct vspeakers_fit *fit = &fits[vspeakers_angle];
+
+    for (int i = 0; i < NUM_PEAKS; i++)
+        out[i] = (struct eq_band_setting){ EQ_FILTER_PEAK, fit->peaks[i].hz,
+                                           fit->peaks[i].q,
+                                           fit->peaks[i].db };
+    return NUM_PEAKS;
+}
+
+void dsp_vspeakers_peaks_in_eq(bool in_eq)
+{
+    if (in_eq == peaks_in_eq)
+        return;
+    peaks_in_eq = in_eq;
+    crossfeed_reactivate();
+}
+
+bool vspeakers_peaks_in_eq(void)
+{
+    return peaks_in_eq;
 }
 
 /** For crossfeed.c **/
@@ -110,8 +138,13 @@ int vspeakers_update(int32_t *gain, int32_t coefs[3], unsigned int fout)
     *gain = get_replaygain_int(fit->direct * 10) << 7;
 
     for (int i = 0; i < NUM_PEAKS; i++)
-        eq_filter_coefs(EQ_FILTER_PEAK, fp_div(fit->peaks[i].hz, fout, 32),
-                        fit->peaks[i].q, fit->peaks[i].db, &peaks[i]);
+    {
+        unsigned long fc = fp_div(fit->peaks[i].hz, fout, 32);
+        eq_filter_coefs(EQ_FILTER_PEAK, fc, fit->peaks[i].q,
+                        fit->peaks[i].db, &peaks[i]);
+        eq_filter_coefs(EQ_FILTER_PEAK, fc, fit->peaks[i].q,
+                        -fit->peaks[i].db, &unpeaks[i]);
+    }
 
     int frames = (fit->delay_us * fout + 500000) / 1000000;
     if (frames < 1)
@@ -127,15 +160,29 @@ void vspeakers_flush(void)
     {
         memset(peaks[i].history, 0, sizeof (peaks[i].history));
         memset(peaks[i].frac, 0, sizeof (peaks[i].frac));
+        memset(unpeaks[i].history, 0, sizeof (unpeaks[i].history));
+        memset(unpeaks[i].frac, 0, sizeof (unpeaks[i].frac));
     }
 }
 
+/* A peak with its gain negated is its exact inverse, so on a mono track the
+ * EQ's copy of the peaks is undone */
 void vspeakers_process(struct dsp_proc_entry *this,
                        struct dsp_buffer **buf_p)
 {
-    crossfeed_process(this, buf_p);
-
     struct dsp_buffer *buf = *buf_p;
-    for (int i = 0; i < NUM_PEAKS; i++)
-        eq_peak_process(&peaks[i], buf->p32, buf->remcount, 2);
+
+    if (buf->format.num_channels < 2)
+    {
+        if (peaks_in_eq)
+            for (int i = 0; i < NUM_PEAKS; i++)
+                eq_peak_process(&unpeaks[i], buf->p32, buf->remcount, 1);
+        return;
+    }
+
+    crossfeed_process(this, buf_p);
+    buf = *buf_p;
+    if (!peaks_in_eq)
+        for (int i = 0; i < NUM_PEAKS; i++)
+            eq_peak_process(&peaks[i], buf->p32, buf->remcount, 2);
 }

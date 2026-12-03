@@ -36,8 +36,9 @@ const char *eq_correction_name(char *buf, size_t len);
 int eq_correction_running(void);
 
 /* After eq_apply() has played the exact set -- the owner's bands, then
- * the correction's nc filters -- asks for the two to be fitted with at
- * most ten bands, played in its place once made. UI thread. */
+ * the correction's nc filters -- asks for the two, and Virtual Speakers'
+ * peaks when it is on, to be fitted with as few bands as pass, at most
+ * ten, played in its place once made. UI thread. */
 void eq_correction_fit(const struct eq_band_setting *owner, int nc);
 /* Stops playing or making a fit; true if one was playing, so the caller
  * must play the exact set again. */

@@ -22,15 +22,17 @@ struct eq_fit_band
 #define EQ_FIT_NONE     0
 
 /* Fits the n bands in (n <= EQ_DSP_SLOTS) as heard at output rate fs with
- * at most EQ_NUM_BANDS, each within the DSP's bounds at both output rates.
+ * as few as pass, at most `most` (up to EQ_NUM_BANDS), each within the
+ * DSP's bounds at both output rates. Under EQ_NUM_BANDS only the quick
+ * start is tried.
  * Returns how many went into out; EQ_FIT_NONE if no fit comes within
  * 0.5 dB of the bands from 20 Hz to 20 kHz, or a band is too wide for its
  * gain to model (a peak under Q 0.25 at 24 dB, a shelf under Q 0.13);
- * EQ_FIT_ABORTED once abort()
- * says so, which it asks as it yields. About a second on the iPod Video
- * boosted, and up to about twenty when the quick start misses. One fit at a
- * time. */
-int eq_fit(const struct eq_fit_band *in, int n, unsigned int fs,
+ * EQ_FIT_ABORTED once abort() says so, which it asks as it yields. About
+ * three seconds on the iPod Video boosted for a correction and six bands
+ * of the owner's, and up to about twenty when the quick start misses. One
+ * fit at a time. */
+int eq_fit(const struct eq_fit_band *in, int n, int most, unsigned int fs,
            struct eq_band_setting *out, bool (*abort)(void));
 
 #endif

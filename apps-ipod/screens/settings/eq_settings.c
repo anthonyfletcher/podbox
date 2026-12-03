@@ -49,6 +49,7 @@
 #include "string-extra.h"
 #include "dsp_core.h"
 #include "dsp_misc.h"
+#include "vspeakers.h"
 #include "pcm_sampr.h"
 #include "eq_curve.h"
 #include "eq_editor.h"
@@ -86,6 +87,20 @@ void eq_enabled_option_callback(bool enabled)
 void eq_correction_overflow_set(int choice)
 {
     (void)choice;
+    eq_apply();
+}
+
+/* Crossfeed and Speaker Angle: Virtual Speakers' peaks are fitted with the
+ * EQ's bands */
+void eq_crossfeed_set(int type)
+{
+    dsp_set_crossfeed_type(type);
+    eq_apply();
+}
+
+void eq_crossfeed_angle_set(int angle)
+{
+    dsp_set_crossfeed_angle(angle);
     eq_apply();
 }
 
@@ -145,6 +160,9 @@ static int play_exact(void)
     }
     for (int i = EQ_NUM_BANDS; i < EQ_DSP_SLOTS; i++)
         dsp_set_eq_coefs(i, i < EQ_NUM_BANDS + nc ? &all[i] : &flat_band);
+    /* After the bands: for a moment neither plays Virtual Speakers' peaks,
+     * rather than both */
+    dsp_vspeakers_peaks_in_eq(false);
     return nc;
 }
 
