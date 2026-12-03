@@ -884,8 +884,9 @@ install leaves alone; switch this off and on to re-read them.
 
 [featured artists]
 Reads guest credits -- the "feat. Somebody" in a title or artist -- and lets
-you browse by them: Music gains a Featured Artists row, and an artist's album
-list gains the records they only guest on. Needs the database loaded to RAM.
+you browse by them: Music gains a Featured Artists row, an artist's album
+list gains the records they only guest on, and Go to Artist on a track offers
+its guests. Needs the database loaded to RAM.
 
 A name with a comma or ampersand, like Tyler, The Creator, reads as two people
 unless an album is under it. List such names one per line in

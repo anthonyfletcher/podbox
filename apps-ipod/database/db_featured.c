@@ -605,6 +605,25 @@ int db_featured_guest_tracks(const char *artist, int32_t *out, int max)
     return g < 0 ? 0 : collect(g, key, out, max);
 }
 
+int db_featured_track_guests(int32_t idx_id, int *out, int max)
+{
+    int ct = 0;
+
+    for (int i = 0; i < pair_ct && ct < max && !building; i++)
+    {
+        int g = pairs[i].guest, k;
+
+        if (pairs[i].idx_id != idx_id || pairs[i].owner == guests[g].key)
+            continue;
+        for (k = 0; k < ct && out[k] != g; k++)
+            ;
+        if (k == ct)
+            out[ct++] = g;
+    }
+
+    return ct;
+}
+
 /* Under Split Album Artists a guest who is one of a joint album artist's
  * artists ("A; B") is an album artist too, browsed by their handle, and one
  * with a string of their own brings their joint albums with it */

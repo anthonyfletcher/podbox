@@ -512,6 +512,22 @@ void featured_artists_arm(const char *artist)
     strmemccpy(armed_artist, artist, sizeof(armed_artist));
 }
 
+static bool armed_instead;
+
+void featured_artists_arm_instead(const char *artist)
+{
+    featured_artists_arm(artist);
+    armed_instead = true;
+}
+
+bool featured_artists_take_instead(void)
+{
+    bool was = armed_instead;
+
+    armed_instead = false;
+    return was;
+}
+
 int featured_artists_run(void)
 {
     int ret;

@@ -96,6 +96,7 @@
 #include "database/db_spoken.h"
 #include "database/db_featured.h"  /* DB_FEATURED_MAX_GUESTS */
 #include "database/db_names.h"
+#include "screens/browse/featured_artists.h"
 #include "widgets/list.h"          /* simplelist */
 #include "metadata/cuesheet.h"
 #include "skin/statusbar_skinned.h"
@@ -1779,50 +1780,128 @@ static int go_to_album(void)
     return 0;
 }
 
-/* The artists of a split album artist (db_names.h), for Go to Artist to ask
- * which */
+/* Go to Artist's rows: the album artist, or the artists of a split one
+ * (db_names.h), then the guests the track credits (db_featured.h) */
 static int split_parts[DB_FEATURED_MAX_GUESTS];
+static int picker_artists;
+static char solo_name[MAX_PATH];
+static int guest_rows[DB_FEATURED_MAX_GUESTS];
 
-static const char *split_part_name(int selected_item, void *data,
+static const char *artist_row_name(int selected_item, void *data,
                                    char *buffer, size_t buffer_len)
 {
-    (void)data;
-    strmemccpy(buffer, db_names_name(split_parts[selected_item]), buffer_len);
+    int split_ct = (intptr_t)data;
+
+    if (selected_item >= picker_artists)
+        snprintf(buffer, buffer_len, str(LANG_GO_TO_FEATURED_GUEST),
+                 db_featured_name(guest_rows[selected_item - picker_artists]));
+    else
+        strmemccpy(buffer, split_ct ? db_names_name(split_parts[selected_item])
+                                    : solo_name, buffer_len);
     return buffer;
 }
 
-bool context_menu_pick_artist(long *seek, bool *to_root)
+/* Drops the guests already listed as one of the album's artists */
+static int drop_listed_guests(int split_ct, int guest_ct)
+{
+    int kept = 0;
+
+    for (int g = 0; g < guest_ct; g++)
+    {
+        const char *name = db_featured_name(guest_rows[g]);
+        bool listed = false;
+
+        for (int i = 0; i < picker_artists && !listed; i++)
+        {
+            const char *a = split_ct ? db_names_name(split_parts[i])
+                                     : solo_name;
+            listed = db_featured_name_eq(a, (int)strlen(a), name,
+                                          (int)strlen(name));
+        }
+        if (!listed)
+            guest_rows[kept++] = guest_rows[g];
+    }
+    return kept;
+}
+
+/* context_menu_pick_artist(), offering 'guest_ct' guests from guest_rows[]
+ * after the album's artists. A guest chosen comes back in *guest, a table
+ * index, with *seek untouched; otherwise *guest is -1. */
+static bool pick_artist(long *seek, int guest_ct, int *guest, bool *to_root)
 {
     struct simplelist_info info;
     int check[DB_FEATURED_MAX_GUESTS];
+    bool names;
     int n, pick = 0;
 
     *to_root = false;
-    if (!db_names_ensure())
-        return true;
-    n = db_names_joint_parts(*seek, split_parts, ARRAYLEN(split_parts));
-    if (n == 0)
+    *guest = -1;
+    names = db_names_ensure();
+    n = names ? db_names_joint_parts(*seek, split_parts,
+                                     ARRAYLEN(split_parts)) : 0;
+    picker_artists = n > 0 ? n : 1;
+    if (guest_ct > 0)
     {
-        /* A solo string brings its artist's joint albums too */
-        *seek = db_names_browse_seek(*seek);
-        return true;
+        if (n == 0 && !tagcache_seek_string(tag_albumartist, *seek, solo_name,
+                                            sizeof(solo_name)))
+            solo_name[0] = '\0';
+        guest_ct = drop_listed_guests(n, guest_ct);
     }
-    if (n > 1)
+
+    if (picker_artists + guest_ct > 1)
     {
-        simplelist_info_init(&info, str(LANG_GO_TO_WHICH_ARTIST), n, NULL);
-        info.get_name = split_part_name;
+        simplelist_info_init(&info, str(LANG_GO_TO_WHICH_ARTIST),
+                             picker_artists + guest_ct, (void *)(intptr_t)n);
+        info.get_name = artist_row_name;
         *to_root = simplelist_show_list(&info);
         if (*to_root || info.selection < 0)
             return false;
         pick = info.selection;
-        /* The table is rebuilt by a database change, which may come while
-         * the list is up, and renumbers the artists */
-        if (db_names_joint_parts(*seek, check, ARRAYLEN(check)) != n
-            || check[pick] != split_parts[pick])
+        if (pick >= picker_artists)
+        {
+            /* The table is rebuilt by a database change, which may come
+             * while the list is up, and renumbers the guests -- as it does
+             * the artists below */
+            if (!db_featured_active())
+                return false;
+            *guest = guest_rows[pick - picker_artists];
+            return true;
+        }
+        if (n > 0 && (db_names_joint_parts(*seek, check, ARRAYLEN(check)) != n
+                      || check[pick] != split_parts[pick]))
             return false;
+    }
+
+    if (n == 0)
+    {
+        /* A solo string brings its artist's joint albums too */
+        if (names)
+            *seek = db_names_browse_seek(*seek);
+        return true;
     }
     *seek = db_names_handle(split_parts[pick]);
     return true;
+}
+
+bool context_menu_pick_artist(long *seek, bool *to_root)
+{
+    int guest;
+
+    return pick_artist(seek, 0, &guest, to_root);
+}
+
+/* The selected track's guests into guest_rows[], building the table if the
+ * library has changed since it was */
+static int selected_track_guests(void)
+{
+    long idx = selected_track_idx();
+
+    if (!global_settings.featured_artists || idx < 0)
+        return 0;
+    db_featured_ensure();
+    if (!db_featured_active())
+        return 0;
+    return db_featured_track_guests(idx, guest_rows, ARRAYLEN(guest_rows));
 }
 
 static int go_to_artist(void)
@@ -1831,16 +1910,31 @@ static int go_to_artist(void)
     char name[MAX_PATH];
     long seek;
     bool to_root;
+    int guest;
 
     if (!selected_track_album(&album))
         return 0;
     seek = album.artist_seek;
-    if (!context_menu_pick_artist(&seek, &to_root))
+    if (!pick_artist(&seek, selected_track_guests(), &guest, &to_root))
     {
         if (to_root)
             context_menu_result = ONPLAY_MAINMENU;
         return 0;
     }
+
+    if (guest >= 0)
+    {
+        /* Most guests have no albums of their own: their tracks instead */
+        seek = db_featured_artist_seek(guest);
+        if (seek != -1)
+            browser_db_enter_artist_albums_on_next_load(
+                seek, db_featured_name(guest));
+        else
+            featured_artists_arm_instead(db_featured_name(guest));
+        context_menu_result = ONPLAY_GO_TO_LIBRARY;
+        return 0;
+    }
+
     if (!tagcache_seek_string(tag_albumartist, seek, name, sizeof(name)))
         name[0] = '\0';
 

@@ -121,6 +121,11 @@ int db_featured_track_ids(int n, int32_t *out, int max);
  * "featured in" reads as a bug. That is what each pair's owner is for. */
 int db_featured_guest_tracks(const char *artist, int32_t *out, int max);
 
+/* The guests track 'idx_id' (master index) credits on somebody else's
+ * record, as table indexes, at most 'max' of them into 'out'. Returns how
+ * many. */
+int db_featured_track_guests(int32_t idx_id, int *out, int max);
+
 /* Where guest n can be browsed to as an album artist in their own right, or
  * -1 if the library holds no albums under that name -- which is the usual
  * case, and the reason the feature is worth having. Under Split Album

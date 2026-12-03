@@ -28178,6 +28178,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_GO_TO_FEATURED_GUEST
+  desc: a row of Go to Artist's list naming a guest the track credits; %s is the guest
+  user: core
+  <source>
+    *: "%s (featured)"
+  </source>
+  <dest>
+    *: "%s (featured)"
+  </dest>
+  <voice>
+    *: "featured"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_NOTES_LINK_COLOUR
   desc: liner notes custom colours: the colour of links
   user: core

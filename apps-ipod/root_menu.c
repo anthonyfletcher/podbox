@@ -1961,6 +1961,8 @@ static inline int load_screen(int screen)
     enum current_activity activity = ACTIVITY_UNKNOWN;
     if (screen <= GO_TO_ROOT)
         return screen;
+    if (screen == GO_TO_ALBUM_COVERS_TRACKS && featured_artists_take_instead())
+        screen = GO_TO_FEATURED_TRACKS;
     if (screen == GO_TO_WPS)
         transition_whole_screen();
     else if (!slides(screen))
