@@ -98,7 +98,8 @@ static int crossfade_row(int action, const struct menu_item_ex *this_item,
 static int crossfade_exit_row(int action, const struct menu_item_ex *this_item,
                               struct gui_synclist *this_list)
 {
-    action = crossfade_row(action, this_item, this_list);
+    if (action == ACTION_REQUEST_MENUITEM)
+        return crossfade_row(action, this_item, this_list);
     return setcrossfadeonexit_callback(action, this_item, this_list);
 }
 

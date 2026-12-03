@@ -151,6 +151,8 @@ static int usb_iap2_mode = USB_IAP2_MODE_AUTO;
  * host proves a car, the player leaves the bus and comes back without the
  * card, for as long as the cable stays in. */
 static bool usb_car_no_audio = false;
+/* USB_CAR_SETTINGS posted and not yet taken: further changes ride on it */
+static volatile bool usb_car_settings_pending = false;
 #endif
 static bool usb_host_present = false;
 /* The host ejected the disk and it is back with the player, which goes on
@@ -593,6 +595,9 @@ static void usb_extract(void)
     send_event(SYS_EVENT_USB_EXTRACTED, NULL);
 #endif
     usb_disk_ejected = false;
+#ifdef USB_ENABLE_IAP
+    usb_car_settings_pending = false;   /* a post lost to a full queue */
+#endif
     usb_set_host_present(false);
 }
 
@@ -987,10 +992,13 @@ static void NORETURN_ATTR usb_thread(void)
 
         /* A car setting changed with a host connected: off the bus and back,
          * so the host enumerates the new offer, as at an unplug and a
-         * plug-in. Not with the disk handed over or about to be. */
+         * plug-in. Not with the disk handed over or about to be, nor once
+         * the computer has ejected it: it would be offered an empty drive. */
         case USB_CAR_SETTINGS:
+            usb_car_settings_pending = false;
             if(usb_state != USB_INSERTED || !usb_host_present ||
-               exclusive_storage_enabled || usb_host_wants_storage())
+               usb_disk_ejected || exclusive_storage_enabled ||
+               usb_host_wants_storage())
                 break;
             usb_log(USB_LOG_IAP2_EVENT, USB_LOG_IAP2_RECONNECT, 1, 0, 0);
             usb_stack_enable(false);
@@ -1493,9 +1501,13 @@ void usb_set_hid(bool enable)
 
 #ifdef USB_ENABLE_IAP
 /* What a host is offered changed: one connected now is shown it at once
- * (USB_CAR_SETTINGS), else the next connection takes it */
+ * (USB_CAR_SETTINGS), else the next connection takes it. One post at a time:
+ * the handler reads the values as they are when it runs. */
 static void usb_car_setting_changed(void)
 {
+    if(usb_car_settings_pending)
+        return;
+    usb_car_settings_pending = true;
     queue_post(&usb_queue, USB_CAR_SETTINGS, 0);
 }
 

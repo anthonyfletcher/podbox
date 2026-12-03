@@ -1941,53 +1941,62 @@ static int car_preference(void)
     return global_settings.car_artwork - 1;
 }
 
+#define EOI_SEARCH 512
+
 /* Whether the image at pos is a JPEG a car shows, as an iPhone sends one:
  * SOI, a baseline frame (SOF0, or SOF1 of 8 bits) within 64 segments before
- * the scan, and EOI at its end. A progressive JPEG, or a PNG named .jpg, is
- * not. */
-static bool car_jpeg(int fd, off_t pos, off_t size)
+ * the scan, and EOI within its last EOI_SEARCH bytes. Its length up to and
+ * including the EOI, so padding after it is not sent; else 0. A progressive
+ * JPEG, or a PNG named .jpg, is not one. */
+static off_t car_jpeg(int fd, off_t pos, off_t size)
 {
-    const off_t end = pos + size;
+    static uint8_t tail[EOI_SEARCH];    /* the worker's alone */
+    const off_t start = pos, n = MIN(size, EOI_SEARCH);
+    off_t end = 0;
     uint8_t b[5];
     bool baseline = false;
 
-    if (size < 4 || lseek(fd, end - 2, SEEK_SET) != end - 2 ||
-        read(fd, b, 2) != 2 || b[0] != 0xFF || b[1] != 0xD9 ||
-        lseek(fd, pos, SEEK_SET) != pos ||
+    if (size < 4 || lseek(fd, pos + size - n, SEEK_SET) != pos + size - n ||
+        read(fd, tail, n) != n)
+        return 0;
+    for (off_t i = n - 2; i >= 0 && !end; i--)
+        if (tail[i] == 0xFF && tail[i + 1] == 0xD9)
+            end = pos + size - n + i + 2;
+    if (!end || lseek(fd, pos, SEEK_SET) != pos ||
         read(fd, b, 2) != 2 || b[0] != 0xFF || b[1] != 0xD8)
-        return false;
+        return 0;
     pos += 2;
-    for (int i = 0; i < 64 && pos + 4 <= end; i++)
+    for (int i = 0; i < 64 && pos + 5 <= end; i++)
     {
-        if (lseek(fd, pos, SEEK_SET) != pos || read(fd, b, 5) < 4 ||
+        if (lseek(fd, pos, SEEK_SET) != pos || read(fd, b, 5) != 5 ||
             b[0] != 0xFF)
-            return false;
+            return 0;
         if (b[1] == 0xFF)       /* a fill byte */
         {
             pos++;
             continue;
         }
         if (b[1] == 0xDA)
-            return baseline;
+            return baseline ? end - start : 0;
         if (b[1] == 0xC0 || b[1] == 0xC1)
             baseline = b[4] == 8;
         else if (b[1] >= 0xC2 && b[1] <= 0xCF &&
                  b[1] != 0xC4 && b[1] != 0xC8 && b[1] != 0xCC)
-            return false;       /* progressive, lossless or arithmetic */
+            return 0;           /* progressive, lossless or arithmetic */
         pos += 2 + (b[2] << 8 | b[3]);
     }
-    return false;
+    return 0;
 }
 
-/* The stored image's size, positioned at its start, when it is one a car
- * shows and not past ART_MAX; else 0 */
+/* The JPEG's size, positioned at its start, when it is one a car shows and
+ * the stored image is not past ART_MAX; else 0 */
 static uint32_t stored_cover(int fd)
 {
     off_t size = art_source.size;
     if (size < 0)
         size = lseek(fd, 0, SEEK_END);
     if (size > 0 && size <= ART_MAX &&
-        car_jpeg(fd, art_source.pos, size) &&
+        (size = car_jpeg(fd, art_source.pos, size)) > 0 &&
         lseek(fd, art_source.pos, SEEK_SET) == art_source.pos)
         return size;
     return 0;
@@ -2116,7 +2125,9 @@ bool iap_library_artwork_busy(void)
 }
 
 /* The next track's thumbnail encoded; with wake, a stored image's head read
- * as well, which spins the disk up for the change */
+ * as well, which spins the disk up for the change. Trap: iap_library_close()
+ * waits for the worker on the USB thread, so a wake that goes ahead once the
+ * link is leaving holds that thread through the spin-up. */
 static void prefetch_artwork(bool wake)
 {
     if (!art.prefetch_stop &&
@@ -2125,12 +2136,13 @@ static void prefetch_artwork(bool wake)
     {
         if (art_source.kind == AA_SOURCE_CACHE)
             cache_jpeg(art_source.path, true);
-        else if (wake)
+        else if (wake && !leaving && !art.prefetch_stop)
         {
             const int fd = open(art_source.path, O_RDONLY);
             if (fd >= 0)
             {
-                stored_cover(fd);
+                if (!leaving && !art.prefetch_stop)
+                    stored_cover(fd);
                 close(fd);
             }
         }

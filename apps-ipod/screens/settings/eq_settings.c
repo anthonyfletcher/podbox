@@ -112,6 +112,9 @@ static void apply_band(int band)
 
 static int play_exact(void);
 
+static const struct eq_band_setting flat_band =
+    { EQ_FILTER_PEAK, 1000, 10, 0 };
+
 /* A fit of the owner's bands and a correction holds every slot, so one
  * band changing puts the exact set back first */
 void eq_apply_band(int band)
@@ -127,7 +130,6 @@ void eq_apply_band(int band)
 static int play_exact(void)
 {
     static struct eq_band_setting all[EQ_DSP_SLOTS];
-    static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
     int nc = eq_correction_bands(&all[EQ_NUM_BANDS]);
 
     memcpy(all, global_settings.eq_band_settings,
@@ -142,20 +144,18 @@ static int play_exact(void)
         apply_band(i);
     }
     for (int i = EQ_NUM_BANDS; i < EQ_DSP_SLOTS; i++)
-        dsp_set_eq_coefs(i, i < EQ_NUM_BANDS + nc ? &all[i] : &flat);
+        dsp_set_eq_coefs(i, i < EQ_NUM_BANDS + nc ? &all[i] : &flat_band);
     return nc;
 }
 
 void eq_owner_mute(bool mute)
 {
-    static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
-
     if (eq_correction_unfit())
         play_exact();
     for (int b = 0; b < EQ_NUM_BANDS; b++)
     {
         if (mute)
-            dsp_set_eq_coefs(b, &flat);
+            dsp_set_eq_coefs(b, &flat_band);
         else
             apply_band(b);
     }
@@ -199,14 +199,12 @@ static int eq_precut_callback(int action,
                               const struct menu_item_ex *this_item,
                               struct gui_synclist *this_list)
 {
-    if (action == ACTION_REQUEST_MENUITEM && !global_settings.eq_enabled)
-        return ACTION_EXIT_MENUITEM;
     if (action == ACTION_ENTER_MENUITEM && global_settings.eq_auto_headroom)
     {
         splash(HZ*2, ID2P(LANG_EQUALIZER_PRECUT_AUTO));
         return ACTION_EXIT_MENUITEM;
     }
-    return eq_setting_callback(action, this_item, this_list);
+    return eq_headroom_callback(action, this_item, this_list);
 }
 MENUITEM_SETTING(eq_enable, &global_settings.eq_enabled, eq_setting_callback);
 MENUITEM_SETTING(eq_auto_headroom, &global_settings.eq_auto_headroom,

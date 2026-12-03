@@ -180,23 +180,6 @@ MENUITEM_SETTING(balance, &global_settings.balance, CODEC_ROW);
 MENUITEM_SETTING(channel_config, &global_settings.channel_config,
     lowlatency_callback
 );
-/* Stereo Width works only on the Custom channel setting */
-static int stereo_width_row(int action, const struct menu_item_ex *this_item,
-                            struct gui_synclist *this_list)
-{
-    if (action == ACTION_REQUEST_MENUITEM &&
-        global_settings.channel_config != SOUND_CHAN_CUSTOM)
-        return ACTION_EXIT_MENUITEM;
-    return lowlatency_callback(action, this_item, this_list);
-}
-
-MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
-                 stereo_width_row);
-
-
-
-
-
 /* An effect's own rows, hidden while `off`: they would do nothing */
 static int effect_row(int action, bool off,
                       const struct menu_item_ex *this_item,
@@ -206,6 +189,18 @@ static int effect_row(int action, bool off,
         return ACTION_EXIT_MENUITEM;
     return lowlatency_callback(action, this_item, this_list);
 }
+
+/* Stereo Width works only on the Custom channel setting */
+static int stereo_width_row(int action, const struct menu_item_ex *this_item,
+                            struct gui_synclist *this_list)
+{
+    return effect_row(action,
+                      global_settings.channel_config != SOUND_CHAN_CUSTOM,
+                      this_item, this_list);
+}
+
+MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
+                 stereo_width_row);
 
 static int pbe_row(int action, const struct menu_item_ex *this_item,
                    struct gui_synclist *this_list)

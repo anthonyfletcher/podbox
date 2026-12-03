@@ -538,10 +538,6 @@ static void backlight_update_state(void)
 
     int timeout = backlight_get_current_timeout();
 
-#ifdef HAVE_IDLE_SLEEP_LCD
-    idle_sleep_lcd(true);
-#endif
-
     /* Backlight == OFF in the setting? */
     if (UNLIKELY(timeout < 0))
     {
@@ -563,6 +559,11 @@ static void backlight_update_state(void)
 
 #ifdef HAVE_LCD_SLEEP
         backlight_lcd_sleep_countdown(false); /* wake up lcd */
+#endif
+#ifdef HAVE_IDLE_SLEEP_LCD
+        /* the panel before the light; with the light Off, the sleep's end
+           (BACKLIGHT_SLEEP_WOKE) wakes it */
+        idle_sleep_lcd(true);
 #endif
 
 #if BACKLIGHT_FADE_IN_THREAD
@@ -748,6 +749,11 @@ void backlight_thread(void)
                 lcd_awake();
 #elif defined(HAVE_IDLE_SLEEP_LCD)
                 idle_sleep_lcd(true);
+                /* With the light Off the message shows unlit; the update
+                   below would put the panel back in standby while the
+                   sleep it powers off from is still marked */
+                if (backlight_get_current_timeout() < 0)
+                    break;
 #endif
                 if (!global_settings.show_shutdown_message)
                     break;

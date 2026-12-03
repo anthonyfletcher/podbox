@@ -59,8 +59,16 @@ enum corr_error
     CORR_OK = 0,
     CORR_UNREADABLE,        /* cannot be opened, or holds no filter */
     CORR_TOO_MANY,
-    CORR_BAD_FILTER,        /* a filter of a type the EQ has not */
+    CORR_BAD_FILTER,        /* a filter of a type the EQ has not, or fc or
+                             * Q out of its range */
 };
+
+/* fc from 20 Hz to 22040 Hz, Q from 0.1 to 64 */
+static bool filter_in_range(const struct corr_filter *f)
+{
+    return f->fc >= EQ_CUTOFF_MIN && f->fc <= EQ_CUTOFF_MAX
+        && f->q100 >= 10 && f->q100 <= 6400;
+}
 
 /* A decimal at s, scaled by 10^places and rounded half away from zero.
  * False if there is no number there. */
@@ -144,7 +152,7 @@ static bool parse_apo(char *line, struct corr_filter *f)
             return false;
         f->q100 = 71;
     }
-    return have_fc && f->fc > 0 && f->q100 > 0;
+    return have_fc && filter_in_range(f);
 }
 
 /* "eq peak filter 3: 105, 4, -69" or "eq filter 3: 105, 4, -69, PEAK",
@@ -177,12 +185,15 @@ static int parse_cfg(char *line, struct corr_filter *f)
         const char *t = n > 3 ? field[3] : "PEAK";
         while (*t == ' ')
             t++;
-        f->type = !strcmp(t, "LOW_SHELF") ? EQ_FILTER_LOW_SHELF
-                : !strcmp(t, "HIGH_SHELF") ? EQ_FILTER_HIGH_SHELF
-                : EQ_FILTER_PEAK;
+        if (!strcmp(t, "LOW_SHELF"))
+            f->type = EQ_FILTER_LOW_SHELF;
+        else if (!strcmp(t, "HIGH_SHELF"))
+            f->type = EQ_FILTER_HIGH_SHELF;
+        else
+            f->type = EQ_FILTER_PEAK;
     }
     f->q100 = q10 * 10;
-    return f->fc > 0 && f->q100 > 0;
+    return filter_in_range(f);
 }
 
 static enum corr_error read_correction(const char *file,
@@ -191,6 +202,7 @@ static enum corr_error read_correction(const char *file,
     static char path[MAX_PATH], line[128];  /* UI thread only */
     enum corr_error err = CORR_OK;
     int fd, n = 0;
+    bool first = true;
 
     snprintf(path, sizeof path, EQ_CORRECTION_DIR "/%s", file);
     fd = open(path, O_RDONLY);
@@ -199,11 +211,19 @@ static enum corr_error read_correction(const char *file,
     while (err == CORR_OK && read_line(fd, line, sizeof line) > 0)
     {
         struct corr_filter t;
+        char *p = line;
         int ok;
 
-        if (!strncmp(line, "Filter", 6))
-            ok = parse_apo(line, &t);
-        else if ((ok = parse_cfg(line, &t)) < 0)
+        /* A byte-order mark, which a Windows editor adds without saying so */
+        if (first)
+        {
+            first = false;
+            if (!strncmp(p, BOM_UTF_8, BOM_UTF_8_SIZE))
+                p += BOM_UTF_8_SIZE;
+        }
+        if (!strncmp(p, "Filter", 6))
+            ok = parse_apo(p, &t);
+        else if ((ok = parse_cfg(p, &t)) < 0)
             continue;
         if (!ok)
             err = CORR_BAD_FILTER;
@@ -237,6 +257,11 @@ static struct
     int n;
 } chosen;
 
+static bool fits_both_rates(const struct eq_band_setting *s)
+{
+    return eq_band_fits(s, PLAY_SAMPR_MIN) && eq_band_fits(s, PLAY_SAMPR_MAX);
+}
+
 /* A file's filters as the DSP plays them: Q in tenths, and AutoEq's widest
  * filters, which can overflow the DSP as written, at the narrowest Q that
  * does not */
@@ -250,10 +275,9 @@ static void to_dsp(const struct corr_filter *f, int n,
         s->cutoff = f[i].fc;
         s->q = MAX(EQ_Q_MIN, (f[i].q100 + 5) / 10);
         s->gain = f[i].g10;
-        while (s->q < EQ_Q_MAX && (!eq_band_fits(s, PLAY_SAMPR_MIN)
-                                   || !eq_band_fits(s, PLAY_SAMPR_MAX)))
+        while (s->q < EQ_Q_MAX && !fits_both_rates(s))
             s->q++;
-        if (!eq_band_fits(s, PLAY_SAMPR_MIN) || !eq_band_fits(s, PLAY_SAMPR_MAX))
+        if (!fits_both_rates(s))
             s->gain = 0;
     }
 }
@@ -267,11 +291,15 @@ int eq_correction_bands(struct eq_band_setting *out)
     if (!chosen.loaded || strcmp(chosen.file, file))
     {
         strmemccpy(chosen.file, file, sizeof chosen.file);
-        read_correction(file, chosen.f, &chosen.n);
-        chosen.loaded = true;
+        chosen.loaded = read_correction(file, chosen.f, &chosen.n) == CORR_OK;
     }
     to_dsp(chosen.f, chosen.n, out);
     return chosen.n;
+}
+
+void eq_correction_forget(void)
+{
+    chosen.loaded = false;
 }
 
 const char *eq_correction_name(char *buf, size_t len)
@@ -292,8 +320,11 @@ const char *eq_correction_name(char *buf, size_t len)
  * correction's in the rest -- plays the moment anything changes. A second
  * after the last change, the background thread fits the two with at most
  * ten bands, and if the fit is close enough it plays in place of the exact
- * set; else If Too Many Bands decides. The last fit is kept, so asking for
- * the same again costs nothing. */
+ * set; else, past ten bands, If Too Many Bands decides. The last fit is
+ * kept, so asking for the same again costs nothing. */
+
+/* Unique on the thread, for bg_task_queued() (art_cache.c has 3 and 4) */
+#define FIT_EVENT 5
 
 static void fit_event(const struct queue_event *ev);
 static struct bg_task fit_task = { .name = "EQ fit",
@@ -309,7 +340,6 @@ struct fit_job
 static struct fit_job want;     /* written on the UI thread */
 static volatile unsigned int fit_gen;   /* moves whenever want does */
 static volatile unsigned int fit_running;
-static volatile bool fit_queued;
 static bool fit_started;        /* the background thread is up */
 static bool fit_live;           /* the DSP plays a fit or Correction Only */
 
@@ -328,7 +358,8 @@ static bool same_job(const struct fit_job *a, const struct fit_job *b)
 }
 
 /* What plays once the fit is known: it, or with none close enough the
- * exact set or Correction Only. Does not yield, so it lands whole. */
+ * exact set, or Correction Only where there are more bands than slots.
+ * Does not yield, so it lands whole. */
 static void play_fit(void)
 {
     static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
@@ -348,7 +379,9 @@ static void play_fit(void)
         }
         fit_live = true;
     }
-    else if (global_settings.eq_correction_overflow == EQ_OVERFLOW_CORRECTION)
+    else if (fitted.job.n > EQ_NUM_BANDS
+             && global_settings.eq_correction_overflow
+                == EQ_OVERFLOW_CORRECTION)
     {
         for (int i = 0; i < EQ_NUM_BANDS; i++)
             dsp_set_eq_coefs(i, &flat);
@@ -377,11 +410,8 @@ void eq_correction_fit(const struct eq_band_setting *owner, int nc)
 
     if (fitted.valid && same_job(&fitted.job, &want))
         play_fit();
-    else if (fit_started && !fit_queued)
-    {
-        fit_queued = true;
-        bg_task_post(&fit_task, 1);
-    }
+    else if (fit_started && !bg_task_queued(&fit_task, FIT_EVENT))
+        bg_task_post(&fit_task, FIT_EVENT);
 }
 
 int eq_correction_running(void)
@@ -408,11 +438,8 @@ bool eq_correction_unfit(void)
 void eq_correction_start(void)
 {
     fit_started = true;
-    if (want.n && !fit_queued)
-    {
-        fit_queued = true;
-        bg_task_post(&fit_task, 1);
-    }
+    if (want.n && !bg_task_queued(&fit_task, FIT_EVENT))
+        bg_task_post(&fit_task, FIT_EVENT);
 }
 
 static bool fit_abort(void)
@@ -428,7 +455,6 @@ static void fit_event(const struct queue_event *ev)
     int k;
 
     (void)ev;
-    fit_queued = false;
     do                          /* a second with nothing new */
     {
         fit_running = fit_gen;
@@ -484,7 +510,9 @@ static void read_files(void)
         size_t len = strlen(entry->d_name);
         int i;
 
-        if ((info.attribute & ATTR_DIRECTORY) || len < 5
+        /* A name starting with '.' is no correction: macOS's ._ files */
+        if ((info.attribute & ATTR_DIRECTORY) || entry->d_name[0] == '.'
+            || len < 5
             || len >= sizeof files[0].file
             || (strcasecmp(entry->d_name + len - 4, ".txt")
                 && strcasecmp(entry->d_name + len - 4, ".cfg")))
@@ -493,7 +521,6 @@ static void read_files(void)
              && strcasecmp(files[i - 1].file, entry->d_name) > 0; i--)
             files[i] = files[i - 1];
         strmemccpy(files[i].file, entry->d_name, sizeof files[i].file);
-        files[i].err = CORR_OK;
         file_count++;
     }
     closedir(dir);
@@ -572,7 +599,7 @@ static void play_row(int row)
     {
         strmemccpy((char *)global_settings.eq_correction, file,
                    sizeof global_settings.eq_correction);
-        global_settings.eq_enabled = true;
+        global_settings.eq_enabled = file[0] || saved.enabled;
     }
     else
     {
@@ -602,6 +629,7 @@ int eq_correction_screen(void)
     struct simplelist_info info;
     int current = 0;
 
+    eq_correction_forget();     /* played as read now, as the list is */
     read_files();
     strmemccpy(saved.file, (const char *)global_settings.eq_correction,
                sizeof saved.file);
@@ -618,8 +646,6 @@ int eq_correction_screen(void)
     info.action_callback = corr_action;
     info.title_icon = Icon_EQ;
     info.selection = current;
-    if (global_settings.talk_menu)
-        info.speak_onshow = true;
 
     while (true)
     {

@@ -1787,17 +1787,25 @@ static int picker_artists;
 static char solo_name[MAX_PATH];
 static int guest_rows[DB_FEATURED_MAX_GUESTS];
 
+/* The album's artist 'i': a split one's part, or the solo string */
+static const char *album_artist_row(int i, int split_ct)
+{
+    return split_ct ? db_names_name(split_parts[i]) : solo_name;
+}
+
 static const char *artist_row_name(int selected_item, void *data,
                                    char *buffer, size_t buffer_len)
 {
     int split_ct = (intptr_t)data;
 
+    /* A guest's name is read from the table, which a rebuild rewrites */
     if (selected_item >= picker_artists)
         snprintf(buffer, buffer_len, str(LANG_GO_TO_FEATURED_GUEST),
-                 db_featured_name(guest_rows[selected_item - picker_artists]));
+                 db_featured_active() ? db_featured_name(
+                     guest_rows[selected_item - picker_artists]) : "");
     else
-        strmemccpy(buffer, split_ct ? db_names_name(split_parts[selected_item])
-                                    : solo_name, buffer_len);
+        strmemccpy(buffer, album_artist_row(selected_item, split_ct),
+                   buffer_len);
     return buffer;
 }
 
@@ -1813,8 +1821,7 @@ static int drop_listed_guests(int split_ct, int guest_ct)
 
         for (int i = 0; i < picker_artists && !listed; i++)
         {
-            const char *a = split_ct ? db_names_name(split_parts[i])
-                                     : solo_name;
+            const char *a = album_artist_row(i, split_ct);
             listed = db_featured_name_eq(a, (int)strlen(a), name,
                                           (int)strlen(name));
         }
@@ -1830,6 +1837,7 @@ static int drop_listed_guests(int split_ct, int guest_ct)
 static bool pick_artist(long *seek, int guest_ct, int *guest, bool *to_root)
 {
     struct simplelist_info info;
+    struct tagcache_marks before, after;
     int check[DB_FEATURED_MAX_GUESTS];
     bool names;
     int n, pick = 0;
@@ -1853,16 +1861,18 @@ static bool pick_artist(long *seek, int guest_ct, int *guest, bool *to_root)
         simplelist_info_init(&info, str(LANG_GO_TO_WHICH_ARTIST),
                              picker_artists + guest_ct, (void *)(intptr_t)n);
         info.get_name = artist_row_name;
+        tagcache_get_marks(&before);
         *to_root = simplelist_show_list(&info);
         if (*to_root || info.selection < 0)
             return false;
         pick = info.selection;
         if (pick >= picker_artists)
         {
-            /* The table is rebuilt by a database change, which may come
-             * while the list is up, and renumbers the guests -- as it does
-             * the artists below */
-            if (!db_featured_active())
+            /* A database change while the list is up rebuilds the table and
+             * renumbers the guests, so the row chosen may name another */
+            tagcache_get_marks(&after);
+            if (!db_featured_active() || after.commitid != before.commitid
+                || after.generation != before.generation)
                 return false;
             *guest = guest_rows[pick - picker_artists];
             return true;
@@ -1890,16 +1900,15 @@ bool context_menu_pick_artist(long *seek, bool *to_root)
     return pick_artist(seek, 0, &guest, to_root);
 }
 
-/* The selected track's guests into guest_rows[], building the table if the
- * library has changed since it was */
+/* The selected track's guests into guest_rows[]. Read only: a table the
+ * library has outgrown waits for its background rebuild, as a build here
+ * would run on the UI thread, and the track then offers no guests. */
 static int selected_track_guests(void)
 {
     long idx = selected_track_idx();
 
-    if (!global_settings.featured_artists || idx < 0)
-        return 0;
-    db_featured_ensure();
-    if (!db_featured_active())
+    if (!global_settings.featured_artists || idx < 0
+        || !db_featured_active())
         return 0;
     return db_featured_track_guests(idx, guest_rows, ARRAYLEN(guest_rows));
 }

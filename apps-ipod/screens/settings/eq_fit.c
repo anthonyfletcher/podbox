@@ -57,6 +57,7 @@
 #define L2_10        55732705   /* log2(10) */
 #define L2_QMIN      -55732705  /* log2(0.1) */
 #define L2_QMAX      44930591   /* log2(6.4) */
+#define L2_240       132655611  /* log2(240) */
 #define GAIN_MAX     (24 * ONE_Q24)
 #define PASS_DB      (ONE_Q24 / 2)  /* 0.5 dB */
 
@@ -246,7 +247,10 @@ struct bcoef
     uint32_t am, dm; /* peak: A^2/Q^2 and 1/(A^2 Q^2); shelf: A/Q^2 in am.
                         Q31 mantissas in [1, 2) ... */
     int ash, dsh;    /* ... and the right shifts taking mantissa * v (Q62)
-                        to Q56 */
+                        to Q56, never under -1: a Q56 sum holds less than
+                        256, so a peak's terms stay under 256 and a shelf's
+                        under 240, beside its (A-1)^2. model_qmin() is that
+                        bound, and every band evaluated keeps to it. */
 };
 
 /* count leading zeros of x != 0.  ARMv4 has no CLZ instruction, and
@@ -434,9 +438,26 @@ static int coef_shift(int ex)
     return sh > 63 ? 63 : sh;
 }
 
+/* log2(A) for a gain in dB, Q24 */
+static int32_t gain_l2a(int32_t gain)
+{
+    return (int32_t)(((int64_t)gain * C_L2A_Q30) >> 30);
+}
+
+/* The least log2(Q) band_coef() models at this gain (see struct bcoef),
+ * with room for the Jacobian's step in gain */
+static int32_t model_qmin(int type, int32_t gain)
+{
+    int32_t l2a = gain_l2a(gain);
+
+    if (type == EQ_FILTER_LOW_SHELF || type == EQ_FILTER_HIGH_SHELF)
+        return (l2a - L2_240) / 2 + 1 + ONE_Q24 / 64;
+    return (l2a < 0 ? -l2a : l2a) - 4 * ONE_Q24 + 1 + ONE_Q24 / 64;
+}
+
 static void band_coef(int type, const int32_t p[3], struct bcoef *c)
 {
-    int32_t l2a = (int32_t)(((int64_t)p[1] * C_L2A_Q30) >> 30); /* log2 A */
+    int32_t l2a = gain_l2a(p[1]);                                /* log2 A */
     int32_t l2q2 = 2 * p[2];                                     /* log2 Q^2 */
     int ex;
 
@@ -601,23 +622,29 @@ static uint64_t gain_penalty(const struct band *bs, int nb)
 }
 
 /* Whether a band in the EQ's units plays as itself on the DSP at either
- * output rate: eq_apply_band() plays one that does not flat */
+ * output rate, eq_apply_band() playing one that does not flat, and the fit
+ * models it */
 static bool qband_fits(const struct qband *q)
 {
     struct eq_band_setting s = { q->type, q->fc, q->q, q->g };
+    struct band b;
 
     /* From Q 0.3, alpha = sin(w0)/2Q is under 2 and a peak's
-     * 1 + alpha * 10^(24/40) under 8 at any frequency the fit reaches:
-     * nothing to check, and the check is a divide and a sine */
+     * 1 + alpha * 10^(24/40) under 8 at any frequency the fit reaches, and
+     * model_qmin() is under 0.26 at any gain: nothing to check, and the
+     * check is a divide and a sine */
     if (q->q >= 3)
         return true;
-    return eq_band_fits(&s, PLAY_SAMPR_MIN) && eq_band_fits(&s, PLAY_SAMPR_MAX);
+    band_from_q(q, &b);
+    return b.p[2] >= model_qmin(b.type, b.p[1])
+        && eq_band_fits(&s, PLAY_SAMPR_MIN) && eq_band_fits(&s, PLAY_SAMPR_MAX);
 }
 
 static void quantise_round(const struct band *b, struct qband *q);
 
-/* Within the ranges, and wide enough a Q that the band, rounded, fits the
- * DSP: a wide filter high up overflows its coefficients. */
+/* Within the ranges, no wider than model_qmin(), and wide enough a Q
+ * that the band, rounded, fits the DSP: a wide filter high up overflows
+ * its coefficients. */
 static void clamp_band(struct band *b)
 {
     static const int32_t lo[3] = { L2_20, -GAIN_MAX, L2_QMIN };
@@ -629,6 +656,7 @@ static void clamp_band(struct band *b)
         if (b->p[j] < lo[j]) b->p[j] = lo[j];
         if (b->p[j] > hi[j]) b->p[j] = hi[j];
     }
+    b->p[2] = MAX(b->p[2], model_qmin(b->type, b->p[1]));
     for (quantise_round(b, &q); !qband_fits(&q) && b->p[2] < L2_QMAX;
          quantise_round(b, &q))
         b->p[2] += ONE_Q24 / 16;
@@ -1209,6 +1237,8 @@ int eq_fit(const struct eq_fit_band *in, int n, unsigned int fs,
         given[b].p[1] = (int32_t)(((int64_t)in[b].gain * ONE_Q24) / 10);
         given[b].p[2] = log2_u64(in[b].q100 > 0 ? in[b].q100 : 1)
                         - 2 * L2_10;
+        if (given[b].p[2] < model_qmin(given[b].type, given[b].p[1]))
+            return EQ_FIT_NONE;     /* wider than the fit models */
         band_curve(&given[b], grid_l, NGRID, tmpc);
         for (int i = 0; i < NGRID; i++)
             target[i] += tmpc[i];

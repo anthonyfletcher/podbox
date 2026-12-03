@@ -574,10 +574,16 @@ static int compressor_strength_of(const struct compressor_settings *s)
     return COMPRESSOR_CUSTOM;
 }
 
+/* Custom stays Custom while the compressor is on, whatever the six match;
+ * anything else is read from them */
 void compressor_strength_sync(void)
 {
-    int strength = compressor_strength_of(&global_settings.compressor_settings);
+    const struct compressor_settings *s = &global_settings.compressor_settings;
+    int strength = COMPRESSOR_CUSTOM;
 
+    if (global_settings.compressor_strength != COMPRESSOR_CUSTOM ||
+        s->threshold == 0)
+        strength = compressor_strength_of(s);
     global_settings.compressor_strength = strength;
     compressor_custom_kept = false;
     if (strength == COMPRESSOR_CUSTOM)
@@ -594,24 +600,24 @@ void compressor_strength_take(int val)
         *s = compressor_presets[val];
     else if (compressor_custom_kept)
         *s = compressor_custom;
-    else    /* not whichever preset the row passed on its way down */
+    else    /* Custom with nothing kept starts from Medium */
         *s = compressor_presets[COMPRESSOR_MEDIUM];
 }
 
-/* One of the six changed. A set tuned under Custom stays Custom even when it
- * matches a preset, so its rows do not vanish while they are being set. */
+/* One of the six changed. It only ever moves the strength to Custom, never
+ * away: the rows being set stay while the user scrolls through Off or a
+ * preset's values, and the next settings apply reads Off back. */
 static void compressor_set(int val)
 {
     (void)val;
-    int strength = compressor_strength_of(&global_settings.compressor_settings);
+    const struct compressor_settings *s = &global_settings.compressor_settings;
 
+    if (global_settings.compressor_strength != COMPRESSOR_CUSTOM)
+        global_settings.compressor_strength = compressor_strength_of(s);
     if (global_settings.compressor_strength == COMPRESSOR_CUSTOM &&
-        strength != COMPRESSOR_OFF)
-        strength = COMPRESSOR_CUSTOM;
-    global_settings.compressor_strength = strength;
-    if (strength == COMPRESSOR_CUSTOM)
+        s->threshold != 0)
         compressor_keep_custom();
-    dsp_set_compressor(&global_settings.compressor_settings);
+    dsp_set_compressor(s);
 }
 
 static void compressor_strength_set(int val)
@@ -1202,13 +1208,16 @@ const struct settings_list settings[] = {
     INT_SETTING_NOWRAP(0, car_adapter_mode_delay, LANG_CAR_ADAPTER_MODE_DELAY,
                 5, "delay before resume", UNIT_SEC, 5, 30, 5,
                 NULL, NULL, NULL),
-    OFFON_SETTING(0, iap_enabled, LANG_ACCESSORY_PROTOCOL,
-                  true, "accessory protocol", iap_enabled_set),
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, iap_enabled,
+                  LANG_ACCESSORY_PROTOCOL, true, "accessory protocol",
+                  iap_enabled_set),
 #ifdef USB_ENABLE_IAP
-    CHOICE_SETTING(0, iap2_mode, LANG_IAP2_ACCESSORIES, 1,
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, iap2_mode,
+                   LANG_IAP2_ACCESSORIES, 1,
                    "iap2 accessories", "off,auto,on", usb_set_iap2_mode, 3,
                    ID2P(LANG_OFF), ID2P(LANG_AUTO), ID2P(LANG_ON)),
-    CHOICE_SETTING(0, iap_identity, LANG_IAP_IDENTITY, USB_IDENTITY_OWN,
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, iap_identity,
+                   LANG_IAP_IDENTITY, USB_IDENTITY_OWN,
                    "identify as",
                    "this player,ipod video,ipod classic,iphone 4,iphone 5",
                    usb_set_identity, 5, ID2P(LANG_IAP_IDENTITY_OWN),

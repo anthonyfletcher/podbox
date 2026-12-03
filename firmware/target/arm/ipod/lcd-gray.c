@@ -291,19 +291,28 @@ bool lcd_active(void)
     return lcd_on;
 }
 
+/* The panel out of standby, and updates let through. With interrupts off (a
+   panic or hang screen) the oscillator's wait spins rather than sleeps. */
+static void lcd_power_up(void)
+{
+    lcd_cmd_and_data(R_START_OSC, 1);                   /* start oscillation */
+    if (irq_enabled())
+        sleep(HZ/10);
+    else
+        udelay(1000000/10);
+    lcd_cmd_and_data(R_POWER_CONTROL, POWER_REG_H);     /*clear standby mode */
+    lcd_cmd_and_data(R_POWER_CONTROL, POWER_REG_H | 0xc);
+                                                   /* enable opamp & booster */
+    lcd_on = true;
+}
+
 void lcd_enable(bool on)
 {
     if (on == lcd_on)
         return;
     if (on)
     {
-        lcd_cmd_and_data(R_START_OSC, 1);               /* start oscillation */
-        sleep(HZ/10);                                           /* wait 10ms */
-        lcd_cmd_and_data(R_POWER_CONTROL, POWER_REG_H); /*clear standby mode */
-        lcd_cmd_and_data(R_POWER_CONTROL, POWER_REG_H | 0xc);
-                                                   /* enable opamp & booster */
-        /* updates resume only now, the panel out of standby */
-        lcd_on = true;
+        lcd_power_up();
 #ifdef HAVE_LCD_SHADOW_GREY
         lcd_end_hold();
 #endif
@@ -484,9 +493,15 @@ void lcd_update_rect(int x, int y, int width, int height)
     int xmax, ymax;
 
 #ifdef HAVE_LCD_ENABLE
-    /* in standby: lcd_enable() sends the whole screen as it wakes */
+    /* In standby, lcd_enable() sends the whole screen as it wakes. Anything
+       drawn with interrupts off wakes the panel itself, as nothing else
+       will. */
     if (!lcd_on)
-        return;
+    {
+        if (irq_enabled())
+            return;
+        lcd_power_up();
+    }
 #endif
 #ifdef HAVE_LCD_SHADOW_GREY
     if (lcd_hold_rect(x, y, width, height))

@@ -214,8 +214,7 @@ int eq_curve_total(const struct eq_curve *c, int point)
 
 /** peak and headroom **/
 
-/* Points first..last-1: the curve's, then each band's own frequency. */
-/* Over points first to last of n bands: the curve's, then the bands' own
+/* Over points first to last-1 of n bands: the curve's, then the bands' own
  * frequencies. The prepared bands are static: at 64 bytes each, twenty of
  * them would take 1.3 KB of the main stack. Nothing here yields, so the
  * threads that call it never meet in it. */

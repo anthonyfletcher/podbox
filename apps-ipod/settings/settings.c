@@ -116,6 +116,7 @@ static long lasttime = 0;
 #include "system/debug_log.h"
 #include "pcm_sampr.h"
 #include "screens/settings/eq_settings.h"  /* eq_apply */
+#include "screens/settings/eq_correction.h" /* eq_correction_forget */
 #include "system/output_sound.h"
 
 #ifdef LOGF_ENABLE
@@ -679,9 +680,13 @@ static void read_config_lines(int fd, char *line, int line_size,
 
         /* name was not a valid setting; the old "openplugin" config line is
          * ignored now that the plugin system is gone */
-        string_to_cfg(name, value, theme_changed);
         if (!strcasecmp(name, "compressor"))
-            named_strength = true;
+        {
+            int strength;
+            named_strength = cfg_string_to_int(find_setting_by_cfgname(name),
+                                               &strength, value);
+        }
+        string_to_cfg(name, value, theme_changed);
 
         if (mark)
             mark_tweak(find_setting_by_cfgname(name));
@@ -1646,6 +1651,7 @@ void settings_apply(bool read_disk)
         CHART(">read_color_theme_file");
         read_color_theme_file();
         CHART("<read_color_theme_file");
+        eq_correction_forget();     /* a file may have changed over USB */
     }
     screens[SCREEN_MAIN].set_foreground(global_settings.fg_color);
     screens[SCREEN_MAIN].set_background(global_settings.bg_color);

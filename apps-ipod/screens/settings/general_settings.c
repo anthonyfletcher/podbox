@@ -261,14 +261,17 @@ static int playlist_engine_callback(int action,
 
 MENUITEM_SETTING(playlist_engine, &global_settings.playlist_engine,
                  playlist_engine_callback);
-/* The engine's own rows, and the maintenance ones, do nothing without it */
-#define ENGINE_ROW maint_sound_callback
-MENUITEM_SETTING(track_playlist, &global_settings.track_playlist, ENGINE_ROW);
-MENUITEM_SETTING(analysis_depth, &global_settings.analysis_depth, ENGINE_ROW);
-MENUITEM_SETTING(mood_playlist, &global_settings.mood_playlist, ENGINE_ROW);
-MENUITEM_SETTING(mix_length, &global_settings.mix_length, ENGINE_ROW);
+/* The engine's own rows, like the maintenance ones, do nothing without it */
+MENUITEM_SETTING(track_playlist, &global_settings.track_playlist,
+                 maint_sound_callback);
+MENUITEM_SETTING(analysis_depth, &global_settings.analysis_depth,
+                 maint_sound_callback);
+MENUITEM_SETTING(mood_playlist, &global_settings.mood_playlist,
+                 maint_sound_callback);
+MENUITEM_SETTING(mix_length, &global_settings.mix_length,
+                 maint_sound_callback);
 MENUITEM_SETTING(continue_playing, &global_settings.continue_playing,
-                 ENGINE_ROW);
+                 maint_sound_callback);
 
 /* A report rather than a setting, so it sits after the settings and not among
  * them. It is offered only with an index to read: the rows are counts over
@@ -293,7 +296,8 @@ static int sound_library_callback(int action,
 }
 
 MENUITEM_SETTING(mix_starts_with_selected,
-                 &global_settings.mix_starts_with_selected, ENGINE_ROW);
+                 &global_settings.mix_starts_with_selected,
+                 maint_sound_callback);
 MENUITEM_FUNCTION(sound_library_item, 0, ID2P(LANG_SOUND_LIBRARY),
                   sound_library_run, sound_library_callback, Icon_NOICON);
 
@@ -1094,7 +1098,9 @@ static int wps_art_source_row(int action, const struct menu_item_ex *this_item,
 {
     (void)this_item;
     (void)this_list;
-    if (action == ACTION_REQUEST_MENUITEM && global_settings.album_art == AA_OFF)
+    /* Dynamic Colours reads it with no art on screen */
+    if (action == ACTION_REQUEST_MENUITEM && global_settings.album_art == AA_OFF
+        && !global_settings.dynamic_colors)
         return ACTION_EXIT_MENUITEM;
     return action;
 }

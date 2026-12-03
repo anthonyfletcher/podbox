@@ -704,10 +704,11 @@ static int compare_lang(void)
     return corr_n ? LANG_EQ_COMPARE_CORRECTION : LANG_EQUALIZER_COMPARE;
 }
 
-/* buf shortened with an ellipsis until it is at most room wide in font */
-static void fit_text(char *buf, int font, int room)
+/* buf, size bytes, shortened with an ellipsis until it is at most room wide
+ * in font. The first cut leaves room for the ellipsis and the NUL. */
+static void fit_text(char *buf, size_t size, int font, int room)
 {
-    size_t n = strlen(buf);
+    size_t n = MIN(strlen(buf), size - 3);
 
     if (text_width(font, buf) <= room)
         return;
@@ -802,13 +803,13 @@ static void draw_simple(void)
     const char *right = preset_name[0] ? preset_name
         : match >= 0 ? (const char *)str(builtin_presets[match].lang)
         : (const char *)str(LANG_EQUALIZER_CUSTOM);
-    char both[96];
+    char both[PRESET_NAME_MAX + 3 + sizeof corr_name];
     if (!global_settings.eq_enabled)
         right = str(LANG_EQUALIZER_EQ_OFF);
     else if (corr_name[0])
     {
         snprintf(both, sizeof both, "%s + %s", right, corr_name);
-        fit_text(both, ed.font_small, CURVE_W - HGAP(12)
+        fit_text(both, sizeof both, ed.font_small, CURVE_W - HGAP(12)
                  - text_width(ed.font_bold, str(LANG_EQUALIZER)));
         right = both;
     }

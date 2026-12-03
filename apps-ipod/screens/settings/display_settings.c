@@ -156,7 +156,7 @@ MENUITEM_SETTING_EXPORTED(brightness_item, &global_settings.brightness, NULL);
 
 
 /** Scroll menu **/
-/* How long text scrolls, shown only while it does: off, it is cut to fit */
+/* How text scrolls, shown only while it does: off, it is cut to fit */
 static int scrolling_row(int action, const struct menu_item_ex *this_item,
                          struct gui_synclist *this_list)
 {

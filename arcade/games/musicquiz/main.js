@@ -24,6 +24,7 @@ const ROUND_TICKS = 12 * HZ;        // what a round takes to drain
 const REVEAL_TICKS = HZ * 3 / 2;    // the answer on screen
 const START_TIMEOUT = 6 * HZ;       // a clip not heard by now starts anyway
 const SCROLL_HOLD = HZ;             // a long answer stands still at each end
+const ROW_W = 144, ROW_W_MARKED = 134; // an answer's text, without and with its mark
 
 const S_TITLE = 0, S_DEAL = 1, S_FAILED = 2, S_ROUND = 3, S_RESULT = 4;
 const M_LISTENING = 0, M_PLAYING = 1, M_ANSWER = 2;
@@ -134,7 +135,8 @@ function update() {
         if (btnp(4)) to_title();
     } else if (state == S_ROUND) {
         round_update(was_paused);
-        scroll_update();
+        // the last reveal ends the game, and with it the rounds to scroll
+        if (state == S_ROUND) scroll_update();
     } else if (btnp(4)) {
         new_game();
     }
@@ -169,8 +171,8 @@ function begin_round() {
     spent = 0;
     font(FONT.WORLD);
     for (var i = 0; i < deal.CHOICES; i++) {
-        fits[i] = textfit(r.choice[i], 144);
-        fits_marked[i] = textfit(r.choice[i], 134);
+        fits[i] = textfit(r.choice[i], ROW_W);
+        fits_marked[i] = textfit(r.choice[i], ROW_W_MARKED);
         widths[i] = textw(r.choice[i]);
     }
     scroll_row = -1;
@@ -245,7 +247,10 @@ function round_update(was_paused) {
 }
 
 function scroll_update() {
-    var row = mode == M_ANSWER ? deal.rounds[rd].right : paused ? -1 : sel;
+    var row;
+    if (mode == M_ANSWER) row = deal.rounds[rd].right;
+    else if (paused) row = -1;
+    else row = sel;
     if (row != scroll_row) {
         scroll_row = row;
         scroll_ticks = 0;
@@ -272,6 +277,7 @@ function answer(row) {
     picked = row;
     paused = false;
     revealed = 0;
+    scroll_ticks = 0;       // the right answer's row scrolls from its start
     was_right[rd] = answered_right();
     earned[rd] = was_right[rd] ? points : 0;
     points_total += earned[rd];
@@ -415,7 +421,7 @@ function draw_rows() {
         rectfill(4, y, 155, y + 16, bg);
         if (mark == 1) draw_tick(146, y + 5);
         if (mark == 2) draw_cross(146, y + 5);
-        var w = mark ? 134 : 144;
+        var w = mark ? ROW_W_MARKED : ROW_W;
         if (i == scroll_row && widths[i] > w) {
             clip(8, y, 8 + w - 1, y + 16);
             print(r.choice[i], 8 - scroll_offset(widths[i] - w), y + 3, fg);
