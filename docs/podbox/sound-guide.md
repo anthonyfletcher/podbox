@@ -115,14 +115,21 @@ drive, the iPod Video and iPod 4G can run out of volume.
 **One for each pair.** Save a **Sound Profile** with each pair's correction
 chosen, and switching profiles switches headphones.
 
+**After a change, the sound settles.** Your EQ and the correction together
+are too much for the player to run as they are, so after you change either,
+it works out one curve that sounds the same and costs no more than a full EQ.
+While it works, you hear only the half you changed: your own bands after a
+preset or Edit EQ, the correction alone after choosing one. Then the full
+sound comes back. On the iPod Video and iPod 4G this takes up to about half a
+minute the first time, and the menus can be slow meanwhile. A combination
+you've had before comes back at once, after a restart too. **System >
+Background Tasks** shows **EQ Fit** while it works.
+
 **If Too Many Bands** (shown once a correction is chosen, with Settings Mode
-set to Everything). The player
-fits your EQ and the correction together into ten bands a moment after you
-change either, so the two cost no more than a full EQ curve. Almost every
-combination fits closely. When one doesn't, **Correction Only** drops your
-own bands, and **Keep Both** plays them as they are. On the iPod Video and
-iPod 4G, Keep Both with other effects on can overload the player, and the
-menus crawl.
+set to Everything). Almost every combination can be made into one curve.
+When one can't, **Correction Only** drops your own bands, and **Keep Both**
+plays them as they are. On the iPod Video and iPod 4G, Keep Both with other
+effects on can overload the player, and the menus crawl.
 
 ### Bass Enhancement
 

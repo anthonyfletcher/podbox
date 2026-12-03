@@ -686,7 +686,7 @@ static void land(const struct kept_fit *f)
 }
 
 /* Past this a fit is given up, and If Too Many Bands decides */
-#define FIT_TIME_MAX (30 * HZ)
+#define FIT_TIME_MAX (60 * HZ)
 static bool fit_overtime;
 
 static bool fit_abort(void)
