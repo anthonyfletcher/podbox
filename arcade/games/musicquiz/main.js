@@ -23,6 +23,7 @@ const HZ = 25;                      // the rate, in cart.json
 const ROUND_TICKS = 12 * HZ;        // what a round takes to drain
 const REVEAL_TICKS = HZ * 3 / 2;    // the answer on screen
 const START_TIMEOUT = 6 * HZ;       // a clip not heard by now starts anyway
+const SCROLL_HOLD = HZ;             // a long answer stands still at each end
 
 const S_TITLE = 0, S_DEAL = 1, S_FAILED = 2, S_ROUND = 3, S_RESULT = 4;
 const M_LISTENING = 0, M_PLAYING = 1, M_ANSWER = 2;
@@ -71,7 +72,11 @@ var earned = [], was_right = [];
 var mode = M_LISTENING, points = 0, sel = 0, picked = -1;
 var paused = false, reading = false, clip_on = false, started = false;
 var waited = 0, spent = 0, revealed = 0;
-var fits = [], fits_marked = [];
+var fits = [], fits_marked = [], widths = [];
+
+// The row whose answer scrolls when too long -- the chosen one, and once the
+// round is over the right one -- and how long it has been that row
+var scroll_row = -1, scroll_ticks = 0;
 
 // The results
 var record = false, best = 0;
@@ -129,6 +134,7 @@ function update() {
         if (btnp(4)) to_title();
     } else if (state == S_ROUND) {
         round_update(was_paused);
+        scroll_update();
     } else if (btnp(4)) {
         new_game();
     }
@@ -165,7 +171,9 @@ function begin_round() {
     for (var i = 0; i < deal.CHOICES; i++) {
         fits[i] = textfit(r.choice[i], 144);
         fits_marked[i] = textfit(r.choice[i], 134);
+        widths[i] = textw(r.choice[i]);
     }
+    scroll_row = -1;
     font(FONT.CAPS);
 
     // the clip waits while the answers are read
@@ -234,6 +242,23 @@ function round_update(was_paused) {
         points = max(0, ROUND_POINTS - flr(spent * ROUND_POINTS / ROUND_TICKS));
         if (points == 0) answer(-1);
     }
+}
+
+function scroll_update() {
+    var row = mode == M_ANSWER ? deal.rounds[rd].right : paused ? -1 : sel;
+    if (row != scroll_row) {
+        scroll_row = row;
+        scroll_ticks = 0;
+    } else {
+        scroll_ticks++;
+    }
+}
+
+// How far a row's text has moved left: still, along a pixel a tick, still,
+// and back to the start
+function scroll_offset(over) {
+    var t = scroll_ticks % (over + 2 * SCROLL_HOLD);
+    return mid(0, t - SCROLL_HOLD, over);
 }
 
 function answered_right() {
@@ -390,7 +415,14 @@ function draw_rows() {
         rectfill(4, y, 155, y + 16, bg);
         if (mark == 1) draw_tick(146, y + 5);
         if (mark == 2) draw_cross(146, y + 5);
-        print(mark ? fits_marked[i] : fits[i], 8, y + 3, fg);
+        var w = mark ? 134 : 144;
+        if (i == scroll_row && widths[i] > w) {
+            clip(8, y, 8 + w - 1, y + 16);
+            print(r.choice[i], 8 - scroll_offset(widths[i] - w), y + 3, fg);
+            clip();
+        } else {
+            print(mark ? fits_marked[i] : fits[i], 8, y + 3, fg);
+        }
     }
     font(FONT.CAPS);
 }
