@@ -13,6 +13,11 @@
 %Fl(2,12x12-icons.fnt)
 %Fl(3,10-Galmuri7.fnt)
 #
+#--- Images ---#
+#
+%xl(vbg,volband.bmp,0,0)
+%xl(vwf,volfill.bmp,0,0)
+#
 #--- Background layer ---#
 #
 # The cover, the box over it and the progress track. The box is in the
@@ -60,4 +65,4 @@
 %Vl(Volume,145,2,12,12,2)%Vf(000000)
 O
 %Vl(Volume,20,6,120,3,-)%Vf(000000)
-%dr(0,0,120,3,aaaaaa)%pv(0,0,120,3)
+%pv(0,0,120,3,image,vwf,backdrop,vbg)
