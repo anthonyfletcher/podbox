@@ -67,7 +67,7 @@
 %V(319,239,1,1,-)
 %?if(%cs,=,22)<|%Vd(Chrome)%?St(battery display)<%Vd(ChromeW)|%Vd(ChromeN)>>
 %?if(%cs,=,10)<%Vd(QuickBg)%?if(%QT,!=,ERR)<%Vd(QuickT)>%?if(%QL,!=,ERR)<%Vd(QuickL)>%?if(%QR,!=,ERR)<%Vd(QuickR)>%?if(%QB,!=,ERR)<%Vd(QuickB)>>
-%?if(%cs,=,22)<|%?Ld<|%?and(%LH,%if(%ft(themes/iclassic_square_dark.preferences,album_header:),!=,off))<%Vd(AlbumHead)|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%?if(%ft(themes/iclassic_square_dark.preferences,menu_cover:),=,framed)<%Vd(Pane)|%Vd(Bleed)>|>>>>
+%?if(%cs,=,22)<|%?Ld<|%?and(%LH,%if(%ft(themes/iclassic_square_dark.preferences,album_header:),!=,off))<%Vd(AlbumHead)%?LH(artist)<%Vd(AlbumArtist)>|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%?if(%ft(themes/iclassic_square_dark.preferences,menu_cover:),=,framed)<%Vd(Pane)|%Vd(Bleed)>|>>>>
 %?and(%LD,%if(%ft(themes/iclassic_square_dark.preferences,episode_notes:),!=,off))<%Vd(Notes)>
 #
 #Rows, as the iPod's: art 44 across the whole screen, five full covers
@@ -186,15 +186,16 @@
 #
 #An album's header over its tracks, a book's over its chapters and a
 #show's over its episodes: the cover, then the name, the artist or
-#author, and the year and count
+#author, and the year and count, a stack that centres beside the cover
+#when there is no artist
 %Vl(AlbumHead,0,20,320,75,-)
 %Vl(AlbumHead,10,36,44,44,-)
 %LH(art)
-%Vl(AlbumHead,66,31,246,19,3)%Vf(!ffffff)
+%Vl(AlbumHead,66,31,246,20,3)%Vk(31,54)%Vf(!ffffff)
 %s%LH(name)
-%Vl(AlbumHead,66,51,246,17,5)%Vf(!909090)
+%Vl(AlbumArtist,66,51,246,17,5)%Vk(31,54)%Vf(!909090)
 %s%LH(artist)
-%Vl(AlbumHead,66,68,246,17,5)%Vf(!909090)
+%Vl(AlbumHead,66,68,246,17,5)%Vk(31,54)%Vf(!909090)
 %s%?if(%LH,=,show)<%LH(tracks) %Sx(episodes)|%?LH(year)<%LH(year) · >%?if(%LH,=,book)<%LH(tracks) %Sx(chapters)%?LH(length)< · %LH(length)>|%LH(tracks) %Sx(tracks)>>
 #- The rule under it, in a row of its own: each scroll step of a line
 #  above clears that line's box, so none of them reaches row 95

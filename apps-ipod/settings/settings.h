@@ -417,7 +417,8 @@ enum
 /* Set compressor_strength from the six it summarises */
 void compressor_strength_sync(void);
 /* Set the six as strength `val` does: Off zeroes the threshold, a preset
- * copies itself, Custom brings back the last hand-tuned set */
+ * copies itself, Custom brings back the last hand-tuned set or, with
+ * none, starts from Medium */
 void compressor_strength_take(int val);
 /* Write a sound profile to `path`, whole; false if the write failed. */
 bool settings_write_sound_profile(const char *path);

@@ -594,7 +594,7 @@ void compressor_strength_take(int val)
         *s = compressor_presets[val];
     else if (compressor_custom_kept)
         *s = compressor_custom;
-    else if (s->threshold == 0)
+    else    /* not whichever preset the row passed on its way down */
         *s = compressor_presets[COMPRESSOR_MEDIUM];
 }
 
