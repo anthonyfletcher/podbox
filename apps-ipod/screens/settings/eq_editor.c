@@ -8,7 +8,8 @@
  *
  * Everything drawn comes from the theme: its colours, with the list
  * selection colour as the accent, the UI font and its bold, and for labels a
- * smaller size of the UI font's family if a skin has loaded one. Every height
+ * smaller size of the UI font's family if a skin has loaded one, else the
+ * theme's small font. Every height
  * is derived from those fonts; a font too large to leave the curve room
  * sends the user to the band list instead.
  *
@@ -290,6 +291,7 @@ enum field { FIELD_FREQ, FIELD_GAIN, FIELD_Q, FIELD_TYPE, FIELD_COUNT };
 /* Spacing in pixels of a 320x240 screen, scaled to this one */
 #define VGAP(n)     ((n) * LCD_HEIGHT / 240)
 #define HGAP(n)     ((n) * LCD_WIDTH / 320)
+#define DOT(n)      MAX(1, HGAP(n))         /* a band marker's radius */
 
 #define CURVE_X     HGAP(10)
 #define CURVE_W     (LCD_WIDTH - 2 * CURVE_X)
@@ -371,7 +373,7 @@ static bool load_layout(void)
     ed.font_bold = font_get_ui_bold();
     ed.font_small = find_label_font(font_get(ed.font_ui)->height);
     if (ed.font_small < 0)
-        ed.font_small = ed.font_ui;
+        ed.font_small = font_get_ui_small();
     ed.ui_h = font_get(ed.font_ui)->height;
     ed.small_h = font_get(ed.font_small)->height;
     ed.row = ed.ui_h + VGAP(6);
@@ -602,8 +604,10 @@ static void draw_curve(const struct area *a)
         if (ed.enhanced)
         {
             int y = area_y16(a, s->gain * 10);
-            fill_circle(x, y, sel ? 7 : 5, sel ? ed.fg : s->gain ? ed.fg : ed.dim);
-            fill_circle(x, y, sel ? 5 : 3, sel ? ed.accent : s->gain ? ed.fg : ed.bg);
+            fill_circle(x, y, sel ? DOT(7) : DOT(5),
+                        sel ? ed.fg : s->gain ? ed.fg : ed.dim);
+            fill_circle(x, y, sel ? DOT(5) : DOT(3),
+                        sel ? ed.accent : s->gain ? ed.fg : ed.bg);
         }
         else if (!ed.bypass)
         {
@@ -611,11 +615,11 @@ static void draw_curve(const struct area *a)
             int y = area_y16(a, col_total[px < 0 ? 0 : px >= CURVE_W ? CURVE_W - 1 : px]);
             if (sel)
             {
-                fill_circle(x, y, 6, ed.accent);
-                fill_circle(x, y, 4, ed.fg);
+                fill_circle(x, y, DOT(6), ed.accent);
+                fill_circle(x, y, DOT(4), ed.fg);
             }
             else
-                fill_circle(x, y, 3, ed.accent);
+                fill_circle(x, y, DOT(3), ed.accent);
         }
     }
 }
@@ -793,13 +797,18 @@ static void draw_enhanced(void)
     headroom_text(part, sizeof part, &warn);
     draw_title(title, NULL, 0);
     {
+        /* The band count goes first when the row is too narrow for it */
         int ry = VGAP(4) + (ed.row - ed.small_h) / 2;
         int pw = text_width(ed.font_small, part);
         int sw = text_width(ed.font_small, " · ");
         int edge = LCD_WIDTH - CURVE_X;
+        int room = edge - CURVE_X - text_width(ed.font_bold, title) - HGAP(12);
         text(ed.font_small, edge - pw, ry, warn ? ed.warn : ed.dim, part);
-        text_right(ed.font_small, edge - pw, ry, ed.dim, " · ");
-        text_right(ed.font_small, edge - pw - sw, ry, ed.dim, right);
+        if (pw + sw + text_width(ed.font_small, right) <= room)
+        {
+            text_right(ed.font_small, edge - pw, ry, ed.dim, " · ");
+            text_right(ed.font_small, edge - pw - sw, ry, ed.dim, right);
+        }
     }
 
     a.range = curve_range();
@@ -821,16 +830,32 @@ static void draw_enhanced(void)
     snprintf(vals[FIELD_Q], sizeof vals[0], "%d.%d", s->q / 10, s->q % 10);
     strmemccpy(vals[FIELD_TYPE], str(type_lang(s->type)), sizeof vals[0]);
 
+    /* On a screen too narrow for the fields the gaps close up, then the
+     * values not being edited take the small font */
+    int w[FIELD_COUNT], used, gap, vfont = ed.font_ui;
+    for (int pass = 0; pass < 2; pass++)
+    {
+        used = 0;
+        for (int i = 0; i < FIELD_COUNT; i++)
+        {
+            bool act = (int)ed.field == i;
+            w[i] = MAX(text_width(ed.font_small, str(field_lang(s, i))),
+                       text_width(act ? ed.font_bold : vfont, vals[i]));
+            used += HGAP(9) + w[i];
+        }
+        if (used <= CURVE_W)
+            break;
+        vfont = ed.font_small;
+    }
+    gap = MAX(0, MIN(HGAP(12), (CURVE_W - used) / (FIELD_COUNT - 1)));
+
     x = CURVE_X;
     for (int i = 0; i < FIELD_COUNT; i++)
     {
         bool act = (int)ed.field == i;
         const char *name = str(field_lang(s, i));
-        int w = text_width(ed.font_small, name);
-        int vw = text_width(act ? ed.font_bold : ed.font_ui, vals[i]);
+        int font = act ? ed.font_bold : vfont;
 
-        if (vw > w)
-            w = vw;
         if (act)
         {
             lcd_set_foreground(ed.accent);
@@ -838,10 +863,10 @@ static void draw_enhanced(void)
         }
         text(ed.font_small, x + HGAP(9), fields + (ed.srow - ed.small_h) / 2,
              act ? ed.fg : ed.dim, name);
-        text(act ? ed.font_bold : ed.font_ui, x + HGAP(9),
-             fields + ed.srow + (ed.row - ed.ui_h) / 2,
+        text(font, x + HGAP(9),
+             fields + ed.srow + (ed.row - font_get(font)->height) / 2,
              act ? ed.fg : ed.dim, vals[i]);
-        x += HGAP(9) + w + HGAP(12);
+        x += HGAP(9) + w[i] + gap;
     }
 }
 
