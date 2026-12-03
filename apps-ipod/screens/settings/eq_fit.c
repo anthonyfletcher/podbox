@@ -1293,7 +1293,7 @@ int eq_fit(const struct eq_fit_band *in, int n, int most, unsigned int fs,
         lm_fit(fewer, kf, LM_ITERS);
         quantise_polish(fewer, kf, qf);
         if (aborted)
-            return EQ_FIT_ABORTED;
+            break;              /* the passing fit in hand stands */
         if (worst_error(given, n, qf, kf) > FEWER_DB)
             break;
         k = kf;

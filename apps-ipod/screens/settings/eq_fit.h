@@ -28,10 +28,11 @@ struct eq_fit_band
  * Returns how many went into out; EQ_FIT_NONE if no fit comes within
  * 0.5 dB of the bands from 20 Hz to 20 kHz, or a band is too wide for its
  * gain to model (a peak under Q 0.25 at 24 dB, a shelf under Q 0.13);
- * EQ_FIT_ABORTED once abort() says so, which it asks as it yields. About
- * three seconds on the iPod Video boosted for a correction and six bands
- * of the owner's, and up to about twenty when the quick start misses. One
- * fit at a time. */
+ * EQ_FIT_ABORTED once abort() says so before any fit passes, which it asks
+ * as it yields; after one passes, abort() ends the search for fewer bands
+ * and that fit is returned. With the whole CPU, about three seconds on the
+ * iPod Video boosted for a correction and six bands of the owner's, and up
+ * to about twenty when the quick start misses. One fit at a time. */
 int eq_fit(const struct eq_fit_band *in, int n, int most, unsigned int fs,
            struct eq_band_setting *out, bool (*abort)(void));
 

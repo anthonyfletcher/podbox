@@ -119,8 +119,10 @@ chosen, and switching profiles switches headphones.
 set to Everything). The player
 fits your EQ and the correction together into ten bands a moment after you
 change either, so the two cost no more than a full EQ curve. Almost every
-combination fits closely. When one doesn't, **Keep Both** plays them as they
-are, using more battery, and **Correction Only** drops your own bands instead.
+combination fits closely. When one doesn't, **Correction Only** drops your
+own bands, and **Keep Both** plays them as they are. On the iPod Video and
+iPod 4G, Keep Both with other effects on can overload the player, and the
+menus crawl.
 
 ### Bass Enhancement
 

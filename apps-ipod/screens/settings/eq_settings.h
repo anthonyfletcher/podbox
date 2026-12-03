@@ -32,7 +32,8 @@ extern struct eq_band_setting eq_defaults[EQ_NUM_BANDS];
  * plays on until the new one lands. */
 void eq_apply(void);
 /* eq_apply() for a list that plays as it scrolls: what is chosen plays at
- * once, exactly, until its fit lands. */
+ * once, its kept fit or else exactly; while its fit is made, a second
+ * later, the half that changed plays alone (eq_correction.c). */
 void eq_audition(void);
 /* The exact set, no fit. */
 void eq_play_exact(void);

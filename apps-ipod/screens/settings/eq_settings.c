@@ -200,7 +200,7 @@ void eq_owner_mute(bool mute)
 }
 
 /* A kept fit at once, else the exact set (or with keep, the fit playing
- * now) until a fit of it lands */
+ * now) until a fit of it is made */
 static void apply(bool keep)
 {
     static struct eq_band_setting all[EQ_DSP_SLOTS];

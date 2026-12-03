@@ -139,8 +139,9 @@ static void add_eq_fit_lines(void)
                                s.last_ms / 1000, s.last_ms % 1000 / 100);
         else
             simplelist_addline("  Last: %d bands, %s after %ld.%ld s",
-                               s.last_in, s.last_out == EQ_FIT_ABORTED ?
-                               "stopped" : "no close fit",
+                               s.last_in, s.last_overtime ? "given up" :
+                               s.last_out == EQ_FIT_ABORTED ? "stopped" :
+                               "no close fit",
                                s.last_ms / 1000, s.last_ms % 1000 / 100);
     }
     simplelist_addline("  Fits kept: %d", s.kept);

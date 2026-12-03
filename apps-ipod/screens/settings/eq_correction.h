@@ -60,6 +60,7 @@ struct eq_fit_status
     long since;                 /* fitting: the tick it started */
     int last_in, last_out;      /* the last fit; last_in 0 for none yet */
     bool last_vs;               /* with Virtual Speakers' peaks */
+    bool last_overtime;         /* given up at the time limit */
     long last_ms;
     int kept;                   /* fits kept */
 };

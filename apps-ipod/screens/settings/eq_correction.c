@@ -329,12 +329,13 @@ const char *eq_correction_name(char *buf, size_t len)
  * is on, kept if that saves on the peaks' own pass. A fit close enough
  * plays in place of the exact set; else, past ten bands, If Too Many Bands
  * decides. The last FITS_KEPT fits are kept, in RAM and in FITS_FILE, so a
- * combination heard before plays its fit at once, boot included. Until a
- * new fit lands, the one playing plays on, unless the caller is auditioning
- * (eq_audition()): then the exact set plays. Trap: the exact set, the
- * owner's bands and the correction's, is the heaviest the DSP gets, and a
- * fit made under it gets what is left of the CPU, half a minute or more on
- * the 5G. */
+ * combination heard before plays its fit at once, boot included. A change
+ * plays the exact set at once where the caller is auditioning
+ * (eq_audition()); elsewhere the fit playing plays on, if there is one.
+ * While a fit is made, that fit, or else the half of the exact set that
+ * changed, plays: the exact set is the heaviest the DSP gets, and a fit
+ * made under it has what is left of the CPU, minutes on the 5G. A fit past
+ * FIT_TIME_MAX is given up. */
 
 /* Unique on the thread, for bg_task_queued() (art_cache.c has 3 and 4) */
 #define FIT_EVENT 5
@@ -369,7 +370,12 @@ static struct fit_job want;     /* written on the UI thread */
 static volatile unsigned int fit_gen;   /* moves whenever want does */
 static volatile unsigned int fit_running;
 static bool fit_started;        /* the background thread is up */
-static bool fit_live;           /* the DSP plays a fit or Correction Only */
+static bool fit_live;           /* the DSP plays a fit, Correction Only or
+                                   the stand-in */
+static bool standin;            /* the half of the exact set playing while a
+                                   fit is made */
+static bool standin_owner;      /* that half the owner's bands: they are
+                                   what changed */
 
 static struct kept_fit kept[FITS_KEPT];
 static const struct kept_fit *playing;  /* the fit fit_live plays, if any */
@@ -496,13 +502,48 @@ static void fit_precut(const struct kept_fit *f)
     dsp_set_eq_precut(MAX(precut, (int)global_settings.eq_precut));
 }
 
+/* One half of the exact set, the other flat: the owner's bands alone, or
+ * the correction alone. Correction Only, and the stand-in while a fit is
+ * made. The precut makes room for the half, Auto Headroom having seen the
+ * whole. */
+static void play_part(bool owner)
+{
+    static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
+    static struct eq_band_setting part[EQ_DSP_SLOTS];
+    int n;
+
+    for (int i = 0; i < EQ_DSP_SLOTS; i++)
+        part[i] = flat;
+    if (owner)
+    {
+        n = EQ_NUM_BANDS;
+        for (int i = 0; i < n; i++)
+        {
+            part[i] = global_settings.eq_band_settings[i];
+            if (!eq_band_fits(&part[i], PLAY_SAMPR_MIN)
+                || !eq_band_fits(&part[i], PLAY_SAMPR_MAX))
+                part[i].gain = 0;
+        }
+    }
+    else
+        n = EQ_NUM_BANDS + eq_correction_bands(&part[EQ_NUM_BANDS]);
+    for (int i = 0; i < EQ_DSP_SLOTS; i++)
+        dsp_set_eq_coefs(i, &part[i]);
+    dsp_vspeakers_peaks_in_eq(false);
+    if (global_settings.eq_auto_headroom)
+        dsp_set_eq_precut(MAX(eq_curve_headroom(eq_curve_peak(part, n,
+                                  eq_dsp_frequency())),
+                              (int)global_settings.eq_precut));
+    playing = NULL;
+    fit_live = true;
+}
+
 /* What plays once the fit is known: it, or Correction Only where there are
  * more bands than slots. False when neither: the exact set is the caller's
  * to play. Does not yield, so it lands whole. */
 static bool play_fit(const struct kept_fit *f)
 {
     static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
-    static struct eq_band_setting corr[EQ_CORRECTION_MAX];
 
     if (f->count > 0)
     {
@@ -517,18 +558,14 @@ static bool play_fit(const struct kept_fit *f)
         fit_precut(f);
         playing = f;
         fit_live = true;
+        standin = false;
         return true;
     }
     if (f->job.n - f->job.nv > EQ_NUM_BANDS
         && global_settings.eq_correction_overflow == EQ_OVERFLOW_CORRECTION)
     {
-        int nc = eq_correction_bands(corr);
-        for (int i = 0; i < EQ_DSP_SLOTS; i++)
-            dsp_set_eq_coefs(i, i >= EQ_NUM_BANDS && i < EQ_NUM_BANDS + nc ?
-                                &corr[i - EQ_NUM_BANDS] : &flat);
-        dsp_vspeakers_peaks_in_eq(false);
-        playing = NULL;
-        fit_live = true;
+        play_part(false);
+        standin = false;
         return true;
     }
     return false;
@@ -536,10 +573,20 @@ static bool play_fit(const struct kept_fit *f)
 
 bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
 {
+    static struct eq_band_setting last_owner[EQ_NUM_BANDS];
+    static char last_file[sizeof global_settings.eq_correction];
+    const char *file = (const char *)global_settings.eq_correction;
     bool was_live = fit_live;
     struct kept_fit *f;
 
+    /* While a fit is made, the half that changed plays on */
+    standin_owner = memcmp(owner, last_owner, sizeof last_owner)
+                    && !strcmp(file, last_file);
+    memcpy(last_owner, owner, sizeof last_owner);
+    strmemccpy(last_file, file, sizeof last_file);
+
     fit_live = false;
+    standin = false;
     fit_gen++;
     want.n = 0;
     want.nv = 0;
@@ -599,7 +646,9 @@ bool eq_correction_unfit(void)
 {
     bool was = fit_live;
     fit_live = false;
+    standin = false;
     fit_gen++;                  /* and stop a fit under way */
+    want.n = 0;                 /* until eq_apply() asks again */
     return was;
 }
 
@@ -621,19 +670,31 @@ void eq_correction_status(struct eq_fit_status *s)
             s->kept++;
 }
 
+/* On the background thread: nothing left to stand in for */
+static void play_whole(void)
+{
+    fit_live = false;
+    standin = false;
+    eq_play_exact();
+}
+
 /* On the background thread: the fit made for what plays now */
 static void land(const struct kept_fit *f)
 {
     if (!play_fit(f) && fit_live)
-    {
-        fit_live = false;       /* the fit kept playing has no successor */
-        eq_play_exact();
-    }
+        play_whole();
 }
+
+/* Past this a fit is given up, and If Too Many Bands decides */
+#define FIT_TIME_MAX (30 * HZ)
+static bool fit_overtime;
 
 static bool fit_abort(void)
 {
-    return fit_running != fit_gen || bg_task_should_stop(&fit_task);
+    if (current_tick - status.since > FIT_TIME_MAX)
+        fit_overtime = true;
+    return fit_overtime || fit_running != fit_gen
+        || bg_task_should_stop(&fit_task);
 }
 
 /* On the background thread */
@@ -643,7 +704,7 @@ static void fit_event(const struct queue_event *ev)
     static struct eq_band_setting out[EQ_NUM_BANDS], both[EQ_NUM_BANDS];
     struct kept_fit *f;
     int k, ne;
-    bool vs_in = false;
+    bool vs_in = false, given_up;
 
     (void)ev;
     status.phase = EQ_FIT_SETTLING;
@@ -664,12 +725,24 @@ static void fit_event(const struct queue_event *ev)
         return;
     }
 
+    /* The exact set leaves the fit almost none of the CPU */
+    if (!fit_live)
+    {
+        play_part(standin_owner);
+        standin = true;
+    }
     status.phase = EQ_FIT_FITTING;
     status.bands = job.n;
     status.since = current_tick;
+    fit_overtime = false;
     cpu_boost(true);
     ne = job.n - job.nv;
     k = eq_fit(job.in, ne, EQ_NUM_BANDS, job.fs, out, fit_abort);
+    /* Given up with nothing passing: If Too Many Bands decides, this time;
+     * not kept, since the time depends on what else was playing */
+    given_up = k == EQ_FIT_ABORTED && fit_overtime;
+    if (given_up)
+        k = EQ_FIT_NONE;
     /* Virtual Speakers' peaks fitted in too, kept where that saves a
      * filter on their own two. Only under ten, where the fit tries the
      * quick start alone: the long way costs many times the saving. */
@@ -677,7 +750,7 @@ static void fit_event(const struct queue_event *ev)
     {
         int kb = eq_fit(job.in, job.n, k + job.nv - 1, job.fs, both,
                         fit_abort);
-        if (kb == EQ_FIT_ABORTED)
+        if (kb == EQ_FIT_ABORTED && !fit_overtime)
             k = kb;
         else if (kb > 0 && kb < k + job.nv)
         {
@@ -691,11 +764,29 @@ static void fit_event(const struct queue_event *ev)
     status.last_in = job.n;
     status.last_out = k;
     status.last_vs = vs_in;
+    status.last_overtime = given_up;
     status.last_ms = (current_tick - status.since) * 1000 / HZ;
-    debug_log(DEBUG_LOG_TASKS, "EQ fit: %d bands to %d%s in %ld ms", job.n,
-              k, vs_in ? " with Virtual Speakers" : "", status.last_ms);
+    debug_log(DEBUG_LOG_TASKS, "EQ fit: %d bands to %d%s in %ld ms%s",
+              job.n, k, vs_in ? " with Virtual Speakers" : "",
+              status.last_ms, given_up ? ", given up" : "");
     if (k == EQ_FIT_ABORTED)
-        return;                 /* eq_correction_fit() queued the next */
+    {
+        /* Stopped with nothing changed (a shutdown that was called off):
+         * the stand-in gives way to the exact set. A change queued the next
+         * fit itself. */
+        if (standin && fit_running == fit_gen)
+            play_whole();
+        return;
+    }
+    if (given_up)
+    {
+        static struct kept_fit lost;
+        lost.job = job;
+        lost.count = EQ_FIT_NONE;
+        if (fit_running == fit_gen)
+            land(&lost);
+        return;
+    }
 
     f = kept_slot();
     f->job = job;

@@ -2427,8 +2427,9 @@ is turned down to make room, so the music gets quieter.
 [eq correction overflow]
 Your EQ and a headphone correction together can need more bands than the
 ten the player runs cheaply, so it fits them into ten. When no close fit
-exists, Keep Both plays them as they are, using more battery; Correction
-Only plays the correction alone.
+exists, Correction Only plays the correction alone; Keep Both plays them as
+they are. On the iPod Video and iPod 4G, Keep Both with other effects on
+can overload the player, and the menus crawl.
 
 [action: EQ Presets]
 Nine built-in curves, then any presets you have saved. Moving through the

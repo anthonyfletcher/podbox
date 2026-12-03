@@ -1772,7 +1772,7 @@ const struct settings_list settings[] = {
                  "", NULL, NULL),
     /* The player's battery, not the sound: a profile leaves it alone */
     CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
-                   eq_correction_overflow, LANG_EQ_CORRECTION_OVERFLOW, 0,
+                   eq_correction_overflow, LANG_EQ_CORRECTION_OVERFLOW, 1,
                    "eq correction overflow", "keep both,correction only",
                    eq_correction_overflow_set, 2,
                    ID2P(LANG_EQ_KEEP_BOTH), ID2P(LANG_EQ_CORRECTION_ONLY)),
