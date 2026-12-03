@@ -186,6 +186,7 @@ static void icons_load(const char *file, int count)
 
 static struct info_cards *scr;
 static int sel;                 /* the card the cursor is on */
+static int shown;               /* the card at the centre, drawn current */
 static int cam;                 /* the centred place, in 256ths of a card */
 static int bump;                /* the end-of-line nudge, in pixels */
 
@@ -419,8 +420,8 @@ static void draw_overview(void)
     for (int i = 0; i < n; i++)
     {
         int x = n > 1 ? x0 + (x1 - x0) * i / (n - 1) : x0;
-        fill_circle(x, INFO_OV_Y, i == sel ? DOT_SEL : DOT,
-                    i == sel ? info_colours.accent : colour_of(i));
+        fill_circle(x, INFO_OV_Y, i == shown ? DOT_SEL : DOT,
+                    i == shown ? info_colours.accent : colour_of(i));
     }
 }
 
@@ -447,7 +448,7 @@ static void draw_line(void)
         int x = info_cards_x(i), d = i * 256 - cam;
         int t = 256 - MIN(256, d < 0 ? -d : d);
         int r = R_NEAR + (R_SEL - R_NEAR) * t / 256;
-        bool current = i == sel && t > 128;
+        bool current = i == shown;
         unsigned side = colour_of(i);
 
         if (x < -r || x > LCD_WIDTH + r)
@@ -482,7 +483,7 @@ static void draw_line(void)
 
 static void draw_card(void)
 {
-    const struct info_card *c = &scr->card[sel];
+    const struct info_card *c = &scr->card[shown];
     int y = ui.card_y;
 
     lcd_set_foreground(info_colours.bg);
@@ -568,15 +569,20 @@ static bool animate(void)
     return moving;
 }
 
-/* A move past either end nudges the line and settles back */
+/* A move past either end nudges the line and settles back: from rest
+ * only, since a slide still running shows the end already, and a bump
+ * restarted by each turn of a fast spin wobbles */
 static bool step(int d)
 {
     int to = sel + d;
 
     if (to < 0 || to >= scr->count)
     {
-        mo.bump_dir = d;
-        mo.bump_at = current_tick | 1;
+        if (!mo.slide_at && !mo.bump_at)
+        {
+            mo.bump_dir = d;
+            mo.bump_at = current_tick | 1;
+        }
         return false;
     }
     mo.slide_from = cam;
@@ -640,7 +646,7 @@ bool info_cards_screen(struct info_cards *s)
     load_colours();
     load_layout();
     memset(&mo, 0, sizeof mo);
-    sel = cam = bump = 0;
+    sel = cam = bump = shown = 0;
     s->collect();
     next_collect = current_tick + HZ;
     mo.speak_at = current_tick | 1;
@@ -665,6 +671,14 @@ bool info_cards_screen(struct info_cards *s)
 
         wait = s->frame ? s->frame() : 0;
         moving = animate();
+        /* What is drawn current follows the line, not the cursor, which a
+         * fast spin runs ahead of it */
+        int centre = MAX(0, MIN(s->count - 1, (cam + 128) >> 8));
+        if (centre != shown)
+        {
+            shown = centre;
+            whole = true;
+        }
         draw(whole);
         whole = false;
         if (mo.speak_at && !moving &&

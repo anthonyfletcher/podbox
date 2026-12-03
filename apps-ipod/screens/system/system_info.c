@@ -153,11 +153,22 @@ static void cpu_card(struct info_card *c)
                  (share * 100 + 128) / 256);
 }
 
+/* The player's RAM, in KiB. The 5G is built for 64 MB and probes at boot:
+ * the 30 GB model has 32. */
+static long ram_kib(void)
+{
+#if defined(IPOD_VIDEO) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+    if (probed_ramsize)
+        return probed_ramsize * 1024L;
+#endif
+    return MEMORYSIZE * 1024L;
+}
+
 static void memory_card(struct info_card *c)
 {
     struct buffering_debug d;
     size_t len = audio_get_filebuflen();
-    char s[24];
+    char s[24], t[24];
 
     buffering_get_debugdata(&d);
     c->name = str(LANG_SYSINFO_MEMORY);
@@ -165,7 +176,9 @@ static void memory_card(struct info_card *c)
     c->gauge = len ? (int)((unsigned long long)d.buffered_data * 256 / len)
                    : -1;
     size_text(s, sizeof s, audio_buffer_size() >> 10);
-    snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_MUSIC_BUFFER), s);
+    size_text(t, sizeof t, ram_kib());
+    snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_MUSIC_BUFFER), s,
+             t);
     size_text(s, sizeof s, d.buffered_data >> 10);
     snprintf(c->detail[1], INFO_DETAIL_LEN, str(LANG_SYSINFO_BUFFERED), s);
 }
@@ -302,6 +315,8 @@ static void speak(int i)
         talk_id(LANG_SYSINFO_MEMORY, false);
         output_dyn_value(NULL, 0, audio_buffer_size() >> 10, kibyte_units,
                          3, true);
+        talk_id(LANG_SYSINFO_OF, true);
+        output_dyn_value(NULL, 0, ram_kib(), kibyte_units, 3, true);
         talk_id(LANG_SYSINFO_MUSIC_BUFFER, true);
         output_dyn_value(NULL, 0, d.buffered_data >> 10, kibyte_units, 3,
                          true);

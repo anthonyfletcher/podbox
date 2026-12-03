@@ -30667,13 +30667,13 @@
 </phrase>
 <phrase>
   id: LANG_SYSINFO_MUSIC_BUFFER
-  desc: System Info: memory given to the music buffer; %s is a size
+  desc: System Info: memory given to the music buffer, of the player's RAM; the first %s is the buffer, the second the RAM
   user: core
   <source>
-    *: "%s for music"
+    *: "%s of %s for music"
   </source>
   <dest>
-    *: "%s na muzykę"
+    *: "%s z %s na muzykę"
   </dest>
   <voice>
     *: "na muzykę"
