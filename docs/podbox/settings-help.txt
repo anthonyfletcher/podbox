@@ -1521,7 +1521,7 @@ screen goes dark and everything stays in memory, so any button wakes it where
 it was, with no start-up. Zero never sleeps.
 
 Holding Play for about 3 seconds also puts it to sleep, and holding it about 3
-seconds more switches it off.
+seconds more switches it off. On the 4G the screen is blank while it sleeps.
 
 [sleep poweroff]
 How long the player may sleep on battery before it switches itself off.

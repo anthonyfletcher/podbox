@@ -40,6 +40,19 @@ AUDIOHW_SETTING(MIC_GAIN,   "dB", 1, 1,   0, 63,   0, ((val - 23) * 15) / 2 + 20
 
 void audiohw_enable_lineout(bool enable);
 
+/* wm8975-standby.c: every register is written through the first, which
+ * keeps what standby turns off in PWRMGMT1-2 and DAPCTRL off. postinit ends
+ * with the second; the close begins with the third. */
+#ifdef HAVE_DAC_STANDBY
+void wm8975_pwr_write(int reg, unsigned short val);
+void wm8975_standby_ready(void);
+void wm8975_standby_close(void);
+#else
+#define wm8975_pwr_write(reg, val) wmcodec_write(reg, val)
+#define wm8975_standby_ready()
+#define wm8975_standby_close()
+#endif
+
 /* Register addresses and bits */
 
 #define LINVOL                  0x00

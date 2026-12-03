@@ -110,6 +110,9 @@ enum {
 #ifdef HAVE_IDLE_SLEEP
     BACKLIGHT_UNLOCK,
 #endif
+#ifdef HAVE_IDLE_SLEEP_LCD
+    BACKLIGHT_SLEEP_WOKE,
+#endif
 };
 
 static void backlight_thread(void);
@@ -524,6 +527,9 @@ static inline void do_backlight_off(void)
         storage_sleep();
         ssd_wants_prewake = true;
     }
+#ifdef HAVE_IDLE_SLEEP_LCD
+    idle_sleep_lcd(false);
+#endif
 }
 
 /* Update state of backlight according to timeout setting */
@@ -531,6 +537,10 @@ static void backlight_update_state(void)
 {
 
     int timeout = backlight_get_current_timeout();
+
+#ifdef HAVE_IDLE_SLEEP_LCD
+    idle_sleep_lcd(true);
+#endif
 
     /* Backlight == OFF in the setting? */
     if (UNLIKELY(timeout < 0))
@@ -666,6 +676,11 @@ void backlight_thread(void)
 #endif
                 break;
 #endif
+#ifdef HAVE_IDLE_SLEEP_LCD
+            case BACKLIGHT_SLEEP_WOKE:
+                idle_sleep_lcd(true);
+                break;
+#endif
         }
         if (locked)
             continue;
@@ -731,6 +746,8 @@ void backlight_thread(void)
 #if !defined(BOOTLOADER)
 #if defined(HAVE_LCD_SLEEP) /* bugfix ipod Video, 6G crashes if screen off at shutdown */
                 lcd_awake();
+#elif defined(HAVE_IDLE_SLEEP_LCD)
+                idle_sleep_lcd(true);
 #endif
                 if (!global_settings.show_shutdown_message)
                     break;
@@ -904,6 +921,12 @@ void backlight_off(void)
 void backlight_shutdown_cancelled(void)
 {
     queue_post(&backlight_queue, BACKLIGHT_UNLOCK, 0);
+}
+#endif
+#ifdef HAVE_IDLE_SLEEP_LCD
+void backlight_sleep_woke(void)
+{
+    queue_post(&backlight_queue, BACKLIGHT_SLEEP_WOKE, 0);
 }
 #endif
 

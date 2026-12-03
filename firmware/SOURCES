@@ -585,6 +585,9 @@ drivers/audio/wm8751.c
 drivers/audio/wm8978.c
 #elif defined(HAVE_WM8975) || defined(HAVE_WM1870)
 drivers/audio/wm8975.c
+#ifdef HAVE_DAC_STANDBY
+drivers/audio/wm8975-standby.c
+#endif
 #elif defined(HAVE_WM8985)
 drivers/audio/wm8985.c
 #elif defined(HAVE_WM8758)

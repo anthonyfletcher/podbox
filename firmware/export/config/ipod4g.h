@@ -46,7 +46,7 @@
 /* define this if the LCD needs to be shutdown */
 #define HAVE_LCD_SHUTDOWN
 
-/* The panel's standby, through lcd_enable(); nothing switches it off yet. */
+/* The panel's standby, through lcd_enable(): asleep (HAVE_IDLE_SLEEP_LCD) */
 #ifndef BOOTLOADER
 #define HAVE_LCD_ENABLE
 #endif
@@ -113,6 +113,26 @@
 
 /* Define this if you have a software controlled poweroff */
 #define HAVE_SW_POWEROFF
+
+#ifndef BOOTLOADER
+/* Idle, a held Play and the Sleep Timer sleep instead of powering off
+   (idle_sleep.c) */
+#define HAVE_IDLE_SLEEP
+#ifndef SIMULATOR
+/* The WM8975's DACs and outputs off and its clock stopped while asleep with
+   no PCM (wm8975-standby.c) */
+#define HAVE_DAC_STANDBY
+/* The panel reads without its light, so asleep it goes to standby with the
+   light (backlight.c) */
+#define HAVE_IDLE_SLEEP_LCD
+/* Unboosted at 24 MHz from the crystal while asleep on battery, as the
+   Video is with its screen asleep */
+#define HAVE_IDLE_SLEEP_CPU_IDLE
+#endif
+/* Battery current asleep, for Turn Off After Sleep's Auto: the Video's
+   figure until a 4G run-down measures its own */
+#define SLEEP_CURRENT_UA 12000
+#endif
 
 /* The number of bytes reserved for loadable codecs */
 #define CODEC_SIZE 0x100000

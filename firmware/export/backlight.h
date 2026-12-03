@@ -38,6 +38,10 @@ void backlight_off(void);
    by its timeout again */
 void backlight_shutdown_cancelled(void);
 #endif
+#ifdef HAVE_IDLE_SLEEP_LCD
+/* The sleep has ended: the panel out of standby, lit or not */
+void backlight_sleep_woke(void);
+#endif
 void backlight_set_timeout(int value);
 
 #ifdef HAVE_BACKLIGHT

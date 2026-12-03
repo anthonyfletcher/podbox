@@ -45,6 +45,12 @@ bool idle_sleep_holding(void);
 void idle_sleep_step(bool idle, long last_event, bool shutting_down);
 /* At the Sleep Timer's end: true if it slept, false to power off as before */
 bool idle_sleep_timer_end(bool shutting_down);
+
+#ifdef HAVE_IDLE_SLEEP_LCD
+/* From the backlight thread: the panel on before the light, and into
+   standby as the light goes off if asleep */
+void idle_sleep_lcd(bool lit);
+#endif
 #endif /* HAVE_IDLE_SLEEP */
 
 #endif /* _IDLE_SLEEP_H_ */

@@ -14,7 +14,8 @@
   under **Audiobooks > By Genre** instead.
 - The player now goes to sleep instead of switching off: after **Sleep
   After** (formerly Idle Poweroff), when the Sleep Timer ends, or with Play
-  held for about 3 seconds. Any button wakes it where it was. Hold Play about
+  held for about 3 seconds. Any button wakes it where it was; on the iPod
+  4G the screen is blank while it sleeps. Hold Play about
   3 seconds more to switch it off; asleep on battery, it switches itself off
   after **Battery & Power > Turn Off After Sleep**. Sleep After now starts
   at 5 minutes, since waking takes no start-up. If you had changed Idle

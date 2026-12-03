@@ -66,7 +66,7 @@ static void wm8975_write(int reg, unsigned val)
 {
     if (WM8975_NUM_REGISTERS > reg) {
         wm8975_regs[reg] = val;
-        wmcodec_write(reg, val);
+        wm8975_pwr_write(reg, val);
     }
 }
 
@@ -203,6 +203,7 @@ void audiohw_preinit(void)
 void audiohw_postinit(void)
 {
     audiohw_mute(false);
+    wm8975_standby_ready();
 }
 #endif
 
@@ -265,6 +266,7 @@ void audiohw_set_treble(int value)
 /* Nice shutdown of WM8975 codec */
 void audiohw_close(void)
 {
+    wm8975_standby_close();
     audiohw_mute(true);
 
     /* 2. Disable all output buffers. */

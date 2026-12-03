@@ -14,6 +14,7 @@
 #include "audio.h"
 #include "backlight.h"
 #include "button.h"
+#include "lcd.h"
 #include "pcm-internal.h"
 #include "power.h"
 #include "powermgmt.h"
@@ -80,12 +81,22 @@ static long poweroff_ticks(void)
 
 /* ---- going to sleep and waking ------------------------------------------ */
 
-/* The 6G's low clock, on battery only: a charger or USB has no current to
-   save, and USB, a DAC on the host port too, wants the bus clock */
+/* The 6G's and 4G's low clock, on battery only: a charger or USB has no
+   current to save, and USB, a DAC on the host port too, wants the bus
+   clock */
 static void sleep_clock(bool low)
 {
 #ifdef CPUFREQ_ASLEEP
     cpu_asleep_clock(low && !usb_host_probe_active());
+#elif defined(HAVE_IDLE_SLEEP_CPU_IDLE)
+    /* cpu_idle_mode() counts, so it is asked once each way */
+    static bool idle;
+    low = low && !usb_host_probe_active();
+    if (low != idle)
+    {
+        idle = low;
+        cpu_idle_mode(low);
+    }
 #else
     (void)low;
 #endif
@@ -96,13 +107,19 @@ static void sleep_enter(bool pause)
     /* the Sleep Timer's and a held Play's music pauses, with its fade */
     if (pause && audio_status() == AUDIO_STATUS_PLAY)
         audio_pause();
+#ifndef HAVE_IDLE_SLEEP_LCD
     if (is_backlight_on(true))
         backlight_off();
+#endif
     button_queue_post(SYS_SLEEP_FLUSH, 0);
     sleeping = true;
     sleep_since = current_tick;
     sleep_event_tick = last_event_seen;
     sleep_retry_tick = current_tick;
+#ifdef HAVE_IDLE_SLEEP_LCD
+    /* the light already out too: its off, once asleep, takes the panel */
+    backlight_off();
+#endif
 }
 
 static void sleep_wake(void)
@@ -110,7 +127,22 @@ static void sleep_wake(void)
     sleeping = false;
     sleep_off_requested = false;
     sleep_clock(false);
+#ifdef HAVE_IDLE_SLEEP_LCD
+    /* a wake that lit nothing (the light set to Off, a dock's play) still
+       wants the panel */
+    backlight_sleep_woke();
+#endif
 }
+
+#ifdef HAVE_IDLE_SLEEP_LCD
+void idle_sleep_lcd(bool lit)
+{
+    if (lit)
+        lcd_enable(true);
+    else if (sleeping)
+        lcd_enable(false);
+}
+#endif
 
 bool idle_sleep_asleep(void)
 {
