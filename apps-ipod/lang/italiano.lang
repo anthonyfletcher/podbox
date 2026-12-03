@@ -5787,16 +5787,16 @@
 </phrase>
 <phrase>
   id: LANG_BUFFER_STAT
-  desc: the buffer size, %d MB %d fraction of MB
+  desc: deprecated
   user: core
   <source>
-    *: "Buffer:"
+    *: none
   </source>
   <dest>
-    *: "~Buffer:"
+    *: none
   </dest>
   <voice>
-    *: "Dimensione buffer"
+    *: none
   </voice>
 </phrase>
 <phrase>
@@ -5817,30 +5817,30 @@
 </phrase>
 <phrase>
   id: LANG_DISK_SIZE_INFO
-  desc: disk size info
+  desc: deprecated
   user: core
   <source>
-    *: "Disk:"
+    *: none
   </source>
   <dest>
-    *: "Disco:"
+    *: none
   </dest>
   <voice>
-    *: "Dimensione disco"
+    *: none
   </voice>
 </phrase>
 <phrase>
   id: LANG_DISK_FREE_INFO
-  desc: disk size info
+  desc: deprecated
   user: core
   <source>
-    *: "Free:"
+    *: none
   </source>
   <dest>
-    *: "Liberi:"
+    *: none
   </dest>
   <voice>
-    *: "Spazio Libero su Disco"
+    *: none
   </voice>
 </phrase>
 <phrase>
@@ -30587,5 +30587,145 @@
   </dest>
   <voice>
     *: "Wow e flutter"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_CPU
+  desc: System Info: the processor card
+  user: core
+  <source>
+    *: "CPU"
+  </source>
+  <dest>
+    *: "CPU"
+  </dest>
+  <voice>
+    *: "C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_MEMORY
+  desc: System Info: the memory card
+  user: core
+  <source>
+    *: "Memory"
+  </source>
+  <dest>
+    *: "Memoria"
+  </dest>
+  <voice>
+    *: "Memoria"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_CHARGING
+  desc: System Info: the battery is charging
+  user: core
+  <source>
+    *: "Charging"
+  </source>
+  <dest>
+    *: "In carica"
+  </dest>
+  <voice>
+    *: "In carica"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_TIME_LEFT
+  desc: System Info: battery time remaining; %s is the time
+  user: core
+  <source>
+    *: "%s left"
+  </source>
+  <dest>
+    *: "%s rimanenti"
+  </dest>
+  <voice>
+    *: "rimanenti"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_BOOSTED
+  desc: System Info: share of recent time the CPU ran boosted; %d is percent
+  user: core
+  <source>
+    *: "Boosted %d%% of the time"
+  </source>
+  <dest>
+    *: "Accelerato il %d%% del tempo"
+  </dest>
+  <voice>
+    *: "Accelerato"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_MUSIC_BUFFER
+  desc: System Info: memory given to the music buffer; %s is a size
+  user: core
+  <source>
+    *: "%s for music"
+  </source>
+  <dest>
+    *: "%s per la musica"
+  </dest>
+  <voice>
+    *: "per la musica"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_BUFFERED
+  desc: System Info: music held in memory now; %s is a size
+  user: core
+  <source>
+    *: "%s buffered"
+  </source>
+  <dest>
+    *: "%s nel buffer"
+  </dest>
+  <voice>
+    *: "nel buffer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_FREE
+  desc: System Info: free space on the disk; %s is a size
+  user: core
+  <source>
+    *: "%s free"
+  </source>
+  <dest>
+    *: "%s liberi"
+  </dest>
+  <voice>
+    *: "liberi"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_OF
+  desc: System Info: the disk's size, after its free space
+  user: core
+  <source>
+    *: "of %s"
+  </source>
+  <dest>
+    *: "di %s"
+  </dest>
+  <voice>
+    *: "di"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_LONGEST
+  desc: System Info: the running time's longest run before a reset; %s is the time
+  user: core
+  <source>
+    *: "longest %s"
+  </source>
+  <dest>
+    *: "la più lunga: %s"
+  </dest>
+  <voice>
+    *: "la più lunga"
   </voice>
 </phrase>

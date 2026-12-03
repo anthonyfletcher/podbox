@@ -1,0 +1,355 @@
+/***************************************************************************
+ * GNU General Public License (version 2+)
+ *
+ * System Info: the player's state as info_cards.c's cards. Battery, CPU,
+ * memory and storage are gauges, their rings filled by charge, time
+ * boosted, music buffered and space used; then running time with the clock,
+ * and the version.
+ *
+ * Select on Storage counts the free space again (seconds, walking the
+ * whole FAT); on Running Time it offers to clear it.
+ *
+ * The CPU's share of time boosted is counted by a tick task while the
+ * screen is open, over the last WINDOW seconds.
+ *
+ * Parts, in order:
+ *   - the cards
+ *   - speech
+ *   - the screen
+ ****************************************************************************/
+
+#include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
+#include "string-extra.h"
+#include "config.h"
+#include "system.h"
+#include "kernel.h"
+#include "rbpaths.h"
+#include "lang.h"
+#include "audio.h"
+#include "power.h"
+#include "powermgmt.h"
+#include "disk.h"
+#include "timefuncs.h"
+#include "version.h"
+#include "settings/settings.h"
+#include "speech/talk.h"
+#include "system/app_util.h"
+#include "audio/buffering.h"
+#include "audio/playback.h"
+#include "widgets/yesno.h"
+#include "widgets/splash.h"
+#include "info_cards.h"
+#include "system_info.h"
+
+/** the cards **/
+
+/* Glyph order in the icon files, from 0x21 */
+enum icon
+{
+    IC_BATTERY, IC_CHARGING, IC_CPU, IC_MEMORY, IC_STORAGE, IC_RUNTIME,
+    IC_VERSION, IC_COUNT
+};
+
+enum card
+{
+    C_BATTERY, C_CPU, C_MEMORY, C_STORAGE, C_RUNTIME, C_VERSION, C_COUNT
+};
+
+#if LCD_HEIGHT >= 240
+#define ICON_PATH   ROCKBOX_DIR "/fonts/33-system-info.fnt"
+#else
+#define ICON_PATH   ROCKBOX_DIR "/fonts/20-system-info.fnt"
+#endif
+
+#define WINDOW      10          /* seconds the boost share is taken over */
+
+static struct info_card card[C_COUNT];
+
+static struct
+{
+    unsigned long ticks[WINDOW + 1], boosted[WINDOW + 1];
+    int filled;
+} boost;
+static volatile unsigned long ticks_now, boosted_now;
+
+static void boost_tick(void)
+{
+    ticks_now++;
+#ifdef CPUFREQ_NORMAL
+    if (FREQ > CPUFREQ_NORMAL)
+        boosted_now++;
+#endif
+}
+
+/* The share of the last WINDOW seconds boosted, of 256; -1 until a second
+ * has passed */
+static int boost_share(void)
+{
+    memmove(&boost.ticks[1], &boost.ticks[0], WINDOW * sizeof boost.ticks[0]);
+    memmove(&boost.boosted[1], &boost.boosted[0],
+            WINDOW * sizeof boost.boosted[0]);
+    boost.ticks[0] = ticks_now;
+    boost.boosted[0] = boosted_now;
+    if (boost.filled < WINDOW)
+        boost.filled++;
+
+    unsigned long t = boost.ticks[0] - boost.ticks[boost.filled];
+    if (!t)
+        return -1;
+    return (boost.boosted[0] - boost.boosted[boost.filled]) * 256 / t;
+}
+
+/* Hours and minutes, or under an hour minutes and seconds */
+static void duration(char *buf, size_t len, long secs)
+{
+    if (secs >= 3600)
+        snprintf(buf, len, "%ldh %02ldm", secs / 3600, secs / 60 % 60);
+    else
+        snprintf(buf, len, "%ldm %02lds", secs / 60, secs % 60);
+}
+
+static void size_text(char *buf, size_t len, sector_t kib)
+{
+    output_dyn_value(buf, len, kib, kibyte_units, 3, true);
+}
+
+static void battery_card(struct info_card *c)
+{
+    int level = battery_level();
+
+    c->name = str(LANG_BATTERY_MENU);
+    c->icon = charging_state() ? IC_CHARGING : IC_BATTERY;
+    c->gauge = level >= 0 ? level * 256 / 100 : -1;
+    if (level < 0)
+    {
+        strlcpy(c->detail[0], str(LANG_UNKNOWN), INFO_DETAIL_LEN);
+        return;
+    }
+    snprintf(c->detail[0], INFO_DETAIL_LEN, "%d%%", level);
+    if (charging_state())
+        strlcpy(c->detail[1], str(LANG_SYSINFO_CHARGING), INFO_DETAIL_LEN);
+    else if (battery_time() >= 0)
+    {
+        char t[24];
+        duration(t, sizeof t, battery_time() * 60L);
+        snprintf(c->detail[1], INFO_DETAIL_LEN, str(LANG_SYSINFO_TIME_LEFT),
+                 t);
+    }
+}
+
+static void cpu_card(struct info_card *c)
+{
+    int share = boost_share();
+
+    c->name = str(LANG_SYSINFO_CPU);
+    c->icon = IC_CPU;
+    c->gauge = share;
+    snprintf(c->detail[0], INFO_DETAIL_LEN, "%ld MHz",
+             (long)((FREQ + 500000) / 1000000));
+    if (share >= 0)
+        snprintf(c->detail[1], INFO_DETAIL_LEN, str(LANG_SYSINFO_BOOSTED),
+                 (share * 100 + 128) / 256);
+}
+
+static void memory_card(struct info_card *c)
+{
+    struct buffering_debug d;
+    size_t len = audio_get_filebuflen();
+    char s[24];
+
+    buffering_get_debugdata(&d);
+    c->name = str(LANG_SYSINFO_MEMORY);
+    c->icon = IC_MEMORY;
+    c->gauge = len ? (int)((unsigned long long)d.buffered_data * 256 / len)
+                   : -1;
+    size_text(s, sizeof s, audio_buffer_size() >> 10);
+    snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_MUSIC_BUFFER), s);
+    size_text(s, sizeof s, d.buffered_data >> 10);
+    snprintf(c->detail[1], INFO_DETAIL_LEN, str(LANG_SYSINFO_BUFFERED), s);
+}
+
+static void storage_card(struct info_card *c)
+{
+    sector_t size = 0, avail = 0;
+    char s[24];
+
+    volume_size(IF_MV(0,) &size, &avail);
+    c->name = str(LANG_STORAGE);
+    c->icon = IC_STORAGE;
+    c->gauge = size ? (int)((unsigned long long)(size - avail) * 256 / size)
+                    : -1;
+    if (!size)
+    {
+        strlcpy(c->detail[0], str(LANG_NOT_PRESENT), INFO_DETAIL_LEN);
+        return;
+    }
+    size_text(s, sizeof s, avail);
+    snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_FREE), s);
+    size_text(s, sizeof s, size);
+    snprintf(c->detail[1], INFO_DETAIL_LEN, str(LANG_SYSINFO_OF), s);
+}
+
+static void runtime_card(struct info_card *c)
+{
+    char run[24], top[24], longest[32];
+    struct tm *tm = get_time();
+    bool h24 = global_settings.timeformat == 0;
+
+    update_runtime();
+    c->name = str(LANG_RUNNING_TIME);
+    c->icon = IC_RUNTIME;
+    c->gauge = -1;
+    /* The top time is the longest run before a reset, not a total */
+    duration(run, sizeof run, global_status.runtime);
+    duration(top, sizeof top, global_status.topruntime);
+    snprintf(longest, sizeof longest, str(LANG_SYSINFO_LONGEST), top);
+    snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %s", run, longest);
+    if (valid_time(tm))
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "%d %s %d, %02d:%02d%s",
+                 tm->tm_mday, str(LANG_MONTH_JANUARY + tm->tm_mon),
+                 tm->tm_year + 1900,
+                 h24 ? tm->tm_hour : (tm->tm_hour + 11) % 12 + 1, tm->tm_min,
+                 h24 ? "" : tm->tm_hour > 11 ? " PM" : " AM");
+}
+
+static void version_card(struct info_card *c)
+{
+    c->name = str(LANG_VERSION);
+    c->icon = IC_VERSION;
+    c->gauge = -1;
+    strlcpy(c->detail[0], rbversion, INFO_DETAIL_LEN);
+    strlcpy(c->detail[1], MODEL_NAME, INFO_DETAIL_LEN);
+}
+
+static struct info_cards screen;
+
+static void collect(void)
+{
+    static void (*const make[C_COUNT])(struct info_card *) = {
+        battery_card, cpu_card, memory_card, storage_card, runtime_card,
+        version_card,
+    };
+
+    for (int i = 0; i < C_COUNT; i++)
+    {
+        card[i].detail[0][0] = card[i].detail[1][0] = '\0';
+        make[i](&card[i]);
+    }
+    screen.count = C_COUNT;
+}
+
+static bool card_select(int i)
+{
+    static const char *lines[] = { ID2P(LANG_RUNNING_TIME),
+                                   ID2P(LANG_CLEAR_TIME) };
+    static const struct text_message message = { lines, 2 };
+
+    switch (i)
+    {
+    case C_STORAGE:
+        splash(0, ID2P(LANG_SCANNING_DISK));
+        for (int v = 0; v < NUM_VOLUMES; v++)
+            volume_recalc_free(IF_MV(v));
+        return true;
+    case C_RUNTIME:
+        if (gui_syncyesno_run(&message, NULL, NULL) == YESNO_YES)
+            global_status.runtime = 0;
+        return true;
+    default:
+        return false;
+    }
+}
+
+/** speech **/
+
+/* In the voice file's words, talk_id() and talk_value(), which a voice
+ * file says and the synthesiser does too */
+static void speak(int i)
+{
+    switch (i)
+    {
+    case C_BATTERY:
+        if (charging_state())
+        {
+            talk_id(LANG_BATTERY_CHARGE, false);
+            if (battery_level() >= 0)
+                talk_value(battery_level(), UNIT_PERCENT, true);
+        }
+        else if (battery_level() >= 0)
+        {
+            talk_id(LANG_BATTERY_MENU, false);
+            talk_value(battery_level(), UNIT_PERCENT, true);
+            if (battery_time() >= 0)
+                talk_value(battery_time() * 60, UNIT_TIME, true);
+        }
+        break;
+    case C_CPU:
+        talk_id(LANG_SYSINFO_CPU, false);
+        talk_number((FREQ + 500000) / 1000000, true);
+        if (card[C_CPU].gauge >= 0)
+        {
+            talk_id(LANG_SYSINFO_BOOSTED, true);
+            talk_value((card[C_CPU].gauge * 100 + 128) / 256, UNIT_PERCENT,
+                       true);
+        }
+        break;
+    case C_MEMORY:
+    {
+        struct buffering_debug d;
+        buffering_get_debugdata(&d);
+        talk_id(LANG_SYSINFO_MEMORY, false);
+        output_dyn_value(NULL, 0, audio_buffer_size() >> 10, kibyte_units,
+                         3, true);
+        talk_id(LANG_SYSINFO_MUSIC_BUFFER, true);
+        output_dyn_value(NULL, 0, d.buffered_data >> 10, kibyte_units, 3,
+                         true);
+        talk_id(LANG_SYSINFO_BUFFERED, true);
+        break;
+    }
+    case C_STORAGE:
+    {
+        sector_t size = 0, avail = 0;
+        volume_size(IF_MV(0,) &size, &avail);
+        talk_id(LANG_STORAGE, false);
+        output_dyn_value(NULL, 0, avail, kibyte_units, 3, true);
+        talk_id(LANG_SYSINFO_FREE, true);
+        talk_id(LANG_SYSINFO_OF, true);
+        output_dyn_value(NULL, 0, size, kibyte_units, 3, true);
+        break;
+    }
+    case C_RUNTIME:
+        talk_ids(false, LANG_RUNNING_TIME,
+                 TALK_ID(global_status.runtime, UNIT_TIME));
+        talk_ids(true, LANG_TOP_TIME,
+                 TALK_ID(global_status.topruntime, UNIT_TIME));
+        break;
+    case C_VERSION:
+        talk_id(LANG_VERSION, false);
+        talk_spell(rbversion, true);
+        break;
+    }
+}
+
+/** the screen **/
+
+static void leave(void)
+{
+    tick_remove_task(boost_tick);
+}
+
+bool system_info_screen(void)
+{
+    memset(&boost, 0, sizeof boost);
+    ticks_now = boosted_now = 0;
+    tick_add_task(boost_tick);
+
+    screen = (struct info_cards){
+        .icon_file = ICON_PATH, .icon_count = IC_COUNT,
+        .card = card,
+        .collect = collect, .select = card_select, .speak = speak,
+        .leave = leave,
+    };
+    return info_cards_screen(&screen);
+}

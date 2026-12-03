@@ -2377,10 +2377,13 @@ The PodBox logo, the version, and a QR code that opens the project's page on
 a phone.
 
 [action: System Info]
-Shows the version, how much memory and disk is free, the battery reading, and
-how long the player has been running.
+The battery, CPU, memory, storage, running time and version, a card each:
+turn the wheel to move between them. The first four rings fill with the
+charge, the time the CPU ran fast, the music held in memory and the space
+used.
 
-Select a running time to reset it.
+Select on Storage counts the free space again; on Running Time, clears the
+time of the current run (the longest run stays).
 
 [action: Credits]
 The people who wrote Rockbox.
