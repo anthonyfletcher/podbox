@@ -2,10 +2,10 @@
  * GNU General Public License (version 2+)
  *
  * A live view of the background work: the tag database, the artwork
- * thumbnail cache and the document and image index.
+ * thumbnail cache, the document and image index and the EQ fit.
  *
- * Everything shown is read from state those three already keep for their own
- * purposes -- nothing here asks them to measure anything, and nothing here
+ * Everything shown is read from state the tasks keep anyway -- the EQ
+ * fit's for the Background Task Log as much as for here -- and nothing here
  * runs when the screen is closed. The one thing deliberately *not* shown is
  * the database's current file: tc_stat.curentry is only held still long enough
  * to read if tagcache_screensync_enable() is on, and that makes the scanning
@@ -25,6 +25,8 @@
 #include "metadata/art_cache.h"
 #include "files/file_index.h"
 #include "system/bg_task.h"
+#include "screens/settings/eq_fit.h"
+#include "screens/settings/eq_correction.h"
 #include "bg_task_info.h"
 
 /* The database drives itself and is not ticked as a bg_task, so its state has
@@ -115,6 +117,35 @@ static void add_file_index_lines(void)
         simplelist_addline("  Now: %s", dir);
 }
 
+/* Headphone Correction's fit, which runs on the shared thread too and
+ * holds the CPU boosted while it does */
+static void add_eq_fit_lines(void)
+{
+    struct eq_fit_status s;
+
+    eq_correction_status(&s);
+    if (s.phase == EQ_FIT_FITTING)
+        simplelist_addline("EQ Fit: Fitting %d bands, %ld s", s.bands,
+                           (current_tick - s.since) / HZ);
+    else
+        simplelist_addline("EQ Fit: %s", s.phase == EQ_FIT_SETTLING ?
+                           "Waiting for changes to settle" : "Idle");
+    if (s.last_in)
+    {
+        if (s.last_out > 0)
+            simplelist_addline("  Last: %d bands to %d%s in %ld.%ld s",
+                               s.last_in, s.last_out,
+                               s.last_vs ? " with Virtual Speakers" : "",
+                               s.last_ms / 1000, s.last_ms % 1000 / 100);
+        else
+            simplelist_addline("  Last: %d bands, %s after %ld.%ld s",
+                               s.last_in, s.last_out == EQ_FIT_ABORTED ?
+                               "stopped" : "no close fit",
+                               s.last_ms / 1000, s.last_ms % 1000 / 100);
+    }
+    simplelist_addline("  Fits kept: %d", s.kept);
+}
+
 static int bg_task_info_callback(int action, struct gui_synclist *lists)
 {
     (void)lists;
@@ -124,6 +155,7 @@ static int bg_task_info_callback(int action, struct gui_synclist *lists)
     add_tagcache_lines();
     add_art_cache_lines();
     add_file_index_lines();
+    add_eq_fit_lines();
 
     if (action == ACTION_NONE)
         return ACTION_REDRAW;

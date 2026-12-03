@@ -131,7 +131,7 @@ static void apply_builtin(int i)
     memcpy(global_settings.eq_band_settings, builtin_presets[i].bands,
            sizeof builtin_presets[i].bands);
     global_settings.eq_enabled = true;
-    eq_apply();
+    eq_audition();
 }
 
 /* The built-in preset the bands are set to exactly, or -1. */
@@ -217,7 +217,7 @@ static void restore_saved(void)
     memcpy(global_settings.eq_band_settings, saved.bands, sizeof saved.bands);
     global_settings.eq_precut = saved.precut;
     global_settings.eq_enabled = saved.enabled;
-    eq_apply();
+    eq_audition();
 }
 
 static int preset_action(int action, struct gui_synclist *lists)

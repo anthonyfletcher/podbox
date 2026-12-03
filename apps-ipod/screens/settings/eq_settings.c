@@ -139,12 +139,12 @@ void eq_apply_band(int band)
     apply_band(band);
 }
 
-/* The exact set: the owner's bands in the DSP's first ten slots, Headphone
- * Correction's filters in the rest, and Auto Headroom seeing the two
- * together. Returns how many the correction has. UI thread only. */
-static int play_exact(void)
+/* The exact set into all: the owner's bands in the DSP's first ten slots,
+ * Headphone Correction's filters in the rest. Sets the precut and the
+ * switch, Auto Headroom seeing the two together, and returns how many the
+ * correction has. */
+static int exact_set(struct eq_band_setting *all)
 {
-    static struct eq_band_setting all[EQ_DSP_SLOTS];
     int nc = eq_correction_bands(&all[EQ_NUM_BANDS]);
 
     memcpy(all, global_settings.eq_band_settings,
@@ -154,6 +154,11 @@ static int play_exact(void)
             all, EQ_NUM_BANDS + nc, eq_dsp_frequency()));
     dsp_eq_enable(global_settings.eq_enabled);
     dsp_set_eq_precut(global_settings.eq_precut);
+    return nc;
+}
+
+static void play_bands(const struct eq_band_setting *all, int nc)
+{
     /* Update all bands */
     for(int i = 0; i < EQ_NUM_BANDS; i++) {
         apply_band(i);
@@ -163,7 +168,22 @@ static int play_exact(void)
     /* After the bands: for a moment neither plays Virtual Speakers' peaks,
      * rather than both */
     dsp_vspeakers_peaks_in_eq(false);
+}
+
+/* Returns how many filters the correction has. Not re-entered: the UI
+ * thread, or the background thread when a fit lands. */
+static int play_exact(void)
+{
+    static struct eq_band_setting all[EQ_DSP_SLOTS];
+    int nc = exact_set(all);
+
+    play_bands(all, nc);
     return nc;
+}
+
+void eq_play_exact(void)
+{
+    play_exact();
 }
 
 void eq_owner_mute(bool mute)
@@ -179,10 +199,25 @@ void eq_owner_mute(bool mute)
     }
 }
 
-/* The exact set at once, and a fit of it to follow */
+/* A kept fit at once, else the exact set (or with keep, the fit playing
+ * now) until a fit of it lands */
+static void apply(bool keep)
+{
+    static struct eq_band_setting all[EQ_DSP_SLOTS];
+    int nc = exact_set(all);
+
+    if (!eq_correction_fit(global_settings.eq_band_settings, nc, keep))
+        play_bands(all, nc);
+}
+
 void eq_apply(void)
 {
-    eq_correction_fit(global_settings.eq_band_settings, play_exact());
+    apply(true);
+}
+
+void eq_audition(void)
+{
+    apply(false);
 }
 
 int eq_setting_callback(int action,

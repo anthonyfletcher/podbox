@@ -28,8 +28,14 @@
 extern struct eq_band_setting eq_defaults[EQ_NUM_BANDS];
 
 /* Sends every EQ setting to the DSP, first setting precut from the curve
- * when Auto Headroom is on. */
+ * when Auto Headroom is on. With Headphone Correction, a fit playing now
+ * plays on until the new one lands. */
 void eq_apply(void);
+/* eq_apply() for a list that plays as it scrolls: what is chosen plays at
+ * once, exactly, until its fit lands. */
+void eq_audition(void);
+/* The exact set, no fit. */
+void eq_play_exact(void);
 /* The owner's bands silent or back, a correction playing on: the EQ
  * editor's compare. Leaves the exact set playing; eq_apply() fits again. */
 void eq_owner_mute(bool mute);
