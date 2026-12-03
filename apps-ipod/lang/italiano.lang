@@ -30365,3 +30365,227 @@
     *: "Confronta con correzione"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_GO_TO_FEATURED_GUEST
+  desc: a row of Go to Artist's list naming a guest the track credits; %s is the guest
+  user: core
+  <source>
+    *: "%s (featured)"
+  </source>
+  <dest>
+    *: "%s (ospite)"
+  </dest>
+  <voice>
+    *: "ospite"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EFFECTS
+  desc: Sound Settings: the menu of the DSP effects
+  user: core
+  <source>
+    *: "Effects"
+  </source>
+  <dest>
+    *: "Effetti"
+  </dest>
+  <voice>
+    *: "Effetti"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUTS
+  desc: Sound Settings: the menu of USB DAC Sound and Dock and Car Sound
+  user: core
+  <source>
+    *: "Outputs"
+  </source>
+  <dest>
+    *: "Uscite"
+  </dest>
+  <voice>
+    *: "Uscite"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_QUALITY
+  desc: Sound Settings: the menu of Dithering and the audio chip's options
+  user: core
+  <source>
+    *: "Output Quality"
+  </source>
+  <dest>
+    *: "Qualità di uscita"
+  </dest>
+  <voice>
+    *: "Qualità di uscita"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_BALANCE
+  desc: Sound Settings > Effects > Spatial > Surround: left-right weighting
+  user: core
+  <source>
+    *: "Surround Balance"
+  </source>
+  <dest>
+    *: "Bilanciamento surround"
+  </dest>
+  <voice>
+    *: "Bilanciamento surround"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PBE_PRECUT
+  desc: Sound Settings > Effects: Bass Enhancement's level cut
+  user: core
+  <source>
+    *: "Bass Enhancement Precut"
+  </source>
+  <dest>
+    *: "Pre-attenuazione esaltazione bassi"
+  </dest>
+  <voice>
+    *: "Pre-attenuazione esaltazione bassi"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_LIGHT
+  desc: Compressor strength: a gentle one
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Leggero"
+  </dest>
+  <voice>
+    *: "Leggero"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_MEDIUM
+  desc: Compressor strength: between Light and Strong
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Medio"
+  </dest>
+  <voice>
+    *: "Medio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_STRONG
+  desc: Compressor strength: the most even level
+  user: core
+  <source>
+    *: "Strong"
+  </source>
+  <dest>
+    *: "Forte"
+  </dest>
+  <voice>
+    *: "Forte"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_CUSTOM
+  desc: Compressor strength: the six settings below are set by hand
+  user: core
+  <source>
+    *: "Custom"
+  </source>
+  <dest>
+    *: "Personalizzato"
+  </dest>
+  <voice>
+    *: "Personalizzato"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL
+  desc: Vinyl: the sound as though played from a record
+  user: core
+  <source>
+    *: "Vinyl"
+  </source>
+  <dest>
+    *: "Vinile"
+  </dest>
+  <voice>
+    *: "Vinile"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE
+  desc: Vinyl: how much surface noise, hiss and crackle
+  user: core
+  <source>
+    *: "Surface Noise"
+  </source>
+  <dest>
+    *: "Rumore di superficie"
+  </dest>
+  <voice>
+    *: "Rumore di superficie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_LIGHT
+  desc: Vinyl surface noise: a clean record
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Leggero"
+  </dest>
+  <voice>
+    *: "Leggero"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_MEDIUM
+  desc: Vinyl surface noise: a played record
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Medio"
+  </dest>
+  <voice>
+    *: "Medio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_HEAVY
+  desc: Vinyl surface noise: a worn record
+  user: core
+  <source>
+    *: "Heavy"
+  </source>
+  <dest>
+    *: "Forte"
+  </dest>
+  <voice>
+    *: "Forte"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_WOW
+  desc: Vinyl: the slow pitch wander of a turntable
+  user: core
+  <source>
+    *: "Wow and Flutter"
+  </source>
+  <dest>
+    *: "Wow e flutter"
+  </dest>
+  <voice>
+    *: "Wow e flutter"
+  </voice>
+</phrase>

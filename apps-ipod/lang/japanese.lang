@@ -30371,3 +30371,227 @@
     *: "補正と比較"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_GO_TO_FEATURED_GUEST
+  desc: a row of Go to Artist's list naming a guest the track credits; %s is the guest
+  user: core
+  <source>
+    *: "%s (featured)"
+  </source>
+  <dest>
+    *: "%s (ゲスト)"
+  </dest>
+  <voice>
+    *: "ゲスト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EFFECTS
+  desc: Sound Settings: the menu of the DSP effects
+  user: core
+  <source>
+    *: "Effects"
+  </source>
+  <dest>
+    *: "エフェクト"
+  </dest>
+  <voice>
+    *: "エフェクト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUTS
+  desc: Sound Settings: the menu of USB DAC Sound and Dock and Car Sound
+  user: core
+  <source>
+    *: "Outputs"
+  </source>
+  <dest>
+    *: "出力"
+  </dest>
+  <voice>
+    *: "出力"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_QUALITY
+  desc: Sound Settings: the menu of Dithering and the audio chip's options
+  user: core
+  <source>
+    *: "Output Quality"
+  </source>
+  <dest>
+    *: "出力品質"
+  </dest>
+  <voice>
+    *: "出力品質"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_BALANCE
+  desc: Sound Settings > Effects > Spatial > Surround: left-right weighting
+  user: core
+  <source>
+    *: "Surround Balance"
+  </source>
+  <dest>
+    *: "サラウンドバランス"
+  </dest>
+  <voice>
+    *: "サラウンドバランス"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PBE_PRECUT
+  desc: Sound Settings > Effects: Bass Enhancement's level cut
+  user: core
+  <source>
+    *: "Bass Enhancement Precut"
+  </source>
+  <dest>
+    *: "低音増強プリカット"
+  </dest>
+  <voice>
+    *: "低音増強プリカット"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_LIGHT
+  desc: Compressor strength: a gentle one
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "弱"
+  </dest>
+  <voice>
+    *: "弱"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_MEDIUM
+  desc: Compressor strength: between Light and Strong
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "中"
+  </dest>
+  <voice>
+    *: "中"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_STRONG
+  desc: Compressor strength: the most even level
+  user: core
+  <source>
+    *: "Strong"
+  </source>
+  <dest>
+    *: "強"
+  </dest>
+  <voice>
+    *: "強"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_CUSTOM
+  desc: Compressor strength: the six settings below are set by hand
+  user: core
+  <source>
+    *: "Custom"
+  </source>
+  <dest>
+    *: "カスタム"
+  </dest>
+  <voice>
+    *: "カスタム"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL
+  desc: Vinyl: the sound as though played from a record
+  user: core
+  <source>
+    *: "Vinyl"
+  </source>
+  <dest>
+    *: "レコード"
+  </dest>
+  <voice>
+    *: "レコード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE
+  desc: Vinyl: how much surface noise, hiss and crackle
+  user: core
+  <source>
+    *: "Surface Noise"
+  </source>
+  <dest>
+    *: "サーフェスノイズ"
+  </dest>
+  <voice>
+    *: "サーフェスノイズ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_LIGHT
+  desc: Vinyl surface noise: a clean record
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "弱"
+  </dest>
+  <voice>
+    *: "弱"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_MEDIUM
+  desc: Vinyl surface noise: a played record
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "中"
+  </dest>
+  <voice>
+    *: "中"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_HEAVY
+  desc: Vinyl surface noise: a worn record
+  user: core
+  <source>
+    *: "Heavy"
+  </source>
+  <dest>
+    *: "強"
+  </dest>
+  <voice>
+    *: "強"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_WOW
+  desc: Vinyl: the slow pitch wander of a turntable
+  user: core
+  <source>
+    *: "Wow and Flutter"
+  </source>
+  <dest>
+    *: "ワウ・フラッター"
+  </dest>
+  <voice>
+    *: "ワウ・フラッター"
+  </voice>
+</phrase>

@@ -30391,3 +30391,227 @@
     *: "Comparer à la correction"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_GO_TO_FEATURED_GUEST
+  desc: a row of Go to Artist's list naming a guest the track credits; %s is the guest
+  user: core
+  <source>
+    *: "%s (featured)"
+  </source>
+  <dest>
+    *: "%s (invité)"
+  </dest>
+  <voice>
+    *: "invité"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EFFECTS
+  desc: Sound Settings: the menu of the DSP effects
+  user: core
+  <source>
+    *: "Effects"
+  </source>
+  <dest>
+    *: "Effets"
+  </dest>
+  <voice>
+    *: "Effets"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUTS
+  desc: Sound Settings: the menu of USB DAC Sound and Dock and Car Sound
+  user: core
+  <source>
+    *: "Outputs"
+  </source>
+  <dest>
+    *: "Sorties"
+  </dest>
+  <voice>
+    *: "Sorties"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_QUALITY
+  desc: Sound Settings: the menu of Dithering and the audio chip's options
+  user: core
+  <source>
+    *: "Output Quality"
+  </source>
+  <dest>
+    *: "Qualité de sortie"
+  </dest>
+  <voice>
+    *: "Qualité de sortie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_BALANCE
+  desc: Sound Settings > Effects > Spatial > Surround: left-right weighting
+  user: core
+  <source>
+    *: "Surround Balance"
+  </source>
+  <dest>
+    *: "Balance du surround"
+  </dest>
+  <voice>
+    *: "Balance du surround"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PBE_PRECUT
+  desc: Sound Settings > Effects: Bass Enhancement's level cut
+  user: core
+  <source>
+    *: "Bass Enhancement Precut"
+  </source>
+  <dest>
+    *: "Pré-atténuation du renfort des basses"
+  </dest>
+  <voice>
+    *: "Pré-atténuation du renfort des basses"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_LIGHT
+  desc: Compressor strength: a gentle one
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Léger"
+  </dest>
+  <voice>
+    *: "Léger"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_MEDIUM
+  desc: Compressor strength: between Light and Strong
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Moyen"
+  </dest>
+  <voice>
+    *: "Moyen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_STRONG
+  desc: Compressor strength: the most even level
+  user: core
+  <source>
+    *: "Strong"
+  </source>
+  <dest>
+    *: "Fort"
+  </dest>
+  <voice>
+    *: "Fort"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_CUSTOM
+  desc: Compressor strength: the six settings below are set by hand
+  user: core
+  <source>
+    *: "Custom"
+  </source>
+  <dest>
+    *: "Personnalisé"
+  </dest>
+  <voice>
+    *: "Personnalisé"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL
+  desc: Vinyl: the sound as though played from a record
+  user: core
+  <source>
+    *: "Vinyl"
+  </source>
+  <dest>
+    *: "Vinyle"
+  </dest>
+  <voice>
+    *: "Vinyle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE
+  desc: Vinyl: how much surface noise, hiss and crackle
+  user: core
+  <source>
+    *: "Surface Noise"
+  </source>
+  <dest>
+    *: "Bruit de surface"
+  </dest>
+  <voice>
+    *: "Bruit de surface"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_LIGHT
+  desc: Vinyl surface noise: a clean record
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Léger"
+  </dest>
+  <voice>
+    *: "Léger"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_MEDIUM
+  desc: Vinyl surface noise: a played record
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Moyen"
+  </dest>
+  <voice>
+    *: "Moyen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_HEAVY
+  desc: Vinyl surface noise: a worn record
+  user: core
+  <source>
+    *: "Heavy"
+  </source>
+  <dest>
+    *: "Fort"
+  </dest>
+  <voice>
+    *: "Fort"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_WOW
+  desc: Vinyl: the slow pitch wander of a turntable
+  user: core
+  <source>
+    *: "Wow and Flutter"
+  </source>
+  <dest>
+    *: "Pleurage et scintillement"
+  </dest>
+  <voice>
+    *: "Pleurage et scintillement"
+  </voice>
+</phrase>

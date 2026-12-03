@@ -30373,3 +30373,227 @@
     *: "Comparar con corrección"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_GO_TO_FEATURED_GUEST
+  desc: a row of Go to Artist's list naming a guest the track credits; %s is the guest
+  user: core
+  <source>
+    *: "%s (featured)"
+  </source>
+  <dest>
+    *: "%s (invitado)"
+  </dest>
+  <voice>
+    *: "invitado"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EFFECTS
+  desc: Sound Settings: the menu of the DSP effects
+  user: core
+  <source>
+    *: "Effects"
+  </source>
+  <dest>
+    *: "Efectos"
+  </dest>
+  <voice>
+    *: "Efectos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUTS
+  desc: Sound Settings: the menu of USB DAC Sound and Dock and Car Sound
+  user: core
+  <source>
+    *: "Outputs"
+  </source>
+  <dest>
+    *: "Salidas"
+  </dest>
+  <voice>
+    *: "Salidas"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_OUTPUT_QUALITY
+  desc: Sound Settings: the menu of Dithering and the audio chip's options
+  user: core
+  <source>
+    *: "Output Quality"
+  </source>
+  <dest>
+    *: "Calidad de salida"
+  </dest>
+  <voice>
+    *: "Calidad de salida"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_BALANCE
+  desc: Sound Settings > Effects > Spatial > Surround: left-right weighting
+  user: core
+  <source>
+    *: "Surround Balance"
+  </source>
+  <dest>
+    *: "Balance del surround"
+  </dest>
+  <voice>
+    *: "Balance del surround"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PBE_PRECUT
+  desc: Sound Settings > Effects: Bass Enhancement's level cut
+  user: core
+  <source>
+    *: "Bass Enhancement Precut"
+  </source>
+  <dest>
+    *: "Preatenuación del realce de graves"
+  </dest>
+  <voice>
+    *: "Preatenuación del realce de graves"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_LIGHT
+  desc: Compressor strength: a gentle one
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Ligero"
+  </dest>
+  <voice>
+    *: "Ligero"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_MEDIUM
+  desc: Compressor strength: between Light and Strong
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Medio"
+  </dest>
+  <voice>
+    *: "Medio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_STRONG
+  desc: Compressor strength: the most even level
+  user: core
+  <source>
+    *: "Strong"
+  </source>
+  <dest>
+    *: "Fuerte"
+  </dest>
+  <voice>
+    *: "Fuerte"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_CUSTOM
+  desc: Compressor strength: the six settings below are set by hand
+  user: core
+  <source>
+    *: "Custom"
+  </source>
+  <dest>
+    *: "Personalizado"
+  </dest>
+  <voice>
+    *: "Personalizado"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL
+  desc: Vinyl: the sound as though played from a record
+  user: core
+  <source>
+    *: "Vinyl"
+  </source>
+  <dest>
+    *: "Vinilo"
+  </dest>
+  <voice>
+    *: "Vinilo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE
+  desc: Vinyl: how much surface noise, hiss and crackle
+  user: core
+  <source>
+    *: "Surface Noise"
+  </source>
+  <dest>
+    *: "Ruido de superficie"
+  </dest>
+  <voice>
+    *: "Ruido de superficie"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_LIGHT
+  desc: Vinyl surface noise: a clean record
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Ligero"
+  </dest>
+  <voice>
+    *: "Ligero"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_MEDIUM
+  desc: Vinyl surface noise: a played record
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Medio"
+  </dest>
+  <voice>
+    *: "Medio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_NOISE_HEAVY
+  desc: Vinyl surface noise: a worn record
+  user: core
+  <source>
+    *: "Heavy"
+  </source>
+  <dest>
+    *: "Intenso"
+  </dest>
+  <voice>
+    *: "Intenso"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_WOW
+  desc: Vinyl: the slow pitch wander of a turntable
+  user: core
+  <source>
+    *: "Wow and Flutter"
+  </source>
+  <dest>
+    *: "Lloro y trémolo"
+  </dest>
+  <voice>
+    *: "Lloro y trémolo"
+  </voice>
+</phrase>
