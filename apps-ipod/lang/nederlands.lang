@@ -30177,3 +30177,59 @@
     usbdac: "Lijningang"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CROSSFEED_TYPE
+  desc: Crossfeed: the row for LANG_CROSSFEED in its own menu
+  user: core
+  <source>
+    *: "Type"
+  </source>
+  <dest>
+    *: "Type"
+  </dest>
+  <voice>
+    *: "Type"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_STRENGTH
+  desc: Compressor: the row for LANG_COMPRESSOR in its own menu
+  user: core
+  <source>
+    *: "Strength"
+  </source>
+  <dest>
+    *: "Sterkte"
+  </dest>
+  <voice>
+    *: "Sterkte"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_SIZE
+  desc: Room: the row for LANG_ROOM in its own menu
+  user: core
+  <source>
+    *: "Room Size"
+  </source>
+  <dest>
+    *: "Ruimtegrootte"
+  </dest>
+  <voice>
+    *: "Ruimtegrootte"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_DELAY
+  desc: Surround: the row for LANG_SURROUND in its own menu
+  user: core
+  <source>
+    *: "Delay"
+  </source>
+  <dest>
+    *: "Vertraging"
+  </dest>
+  <voice>
+    *: "Vertraging"
+  </voice>
+</phrase>

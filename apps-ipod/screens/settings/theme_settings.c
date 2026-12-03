@@ -278,6 +278,25 @@ static int dialog_palette_callback(int action,
     return action;
 }
 
+/* A border's colour, shown only while that border has a width */
+static int box_border_callback(int action, const struct menu_item_ex *this_item,
+                               struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.dialog_box_border_width == 0)
+        return ACTION_EXIT_MENUITEM;
+    return dialog_palette_callback(action, this_item, this_list);
+}
+
+static int btn_border_callback(int action, const struct menu_item_ex *this_item,
+                               struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.dialog_btn_border_width == 0)
+        return ACTION_EXIT_MENUITEM;
+    return dialog_palette_callback(action, this_item, this_list);
+}
+
 MENUITEM_FUNCTION_W_PARAM(set_dlg_box_fg, 0, ID2P(LANG_DIALOG_BOX_FG),
                           set_color_func, (void*)COLOR_DLG_BOX_FG,
                           dialog_palette_callback, Icon_NOICON);
@@ -286,7 +305,7 @@ MENUITEM_FUNCTION_W_PARAM(set_dlg_box_bg, 0, ID2P(LANG_DIALOG_BOX_BG),
                           dialog_palette_callback, Icon_NOICON);
 MENUITEM_FUNCTION_W_PARAM(set_dlg_box_border, 0, ID2P(LANG_DIALOG_BOX_BORDER),
                           set_color_func, (void*)COLOR_DLG_BOX_BORDER,
-                          dialog_palette_callback, Icon_NOICON);
+                          box_border_callback, Icon_NOICON);
 MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_fg, 0, ID2P(LANG_DIALOG_BTN_FG),
                           set_color_func, (void*)COLOR_DLG_BTN_FG,
                           dialog_palette_callback, Icon_NOICON);
@@ -295,7 +314,7 @@ MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_bg, 0, ID2P(LANG_DIALOG_BTN_BG),
                           dialog_palette_callback, Icon_NOICON);
 MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_border, 0, ID2P(LANG_DIALOG_BTN_BORDER),
                           set_color_func, (void*)COLOR_DLG_BTN_BORDER,
-                          dialog_palette_callback, Icon_NOICON);
+                          btn_border_callback, Icon_NOICON);
 MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_fg_sel, 0, ID2P(LANG_DIALOG_BTN_FG_SEL),
                           set_color_func, (void*)COLOR_DLG_BTN_FG_SEL,
                           dialog_palette_callback, Icon_NOICON);
@@ -305,7 +324,7 @@ MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_bg_sel, 0, ID2P(LANG_DIALOG_BTN_BG_SEL),
 MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_border_sel, 0,
                           ID2P(LANG_DIALOG_BTN_BORDER_SEL),
                           set_color_func, (void*)COLOR_DLG_BTN_BORDER_SEL,
-                          dialog_palette_callback, Icon_NOICON);
+                          btn_border_callback, Icon_NOICON);
 #endif
 
 MENUITEM_SETTING(dialog_colors, &global_settings.dialog_colors, NULL);
@@ -526,9 +545,21 @@ MENUITEM_SETTING(sep_menu, &global_settings.list_separator_height, NULL);
 MENUITEM_SETTING(screen_transitions, &global_settings.screen_transitions,
                  NULL);
 #ifndef HAVE_LCD_SHADOW_GREY
+/* Background turns the cover's colours light or dark, so it goes with them */
+static int dynamic_background_callback(int action,
+                                       const struct menu_item_ex *this_item,
+                                       struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.dynamic_colors)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
 MENUITEM_SETTING(dynamic_colors, &global_settings.dynamic_colors, NULL);
 MENUITEM_SETTING(dynamic_colors_background,
-                 &global_settings.dynamic_colors_background, NULL);
+                 &global_settings.dynamic_colors_background,
+                 dynamic_background_callback);
 #endif
 
 /* Art beside the rows in the database browser. Both come from the shared

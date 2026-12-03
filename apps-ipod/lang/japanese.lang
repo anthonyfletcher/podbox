@@ -30175,3 +30175,59 @@
     usbdac: "ライン入力"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CROSSFEED_TYPE
+  desc: Crossfeed: the row for LANG_CROSSFEED in its own menu
+  user: core
+  <source>
+    *: "Type"
+  </source>
+  <dest>
+    *: "タイプ"
+  </dest>
+  <voice>
+    *: "タイプ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_STRENGTH
+  desc: Compressor: the row for LANG_COMPRESSOR in its own menu
+  user: core
+  <source>
+    *: "Strength"
+  </source>
+  <dest>
+    *: "強さ"
+  </dest>
+  <voice>
+    *: "強さ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_SIZE
+  desc: Room: the row for LANG_ROOM in its own menu
+  user: core
+  <source>
+    *: "Room Size"
+  </source>
+  <dest>
+    *: "部屋のサイズ"
+  </dest>
+  <voice>
+    *: "部屋のサイズ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_DELAY
+  desc: Surround: the row for LANG_SURROUND in its own menu
+  user: core
+  <source>
+    *: "Delay"
+  </source>
+  <dest>
+    *: "ディレイ"
+  </dest>
+  <voice>
+    *: "ディレイ"
+  </voice>
+</phrase>

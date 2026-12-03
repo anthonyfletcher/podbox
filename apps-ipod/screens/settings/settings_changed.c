@@ -203,6 +203,7 @@ bool settings_changed_screen(void)
     simplelist_info_init(&info, title, row_count, NULL);
     info.get_name = changed_get_name;
     info.action_callback = changed_action;
+    info.slides = true;
 
     return simplelist_show_list(&info);
 }

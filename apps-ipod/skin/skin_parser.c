@@ -3091,10 +3091,10 @@ static bool load_skin_data(enum skinnable_screens skin,
         return false;
     }
 
-    /* This and the bitmap loaders' paths are static: as locals, a theme
-     * loaded from Settings > Theme's file browser reaches read_bmp_fd() with
-     * the 8 KB main stack all but spent. A nested load (a splash during
-     * skin_load_fonts()) comes after each buffer's last use. */
+    /* This and the bitmap loaders' paths are static, off the main stack: a
+     * theme loaded from Settings > Theme's file browser is its deepest
+     * route. A nested load (a splash during skin_load_fonts()) comes after
+     * each buffer's last use. */
     static char bmpdir[MAX_PATH];
     if (isfile)
     {

@@ -261,11 +261,14 @@ static int playlist_engine_callback(int action,
 
 MENUITEM_SETTING(playlist_engine, &global_settings.playlist_engine,
                  playlist_engine_callback);
-MENUITEM_SETTING(track_playlist, &global_settings.track_playlist, NULL);
-MENUITEM_SETTING(analysis_depth, &global_settings.analysis_depth, NULL);
-MENUITEM_SETTING(mood_playlist, &global_settings.mood_playlist, NULL);
-MENUITEM_SETTING(mix_length, &global_settings.mix_length, NULL);
-MENUITEM_SETTING(continue_playing, &global_settings.continue_playing, NULL);
+/* The engine's own rows, and the maintenance ones, do nothing without it */
+#define ENGINE_ROW maint_sound_callback
+MENUITEM_SETTING(track_playlist, &global_settings.track_playlist, ENGINE_ROW);
+MENUITEM_SETTING(analysis_depth, &global_settings.analysis_depth, ENGINE_ROW);
+MENUITEM_SETTING(mood_playlist, &global_settings.mood_playlist, ENGINE_ROW);
+MENUITEM_SETTING(mix_length, &global_settings.mix_length, ENGINE_ROW);
+MENUITEM_SETTING(continue_playing, &global_settings.continue_playing,
+                 ENGINE_ROW);
 
 /* A report rather than a setting, so it sits after the settings and not among
  * them. It is offered only with an index to read: the rows are counts over
@@ -290,7 +293,7 @@ static int sound_library_callback(int action,
 }
 
 MENUITEM_SETTING(mix_starts_with_selected,
-                 &global_settings.mix_starts_with_selected, NULL);
+                 &global_settings.mix_starts_with_selected, ENGINE_ROW);
 MENUITEM_FUNCTION(sound_library_item, 0, ID2P(LANG_SOUND_LIBRARY),
                   sound_library_run, sound_library_callback, Icon_NOICON);
 
@@ -464,15 +467,40 @@ MENUITEM_SETTING(volume_adjust_norm_steps,
                  &global_settings.volume_adjust_norm_steps,
                  volume_steps_callback);
 
-/* Keyclick menu */
+/* Keyclick menu: Repeats shows only while some click is on */
+static int keyclick_repeats_callback(int action,
+                                     const struct menu_item_ex *this_item,
+                                     struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.keyclick
+        && !global_settings.keyclick_hardware)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
 MENUITEM_SETTING(keyclick, &global_settings.keyclick, NULL);
-MENUITEM_SETTING(keyclick_repeats, &global_settings.keyclick_repeats, NULL);
+MENUITEM_SETTING(keyclick_repeats, &global_settings.keyclick_repeats,
+                 keyclick_repeats_callback);
 MENUITEM_SETTING(keyclick_hardware, &global_settings.keyclick_hardware, NULL);
 MAKE_MENU(keyclick_menu, ID2P(LANG_KEYCLICK), 0, Icon_NOICON,
            &keyclick, &keyclick_hardware, &keyclick_repeats);
 
+static int car_adapter_delay_callback(int action,
+                                      const struct menu_item_ex *this_item,
+                                      struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.car_adapter_mode)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
 MENUITEM_SETTING(car_adapter_mode, &global_settings.car_adapter_mode, NULL);
-MENUITEM_SETTING(car_adapter_mode_delay, &global_settings.car_adapter_mode_delay, NULL);
+MENUITEM_SETTING(car_adapter_mode_delay, &global_settings.car_adapter_mode_delay,
+                 car_adapter_delay_callback);
 MAKE_MENU(car_adapter_mode_menu, ID2P(LANG_CAR_ADAPTER_MODE), 0, Icon_NOICON,
            &car_adapter_mode, &car_adapter_mode_delay);
 MENUITEM_SETTING(iap_enabled, &global_settings.iap_enabled, NULL);
@@ -554,8 +582,20 @@ static int remote_track_skip_callback(int action,
 MENUITEM_SETTING(remote_track_skip, &global_settings.remote_track_skip,
                  remote_track_skip_callback);
 #endif
+static int usb_keypad_mode_callback(int action,
+                                    const struct menu_item_ex *this_item,
+                                    struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.usb_hid)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
 MENUITEM_SETTING(usb_hid, &global_settings.usb_hid, NULL);
-MENUITEM_SETTING(usb_keypad_mode, &global_settings.usb_keypad_mode, NULL);
+MENUITEM_SETTING(usb_keypad_mode, &global_settings.usb_keypad_mode,
+                 usb_keypad_mode_callback);
 #ifdef HAVE_USB_HOST_AUDIO
 MENUITEM_SETTING(usb_dac_output, &global_settings.usb_dac_output, NULL);
 
@@ -912,6 +952,10 @@ static int autoresume_nexttrack_callback(int action,
     static int oldval = 0;
     switch (action)
     {
+        case ACTION_REQUEST_MENUITEM:
+            if (!global_settings.autoresume_enable)
+                return ACTION_EXIT_MENUITEM;
+            break;
         case ACTION_ENTER_MENUITEM:
             oldval = global_settings.autoresume_automatic;
             break;
@@ -1045,13 +1089,24 @@ MENUITEM_SETTING(go_to_album_via, &global_settings.go_to_album_via, NULL);
 /* Which picture the screen shows, and where its album cover is looked for
  * first. Properties of this screen rather than of the theme: no skin sets
  * either, and a theme that wanted to could not. */
-MENUITEM_SETTING(wps_art_source, &global_settings.wps_art_source, NULL);
+static int wps_art_source_row(int action, const struct menu_item_ex *this_item,
+                              struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && global_settings.album_art == AA_OFF)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
 MENUITEM_SETTING(album_art, &global_settings.album_art, NULL);
+MENUITEM_SETTING(wps_art_source, &global_settings.wps_art_source,
+                 wps_art_source_row);
 MENUITEM_SETTING(trim_titles, &global_settings.trim_titles, NULL);
 
 /* One list under two names: Appearance > Now Playing Screen, and Appearance
  * inside Playback > Now Playing Screen. */
-#define WPS_APPEARANCE_ITEMS &wps_art_source, &album_art, &trim_titles
+#define WPS_APPEARANCE_ITEMS &album_art, &wps_art_source, &trim_titles
 MAKE_MENU(wps_appearance_menu, ID2P(LANG_WPS), 0, Icon_NOICON,
             WPS_APPEARANCE_ITEMS);
 MAKE_MENU(wps_appearance_link, ID2P(LANG_APPEARANCE), 0, Icon_NOICON,
@@ -1202,20 +1257,29 @@ MENUITEM_FUNCTION(music_menu_config_item, MENU_FUNC_CHECK_RETVAL,
 MENUITEM_SETTING(featured_artists, &global_settings.featured_artists, NULL);
 MENUITEM_SETTING(split_album_artists, &global_settings.split_album_artists,
                  NULL);
+/* The rows under Liner Notes, offered only while it is on */
+static int liner_notes_row(int action, const struct menu_item_ex *this_item,
+                           struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.liner_notes)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
 MENUITEM_SETTING(liner_notes, &global_settings.liner_notes, NULL);
 MENUITEM_SETTING(liner_notes_colours, &global_settings.liner_notes_colours,
-                 NULL);
+                 liner_notes_row);
 /* Custom's rows, offered only while Custom is chosen */
 static int liner_notes_custom_callback(int action,
                                        const struct menu_item_ex *this_item,
                                        struct gui_synclist *this_list)
 {
-    (void)this_item;
-    (void)this_list;
     if (action == ACTION_REQUEST_MENUITEM
         && global_settings.liner_notes_colours != NOTES_COLOURS_CUSTOM)
         return ACTION_EXIT_MENUITEM;
-    return action;
+    return liner_notes_row(action, this_item, this_list);
 }
 MENUITEM_SETTING(liner_notes_text, &global_settings.liner_notes_text,
                  liner_notes_custom_callback);
@@ -1231,16 +1295,16 @@ MENUITEM_SETTING(liner_notes_quote, &global_settings.liner_notes_quote,
                  liner_notes_custom_callback);
 #ifndef HAVE_LCD_SHADOW_GREY
 MENUITEM_SETTING(liner_notes_banners, &global_settings.liner_notes_banners,
-                 NULL);
+                 liner_notes_row);
 #endif
 MENUITEM_SETTING(liner_notes_progress, &global_settings.liner_notes_progress,
-                 NULL);
+                 liner_notes_row);
 MENUITEM_SETTING(liner_notes_subheadings,
-                 &global_settings.liner_notes_subheadings, NULL);
+                 &global_settings.liner_notes_subheadings, liner_notes_row);
 MENUITEM_SETTING(liner_notes_open_at, &global_settings.liner_notes_open_at,
-                 NULL);
+                 liner_notes_row);
 MENUITEM_SETTING(liner_notes_when_playing,
-                 &global_settings.liner_notes_when_playing, NULL);
+                 &global_settings.liner_notes_when_playing, liner_notes_row);
 MAKE_MENU(liner_notes_menu, ID2P(LANG_NOTES_SETTING), 0, Icon_NOICON,
           &liner_notes, &liner_notes_colours, &liner_notes_text,
           &liner_notes_links, &liner_notes_page, &liner_notes_dim,

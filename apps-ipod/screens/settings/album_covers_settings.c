@@ -99,7 +99,19 @@ MAKE_MENU(album_covers_sort_menu, ID2P(LANG_SORT_MENU), NULL, Icon_NOICON,
             &album_covers_sort_albums_by,
             &album_covers_sort_artists_by,
             &album_covers_sort_ignore_articles);
-MENUITEM_SETTING(album_covers_show_year, &global_settings.album_covers_show_year, NULL);
+/* The year is part of the caption, so it goes with it */
+static int show_year_callback(int action, const struct menu_item_ex *this_item,
+                              struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.album_covers_show_album_name == ALBUM_NAME_HIDE)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MENUITEM_SETTING(album_covers_show_year, &global_settings.album_covers_show_year,
+                 show_year_callback);
 /* Custom needs a colour, so moving to it opens the picker, and the Custom
  * Colour row under it, shown only then, changes the colour afterwards. A grey
  * panel has no Custom. */
@@ -217,7 +229,20 @@ MAKE_MENU(art_cache_menu, ID2P(LANG_ART_CACHE_MENU), NULL, Icon_NOICON,
 MENUITEM_SETTING(album_covers_filter_1, &global_settings.album_covers_filter[0], NULL);
 MENUITEM_SETTING(album_covers_filter_2, &global_settings.album_covers_filter[1], NULL);
 MENUITEM_SETTING(album_covers_filter_3, &global_settings.album_covers_filter[2], NULL);
-MAKE_MENU(album_covers_filter_menu, ID2P(LANG_ARTWORK_FILTER), NULL, Icon_NOICON,
+/* A theme's own chain replaces the three slots, so they are hidden with it */
+static int filter_menu_callback(int action,
+                                const struct menu_item_ex *this_item,
+                                struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.album_covers_filter_chain[0])
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MAKE_MENU(album_covers_filter_menu, ID2P(LANG_ARTWORK_FILTER),
+          filter_menu_callback, Icon_NOICON,
             &album_covers_filter_1,
             &album_covers_filter_2,
             &album_covers_filter_3);

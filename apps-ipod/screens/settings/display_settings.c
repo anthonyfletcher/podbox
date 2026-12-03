@@ -156,18 +156,30 @@ MENUITEM_SETTING_EXPORTED(brightness_item, &global_settings.brightness, NULL);
 
 
 /** Scroll menu **/
+/* How long text scrolls, shown only while it does: off, it is cut to fit */
+static int scrolling_row(int action, const struct menu_item_ex *this_item,
+                         struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    return action == ACTION_REQUEST_MENUITEM &&
+           !global_settings.scrolling_enabled ? ACTION_EXIT_MENUITEM : action;
+}
+
 MENUITEM_SETTING(scrolling_enabled, &global_settings.scrolling_enabled, NULL);
 MENUITEM_SETTING_W_TEXT(scroll_speed, &global_settings.scroll_speed,
-                         ID2P(LANG_SCROLL), NULL);
-MENUITEM_SETTING(scroll_box_speed, &global_settings.scroll_box_speed, NULL);
-MENUITEM_SETTING(scroll_delay, &global_settings.scroll_delay, NULL);
+                         ID2P(LANG_SCROLL), scrolling_row);
+MENUITEM_SETTING(scroll_box_speed, &global_settings.scroll_box_speed,
+                 scrolling_row);
+MENUITEM_SETTING(scroll_delay, &global_settings.scroll_delay, scrolling_row);
 MENUITEM_SETTING_W_TEXT(scroll_step, &global_settings.scroll_step,
-                        ID2P(LANG_SCROLL_STEP_EXAMPLE), NULL);
-MENUITEM_SETTING(bidir_limit, &global_settings.bidir_limit, NULL);
+                        ID2P(LANG_SCROLL_STEP_EXAMPLE), scrolling_row);
+MENUITEM_SETTING(bidir_limit, &global_settings.bidir_limit, scrolling_row);
 
 /* list acceleration */
 MENUITEM_SETTING(offset_out_of_view, &global_settings.offset_out_of_view, NULL);
-MENUITEM_SETTING(disable_mainmenu_scrolling, &global_settings.disable_mainmenu_scrolling, NULL);
+MENUITEM_SETTING(disable_mainmenu_scrolling,
+                 &global_settings.disable_mainmenu_scrolling, scrolling_row);
 MENUITEM_SETTING(screen_scroll_step, &global_settings.screen_scroll_step, NULL);
 MENUITEM_SETTING(scroll_paginated, &global_settings.scroll_paginated, NULL);
 MENUITEM_SETTING(list_wraparound, &global_settings.list_wraparound, NULL);

@@ -85,18 +85,34 @@ MENUITEM_SETTING(buffer_margin, &global_settings.buffer_margin,
 MENUITEM_SETTING(fade_on_stop, &global_settings.fade_on_stop, NULL);
 MENUITEM_SETTING(single_mode, &global_settings.single_mode, NULL);
 
-/* crossfade submenu */
+/* crossfade submenu: the fade rows show only while crossfade is on */
+static int crossfade_row(int action, const struct menu_item_ex *this_item,
+                         struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    return action == ACTION_REQUEST_MENUITEM && global_settings.crossfade == 0 ?
+           ACTION_EXIT_MENUITEM : action;
+}
+
+static int crossfade_exit_row(int action, const struct menu_item_ex *this_item,
+                              struct gui_synclist *this_list)
+{
+    action = crossfade_row(action, this_item, this_list);
+    return setcrossfadeonexit_callback(action, this_item, this_list);
+}
+
 MENUITEM_SETTING(crossfade, &global_settings.crossfade, setcrossfadeonexit_callback);
 MENUITEM_SETTING(crossfade_fade_in_delay,
-    &global_settings.crossfade_fade_in_delay, NULL);
+    &global_settings.crossfade_fade_in_delay, crossfade_row);
 MENUITEM_SETTING(crossfade_fade_in_duration,
-    &global_settings.crossfade_fade_in_duration, NULL);
+    &global_settings.crossfade_fade_in_duration, crossfade_row);
 MENUITEM_SETTING(crossfade_fade_out_delay,
-    &global_settings.crossfade_fade_out_delay, setcrossfadeonexit_callback);
+    &global_settings.crossfade_fade_out_delay, crossfade_exit_row);
 MENUITEM_SETTING(crossfade_fade_out_duration,
-    &global_settings.crossfade_fade_out_duration, setcrossfadeonexit_callback);
+    &global_settings.crossfade_fade_out_duration, crossfade_exit_row);
 MENUITEM_SETTING(crossfade_fade_out_mixmode,
-    &global_settings.crossfade_fade_out_mixmode,NULL);
+    &global_settings.crossfade_fade_out_mixmode, crossfade_row);
 MAKE_MENU(crossfade_settings_menu,ID2P(LANG_CROSSFADE),0, Icon_NOICON,
           &crossfade, &crossfade_fade_in_delay, &crossfade_fade_in_duration,
           &crossfade_fade_out_delay, &crossfade_fade_out_duration,
@@ -124,9 +140,20 @@ MENUITEM_SETTING(replaygain_noclip,
 MENUITEM_SETTING(replaygain_type,
                  &global_settings.replaygain_settings.type,
                  replaygain_callback);
+/* Preamp shows only while ReplayGain is on; Prevent Clipping works either
+ * way */
+static int replaygain_preamp_callback(int action,
+                                      const struct menu_item_ex *this_item,
+                                      struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.replaygain_settings.type == REPLAYGAIN_OFF)
+        return ACTION_EXIT_MENUITEM;
+    return replaygain_callback(action, this_item, this_list);
+}
 MENUITEM_SETTING(replaygain_preamp,
                  &global_settings.replaygain_settings.preamp,
-                 replaygain_callback);
+                 replaygain_preamp_callback);
 MAKE_MENU(replaygain_settings_menu,ID2P(LANG_REPLAYGAIN),0, Icon_NOICON,
           &replaygain_type, &replaygain_noclip, &replaygain_preamp);
 

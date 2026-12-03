@@ -550,36 +550,74 @@ static const struct compressor_settings compressor_presets[] =
                             .release_time = 100 },
 };
 
-void compressor_strength_sync(void)
-{
-    const struct compressor_settings *s = &global_settings.compressor_settings;
-    int strength = COMPRESSOR_CUSTOM;
+/* The last hand-tuned set, which Custom brings back: browsing the strength
+ * row applies each preset it passes. Kept until the next settings apply, so
+ * it never carries one output's set to another. */
+static struct compressor_settings compressor_custom;
+static bool compressor_custom_kept;
 
-    if (s->threshold == 0)
-        strength = COMPRESSOR_OFF;
-    else
-        for (int i = COMPRESSOR_LIGHT; i <= COMPRESSOR_STRONG; i++)
-            if (!memcmp(s, &compressor_presets[i], sizeof *s))
-                strength = i;
-    global_settings.compressor_strength = strength;
+static void compressor_keep_custom(void)
+{
+    compressor_custom = global_settings.compressor_settings;
+    compressor_custom_kept = true;
 }
 
+static int compressor_strength_of(const struct compressor_settings *s)
+{
+    if (s->threshold == 0)
+        return COMPRESSOR_OFF;
+    for (int i = COMPRESSOR_LIGHT; i <= COMPRESSOR_STRONG; i++)
+    {
+        if (!memcmp(s, &compressor_presets[i], sizeof *s))
+            return i;
+    }
+    return COMPRESSOR_CUSTOM;
+}
+
+void compressor_strength_sync(void)
+{
+    int strength = compressor_strength_of(&global_settings.compressor_settings);
+
+    global_settings.compressor_strength = strength;
+    compressor_custom_kept = false;
+    if (strength == COMPRESSOR_CUSTOM)
+        compressor_keep_custom();
+}
+
+void compressor_strength_take(int val)
+{
+    struct compressor_settings *s = &global_settings.compressor_settings;
+
+    if (val == COMPRESSOR_OFF)
+        s->threshold = 0;
+    else if (val != COMPRESSOR_CUSTOM)
+        *s = compressor_presets[val];
+    else if (compressor_custom_kept)
+        *s = compressor_custom;
+    else if (s->threshold == 0)
+        *s = compressor_presets[COMPRESSOR_MEDIUM];
+}
+
+/* One of the six changed. A set tuned under Custom stays Custom even when it
+ * matches a preset, so its rows do not vanish while they are being set. */
 static void compressor_set(int val)
 {
     (void)val;
-    compressor_strength_sync();
+    int strength = compressor_strength_of(&global_settings.compressor_settings);
+
+    if (global_settings.compressor_strength == COMPRESSOR_CUSTOM &&
+        strength != COMPRESSOR_OFF)
+        strength = COMPRESSOR_CUSTOM;
+    global_settings.compressor_strength = strength;
+    if (strength == COMPRESSOR_CUSTOM)
+        compressor_keep_custom();
     dsp_set_compressor(&global_settings.compressor_settings);
 }
 
-/* Off turns the compressor off and leaves the rest, so a hand-tuned set is
- * kept; Custom changes nothing, and reads back as whatever the six are */
 static void compressor_strength_set(int val)
 {
-    if (val == COMPRESSOR_OFF)
-        global_settings.compressor_settings.threshold = 0;
-    else if (val != COMPRESSOR_CUSTOM)
-        global_settings.compressor_settings = compressor_presets[val];
-    compressor_set(0);
+    compressor_strength_take(val);
+    dsp_set_compressor(&global_settings.compressor_settings);
 }
 
 static const char* db_format(char* buffer, size_t buffer_size, int value,
@@ -1822,8 +1860,8 @@ const struct settings_list settings[] = {
                        LANG_PBE_PRECUT, -25,
                        "pbe precut", UNIT_DB, -45, 0,
                        1, db_format, NULL, dsp_pbe_precut),
-    /* compressor: the strength first, so a file that names it and the six
-       loads the six last, and they decide (compressor_strength_sync) */
+    /* compressor: the strength, then the six it sets. A file's Off or preset
+       wins over its six (read_config_lines); Custom leaves them to decide */
     CHOICE_SETTING(F_SOUNDSETTING|F_NO_WRAP, compressor_strength,
                    LANG_COMPRESSOR, COMPRESSOR_OFF, "compressor",
                    "off,light,medium,strong,custom", compressor_strength_set, 5,

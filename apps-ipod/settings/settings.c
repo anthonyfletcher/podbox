@@ -668,6 +668,8 @@ static void set_theme_file(const char *file)
 static void read_config_lines(int fd, char *line, int line_size,
                               bool *theme_changed, bool mark)
 {
+    bool named_strength = false;
+
     while (read_line(fd, line, line_size) > 0)
     {
         char *name, *value;
@@ -678,10 +680,18 @@ static void read_config_lines(int fd, char *line, int line_size,
         /* name was not a valid setting; the old "openplugin" config line is
          * ignored now that the plugin system is gone */
         string_to_cfg(name, value, theme_changed);
+        if (!strcasecmp(name, "compressor"))
+            named_strength = true;
 
         if (mark)
             mark_tweak(find_setting_by_cfgname(name));
     }
+
+    /* A file that names the compressor's strength as Off or a preset gets
+     * it, whether or not it lists the six; the player writes them to agree */
+    if (named_strength &&
+        global_settings.compressor_strength != COMPRESSOR_CUSTOM)
+        compressor_strength_take(global_settings.compressor_strength);
 }
 
 /* The overlay, read after the theme's own .cfg and before anything is applied.

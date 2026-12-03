@@ -56,6 +56,7 @@
 #include "skin/skin_albumart_color.h"
 #include "database/tagcache.h"
 #include "metadata/art_cache.h"
+#include "draw/transition.h"
 
 /* The minimum number of pending button events in queue before starting
  * to limit list drawing interval.
@@ -1204,6 +1205,10 @@ bool simplelist_show_list(struct simplelist_info *info)
         line_count = simplelist_line_count;
     }
 
+    /* The picture is the opener's, so it is taken before anything redraws */
+    if (info->slides)
+        transition_begin(TRANSITION_FORWARD);
+
     FOR_NB_SCREENS(i)
     {
         sb_set_persistent_title(info->title, info->title_icon, i);
@@ -1278,6 +1283,9 @@ bool simplelist_show_list(struct simplelist_info *info)
         else if (action == ACTION_STD_CANCEL)
         {
             info->selection = -1;
+            /* Before the theme undo below redraws the opener */
+            if (info->slides)
+                transition_begin(TRANSITION_BACK);
             break;
         }
         else if (action == ACTION_TREE_WPS && info->wps_on_play)
@@ -1334,6 +1342,7 @@ void simplelist_info_init(struct simplelist_info *info, char* title,
     info->scroll_all = false;
     info->hide_theme = false;
     info->speak_onshow = true;
+    info->slides = false;
     info->wps_on_play = false;
     info->timeout = HZ/10;
     info->selection = 0;

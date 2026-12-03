@@ -166,6 +166,16 @@ static void res_design(struct res *rs, int hz, int bw)
     rs->norm = (int32_t)(((int64_t)ONE28 << 28) / peak);
 }
 
+/* Silent, its design kept */
+static void res_flush(struct res *rs)
+{
+    memset(rs->y1, 0, sizeof rs->y1);
+    memset(rs->y2, 0, sizeof rs->y2);
+    memset(rs->in, 0, sizeof rs->in);
+    memset(rs->next, 0, sizeof rs->next);
+    rs->ring = 0;
+}
+
 static inline void res_kick(struct res *rs, int ch, int32_t amp)
 {
     int32_t a = (int32_t)(((int64_t)amp * rs->norm) >> 28);
@@ -258,10 +268,9 @@ static int gap(int mean)
 
 static void load_noise(void)
 {
-    const struct noise_level *lv = &levels[on_noise];
-
     if (on_noise == VINYL_NOISE_OFF)
         return;
+    const struct noise_level *lv = &levels[on_noise];
     /* white noise through the hiss band, measured once at this rate */
     int32_t hp = 0, lp = 0;
     uint32_t seed = 1;
@@ -301,7 +310,7 @@ static void place_ticks(void)
 static void load(void)
 {
     design(&side_f, true, 150, 7);
-    design(&tone_f, false, 16600 < fout * 2 / 5 ? 16600 : fout * 2 / 5, 9);
+    design(&tone_f, false, MIN(16600, fout * 2 / 5), 9);
     /* the resonance's lift, measured by the rig */
     music_gain = db_gain(MUSIC_CUT);
     side_gain = FRACMUL(music_gain, SIDE_KEEP);
@@ -340,15 +349,8 @@ static void flush(void)
     memset(dist_dc, 0, sizeof dist_dc);
     memset(hiss_hp, 0, sizeof hiss_hp);
     memset(hiss_lp, 0, sizeof hiss_lp);
-    memset(crackle.y1, 0, sizeof crackle.y1);
-    memset(crackle.y2, 0, sizeof crackle.y2);
-    memset(crackle.in, 0, sizeof crackle.in);
-    memset(crackle.next, 0, sizeof crackle.next);
-    memset(pop.y1, 0, sizeof pop.y1);
-    memset(pop.y2, 0, sizeof pop.y2);
-    memset(pop.in, 0, sizeof pop.in);
-    memset(pop.next, 0, sizeof pop.next);
-    crackle.ring = pop.ring = 0;
+    res_flush(&crackle);
+    res_flush(&pop);
     memset(line, 0, sizeof line);
     memset(flut, 0, sizeof flut);
     block_left = 0;

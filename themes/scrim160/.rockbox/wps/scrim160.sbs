@@ -43,7 +43,7 @@
 #
 # Quick settings, and the list viewport each screen takes. Cover Flow's %VI
 # rides this line because a conditional that flips clears its line's rect.
-%?if(%cs,=,10)<%?if(%QL,!=,ERR)<%Vd(QuickL)>%?if(%QT,!=,ERR)<%Vd(QuickT)>%?if(%QR,!=,ERR)<%Vd(QuickR)>%?if(%QB,!=,ERR)<%Vd(QuickB)>>%?if(%cs,=,22)<%VI(covers)>%?LD<%Vd(Notes)%VI(notes)>%?Ld<%VI(art)>%?LH<%?LD<%Vd(ShowHead)%VI(shownotes)|%Vd(AlbumHead)%VI(album)>>
+%?if(%cs,=,10)<%?if(%QL,!=,ERR)<%Vd(QuickL)>%?if(%QT,!=,ERR)<%Vd(QuickT)>%?if(%QR,!=,ERR)<%Vd(QuickR)>%?if(%QB,!=,ERR)<%Vd(QuickB)>>%?if(%cs,=,22)<%VI(covers)>%?LD<%Vd(Notes)%VI(notes)>%?Ld<%VI(art)>%?LH<%?LD<%Vd(ShowHead)%VI(shownotes)|%Vd(AlbumHead)%?LH(artist)<%Vd(AlbumArtist)>%VI(album)>>
 #
 # Rows: 16px, 28px where the list draws art
 %Lb(Rows,160,16,-,28)
@@ -168,14 +168,15 @@
 %s%Qb
 #
 # An album's header: the cover, then its name, artist, and year, tracks and
-# length; a book's counts chapters, a show's episodes alone
+# length; a book's counts chapters, a show's episodes alone. The three lines
+# are a stack, so with no artist the other two centre beside the cover.
 %Vl(AlbumHead,2,18,36,36,-)
 %LH(art,0)
-%Vl(AlbumHead,42,18,116,13,-)%Vf(000000)
+%Vl(AlbumHead,42,18,116,14,-)%Vk(18,36)%Vf(000000)
 %s%LH(name)
-%Vl(AlbumHead,42,32,116,11,3)%Vf(000000)
+%Vl(AlbumArtist,42,32,116,11,3)%Vk(18,36)%Vf(000000)
 %s%LH(artist)
-%Vl(AlbumHead,42,43,116,11,3)%Vf(000000)
+%Vl(AlbumHead,42,43,116,11,3)%Vk(18,36)%Vf(000000)
 %s%?if(%LH,=,show)<%LH(tracks) %Sx(episodes)|%?LH(year)<%LH(year) · >%LH(tracks) %?if(%LH,=,book)<%Sx(chapters)|%Sx(tracks)>%?LH(length)< · %LH(length)>>
 #
 # A show's header over its episodes when their notes show: shorter, so three

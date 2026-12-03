@@ -133,11 +133,22 @@ int eq_setting_callback(int action,
 
     return action;
 }
+/* Headroom and Precut do nothing while the EQ is off */
+static int eq_headroom_callback(int action,
+                                const struct menu_item_ex *this_item,
+                                struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.eq_enabled)
+        return ACTION_EXIT_MENUITEM;
+    return eq_setting_callback(action, this_item, this_list);
+}
 /* Auto Headroom would overwrite a value set here as the row is left */
 static int eq_precut_callback(int action,
                               const struct menu_item_ex *this_item,
                               struct gui_synclist *this_list)
 {
+    if (action == ACTION_REQUEST_MENUITEM && !global_settings.eq_enabled)
+        return ACTION_EXIT_MENUITEM;
     if (action == ACTION_ENTER_MENUITEM && global_settings.eq_auto_headroom)
     {
         splash(HZ*2, ID2P(LANG_EQUALIZER_PRECUT_AUTO));
@@ -147,7 +158,7 @@ static int eq_precut_callback(int action,
 }
 MENUITEM_SETTING(eq_enable, &global_settings.eq_enabled, eq_setting_callback);
 MENUITEM_SETTING(eq_auto_headroom, &global_settings.eq_auto_headroom,
-                 eq_setting_callback);
+                 eq_headroom_callback);
 MENUITEM_SETTING(eq_precut, &global_settings.eq_precut, eq_precut_callback);
 
 static const char* db_format(char* buffer, size_t buffer_size, int value,

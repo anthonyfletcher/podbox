@@ -3075,8 +3075,8 @@ static void show_next_slide(void)
     }
 }
 
-/* Spin to slide 'pick', as a random pick or a jump does: a cut to a few
- * covers short of it, by Random Spin Length, and a fast scroll the rest. */
+/* Spin to slide 'pick', as a random pick does: a cut to a few covers short
+ * of it, by Random Spin Length, and a fast scroll the rest. */
 static void spin_to(int pick)
 {
     int spin = pf_random_spin[global_settings.album_covers_random_spin
@@ -4932,12 +4932,14 @@ static int album_covers_loop(void)
         {
             int new_idx;
 
-            /* A held jump counts on from where the last one lands */
+            /* A cut, not a spin: the covers a spin passes are not loaded, so
+             * it would show placeholders. A held jump counts on from where
+             * the last one lands. */
             return_to_idle_state();
             new_idx = button == PF_JMP ? model->jump_next()
                                        : model->jump_prev();
             if (new_idx != center_index)
-                spin_to(new_idx);
+                set_current_slide(new_idx);
             break;
         }
         case ACTION_STD_CONTEXT:

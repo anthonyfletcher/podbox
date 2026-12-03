@@ -28,6 +28,7 @@
 #include "widgets/option_select.h"
 #include "system/volume.h"
 #include "sound_settings.h"
+#include "room.h"                       /* ROOM_OFF */
 #include "sound_profiles.h"
 #include "system/output_sound.h"
 #include "root_menu.h"              /* GO_TO_PREVIOUS */
@@ -179,22 +180,68 @@ MENUITEM_SETTING(balance, &global_settings.balance, CODEC_ROW);
 MENUITEM_SETTING(channel_config, &global_settings.channel_config,
     lowlatency_callback
 );
+/* Stereo Width works only on the Custom channel setting */
+static int stereo_width_row(int action, const struct menu_item_ex *this_item,
+                            struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.channel_config != SOUND_CHAN_CUSTOM)
+        return ACTION_EXIT_MENUITEM;
+    return lowlatency_callback(action, this_item, this_list);
+}
+
 MENUITEM_SETTING(stereo_width, &global_settings.stereo_width,
-    lowlatency_callback
-);
+                 stereo_width_row);
 
 
 
 
+
+/* An effect's own rows, hidden while `off`: they would do nothing */
+static int effect_row(int action, bool off,
+                      const struct menu_item_ex *this_item,
+                      struct gui_synclist *this_list)
+{
+    if (action == ACTION_REQUEST_MENUITEM && off)
+        return ACTION_EXIT_MENUITEM;
+    return lowlatency_callback(action, this_item, this_list);
+}
+
+static int pbe_row(int action, const struct menu_item_ex *this_item,
+                   struct gui_synclist *this_list)
+{
+    return effect_row(action, global_settings.pbe == 0, this_item, this_list);
+}
+
+static int surround_row(int action, const struct menu_item_ex *this_item,
+                        struct gui_synclist *this_list)
+{
+    return effect_row(action, global_settings.surround_enabled == 0,
+                      this_item, this_list);
+}
+
+static int room_row(int action, const struct menu_item_ex *this_item,
+                    struct gui_synclist *this_list)
+{
+    return effect_row(action, global_settings.room == ROOM_OFF,
+                      this_item, this_list);
+}
+
+static int compressor_row(int action, const struct menu_item_ex *this_item,
+                          struct gui_synclist *this_list)
+{
+    return effect_row(action,
+                      global_settings.compressor_strength != COMPRESSOR_CUSTOM,
+                      this_item, this_list);
+}
 
     /* Crossfeed Submenu: each type's rows show only while it is chosen */
 static int crossfeed_row(int action, int type,
                          const struct menu_item_ex *this_item,
                          struct gui_synclist *this_list)
 {
-    if (action == ACTION_REQUEST_MENUITEM && global_settings.crossfeed != type)
-        return ACTION_EXIT_MENUITEM;
-    return lowlatency_callback(action, this_item, this_list);
+    return effect_row(action, global_settings.crossfeed != type,
+                      this_item, this_list);
 }
 
 static int crossfeed_virtual_row(int action,
@@ -211,7 +258,8 @@ static int crossfeed_custom_row(int action,
     return crossfeed_row(action, CROSSFEED_TYPE_CUSTOM, this_item, this_list);
 }
 
-    MENUITEM_SETTING(crossfeed, &global_settings.crossfeed, lowlatency_callback);
+    MENUITEM_SETTING_W_LABEL(crossfeed, &global_settings.crossfeed,
+                             ID2P(LANG_CROSSFEED_TYPE), lowlatency_callback);
     MENUITEM_SETTING(crossfeed_angle,
                      &global_settings.crossfeed_angle, crossfeed_virtual_row);
     MENUITEM_SETTING(crossfeed_direct_gain,
@@ -245,31 +293,30 @@ static int crossfeed_custom_row(int action,
                      &global_settings.afr_enabled, lowlatency_callback);
     MENUITEM_SETTING(pbe,
                      &global_settings.pbe, lowlatency_callback);
-    MENUITEM_SETTING(pbe_precut,
-                     &global_settings.pbe_precut, lowlatency_callback);
-    MENUITEM_SETTING(surround_enabled,
-                     &global_settings.surround_enabled, lowlatency_callback);
+    MENUITEM_SETTING(pbe_precut, &global_settings.pbe_precut, pbe_row);
+    MENUITEM_SETTING_W_LABEL(surround_enabled,
+                             &global_settings.surround_enabled,
+                             ID2P(LANG_SURROUND_DELAY), lowlatency_callback);
     MENUITEM_SETTING(surround_balance,
-                     &global_settings.surround_balance, lowlatency_callback);
+                     &global_settings.surround_balance, surround_row);
     MENUITEM_SETTING(surround_fx1,
-                     &global_settings.surround_fx1, lowlatency_callback);
+                     &global_settings.surround_fx1, surround_row);
     MENUITEM_SETTING(surround_fx2,
-                     &global_settings.surround_fx2, lowlatency_callback);
+                     &global_settings.surround_fx2, surround_row);
     MENUITEM_SETTING(surround_method2,
-                     &global_settings.surround_method2, lowlatency_callback);
+                     &global_settings.surround_method2, surround_row);
     MENUITEM_SETTING(surround_mix,
-                     &global_settings.surround_mix, lowlatency_callback);
+                     &global_settings.surround_mix, surround_row);
     MAKE_MENU(surround_menu,ID2P(LANG_SURROUND), NULL, Icon_NOICON,
               &surround_enabled,&surround_balance,&surround_fx1,&surround_fx2,&surround_method2,&surround_mix);
 
     /* Room Submenu */
-    MENUITEM_SETTING(room, &global_settings.room, lowlatency_callback);
-    MENUITEM_SETTING(room_level, &global_settings.room_level,
-                     lowlatency_callback);
-    MENUITEM_SETTING(room_tail, &global_settings.room_tail,
-                     lowlatency_callback);
+    MENUITEM_SETTING_W_LABEL(room, &global_settings.room,
+                             ID2P(LANG_ROOM_SIZE), lowlatency_callback);
+    MENUITEM_SETTING(room_level, &global_settings.room_level, room_row);
+    MENUITEM_SETTING(room_tail, &global_settings.room_tail, room_row);
     MENUITEM_SETTING(room_reflections, &global_settings.room_reflections,
-                     lowlatency_callback);
+                     room_row);
     MAKE_MENU(room_menu, ID2P(LANG_ROOM), NULL, Icon_NOICON,
               &room, &room_level, &room_tail, &room_reflections);
 
@@ -277,35 +324,37 @@ static int crossfeed_custom_row(int action,
     MAKE_MENU(spatial_menu, ID2P(LANG_SPATIAL), NULL, Icon_NOICON,
               &crossfeed_menu, &room_menu, &surround_menu);
 
-    /* compressor submenu: the strength, then the six it sets. The strength
-       is advanced here as well, so Standard hides the whole menu and shows
-       the strength as one row of Effects instead. */
+    /* compressor submenu: the strength, then the six it sets, shown only on
+       Custom. The strength is advanced here as well, so Standard hides the
+       whole menu and shows the strength as one row of Effects instead. */
+    static const struct menu_callback_with_desc compressor_strength__ =
+        { lowlatency_callback, ID2P(LANG_COMPRESSOR_STRENGTH), Icon_NOICON };
     static const struct menu_item_ex compressor_strength =
-        { MT_SETTING|MENU_ADVANCED,
+        { MT_SETTING_W_TEXT|MENU_HAS_DESC|MENU_SETTING_LABEL|MENU_ADVANCED,
           { .variable = (void*)&global_settings.compressor_strength },
-          { lowlatency_callback } };
+          { .callback_and_desc = &compressor_strength__ } };
     static const struct menu_item_ex compressor_standard =
         { MT_SETTING|MENU_STANDARD_ONLY,
           { .variable = (void*)&global_settings.compressor_strength },
           { lowlatency_callback } };
     MENUITEM_SETTING(compressor_threshold,
                      &global_settings.compressor_settings.threshold,
-                     lowlatency_callback);
+                     compressor_row);
     MENUITEM_SETTING(compressor_gain,
                      &global_settings.compressor_settings.makeup_gain,
-                     lowlatency_callback);
+                     compressor_row);
     MENUITEM_SETTING(compressor_ratio,
                      &global_settings.compressor_settings.ratio,
-                     lowlatency_callback);
+                     compressor_row);
     MENUITEM_SETTING(compressor_knee,
                      &global_settings.compressor_settings.knee,
-                     lowlatency_callback);
+                     compressor_row);
     MENUITEM_SETTING(compressor_attack,
                      &global_settings.compressor_settings.attack_time,
-                     lowlatency_callback);
+                     compressor_row);
     MENUITEM_SETTING(compressor_release,
                      &global_settings.compressor_settings.release_time,
-                     lowlatency_callback);
+                     compressor_row);
     MAKE_MENU(compressor_menu,ID2P(LANG_COMPRESSOR), NULL, Icon_NOICON,
               &compressor_strength,
               &compressor_threshold, &compressor_gain, &compressor_ratio,
@@ -315,9 +364,7 @@ static int crossfeed_custom_row(int action,
 static int vinyl_row(int action, const struct menu_item_ex *this_item,
                      struct gui_synclist *this_list)
 {
-    if (action == ACTION_REQUEST_MENUITEM && !global_settings.vinyl)
-        return ACTION_EXIT_MENUITEM;
-    return lowlatency_callback(action, this_item, this_list);
+    return effect_row(action, !global_settings.vinyl, this_item, this_list);
 }
 
 MENUITEM_SETTING(vinyl, &global_settings.vinyl, lowlatency_callback);

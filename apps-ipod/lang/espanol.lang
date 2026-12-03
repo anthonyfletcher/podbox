@@ -30177,3 +30177,59 @@
     usbdac: "Entrada de línea"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CROSSFEED_TYPE
+  desc: Crossfeed: the row for LANG_CROSSFEED in its own menu
+  user: core
+  <source>
+    *: "Type"
+  </source>
+  <dest>
+    *: "Tipo"
+  </dest>
+  <voice>
+    *: "Tipo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_COMPRESSOR_STRENGTH
+  desc: Compressor: the row for LANG_COMPRESSOR in its own menu
+  user: core
+  <source>
+    *: "Strength"
+  </source>
+  <dest>
+    *: "Intensidad"
+  </dest>
+  <voice>
+    *: "Intensidad"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ROOM_SIZE
+  desc: Room: the row for LANG_ROOM in its own menu
+  user: core
+  <source>
+    *: "Room Size"
+  </source>
+  <dest>
+    *: "Tamaño de la sala"
+  </dest>
+  <voice>
+    *: "Tamaño de la sala"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SURROUND_DELAY
+  desc: Surround: the row for LANG_SURROUND in its own menu
+  user: core
+  <source>
+    *: "Delay"
+  </source>
+  <dest>
+    *: "Retardo"
+  </dest>
+  <voice>
+    *: "Retardo"
+  </voice>
+</phrase>

@@ -50,7 +50,7 @@
 # Quick settings. Cover Flow's %VI rides this line because a conditional
 # that flips clears its line's rect, and so does the shorter list a podcast's
 # episodes take for their notes.
-%?if(%cs,=,10)<%?if(%QL,!=,ERR)<%Vd(QuickL)>%?if(%QT,!=,ERR)<%Vd(QuickT)>%?if(%QR,!=,ERR)<%Vd(QuickR)>%?if(%QB,!=,ERR)<%Vd(QuickB)>>%?if(%cs,=,22)<%VI(covers)>%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%Vd(Notes)%VI(notes)>%?Ld<%VI(art)>%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%Vd(ShowHead)%VI(shownotes)|%Vd(AlbumHead)%VI(album)>>
+%?if(%cs,=,10)<%?if(%QL,!=,ERR)<%Vd(QuickL)>%?if(%QT,!=,ERR)<%Vd(QuickT)>%?if(%QR,!=,ERR)<%Vd(QuickR)>%?if(%QB,!=,ERR)<%Vd(QuickB)>>%?if(%cs,=,22)<%VI(covers)>%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%Vd(Notes)%VI(notes)>%?Ld<%VI(art)>%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%Vd(ShowHead)%VI(shownotes)|%Vd(AlbumHead)%?LH(artist)<%Vd(AlbumArtist)>%VI(album)>>
 #
 # Setup rows
 %Lb(Rows,300,30,-,48)
@@ -261,14 +261,15 @@
 # An album's header: the cover, then its name, artist, and year, tracks and
 # length, the last two in the unselected rows' colour; a book's counts
 # chapters, a show's episodes alone. With it on, the title reads Album,
-# Audiobooks or Podcasts rather than the name the header shows.
+# Audiobooks or Podcasts rather than the name the header shows. The three
+# lines are a stack, so with no artist the other two centre beside the cover.
 %Vl(AlbumHead,18,40,44,70,-)
 %LH(art,2)
-%Vl(AlbumHead,74,46,233,20,3)%Vf(!ffffff)
+%Vl(AlbumHead,74,46,233,20,3)%Vk(46,60)%Vf(!ffffff)
 %s%LH(name)
-%Vl(AlbumHead,74,66,233,20,4)%Vf(vivid>85:bdbdbd)
+%Vl(AlbumArtist,74,66,233,20,4)%Vk(46,60)%Vf(vivid>85:bdbdbd)
 %s%LH(artist)
-%Vl(AlbumHead,74,86,233,20,4)%Vf(vivid>85:bdbdbd)
+%Vl(AlbumHead,74,86,233,20,4)%Vk(46,60)%Vf(vivid>85:bdbdbd)
 %s%?if(%LH,=,show)<%LH(tracks) %Sx(episodes)|%?LH(year)<%LH(year) · >%LH(tracks) %?if(%LH,=,book)<%Sx(chapters)|%Sx(tracks)>%?LH(length)< · %LH(length)>>
 #
 # A show's short header: the cover, then its name and episode count
