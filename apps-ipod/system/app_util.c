@@ -23,7 +23,9 @@
 #include "sound.h"
 #include "core_alloc.h"
 #include "debug.h"
+#ifdef HAVE_HARDWARE_CLICK
 #include "piezo.h"
+#endif
 #include "buflib.h"
 #include "input/action.h"
 #include "settings/settings.h"

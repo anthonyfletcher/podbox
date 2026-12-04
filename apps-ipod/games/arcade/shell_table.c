@@ -42,6 +42,7 @@
 #include "games/arcade/arcade.h"
 #include "games/arcade/core_font.h"
 #include "games/arcade/shell_table.h"
+#include "input/pad.h"
 
 /* ---- drawing ------------------------------------------------------------- */
 
@@ -243,10 +244,10 @@ static bool ok_was(unsigned buttons)
 
 #if BUTTON_REMOTE != 0
 #define RIGHTS (BUTTON_RIGHT | BUTTON_RC_RIGHT)
-#define SELECTS (BUTTON_SELECT | BUTTON_RC_SELECT)
+#define SELECTS (PAD_OK | BUTTON_RC_SELECT)
 #else
 #define RIGHTS BUTTON_RIGHT
-#define SELECTS BUTTON_SELECT
+#define SELECTS PAD_OK
 #endif
 
 /* Clear's question over the page: true for yes */

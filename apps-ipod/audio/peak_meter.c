@@ -28,6 +28,7 @@
 
 #include "pcm.h"
 #include "pcm_mixer.h"
+#include "input/pad.h"
 
 
 static bool pm_playback = true; /* selects between playback and recording peaks */
@@ -871,7 +872,7 @@ bool peak_meter_histogram(void)
         screens[0].update();
 
         btn = button_get(true);
-        if (btn == BUTTON_PLAY) {
+        if (btn == PAD_PLAY) {
             peak_meter_clear_histogram();
         }
     }

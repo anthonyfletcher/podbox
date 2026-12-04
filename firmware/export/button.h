@@ -40,6 +40,9 @@ int button_read_device(void);
 
 #ifdef HAS_BUTTON_HOLD
 bool button_hold(void);
+#else
+/* No hold switch: nothing locks the keys */
+static inline bool button_hold(void) { return false; }
 #endif
 #ifdef HAS_REMOTE_BUTTON_HOLD
 bool remote_button_hold(void);
@@ -89,6 +92,10 @@ void wheel_send_events(bool send);
 
 #ifdef HAVE_WHEEL_ACCELERATION
 int button_apply_acceleration(const unsigned int data);
+#else
+/* One step for each step the wheel posts */
+static inline int button_apply_acceleration(const unsigned int data)
+    { (void)data; return 1; }
 #endif
 
 #define BUTTON_NONE         0x00000000

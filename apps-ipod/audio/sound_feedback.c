@@ -16,7 +16,9 @@
 #include "settings/settings.h"
 #include "input/action.h"
 #include "system/app_util.h"
+#ifdef HAVE_HARDWARE_CLICK
 #include "piezo.h"
+#endif
 #include "beep.h"
 #include "sound_feedback.h"
 
@@ -116,9 +118,11 @@ void keyclick_click(bool rawbutton, int action)
         {
             system_sound_play(SOUND_KEYCLICK);
         }
+#ifdef HAVE_HARDWARE_CLICK
         if (global_settings.keyclick_hardware)
         {
             piezo_button_beep(false, false);
         }
+#endif
     }
 }

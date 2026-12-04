@@ -775,6 +775,7 @@ static bool view_battery(void)
  * storage is the host filesystem and has none of that. */
 #if (CONFIG_PLATFORM & PLATFORM_NATIVE)
 
+#if CONFIG_STORAGE_HAS(ATA)
 static int disk_callback(int btn, struct gui_synclist *lists)
 {
     static const char atanums[] = { " 0 1 2 3 4 5 6" };
@@ -1177,6 +1178,17 @@ static bool dbg_identify_info(void)
     return false;
 }
 
+static bool dbg_disk_info(void)
+{
+    struct simplelist_info info;
+    simplelist_info_init(&info, "Disk Info", 1, NULL);
+    info.action_callback = disk_callback;
+    info.scroll_all = true;
+    return simplelist_show_list(&info);
+}
+#endif /* CONFIG_STORAGE_HAS(ATA) */
+
+#ifdef CPU_ARM
 /* The firmware supplies the lines, so they stay beside the hardware they
  * read; refreshed twice a second for the ones that change. */
 static int hw_info_callback(int action, struct gui_synclist *lists)
@@ -1199,15 +1211,7 @@ static bool dbg_hw_info_list(void)
     dbg_hw_info_lines(simplelist_addline, true);
     return simplelist_show_list(&info);
 }
-
-static bool dbg_disk_info(void)
-{
-    struct simplelist_info info;
-    simplelist_info_init(&info, "Disk Info", 1, NULL);
-    info.action_callback = disk_callback;
-    info.scroll_all = true;
-    return simplelist_show_list(&info);
-}
+#endif /* CPU_ARM */
 
 #endif /* CONFIG_PLATFORM & PLATFORM_NATIVE -- the disk screens */
 
@@ -1799,7 +1803,7 @@ static bool dbg_metadatalog(void)
 
 /* The click wheel's own driver state. A simulator sends button events from a
  * keyboard and has no wheel to instrument. */
-#ifndef SIMULATOR
+#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD)
 extern bool wheel_is_touched;
 extern int old_wheel_value;
 extern int new_wheel_value;
@@ -2201,7 +2205,7 @@ static const struct {
 #if (CONFIG_BATTERY_MEASURE != 0) && !defined(SIMULATOR)
         { "Battery", view_battery, true, NULL },
 #endif
-#ifndef SIMULATOR   /* reads the wheel driver */
+#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD)
         { "Click wheel", dbg_scrollwheel, false, NULL },
 #endif
 #if defined(HAVE_MIKEY_REMOTE) && !defined(SIMULATOR)
@@ -2211,13 +2215,19 @@ static const struct {
  * the entries is enough -- the screens themselves are static and the compiler
  * drops them once nothing names them. */
 #if (CONFIG_PLATFORM & PLATFORM_NATIVE)
+#if CONFIG_STORAGE_HAS(ATA)
         { "Disk info", dbg_disk_info, false, NULL },
+#endif
         { "Partitions", dbg_partitions, false, NULL },
 #if CONFIG_STORAGE_HAS(ATA)
         { "S.M.A.R.T.", dbg_ata_smart, false, NULL },
         { "Dump ATA identify", dbg_identify_info, false, NULL },
 #endif
+#ifdef CPU_ARM
         { "Hardware info", dbg_hw_info_list, false, NULL },
+#else
+        { "Hardware info", dbg_hw_info, false, NULL },
+#endif
 #endif
 #if defined(IPOD_6G) && !defined(SIMULATOR)
         { "SysCfg", dbg_syscfg, false, NULL },

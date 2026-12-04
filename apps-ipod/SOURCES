@@ -398,10 +398,10 @@ input/core_keymap.c
 #ifdef USB_ENABLE_HID
 input/usb_keymaps.c
 #endif
-#if (CONFIG_KEYPAD == IPOD_4G_PAD)
+#if (CONFIG_KEYPAD == IPOD_4G_PAD) || (CONFIG_KEYPAD == EROSQ_PAD)
 input/keymap_ipod.c
 #else
-#error "Unsupported CONFIG_KEYPAD for this fork (expected IPOD_4G_PAD)"
+#error "Unsupported CONFIG_KEYPAD for this fork"
 #endif
 
 speech/announce.c

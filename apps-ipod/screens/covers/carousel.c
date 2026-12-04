@@ -96,6 +96,7 @@
 #include "album_covers.h"
 #include "carousel.h"     /* the shared engine: carousel_idx, the model */
 #include "speech/talk.h"
+#include "input/pad.h"
 
 /******************************* Globals ***********************************/
 static fb_data *lcd_fb;
@@ -116,11 +117,7 @@ static fb_data *lcd_fb;
 #define PF_SORTING_PREV (LAST_ACTION_PLACEHOLDER + 4)
 #define PF_RANDOM (LAST_ACTION_PLACEHOLDER + 5)
 
-/* Both this fork's targets are CONFIG_KEYPAD == IPOD_4G_PAD (confirmed via
- * firmware/export/config/ipod6g.h and ipodvideo.h), so only that keypad's
- * button mapping is kept -- every other target's mapping the original
- * cross-target plugin supported has been dropped rather than left as dead
- * conditional code. */
+/* The iPods' mapping, and the HiFi Walker H2's where its buttons differ. */
 const struct button_mapping pf_context_album_scroll[] =
 {
     {PF_JMP_PREV,     BUTTON_LEFT,                BUTTON_NONE},
@@ -136,13 +133,23 @@ const struct button_mapping pf_context_album_scroll[] =
 
 const struct button_mapping pf_context_buttons[] =
 {
-    {PF_MENU,         BUTTON_MENU|BUTTON_REPEAT,  BUTTON_MENU},
-    {PF_QUIT,         BUTTON_MENU|BUTTON_REL,     BUTTON_MENU},
-    {PF_SORTING_NEXT, BUTTON_SELECT|BUTTON_MENU,  BUTTON_NONE},
-    {PF_SORTING_PREV, BUTTON_SELECT|BUTTON_PLAY,  BUTTON_NONE},
+#if CONFIG_KEYPAD == EROSQ_PAD
+    /* Back leaves and Menu opens the menu, which holds the sort rows that
+     * the iPod's two-button presses step through; held, Menu spins. Back
+     * held is claimed, or it would reach the list as the Quick Screen. */
+    {PF_QUIT,         BUTTON_BACK|BUTTON_REL,     BUTTON_BACK},
+    {ACTION_NONE,     BUTTON_BACK|BUTTON_REPEAT,  BUTTON_NONE},
+    {PF_MENU,         BUTTON_MENU|BUTTON_REL,     BUTTON_MENU},
+    {PF_RANDOM,       BUTTON_MENU|BUTTON_REPEAT,  BUTTON_MENU},
+#else
+    {PF_MENU,         PAD_BACK|BUTTON_REPEAT,  PAD_BACK},
+    {PF_QUIT,         PAD_BACK|BUTTON_REL,     PAD_BACK},
+    {PF_SORTING_NEXT, PAD_OK|PAD_BACK,  BUTTON_NONE},
+    {PF_SORTING_PREV, PAD_OK|PAD_PLAY,  BUTTON_NONE},
     /* Once per hold: later repeats carry a REPEAT prebutton, so they fall
      * through to CONTEXT_TREE, which claims them. */
-    {PF_RANDOM,       BUTTON_PLAY|BUTTON_REPEAT,  BUTTON_PLAY},
+    {PF_RANDOM,       PAD_PLAY|BUTTON_REPEAT,  PAD_PLAY},
+#endif
     LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_TREE)
 };
 const struct button_mapping *pf_contexts[] =
@@ -4560,9 +4567,11 @@ static int album_covers_loop(void)
         skin_inhibit_flush(true);
         button = get_custom_action(CONTEXT_PLUGIN, timeout, get_context_map);
         skin_inhibit_flush(false);
+#if CONFIG_KEYPAD == IPOD_4G_PAD
         /* A hold of Play from now on is the random spin */
-        if (!(button_status() & BUTTON_PLAY))
+        if (!(button_status() & PAD_PLAY))
             button_set_sw_poweroff_state(false);
+#endif
         glide_watch();
 
         /* The index's seeks, and the captions read through them, hold only
@@ -5026,11 +5035,15 @@ int carousel_run(const struct carousel_model *m, const char *selected_file)
     /* Play held is the random spin here, and held long enough it would power
      * off. Held Play on the playing screen opens this, and that hold still
      * powers off, until Play is let go: see album_covers_loop(). */
-    button_set_sw_poweroff_state(button_status() & BUTTON_PLAY);
+#if CONFIG_KEYPAD == IPOD_4G_PAD
+    button_set_sw_poweroff_state(button_status() & PAD_PLAY);
+#endif
     glide_sync(true);
     ret = album_covers_loop();
     glide_sync(false);
+#if CONFIG_KEYPAD == IPOD_4G_PAD
     button_set_sw_poweroff_state(true);
+#endif
 
     /* The slide away takes its picture here: the activity's pop below
      * redraws the theme over the covers. The context menu opens unslid. */

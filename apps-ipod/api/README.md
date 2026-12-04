@@ -28,6 +28,7 @@ reaches in by bare name exactly the way `firmware/` does:
 | `settings.h` | `firmware/backlight.c`, `firmware/scroll_engine.c`, `firmware/sound.c`, `firmware/usb.c`, `firmware/usbstack/{usb_audio,usb_iap2_control}.c`, `firmware/usbstack/iap/platform.c`, `lib/rbcodec/dsp/{afr,pbe,surround,tdspeed}.c` |
 | `misc.h` | `firmware/powermgmt.c`, `firmware/scroll_engine.c`, `firmware/usb.c`, `firmware/usbstack/usb_audio.c`, `firmware/usbstack/iap/platform.c` |
 | `action.h` | `firmware/backlight.c` |
+| `list.h` | `firmware/target/mips/ingenic_x1000/debug-x1000.c` |
 | `splash.h` | `firmware/powermgmt.c` |
 | `playback.h` | `firmware/usbstack/usb_iap.c`, `firmware/usbstack/iap/{notification,platform}.c` |
 | `appevents.h` | `firmware/usbstack/iap/audio.c` |
@@ -74,7 +75,7 @@ Never compiled for this fork's two targets (iPod Video 5G/5.5G and iPod Classic
 
 | Header | Included by |
 |---|---|
-| `list.h` | `firmware/target/arm/stm32/debug-stm32h7.c`, `firmware/target/mips/ingenic_jz47xx/debug-jz4760.c`, `firmware/target/mips/ingenic_x1000/debug-x1000.c` (the real header is `widgets/list.h`) |
+| `list.h` | `firmware/target/arm/stm32/debug-stm32h7.c`, `firmware/target/mips/ingenic_jz47xx/debug-jz4760.c`: the X1000's stub serves them too |
 
 ## Rules
 

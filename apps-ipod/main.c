@@ -99,7 +99,9 @@
 
 
 
+#ifdef HAVE_HARDWARE_CLICK
 #include "piezo.h"
+#endif
 #include "dsp_core.h"
 #include "rbunicode.h"
 
@@ -633,7 +635,9 @@ static void init(void)
     power_init();
 
     enable_irq();
+#ifdef CPU_ARM
     enable_fiq();
+#endif
     /* current_tick should be ticking by now */
     CHART("ticking");
 
@@ -663,7 +667,7 @@ static void init(void)
 
 #ifdef DEBUG
     debug_init();
-#else
+#elif defined(HAVE_SERIAL)
     serial_setup();
 #endif
 
@@ -681,7 +685,9 @@ static void init(void)
 
     prng_init();  /* After RTC */
 
+#ifdef HAVE_HARDWARE_CLICK
     piezo_init();
+#endif
 
     /* Keep the order of this 3 (viewportmanager handles statusbars)
      * Must be done before any code uses the multi-screen API */
@@ -708,7 +714,9 @@ static void init(void)
         lcd_puts(0, 3, "Press button to debug");
         lcd_update();
         while(!(button_get(true) & BUTTON_REL)); /* DO NOT CHANGE TO ACTION SYSTEM */
+#ifdef HAVE_DBG_PORTS
         dbg_ports();
+#endif
         panicf("ata: %d", rc);
     }
 
@@ -827,12 +835,16 @@ static void init(void)
     announce_init();
     output_pause_init();
     output_sound_init();
+#ifdef IPOD_ACCESSORY_PROTOCOL
     iap_setup(global_settings.serial_bitrate);
+#endif
 #ifdef HAVE_USBSTACK
     usb_log_file_init();
 #endif
     battery_log_init();
+#ifdef HAVE_ACCESSORY_SUPPLY
     accessory_supply_set(global_settings.accessory_supply);
+#endif
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
     codec_supply_set(global_settings.codec_supply_full);
 #endif
@@ -843,7 +855,9 @@ static void init(void)
 #ifdef HAVE_CS42L55
     cs42l55_set_hp_supply_full(global_settings.hp_amp_supply == 1);
 #endif
+#ifdef HAVE_LINEOUT_POWEROFF
     lineout_set(global_settings.lineout_active);
+#endif
     /* The last stage, and a slow one -- parsing the WPS and SBS, then loading
      * their backdrops, bitmaps and fonts. It gets its own caption because the
      * bar sits nearly full for the whole of it. */

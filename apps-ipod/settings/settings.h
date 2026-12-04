@@ -1099,6 +1099,12 @@ struct user_settings
 #ifdef HAVE_CS42L55
     int hp_amp_supply;      /* 0 class H adaptive, 1 the full rail */
 #endif
+#ifdef AUDIOHW_HAVE_FILTER_ROLL_OFF
+    int roll_off;           /* the DAC's digital filter */
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+    int hp_lo_select;       /* 0 auto, 1 headphones only, 2 line out only */
+#endif
     bool lineout_active;
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
     int tv_out_size;      /* 0 the LCD pixel for pixel, 1 doubled */

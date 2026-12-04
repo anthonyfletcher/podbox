@@ -284,6 +284,12 @@ static int crossfeed_custom_row(int action,
     MENUITEM_SETTING(hp_amp_supply, &global_settings.hp_amp_supply,
                      CODEC_ROW);
 #endif
+#ifdef AUDIOHW_HAVE_SHORT_ROLL_OFF
+    MENUITEM_SETTING(roll_off, &global_settings.roll_off, CODEC_ROW);
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+    MENUITEM_SETTING(hp_lo_select, &global_settings.hp_lo_select, NULL);
+#endif
     MENUITEM_SETTING(afr_enabled,
                      &global_settings.afr_enabled, lowlatency_callback);
     MENUITEM_SETTING(pbe,
@@ -382,6 +388,12 @@ MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
 #endif
 #ifdef HAVE_CS42L55
           ,&hp_amp_supply
+#endif
+#ifdef AUDIOHW_HAVE_SHORT_ROLL_OFF
+          ,&roll_off
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+          ,&hp_lo_select
 #endif
          );
 

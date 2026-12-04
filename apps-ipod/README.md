@@ -122,7 +122,7 @@ menu editors behind it (main_menu_config, music_menu_config).
 | Directory | Contents |
 |---|---|
 | `settings/` | The settings model and its table. |
-| `input/` | Buttons, actions, keymaps. |
+| `input/` | Buttons, actions, keymaps; `pad.h` names the roles of the buttons code reads directly. |
 | `speech/` | Voice output -- recorded clips and the speech synthesiser -- and translation. |
 | `system/` | Cross-cutting glue: shutdown and system events, the activity stack, string/path helpers, time formatting, volume, and `app_util` (assorted small UI helpers). |
 

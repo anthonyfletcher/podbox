@@ -51,6 +51,7 @@
 #include "metadata/art_cache.h"
 #include "metadata/art_sizes.h"  /* AA_COLUMNS */
 #endif
+#include "input/pad.h"
 
 #define ROW_Y       CARD_ROW_Y
 #define ROW_H       CARD_ROW_H
@@ -1051,7 +1052,7 @@ static int row_session(bool *again)
              * release of Select would toggle a second time. */
             code = btn & ~(BUTTON_REPEAT | BUTTON_REL);
 
-            if (code != BUTTON_MENU && (btn & BUTTON_REL))
+            if (code != PAD_BACK && (btn & BUTTON_REL))
                 continue;
 
             switch (code)
@@ -1086,7 +1087,7 @@ static int row_session(bool *again)
                 break;
             }
 
-            case BUTTON_SELECT:
+            case PAD_OK:
                 if (card_row_toggle(&row))
                 {
                     pv_tiles_open(row.focus);
@@ -1094,7 +1095,7 @@ static int row_session(bool *again)
                 }
                 break;
 
-            case BUTTON_PLAY:
+            case PAD_PLAY:
             {
                 /* Play what the card is about, where it is about something
                  * that can be played. A card naming nothing -- a figure, a
@@ -1131,7 +1132,7 @@ static int row_session(bool *again)
                 break;
             }
 
-            case BUTTON_MENU:
+            case PAD_BACK:
                 /* Menu held switches year; Menu pressed and let go leaves.
                  * Telling them apart means waiting for the release, so the
                  * press itself does nothing and 'held' remembers whether a
@@ -1153,7 +1154,7 @@ static int row_session(bool *again)
                     /* Asking the keypad rather than assuming: the list
                      * usually eats the release as well, and a stuck 'held'
                      * would swallow the next press to leave. */
-                    held = (button_status() & BUTTON_MENU) != 0;
+                    held = (button_status() & PAD_BACK) != 0;
 
                     if (y2 == PV_YEAR_REBUILD)
                     {

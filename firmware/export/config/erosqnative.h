@@ -119,6 +119,7 @@
 #define HAVE_USBSTACK
 #define USB_VENDOR_ID 0xc502
 #define USB_PRODUCT_ID 0x0023
+#define HAVE_USB_HID_MOUSE
 #define USB_DEVBSS_ATTR __attribute__((aligned(32)))
 #define HAVE_USB_POWER
 #define HAVE_USB_CHARGING_ENABLE

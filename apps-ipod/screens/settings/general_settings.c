@@ -433,10 +433,16 @@ MENUITEM_SETTING(usb_charging, &global_settings.usb_charging, usbcharging_callba
 MENUITEM_SETTING(usb_mode, &global_settings.usb_mode, NULL);
 /* Disk */
 MENUITEM_SETTING(disk_spindown, &global_settings.disk_spindown, NULL);
+#ifdef HAVE_DISK_STORAGE
 MENUITEM_SETTING_W_LABEL(storage_mode, &global_settings.storage_mode,
                          ID2P(LANG_STORAGE_MODE_SHORT), NULL);
+#endif
 MAKE_MENU(storage_menu, ID2P(LANG_STORAGE), 0, Icon_NOICON,
-          &disk_spindown, &storage_mode);
+          &disk_spindown
+#ifdef HAVE_DISK_STORAGE
+          , &storage_mode
+#endif
+         );
 
 /* Limits menu */
 MENUITEM_SETTING(max_files_in_dir, &global_settings.max_files_in_dir, NULL);
@@ -487,9 +493,15 @@ static int keyclick_repeats_callback(int action,
 MENUITEM_SETTING(keyclick, &global_settings.keyclick, NULL);
 MENUITEM_SETTING(keyclick_repeats, &global_settings.keyclick_repeats,
                  keyclick_repeats_callback);
+#ifdef HAVE_HARDWARE_CLICK
 MENUITEM_SETTING(keyclick_hardware, &global_settings.keyclick_hardware, NULL);
+#endif
 MAKE_MENU(keyclick_menu, ID2P(LANG_KEYCLICK), 0, Icon_NOICON,
-           &keyclick, &keyclick_hardware, &keyclick_repeats);
+           &keyclick,
+#ifdef HAVE_HARDWARE_CLICK
+           &keyclick_hardware,
+#endif
+           &keyclick_repeats);
 
 static int car_adapter_delay_callback(int action,
                                       const struct menu_item_ex *this_item,
@@ -529,10 +541,16 @@ MENUITEM_SETTING(iap2_mode, &global_settings.iap2_mode, iap_only_callback);
 MENUITEM_SETTING(iap_identity, &global_settings.iap_identity,
                  iap_only_callback);
 #endif
+#ifdef IPOD_ACCESSORY_PROTOCOL
 MENUITEM_SETTING(serial_bitrate, &global_settings.serial_bitrate,
                  iap_only_callback);
+#endif
+#ifdef HAVE_ACCESSORY_SUPPLY
 MENUITEM_SETTING(accessory_supply, &global_settings.accessory_supply, NULL);
+#endif
+#ifdef HAVE_LINEOUT_POWEROFF
 MENUITEM_SETTING(lineout_onoff, &global_settings.lineout_active, NULL);
+#endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 /* Turn On starts the picture with the format set below it, and nothing
  * saves it: a restart always comes back with the TV off. */
@@ -793,7 +811,9 @@ MAKE_MENU(usb_menu, ID2P(LANG_USB), 0, Icon_NOICON,
 
 /* The dock connector's other pins, and the headphone jack's remote. */
 MAKE_MENU(accessories_menu, ID2P(LANG_ACCESSORIES), 0, Icon_NOICON,
+#ifdef HAVE_LINEOUT_POWEROFF
             &lineout_onoff,
+#endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
             &tv_out_menu,
 #endif
@@ -801,8 +821,13 @@ MAKE_MENU(accessories_menu, ID2P(LANG_ACCESSORIES), 0, Icon_NOICON,
 #ifdef USB_ENABLE_IAP
             &iap2_mode, &iap_identity,
 #endif
+#ifdef HAVE_ACCESSORY_SUPPLY
             &accessory_supply,
-            &iap_browse_size, &car_artwork, &serial_bitrate
+#endif
+            &iap_browse_size, &car_artwork
+#ifdef IPOD_ACCESSORY_PROTOCOL
+            , &serial_bitrate
+#endif
 #ifdef HAVE_MIKEY_REMOTE
             , &remote_track_skip
 #endif

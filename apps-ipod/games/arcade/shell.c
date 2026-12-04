@@ -60,7 +60,9 @@
 #include "speech/talk.h"           /* talk_text, talk_shutup */
 #include "audio/voice_thread.h"    /* voice_is_playing */
 #include "pcm_mixer.h"
+#ifdef HAVE_HARDWARE_CLICK
 #include "piezo.h"
+#endif
 #include "audio.h"            /* audio_status, audio_current_track */
 #include "metadata.h"         /* struct mp3entry */
 #include "string-extra.h"     /* strmemccpy */
@@ -72,6 +74,7 @@
 #include "audio/spectrum_meter.h"
 #include "database/path_key.h"
 #include "database/sound_index.h"
+#include "input/pad.h"
 
 /* The engine's memory: the app buffer, no more than the smaller player's. */
 #define ARENA_MAX (512 * 1024)
@@ -284,7 +287,11 @@ static const struct arcade_speak speak_host = {
 static void host_click(void *ctx, int beep)
 {
     (void)ctx;
+#ifdef HAVE_HARDWARE_CLICK
     piezo_button_beep(beep, false);
+#else
+    (void)beep;
+#endif
 }
 
 static void host_date(void *ctx, int32_t out[7])
@@ -512,8 +519,8 @@ static const struct arcade_beat beat_host = {
 static void beat_stamp(struct vm *vm, long b)
 {
     int i = b == BUTTON_LEFT ? 0 : b == BUTTON_RIGHT ? 1 :
-            b == BUTTON_MENU && arcade_menu_is_game(vm) ? 2 :
-            b == BUTTON_PLAY ? 3 : b == BUTTON_SELECT ? 4 : -1;
+            b == PAD_BACK && arcade_menu_is_game(vm) ? 2 :
+            b == PAD_PLAY ? 3 : b == PAD_OK ? 4 : -1;
     if (i >= 0 && beat_press[i] < 0)
         beat_press[i] = (int32_t)music_clock_now();
 }
@@ -909,7 +916,7 @@ static long menu_since;
 /* True once MENU has been held for a second: the pause menu. */
 static bool menu_held_long(int status)
 {
-    if (!(status & BUTTON_MENU))
+    if (!(status & PAD_BACK))
         return false;
     if (!menu_down) {
         menu_down = true;
@@ -927,9 +934,9 @@ static unsigned buttons(struct vm *vm, int status)
     unsigned held = 0;
     if (status & BUTTON_LEFT)   held |= ARCADE_PREV;
     if (status & BUTTON_RIGHT)  held |= ARCADE_NEXT;
-    if (status & BUTTON_PLAY)   held |= ARCADE_PLAY;
-    if (status & BUTTON_SELECT) held |= ARCADE_SELECT;
-    if (menu_down && !(status & BUTTON_MENU)) {
+    if (status & PAD_PLAY)   held |= ARCADE_PLAY;
+    if (status & PAD_OK) held |= ARCADE_SELECT;
+    if (menu_down && !(status & PAD_BACK)) {
         if (!menu_paused && arcade_menu_is_game(vm))
             held |= ARCADE_MENU;
         else if (!menu_paused)
@@ -1099,9 +1106,9 @@ static int host_frame(void *ctx, unsigned *held, int *wheel)
     unsigned h = 0;
     if (status & BUTTON_LEFT)   h |= ARCADE_PREV;
     if (status & BUTTON_RIGHT)  h |= ARCADE_NEXT;
-    if (status & BUTTON_PLAY)   h |= ARCADE_PLAY;
-    if (status & BUTTON_SELECT) h |= ARCADE_SELECT;
-    if (status & BUTTON_MENU)   h |= ARCADE_MENU;
+    if (status & PAD_PLAY)   h |= ARCADE_PLAY;
+    if (status & PAD_OK) h |= ARCADE_SELECT;
+    if (status & PAD_BACK)   h |= ARCADE_MENU;
     *held = h;
     *wheel = wheel_clicks(pos);
     if (status || pos >= 0) {

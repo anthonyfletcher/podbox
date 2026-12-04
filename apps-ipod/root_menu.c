@@ -72,6 +72,7 @@
 #ifdef USB_ENABLE_AUDIO
 #include "usbstack/usb_audio.h"
 #endif
+#include "input/pad.h"
 
 struct root_items {
     int (*function)(void* param);
@@ -2188,7 +2189,7 @@ static bool left_by_menu_button(void)
     int button;
 
     get_action_statuscode(&button);
-    return (button & ~(BUTTON_REL | BUTTON_REPEAT)) == BUTTON_MENU;
+    return (button & ~(BUTTON_REL | BUTTON_REPEAT)) == PAD_BACK;
 }
 
 static int browser_default(void)

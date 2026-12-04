@@ -75,6 +75,7 @@
 #include "metadata/book_resume.h"       /* book_resume_key */
 #include "widgets/yesno.h"
 #include "widgets/keyboard.h"       /* kbd_input, a search's text */
+#include "input/pad.h"
 
 /* Extracted text kept resident, and how much of it sits behind the current
  * page. The margin is the backward reach: at a typical few KiB per page it
@@ -2881,12 +2882,12 @@ static const struct button_mapping *tv_keymap(int context)
 
 static const struct button_mapping tv_side_keys_right[] =
 {
-    TV_SIDE_KEYS(BUTTON_RIGHT, BUTTON_LEFT, BUTTON_MENU, BUTTON_PLAY)
+    TV_SIDE_KEYS(BUTTON_RIGHT, BUTTON_LEFT, PAD_BACK, PAD_PLAY)
 };
 
 static const struct button_mapping tv_side_keys_left[] =
 {
-    TV_SIDE_KEYS(BUTTON_LEFT, BUTTON_RIGHT, BUTTON_PLAY, BUTTON_MENU)
+    TV_SIDE_KEYS(BUTTON_LEFT, BUTTON_RIGHT, PAD_PLAY, PAD_BACK)
 };
 
 static const struct button_mapping *tv_side_keymap(int context)
@@ -2913,8 +2914,8 @@ static enum tv_key tv_side_button(long b)
     static long held, last_click;
     static long last_tick;
     bool right = global_settings.text_viewer_orientation == TV_ORIENT_RIGHT;
-    long fwd = right ? BUTTON_PLAY : BUTTON_MENU;
-    long back = right ? BUTTON_MENU : BUTTON_PLAY;
+    long fwd = right ? PAD_PLAY : PAD_BACK;
+    long back = right ? PAD_BACK : PAD_PLAY;
     long top = right ? BUTTON_RIGHT : BUTTON_LEFT;
     long bottom = right ? BUTTON_LEFT : BUTTON_RIGHT;
     long base = b & ~(BUTTON_REPEAT | BUTTON_REL);
@@ -2945,7 +2946,7 @@ static enum tv_key tv_side_button(long b)
         if (held == base)
             return TV_KEY_NONE;
         held = base;
-        if (base == BUTTON_SELECT)
+        if (base == PAD_OK)
             return TV_KEY_NOTES;
         if (base == top)
             return TV_KEY_MENU;
@@ -2972,13 +2973,13 @@ static enum tv_key tv_side_button(long b)
 
     if (tv_scrub_pct >= 0)
     {
-        tv_scrub_end(base == BUTTON_SELECT);
+        tv_scrub_end(base == PAD_OK);
         return TV_KEY_NONE;
     }
 
-    if (base == BUTTON_SELECT && tv_aloud())
+    if (base == PAD_OK && tv_aloud())
         tv_pause_toggle();
-    else if (base == BUTTON_SELECT || base == fwd)
+    else if (base == PAD_OK || base == fwd)
         tv_next_page();
     else if (base == back)
         tv_prev_page();

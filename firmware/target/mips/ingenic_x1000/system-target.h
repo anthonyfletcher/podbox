@@ -39,6 +39,7 @@
 #define disable_irq_save()  set_irq_level(0)
 #define restore_irq(arg)    write_c0_status(arg)
 #define HIGHEST_IRQ_LEVEL   0
+#define irq_enabled()       ((read_c0_status() & ST0_IE) != 0)
 
 static inline int set_irq_level(int lev)
 {
@@ -140,6 +141,10 @@ static inline uint32_t __ost_read32(void)
      */
     return *(const volatile uint32_t*)0xb2000020;
 }
+
+/* Microseconds, wrapping at 2^32 like the iPods' USEC_TIMER register. The
+ * 32-bit OST count cannot serve: divided down, it wraps short of 2^32 */
+#define USEC_TIMER ((uint32_t)(__ost_read64() / OST_TICKS_PER_US))
 
 /* NOTE: it is required that count < MAX_OST_DELAY_ARG, this is to provide
  * some slack in the 32-bit counter so we can reliably detect the timeout.

@@ -149,6 +149,8 @@ Settings
 | Full Codec Voltage | Powers the audio chip at 3.0 V, as Apple's firmware does, instead of 2.5 V. On paper that is a little less hiss and a little more headroom before loud music distorts. Changed while a track is playing or paused, it takes effect the next time the player starts. | No (iPod Video only) | **Adv** |
 | Codec Reference | How firmly the audio chip holds the middle voltage its outputs swing around. Low Power is the long-standing default; Normal is the chip maker's value for playback, and may lower hiss a little. The difference has not been measured on a player, so listen to both. | Low Power (iPod Video only) | **Adv** |
 | Headphone Amp Supply | How the headphone amplifier is powered. Adaptive moves it between a low and a high supply as the music needs, which saves battery; Full keeps it on the high one at all times, which costs some battery. The difference has not been measured on a player, so listen to both. | Adaptive (iPod Classic only) | **Adv** |
+| DAC filter roll-off | Which digital filter the DAC uses above the audible range. Sharp is the usual choice; Slow, Short and Bypass give up some of its cut-off for less ringing or delay. The differences are slight, so listen to each. | Sharp (HiFi Walker H2 only) | **Adv** |
+| Output Select | Whether the jack is treated as headphones or line out. Auto decides from what is plugged in; Headphone or Line Out holds it there, for a plug the player misjudges. | Auto (HiFi Walker H2 only) | **Adv** |
 
 ### Playback
 

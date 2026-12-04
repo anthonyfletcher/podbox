@@ -79,6 +79,7 @@
 #include "image_viewer_pub.h"
 #include "image_decoder.h"
 #include "image_viewer_button.h"
+#include "input/pad.h"
 
 /* Headings */
 #define DIR_PREV  1
@@ -467,7 +468,7 @@ bool iv_decode_row(int done, int rows)
     button = button_get(false);
     if (button == SYS_USB_CONNECTED)
         iv_decode_stop = PLUGIN_USB_CONNECTED;
-    else if (button == BUTTON_MENU)
+    else if (button == PAD_BACK)
         iv_decode_stop = PLUGIN_ABORT;
     else if (button & SYS_EVENT)
         default_event_handler(button);
@@ -493,7 +494,7 @@ static int iv_decode_stopped(void)
         iv_usb_drop();
         return iv_after_drop();
     }
-    while (button_status() & BUTTON_MENU)
+    while (button_status() & PAD_BACK)
         sleep(HZ/50);
     button_clear_queue();
     return PLUGIN_ABORT;

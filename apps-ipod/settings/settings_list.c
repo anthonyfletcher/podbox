@@ -810,7 +810,10 @@ static void playback_frequency_callback(int sample_rate_hz)
  * USB accessory configuration. */
 static void iap_enabled_set(bool enable)
 {
+    (void)enable;
+#ifdef IPOD_ACCESSORY_PROTOCOL
     iap_enable(enable);
+#endif
 #ifdef USB_ENABLE_IAP
     usb_set_iap(enable);
 #endif
@@ -837,6 +840,14 @@ static void codec_reference_callback(int level)
 static void hp_amp_supply_callback(int level)
 {
     cs42l55_set_hp_supply_full(level == 1);
+}
+#endif
+
+#ifdef HAVE_EROS_QN_CODEC
+static void hp_lo_select_apply(int arg)
+{
+    (void)arg;
+    sound_settings_apply();
 }
 #endif
 
@@ -1238,14 +1249,20 @@ const struct settings_list settings[] = {
                          NULL, 5, LANG_OFF,
                          TALK_ID(5000, UNIT_INT), TALK_ID(10000, UNIT_INT),
                          TALK_ID(20000, UNIT_INT), TALK_ID(40000, UNIT_INT)),
+#ifdef IPOD_ACCESSORY_PROTOCOL
     CHOICE_SETTING(0, serial_bitrate, LANG_SERIAL_BITRATE, 0, "serial bitrate",
                    "auto,9600,19200,38400,57600", iap_bitrate_set, 5, ID2P(LANG_SERIAL_BITRATE_AUTO),
            ID2P(LANG_SERIAL_BITRATE_9600),ID2P(LANG_SERIAL_BITRATE_19200),
            ID2P(LANG_SERIAL_BITRATE_38400),ID2P(LANG_SERIAL_BITRATE_57600)),
+#endif
+#ifdef HAVE_ACCESSORY_SUPPLY
     OFFON_SETTING(0, accessory_supply, LANG_ACCESSORY_SUPPLY,
                   true, "accessory power supply", accessory_supply_set),
+#endif
+#ifdef HAVE_LINEOUT_POWEROFF
     OFFON_SETTING(0, lineout_active, LANG_LINEOUT,
                   true, "lineout", lineout_set),
+#endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
     /* Each change restarts the TV picture, so only a selected value does. */
     CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, tv_out_size,
@@ -1458,11 +1475,13 @@ const struct settings_list settings[] = {
     /* disk */
     INT_SETTING(F_TIME_SETTING, disk_spindown, LANG_SPINDOWN, 5, "disk spindown",
                     UNIT_SEC, 3, 254, 1, NULL, NULL, STORAGE_FUNCTION(spindown)),
+#ifdef HAVE_DISK_STORAGE
     CHOICE_SETTING(0, storage_mode, LANG_STORAGE_MODE, 0,
                    "storage mode", "auto,hdd,ssd",
                    STORAGE_FUNCTION(set_storage_mode), 3,
                    ID2P(LANG_AUTO), ID2P(LANG_STORAGE_HDD),
                    ID2P(LANG_STORAGE_SSD)),
+#endif
     /* browser */
     TEXT_SETTING(0, start_directory, "start directory", "/", NULL, NULL),
     CHOICE_SETTING(0, dirfilter, LANG_FILTER, SHOW_SUPPORTED, "show files",
@@ -1838,6 +1857,19 @@ const struct settings_list settings[] = {
                    hp_amp_supply_callback, 2,
                    ID2P(LANG_HP_AMP_SUPPLY_ADAPTIVE),
                    ID2P(LANG_HP_AMP_SUPPLY_FULL)),
+#endif
+#ifdef AUDIOHW_HAVE_SHORT_ROLL_OFF
+    CHOICE_SETTING(F_SOUNDSETTING, roll_off, LANG_FILTER_ROLL_OFF, 0,
+                   "roll_off", "sharp,slow,short,bypass",
+                   sound_set_filter_roll_off, 4,
+                   ID2P(LANG_FILTER_SHARP), ID2P(LANG_FILTER_SLOW),
+                   ID2P(LANG_FILTER_SHORT), ID2P(LANG_FILTER_BYPASS)),
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+    CHOICE_SETTING(0, hp_lo_select, LANG_HP_LO_SELECT, 0,
+                   "headphone lineout select", "auto,headphone,lineout",
+                   hp_lo_select_apply, 3,
+                   ID2P(LANG_AUTO), ID2P(LANG_HEADPHONE), ID2P(LANG_LINEOUT)),
 #endif
     /* surround */
      TABLE_SETTING(F_TIME_SETTING | F_SOUNDSETTING, surround_enabled,
@@ -2694,14 +2726,20 @@ const struct settings_list settings[] = {
                    ID2P(LANG_ART_SOURCE_EMBEDDED_FIRST),
                    ID2P(LANG_ART_SOURCE_EMBEDDED)),
     /* keyclick */
+#ifdef HAVE_HARDWARE_CLICK
     CHOICE_SETTING(0, keyclick, LANG_KEYCLICK_SOFTWARE, 0,
+#else
+    CHOICE_SETTING(0, keyclick, LANG_KEYCLICK, 0,
+#endif
                    "keyclick", "off,weak,moderate,strong", NULL, 4,
                    ID2P(LANG_OFF), ID2P(LANG_WEAK), ID2P(LANG_MODERATE),
                    ID2P(LANG_STRONG)),
     OFFON_SETTING(0, keyclick_repeats, LANG_KEYCLICK_REPEATS, false,
                   "keyclick repeats", NULL),
+#ifdef HAVE_HARDWARE_CLICK
     OFFON_SETTING(0, keyclick_hardware, LANG_KEYCLICK_HARDWARE, true,
         "hardware keyclick", NULL),
+#endif
     TEXT_SETTING(0, playlist_catalog_dir, "playlist catalog directory",
                      PLAYLIST_CATALOG_DEFAULT_DIR, NULL, NULL),
     INT_SETTING(F_TIME_SETTING, sleeptimer_duration, LANG_SLEEP_TIMER_DURATION,

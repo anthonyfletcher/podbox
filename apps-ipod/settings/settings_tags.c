@@ -94,6 +94,12 @@ static const struct tag_row tag_rows[] = {
 #ifdef HAVE_CS42L55
 { "headphone amp supply", TAG_ADVANCED|TAG_SOUND|TAG_BATTERY,    "class h rail distortion" },
 #endif
+#ifdef AUDIOHW_HAVE_SHORT_ROLL_OFF
+{ "roll_off",            TAG_ADVANCED|TAG_SOUND,                 "dac filter ringing" },
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+{ "headphone lineout select", TAG_ADVANCED|TAG_SOUND,            "line out jack socket" },
+#endif
 { "afr enabled",         TAG_SOUND,                              "auditory fatigue harsh listening" },
 #ifdef HAVE_OUTPUT_SOUND_DAC
 { "usb dac sound",      TAG_SOUND|TAG_USB,                      "usb dac output eq equalizer flat" },

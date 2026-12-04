@@ -372,4 +372,11 @@ int storage_write_sectors(IF_MD(int drive,) sector_t start, int count, const voi
 # define storage_present(x) 1
 #endif
 
+#ifndef storage_get_ssd_mode
+/* Flash storage: nothing spins, so the power and buffering rules for an SSD
+ * apply, and there is no mode to set */
+# define storage_get_ssd_mode() true
+# define storage_set_storage_mode(mode) ((void)(mode))
+#endif
+
 #endif /* __STORAGE_H__ */
