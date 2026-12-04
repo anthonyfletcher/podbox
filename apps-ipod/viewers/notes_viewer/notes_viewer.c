@@ -2948,9 +2948,12 @@ static int nv_run(const struct nv_req *r)
     }
     shown = true;
     nv_playing_changed();
-    /* Coming back to the page left, it is not a page to go back to */
+    /* Coming back to the page left, it is not a page to go back to, and the
+     * way back carries on; opened on any other page, back leaves the screen */
     if (nv.nhist && nv_same_page(&nv.hist[nv.nhist - 1].t, &nv.t))
         nv.nhist--;
+    else
+        nv.nhist = 0;
     nv_draw();
 
     while (1)
