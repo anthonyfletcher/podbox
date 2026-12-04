@@ -1404,11 +1404,11 @@ licences of everything inside it in full, in `LICENSES.txt`.
     bit-perfect test
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
-  - Playback, decoding, equalizer, carousel, damaged-file, file system and USB fixes, and
-    MP3's decoding thread on the iPod Video's second processor; the designs of decoding
-    there, screen transitions and Wheel Glide
-  - From its USB iAP work for cars: packets to a car no longer lost on the iPod Video,
-    and a car's repeat and shuffle kept to its session
+  - Playback, decoding, equalizer, carousel, damaged-file, file system, USB and volume
+    fixes, idle sleep, and MP3's decoding thread on the iPod Video's second processor; the
+    designs of decoding there, screen transitions and Wheel Glide
+  - From its USB iAP work for cars: packets and messages to a car no longer lost, covers
+    checked and read ahead for it, and a car's repeat and shuffle kept to its session
 - RodBox by [@RodrigoM09](https://github.com/RodrigoM09)
   (https://github.com/RodrigoM09/RodBox), GPL v2
   - Disk, USB, earphone remote, playlist engine and Analyze Music fixes, and a USB DAC's
