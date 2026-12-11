@@ -65,7 +65,7 @@ enum card
     C_MEMORY, C_STORAGE, C_RUNTIME, C_VERSION, C_COUNT
 };
 
-#if LCD_HEIGHT >= 240
+#if LCD_HEIGHT >= 176
 #define ICON_PATH   ROCKBOX_DIR "/fonts/33-system-info.fnt"
 #else
 #define ICON_PATH   ROCKBOX_DIR "/fonts/20-system-info.fnt"

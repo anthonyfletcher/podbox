@@ -2149,9 +2149,10 @@ const struct settings_list settings[] = {
     INT_SETTING(0, text_viewer_line_spacing, LANG_TEXT_VIEWER_LINE_SPACING, 0,
                 "text viewer line spacing", UNIT_INT, 0, 8, 1,
                 NULL, NULL, NULL),
-    /* A screen too short for the 22 point reads in the theme's own font */
+    /* A screen too short for the 20 point reads in the theme's own font */
     TEXT_SETTING(0, text_viewer_font_file, "text viewer font",
-                 LCD_HEIGHT >= 240 ? "22-noto-serif" : "",
+                 LCD_HEIGHT >= 240 ? "22-noto-serif" :
+                 LCD_HEIGHT >= 176 ? "20-noto-serif" : "",
                  FONT_DIR "/", ".fnt"),
     CHOICE_SETTING(0, text_viewer_footer, LANG_TEXT_VIEWER_FOOTER, 0,
                    "text viewer footer", "off,page,chapter,book", NULL, 4,

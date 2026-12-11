@@ -59,10 +59,11 @@ struct art_size
 #define ART_CACHE_COVERFLOW_DIM (LCD_HEIGHT < 160 ? 80 : \
     (LCD_HEIGHT / 2 > LCD_WIDTH * 2 / 5 ? LCD_HEIGHT / 2 : LCD_WIDTH * 2 / 5))
 
-/* The art rows' cover: 44 in a 46px row on a 240-row screen, 24 in the 28px
- * row a shorter screen's theme has room for. The draw is 1:1, so a larger
- * cover is cropped, not shrunk. */
-#define ART_CACHE_LIST_DIM (LCD_HEIGHT >= 240 ? 44 : 24)
+/* The art rows' cover: 44 in a 46px row on a 240-row screen, 34 in a 36px
+ * row on a 176-row one, 24 in the 28px row a shorter screen's theme has room
+ * for. The draw is 1:1, so a larger cover is cropped, not shrunk. */
+#define ART_CACHE_LIST_DIM (LCD_HEIGHT >= 240 ? 44 : \
+                            LCD_HEIGHT >= 176 ? 34 : 24)
 
 /* Thumbnail resolutions the cache generates. The order here does not matter:
  * generation sorts by dim itself, because the "fast build" setting derives each

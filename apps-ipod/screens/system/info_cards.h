@@ -16,6 +16,9 @@
 #if LCD_HEIGHT >= 240
 #define INFO_OV_Y           14
 #define INFO_LINE_Y         92
+#elif LCD_HEIGHT >= 176
+#define INFO_OV_Y           10
+#define INFO_LINE_Y         70
 #else
 #define INFO_OV_Y           6
 #define INFO_LINE_Y         44

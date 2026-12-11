@@ -419,15 +419,21 @@ static int art_tint(unsigned key)
  * The badge face is ours -- apps-ipod/fonts/, shipped beside the binary --
  * for the reason the serif is: a face the core cannot do without must not
  * arrive inside a theme. Missing, the plates are simply empty. */
+#if LCD_HEIGHT >= 240
 #define FONT_TITLE_PATH ROCKBOX_DIR "/fonts/26-noto-sans-medium.fnt"
+#define FONT_FIG_PATH   ROCKBOX_DIR "/fonts/30-noto-serif-figures.fnt"
+#else
+#define FONT_TITLE_PATH ROCKBOX_DIR "/fonts/22-noto-sans-medium.fnt"
+#define FONT_FIG_PATH   ROCKBOX_DIR "/fonts/24-noto-serif.fnt"
+#endif
 #define FONT_NAME_PATH  ROCKBOX_DIR "/fonts/18-noto-sans-bold.fnt"
 #define FONT_BODY_PATH  ROCKBOX_DIR "/fonts/18-noto-sans.fnt"
-#define FONT_FIG_PATH   ROCKBOX_DIR "/fonts/30-noto-serif-figures.fnt"
 
-/* The faces above are sized for 240 rows. A shorter screen sets every role in
- * the theme's UI font, and takes the badges at half size. */
-#define PV_OWN_FONTS (LCD_HEIGHT >= 240)
-#if LCD_HEIGHT >= 240
+/* The faces above are sized for 240 rows, and a size smaller for 176. A
+ * shorter screen sets every role in the theme's UI font, and takes the
+ * badges at half size. */
+#define PV_OWN_FONTS (LCD_HEIGHT >= 176)
+#if LCD_HEIGHT >= 176
 #define FONT_ICON_PATH  ROCKBOX_DIR "/fonts/24-spun-badges.fnt"
 #else
 #define FONT_ICON_PATH  ROCKBOX_DIR "/fonts/12-spun-badges.fnt"

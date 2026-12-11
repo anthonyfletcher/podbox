@@ -58,6 +58,16 @@
 #define GAUGE_GAP   3           /* between the ring and the node inside */
 #define DOT_SEL     4
 #define DOT         2
+#elif LCD_HEIGHT >= 176
+/* the 240-row icons, in nodes a little smaller and closer together */
+#define R_SEL       30
+#define R_NEAR      23
+#define GAP         76
+#define RING        2
+#define GAUGE_W     3
+#define GAUGE_GAP   2
+#define DOT_SEL     3
+#define DOT         2
 #else
 #define R_SEL       19
 #define R_NEAR      16

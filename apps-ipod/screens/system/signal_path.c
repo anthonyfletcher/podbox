@@ -500,6 +500,12 @@ static void collect(struct path *p)
 #define BAR_W       2
 #define BAR_AMP     22
 #define ICON_PATH   ROCKBOX_DIR "/fonts/33-signal-path.fnt"
+#elif LCD_HEIGHT >= 176
+#define THICK       3
+#define BAR_STEP    3
+#define BAR_W       2
+#define BAR_AMP     16
+#define ICON_PATH   ROCKBOX_DIR "/fonts/33-signal-path.fnt"
 #else
 #define THICK       2
 #define BAR_STEP    2
@@ -562,7 +568,7 @@ static void timeline(int src, int out)
     if (p->idle || p->unknown)
     {
         lcd_set_foreground(info_colours.faint);
-        info_cards_dashed(src, out, INFO_LINE_Y, LCD_HEIGHT >= 240 ? 6 : 3);
+        info_cards_dashed(src, out, INFO_LINE_Y, LCD_HEIGHT >= 176 ? 6 : 3);
     }
     else
     {
