@@ -73,7 +73,7 @@
  * its own size rather than rescaled per card: the carousel's thumbnail,
  * ART_CACHE_COVERFLOW_DIM in art_sizes.h. */
 #define CARD_ART_W (LCD_HEIGHT < 160 ? 80 : \
-    LCD_HEIGHT < 240 ? 112 : \
+    LCD_HEIGHT < 240 ? 104 : \
     (LCD_HEIGHT / 2 > LCD_WIDTH * 2 / 5 ? LCD_HEIGHT / 2 : LCD_WIDTH * 2 / 5))
 
 /* And its picture is never shorter than this.
