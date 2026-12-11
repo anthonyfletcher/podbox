@@ -940,17 +940,20 @@ void pv_tiles_open(int idx)
 /* --------------------------------------------------------- the resolver */
 
 /* The four charts are told apart by their skies as much as by their bars,
- * so each names its own rather than taking the card's. */
+ * so each names its own rather than taking the card's. Each covers the six
+ * hours from 'first', and they run in the day's order from the morning, so
+ * the night's are the hours after midnight. */
 static const struct
 {
     int name;                   /* a LANG_ id */
     enum card_gen gen;
+    int first;                  /* its first hour */
 } quarter[4] =
 {
-    { LANG_PV_MORNING,   CARD_GEN_SUNRISE },
-    { LANG_PV_AFTERNOON, CARD_GEN_NOON    },
-    { LANG_PV_EVENING,   CARD_GEN_DUSK    },
-    { LANG_PV_NIGHT,     CARD_GEN_NIGHT   },
+    { LANG_PV_MORNING,   CARD_GEN_SUNRISE,  6 },
+    { LANG_PV_AFTERNOON, CARD_GEN_NOON,    12 },
+    { LANG_PV_EVENING,   CARD_GEN_DUSK,    18 },
+    { LANG_PV_NIGHT,     CARD_GEN_NIGHT,    0 },
 };
 
 /* One card's series, grid and table. Filled per resolve and handed over by
@@ -970,7 +973,8 @@ static void chart_series(int q)
      * normalising each to its own peak would flatten the difference between
      * a quiet morning and a loud night. */
     for (int i = 0; i < 6; i++)
-        series[i] = (short)(totals->hour_hist[q * 6 + i] * 1000 / peak);
+        series[i] = (short)(totals->hour_hist[quarter[q].first + i] * 1000
+                            / peak);
 }
 
 /* A row's rank in its own list, as the plate shows it. */
@@ -1275,7 +1279,7 @@ void pv_tiles_content(int idx, struct card_content *out)
          * showing it. Four bursts and four bar charts with nothing but a
          * label on them are four pictures; a figure makes each one a fact. */
         for (int i = 0; i < 6; i++)
-            n += totals->hour_hist[arg * 6 + i];
+            n += totals->hour_hist[quarter[arg].first + i];
 
         chart_series(arg);
         out->gen      = quarter[arg].gen;
