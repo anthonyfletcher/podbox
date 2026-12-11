@@ -310,8 +310,11 @@ static void lcd_write_line(int count, unsigned long *src)
 }
 
 #ifdef HAVE_LCD_ENABLE
-/* Only lcd_type 0 has a known sequence to power its panel on again; the
- * others stay on, dark, and lcd_enable() leaves them. */
+/* Off, the panel is black and takes no updates. Panels of lcd_type 0 and 2
+ * go to standby too, by Apple's firmware's sequence (RockWheel found it;
+ * Rockbox's FS#10034 gives it for type 2); 1 and 3 have none known and stay
+ * powered, which on this panel, readable unlit, would otherwise show the
+ * last picture while the iPod sleeps. */
 static bool lcd_on = true;
 
 bool lcd_active(void)
@@ -319,21 +322,40 @@ bool lcd_active(void)
     return lcd_on;
 }
 
-/* Apple's firmware's power-on, as RockWheel found it: it leaves the other
-   registers lcd_init_device() set */
+/* Out of standby; the panel keeps the registers lcd_init_device() set */
 static void lcd_power_on(void)
 {
-    lcd_cmd_data(0xef, 0x0);
-    lcd_cmd_data(0x01, 0x0);
-    lcd_cmd_data(0x80, 0x1); udelay(1000);
-    lcd_cmd_data(0x7e, 0x5);
-    lcd_cmd_data(0x7f, 0x1);
+    if ((lcd_type & 1) == 0)
+    {
+        lcd_cmd_data(0xef, 0x0);
+        lcd_cmd_data(0x01, 0x0);
+        lcd_cmd_data(0x80, 0x1); udelay(1000);
+        lcd_cmd_data(0x7e, 0x5);
+        lcd_cmd_data(0x7f, 0x1);
+    }
     lcd_on = true;
+}
+
+/* Black over the whole panel, the framebuffer left as it is */
+static void lcd_blank(void)
+{
+    static unsigned long black[LCD_WIDTH/2];
+
+    lcd_setup_drawing_region(0, 0, LCD_WIDTH, LCD_HEIGHT);
+    for (int y = 0; y < LCD_HEIGHT; y++)
+    {
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL1;
+        LCD2_BLOCK_CONFIG = LCD_BLOCK_CONFIG | (LCD_WIDTH * 2 - 1);
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL2;
+        lcd_write_line(LCD_WIDTH, black);
+        while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_READY));
+        LCD2_BLOCK_CONFIG = 0;
+    }
 }
 
 void lcd_enable(bool on)
 {
-    if (on == lcd_on || lcd_type != 0)
+    if (on == lcd_on)
         return;
     if (on)
     {
@@ -344,10 +366,14 @@ void lcd_enable(bool on)
     }
     else
     {
+        lcd_blank();
         lcd_on = false;
-        lcd_cmd_data(0x00EF, 0x0000);
-        lcd_cmd_data(0x0080, 0x0000); udelay(1000);
-        lcd_cmd_data(0x0001, 0x0001);
+        if ((lcd_type & 1) == 0)
+        {
+            lcd_cmd_data(0x00EF, 0x0000);
+            lcd_cmd_data(0x0080, 0x0000); udelay(1000);
+            lcd_cmd_data(0x0001, 0x0001);
+        }
     }
 }
 #endif /* HAVE_LCD_ENABLE */
