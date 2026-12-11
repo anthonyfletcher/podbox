@@ -30,6 +30,7 @@ struct info_card
     const char *name;
     char detail[2][INFO_DETAIL_LEN];
     int gauge;                  /* the ring filled 0..256; -1 for a plain one */
+    int gauge_base;             /* 0..256 dim before the fill; 0 for none */
 };
 
 struct info_cards

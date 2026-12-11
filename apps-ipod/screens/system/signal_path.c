@@ -114,6 +114,7 @@ static struct info_card *add(struct path *p, int icon, bool alters,
     s->icon = icon;
     s->name = name;
     s->gauge = -1;
+    s->gauge_base = 0;
     s->detail[0][0] = s->detail[1][0] = '\0';
     return s;
 }

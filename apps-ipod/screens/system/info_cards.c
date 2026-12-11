@@ -10,7 +10,8 @@
  * each frame, Select, speech, and what to undo on leaving.
  *
  * A card's node can be a gauge: when it is the current card, a ring round
- * it, apart from it by a gap, filled clockwise from the top.
+ * it, apart from it by a gap, filled clockwise from the top, optionally
+ * after a base in a second colour.
  *
  * The icons are a small RB12 file the screen names, read into a static
  * buffer and drawn through the alpha blitter, never through font_load():
@@ -292,15 +293,11 @@ static int turn(int dx, int dy)
     return dy > 0 ? 512 + q : (1024 - q) & 1023;
 }
 
-/* A gauge's ring: the track in the faint colour, the part up to fill (of
- * 256) in colour. The inner edge is the caller's: the circle it fills
- * inside, over this. */
-static void gauge_ring(int cx, int cy, int r, int fill, unsigned colour)
+/* The ring's arc from the top clockwise to lim (of 1024), in colour */
+static void gauge_arc(int cx, int cy, int r, int lim, unsigned colour)
 {
     int inner = r - GAUGE_W;
-    int lim = fill * 4;         /* in 1024ths */
 
-    fill_circle(cx, cy, r, info_colours.faint);
     if (lim <= 0)
         return;
     lcd_set_foreground(colour);
@@ -344,6 +341,18 @@ static void gauge_ring(int cx, int cy, int r, int fill, unsigned colour)
                               cov * LCD_BLEND_OPAQUE / 256);
         }
 #endif
+}
+
+/* A gauge's ring: the track in the faint colour, the card's base (of 256)
+ * in the dim one and its fill after that in colour. The inner edge is the
+ * caller's: the circle it fills inside, over this. */
+static void gauge_ring(int cx, int cy, int r, int base, int fill,
+                       unsigned colour)
+{
+    fill_circle(cx, cy, r, info_colours.faint);
+    /* The base over the fill, so their join is not blended with the track */
+    gauge_arc(cx, cy, r, MIN(256, base + fill) * 4, colour);
+    gauge_arc(cx, cy, r, MIN(256, base) * 4, info_colours.dim);
 }
 
 void info_cards_dashed(int x1, int x2, int y, int dash)
@@ -463,7 +472,7 @@ static void draw_line(void)
         {
             if (c->gauge >= 0)
             {
-                gauge_ring(x, INFO_LINE_Y, r, MIN(256, c->gauge),
+                gauge_ring(x, INFO_LINE_Y, r, c->gauge_base, c->gauge,
                            info_colours.gauge);
                 fill_circle(x, INFO_LINE_Y, r - GAUGE_W, info_colours.bg);
             }

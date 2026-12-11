@@ -3,7 +3,8 @@
  *
  * System Info: the player's state as info_cards.c's cards. Battery, CPU,
  * memory and storage are gauges, their rings filled by charge, how busy
- * the processor is, music buffered and space used; then running time with
+ * the processor is, RAM (the player's own, then music buffered) and space
+ * used; then running time with
  * the clock, and the version. A player with two processors has a card for
  * each, Main and Secondary.
  *
@@ -41,6 +42,7 @@
 #include "speech/talk.h"
 #include "system/app_util.h"
 #include "audio/buffering.h"
+#include "core_alloc.h"
 #include "audio/playback.h"
 #include "widgets/yesno.h"
 #include "widgets/splash.h"
@@ -238,17 +240,22 @@ static long ram_kib(void)
     return MEMORYSIZE * 1024L;
 }
 
+/* The ring is the whole RAM: the player's own share (firmware, theme,
+ * fonts, the database in RAM, art), then the music buffered, then the
+ * buffer still empty as the track */
 static void memory_card(struct info_card *c)
 {
     struct buffering_debug d;
-    size_t len = audio_get_filebuflen();
+    unsigned long long ram = ram_kib() * 1024ULL;
+    size_t len = audio_get_filebuflen(), spare = core_available();
+    unsigned long long player = ram > len + spare ? ram - len - spare : 0;
     char s[24], t[24];
 
     buffering_get_debugdata(&d);
     c->name = str(LANG_SYSINFO_MEMORY);
     c->icon = IC_MEMORY;
-    c->gauge = len ? (int)((unsigned long long)d.buffered_data * 256 / len)
-                   : -1;
+    c->gauge_base = (int)(player * 256 / ram);
+    c->gauge = (int)((unsigned long long)d.buffered_data * 256 / ram);
     size_text(s, sizeof s, audio_buffer_size() >> 10);
     size_text(t, sizeof t, ram_kib());
     snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_MUSIC_BUFFER), s,
