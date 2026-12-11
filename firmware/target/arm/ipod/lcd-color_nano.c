@@ -31,6 +31,7 @@
 #include "system.h"
 #include "hwcompat.h"
 #include "backlight-target.h"
+#include "backlight.h"
 #include "lcd-ipodcolor-swap.h"
 #include "lcd-slide.h"
 
@@ -39,6 +40,19 @@
 #define LCD_CNTL_WRITE_TO_GRAM          0x22
 #define LCD_CNTL_HORIZ_RAM_ADDR_POS     0x44
 #define LCD_CNTL_VERT_RAM_ADDR_POS      0x45
+
+#if CONFIG_LCD == LCD_IPODCOLOR
+/* lcd_type 0 and 2: the panel is portrait, 176 by 220, and refreshes its
+   lines one after another, each one of our columns, from our right edge
+   leftwards. Register 0x18 sets the order it takes pixels in: ROWS, along
+   our rows, where each row crosses the refresh and a changing picture shows
+   in diagonal pieces for a frame; or COLUMNS, along the panel's own lines,
+   which the refresh then shows whole, the old one or the new. The order and
+   its pacing below are RockWheel's (github.com/ssarkisy/RockWheel). */
+#define LCD_TYPE0_ENTRY_MODE            0x18
+#define LCD_TYPE0_ENTRY_ROWS            0x6
+#define LCD_TYPE0_ENTRY_COLUMNS         0x0
+#endif
 
 /*** globals ***/
 int lcd_type = 1; /* 0,2 = "old" Color/Photo; 1,3 = similar to HD66789R */
@@ -175,6 +189,10 @@ static void lcd_setup_drawing_region(int x, int y, int width, int height)
 
     /* setup the drawing region */
     if ((lcd_type&1) == 0) {
+#if CONFIG_LCD == LCD_IPODCOLOR
+        /* lcd_update_rect() leaves the panel taking columns */
+        lcd_cmd_data(LCD_TYPE0_ENTRY_MODE, LCD_TYPE0_ENTRY_ROWS);
+#endif
         /* x0 and x1 need to be swapped until 
          * proper direction setup is added */
         lcd_cmd_data(0x12, y0);      /* start vert */
@@ -334,6 +352,38 @@ void lcd_enable(bool on)
 }
 #endif /* HAVE_LCD_ENABLE */
 
+#if CONFIG_LCD == LCD_IPODCOLOR
+static void lcd_update_rect_columns(int x, int y, int width, int height,
+    const fb_data *(*column)(int px, int y, int height, int *stride));
+
+/* The frame lcd_slide_rect() is sending, for slide_column() */
+static struct
+{
+    int x, y, height, split, left_x, right_x;
+    const fb_data *left, *right;
+} slide;
+
+/* A transition's column at px, from row y: each row's pixel from the screen
+   its side of the split shows, and the screen's own in a row the pairs take
+   in past the rectangle */
+static const fb_data *slide_column(int px, int y, int height, int *stride)
+{
+    static fb_data col[LCD_HEIGHT];
+    int i = px - slide.x;
+
+    for (int r = 0; r < height; r++)
+    {
+        int row = y + r, at = row * LCD_WIDTH;
+        col[r] = row < slide.y || row >= slide.y + slide.height
+                 ? *FBADDR(px, row)
+                 : i < slide.split ? slide.left[at + slide.left_x + i]
+                 : slide.right[at + slide.right_x + i - slide.split];
+    }
+    *stride = 1;
+    return col;
+}
+#endif
+
 bool lcd_slide_rect(int x, int y, int width, int height, int split,
                     const fb_data *left, int left_x,
                     const fb_data *right, int right_x)
@@ -350,6 +400,21 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
 #endif
     if (y + height > LCD_HEIGHT)
         height = LCD_HEIGHT - y;
+#if CONFIG_LCD == LCD_IPODCOLOR
+    if ((lcd_type & 1) == 0)
+    {
+        slide.x = x;
+        slide.y = y;
+        slide.height = height;
+        slide.split = split;
+        slide.left = left;
+        slide.left_x = left_x;
+        slide.right = right;
+        slide.right_x = right_x;
+        lcd_update_rect_columns(x, y, width, height, slide_column);
+        return true;
+    }
+#endif
 
     lcd_setup_drawing_region(x0, y, w0, height);
     for (int r = y; r < y + height; r++)
@@ -376,6 +441,155 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
     return true;
 }
 
+#if CONFIG_LCD == LCD_IPODCOLOR
+/* The rectangle within the screen; false if nothing's left of it */
+static bool clip_rect(int *x, int *y, int *width, int *height)
+{
+    if (*x < 0)
+    {
+        *width += *x;
+        *x = 0;
+    }
+    if (*y < 0)
+    {
+        *height += *y;
+        *y = 0;
+    }
+    if (*x + *width > LCD_WIDTH)
+        *width = LCD_WIDTH - *x;
+    if (*y + *height > LCD_HEIGHT)
+        *height = LCD_HEIGHT - *y;
+    return *width > 0 && *height > 0;
+}
+
+/* Writes 'pairs' pairs of pixels down a column, from 'src', 'stride' apart,
+   to LCD IF. Not inlined: its loop stays in registers then */
+static NO_INLINE void lcd_write_column(const fb_data *src, int stride,
+                                       int pairs)
+{
+    do {
+        unsigned long p = src[0] | ((unsigned long)src[stride] << 16);
+        src += 2*stride;
+#ifdef HAVE_LCD_PHOTO_LAB
+        if (!lcd_lab_raw)
+#endif
+            p = lcd_panel_pair(p);
+        while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_TXOK)); /* FIFO wait */
+        LCD2_BLOCK_DATA = p;                          /* output 2 pixels */
+    } while (--pairs);
+}
+
+/* The panel's region for a rectangle sent column by column, in the order
+   the panel refreshes them */
+static void lcd_columns_region(int x, int y, int width, int height)
+{
+    lcd_cmd_data(LCD_TYPE0_ENTRY_MODE, LCD_TYPE0_ENTRY_COLUMNS);
+    lcd_cmd_data(0x12, y);                                 /* start vert */
+    lcd_cmd_data(0x13, (LCD_WIDTH - 1) - (x + width - 1)); /* start horiz */
+    lcd_cmd_data(0x15, y + height - 1);                    /* end vert */
+    lcd_cmd_data(0x16, (LCD_WIDTH - 1) - x);               /* end horiz */
+}
+
+/* The panel's frame time. A write that crosses the screen as fast as the
+   refresh does never meets it, wherever each starts, so each column gets
+   1/LCD_WIDTH of a frame; at 16.0 or 17 ms the two meet now and then, and
+   that frame shows the picture cut along a column. */
+#define LCD_FRAME_US        16667
+/* Paced from this height. A thinner bar isn't: from one step to the next
+   only its end changes, so a cut through it can't show */
+#define LCD_PACE_HEIGHT     12
+/* The LCD bus at the CPU's clock: a pixel in about 26 of its cycles, a
+   screen in 12 ms at 80 MHz and 31 at 30 */
+#define LCD_BUS_CYCLES_PX   26
+
+/* The framebuffer's column at px, from row y */
+static const fb_data *fb_column(int px, int y, int height, int *stride)
+{
+    (void)height;
+    *stride = LCD_WIDTH;
+    return FBADDR(px, y);
+}
+
+/* lcd_type 0 and 2: the rectangle column by column, in the order the panel
+   refreshes them, at the panel's pace, each column from column() */
+static void lcd_update_rect_columns(int x, int y, int width, int height,
+    const fb_data *(*column)(int px, int y, int height, int *stride))
+{
+    /* paced where a cut could be seen: not in a bar, nor with the light
+       off, unless boosted for a whole screen, as for a button's redraw,
+       which may come before the backlight thread lights the screen */
+    bool pace = height >= LCD_PACE_HEIGHT;
+#if defined(HAVE_BACKLIGHT) && !defined(BOOTLOADER)
+    if (pace && !is_backlight_on(true))
+        pace = cpu_frequency == CPUFREQ_MAX &&
+               width == LCD_WIDTH && height == LCD_HEIGHT;
+#endif
+
+    /* the pixels go in pairs down each column */
+    height += y & 1;
+    y &= ~1;
+    height = (height + 1) & ~1;
+    if (y + height > LCD_HEIGHT)
+        height = LCD_HEIGHT - y;
+
+    /* a column's slot, in 1/16 us */
+    const unsigned long step = (LCD_FRAME_US << 4) / LCD_WIDTH;
+
+#if defined(HAVE_ADJUSTABLE_CPU_FREQ) && !defined(BOOTLOADER)
+    /* boosted if its columns don't fit their slots at this clock, as a
+       whole screen's don't at 30 MHz. Not with interrupts off (a panic's
+       screen), nor on the COP, where nothing needs the pace */
+    const bool boost = pace && cpu_frequency != CPUFREQ_MAX &&
+                       irq_enabled() && CURRENT_CORE == CPU &&
+                       (unsigned long)height * (LCD_BUS_CYCLES_PX << 4) >
+                       step * (cpu_frequency / 1000000);
+    if (boost)
+        cpu_boost(true);
+#endif
+
+    lcd_columns_region(x, y, width, height);
+
+    /* horiz runs against our x: the rightmost column goes first */
+    int px = x + width - 1;
+    const int column_bytes = height * sizeof(fb_data);
+    unsigned long slot = USEC_TIMER << 4;
+
+    while (width > 0) {
+        int c, columns = width;
+
+        /* calculate how much we can do in one go */
+        if (columns * column_bytes > 0x10000)
+            columns = 0x10000 / column_bytes;
+
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL1;
+        LCD2_BLOCK_CONFIG = LCD_BLOCK_CONFIG | (columns * column_bytes - 1);
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL2;
+
+        for (c = 0; c < columns; c++, px--) {
+            int stride;
+            const fb_data *src = column(px, y, height, &stride);
+            lcd_write_column(src, stride, height / 2);
+
+            /* to the next column's slot, if there's one */
+            slot += step;
+            if (pace && (c < columns - 1 || width > columns))
+                while ((long)(slot - (USEC_TIMER << 4)) > 0);
+        }
+
+        /* transfer of the block finished */
+        while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_READY));
+        LCD2_BLOCK_CONFIG = 0;
+
+        width -= columns;
+    }
+
+#if defined(HAVE_ADJUSTABLE_CPU_FREQ) && !defined(BOOTLOADER)
+    if (boost)
+        cpu_boost(false);
+#endif
+}
+#endif /* CONFIG_LCD == LCD_IPODCOLOR */
+
 /* Update a fraction of the display. */
 void lcd_update_rect(int x, int y, int width, int height)
 {
@@ -393,6 +607,14 @@ void lcd_update_rect(int x, int y, int width, int height)
 #endif
     if (lcd_hold_rect(x, y, width, height))
         return;
+#if CONFIG_LCD == LCD_IPODCOLOR
+    if ((lcd_type & 1) == 0)
+    {
+        if (clip_rect(&x, &y, &width, &height))
+            lcd_update_rect_columns(x, y, width, height, fb_column);
+        return;
+    }
+#endif
 
     /* Ensure both x and width are even to be able to read 32-bit aligned 
      * data from lcd_framebuffer */
