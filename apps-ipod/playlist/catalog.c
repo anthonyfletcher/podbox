@@ -542,9 +542,6 @@ bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
     size_t dirlen, max_name;
     bool do_save = false;
     char *sep = strrchr(pl_name, PATH_SEPCH);
-    /* FAT ignores case, so case is ignored in telling the playlist's own
-     * name from another file's */
-    bool own_name = curr_pl_name && !strcasecmp(curr_pl_name, pl_name);
 
     if (sep)
     {
@@ -562,15 +559,6 @@ bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
         strmemccpy(name, pl_name, sizeof(name));
     }
     remove_extension(name);
-
-    /* The wheel charset has no lowercase, so a lowercase prefill can't be
-     * retyped; the playlist's own name keeps its case, since accepting it
-     * as it stands needs no retyping. ASCII only, to leave UTF-8 sequences
-     * intact. */
-    if (!own_name)
-        for (char *u = name; *u; u++)
-            if (*u >= 'a' && *u <= 'z')
-                *u -= 'a' - 'A';
 
     /* Leave room for the separator, ".m3u8" and the terminator. Guarded: the
      * subtraction is on size_t. */

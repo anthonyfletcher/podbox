@@ -47,8 +47,16 @@ static const ucschar_t default_charset[] = {
 static ucschar_t charset[CHARSET_MAX];
 static int charset_len;
 
+static bool is_letter(ucschar_t ch)
+{
+    return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
+}
+
+/* A lower-case letter is the cycle's capital, set down by word_case() */
 static int charset_index(ucschar_t ch)
 {
+    if (ch >= 'a' && ch <= 'z')
+        ch -= 'a' - 'A';
     for (int i = 0; i < charset_len; i++)
         if (charset[i] == ch)
             return i;
@@ -81,6 +89,20 @@ static void build_charset(void)
 }
 
 /* ---- the model ---------------------------------------------------------- */
+
+/* Capitalise Words: a capital typed at 'pos' goes into lower case when it
+ * follows a letter or an apostrophe, so each word keeps only its first */
+static ucschar_t word_case(const struct edit_line *s, int pos, ucschar_t ch)
+{
+    ucschar_t prev;
+
+    if (!global_settings.capitalise_words || ch < 'A' || ch > 'Z' || pos == 0)
+        return ch;
+    prev = s->text[pos - 1];
+    if (is_letter(prev) || prev == '\'')
+        return ch + ('a' - 'A');
+    return ch;
+}
 
 static void insert_at(struct edit_line *s, int pos, ucschar_t ch)
 {
@@ -124,7 +146,7 @@ static bool wheel_step(struct edit_line *s, int dir)
     idx = (idx + dir * mag) % charset_len;
     if (idx < 0)
         idx += charset_len;
-    s->text[s->caret - 1] = charset[idx];
+    s->text[s->caret - 1] = word_case(s, s->caret - 1, charset[idx]);
     return true;
 }
 

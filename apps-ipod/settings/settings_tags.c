@@ -453,6 +453,7 @@ static const struct tag_row tag_rows[] = {
 { "time format",         TAG_SYSTEM,                             "clock 12 24 hour" },
 { "lang",                TAG_SYSTEM,                             "language" },
 { "default codepage",    TAG_ADVANCED|TAG_SYSTEM,                "codepage character set encoding" },
+{ "capitalise words",    TAG_SYSTEM,                             "capitalize keyboard text entry upper lower case letters names" },
 { "glyphs",              TAG_ADVANCED|TAG_SYSTEM|TAG_APPEARANCE, "glyph cache font limit" },
 { "default browser",     TAG_LIBRARY|TAG_APPEARANCE,             "browser default" },
 { "wps select action",   TAG_APPEARANCE,                         "select action" },

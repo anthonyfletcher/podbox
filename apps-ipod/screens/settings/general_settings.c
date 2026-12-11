@@ -1353,8 +1353,11 @@ MENUITEM_FUNCTION_W_PARAM(browse_langs, 0, ID2P(LANG_LANGUAGE),
 /* Everything about what words the player uses and how it reads them: the
    language it speaks, the voice that speaks it, and the character set it
    assumes for tags that do not say. */
+MENUITEM_SETTING(capitalise_words, &global_settings.capitalise_words, NULL);
+
 MAKE_MENU(language_menu, ID2P(LANG_LANGUAGE_AND_TEXT), 0, Icon_Language,
-          &browse_langs, &voice_settings_menu, &codepage_setting);
+          &browse_langs, &voice_settings_menu, &codepage_setting,
+          &capitalise_words);
 
 /* Library: everything about what music the player knows about and how it is
    presented -- as against Playback, which is about what happens when it is

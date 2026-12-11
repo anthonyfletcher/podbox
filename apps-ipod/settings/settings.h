@@ -634,6 +634,7 @@ struct user_settings
     int show_filename_ext; /* show filename extensions in file browser?
                               0 = no, 1 = yes, 2 = only unknown 0 */
     int default_codepage;   /* set default codepage for tag conversion */
+    bool capitalise_words;  /* typed letters after a word's first in lower case */
     bool hold_lr_for_scroll_in_list; /* hold L/R scrolls the list left/right */
     bool play_selected; /* Plays selected file even in shuffle mode */
     int single_mode;    /* single mode - stop after every track, album, album artist,

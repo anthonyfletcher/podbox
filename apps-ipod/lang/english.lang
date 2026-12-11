@@ -30842,3 +30842,17 @@
     *: "already in the playlist, left out"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CAPITALISE_WORDS
+  desc: Setting under System > Language & Text: typed text keeps each word's first letter a capital and the rest lower case
+  user: core
+  <source>
+    *: "Capitalise Words"
+  </source>
+  <dest>
+    *: "Capitalise Words"
+  </dest>
+  <voice>
+    *: "Capitalise Words"
+  </voice>
+</phrase>
