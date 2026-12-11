@@ -327,12 +327,13 @@ static struct
 
 static void load_colours(void)
 {
-    ed.fg = dynamic_colors_resolve(global_settings.fg_color);
-    ed.bg = dynamic_colors_resolve(global_settings.bg_color);
-    ed.accent = dynamic_colors_resolve(global_settings.lss_color);
-    if (color_contrast(ed.accent, ed.bg) < 300)
-        ed.accent = ed.fg;
-    ed.dim = color_blend(ed.fg, ed.bg, 100);
+    struct screen_palette p;
+
+    dynamic_colors_screen(&p);
+    ed.fg = p.fg;
+    ed.bg = p.bg;
+    ed.accent = p.accent;
+    ed.dim = p.dim;
     ed.grid = color_blend(ed.bg, ed.fg, 28);
     ed.zero = color_blend(ed.bg, ed.fg, 90);
     ed.shade = color_blend(ed.bg, ed.accent, 70);

@@ -60,10 +60,11 @@ struct info_cards
     void (*leave)(void);
 };
 
-/* The colours, as the EQ editor takes them, for the hooks */
+/* The colours, as the EQ editor takes them, for the hooks; `gauge` is a
+ * gauge ring's fill */
 struct info_cards_colours
 {
-    unsigned fg, bg, accent, dim, faint, surface;
+    unsigned fg, bg, accent, gauge, dim, faint, surface;
 };
 extern struct info_cards_colours info_colours;
 

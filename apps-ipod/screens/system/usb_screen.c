@@ -39,7 +39,7 @@
 #include "system/app_util.h"    /* core_load_bmp */
 #include "system/debug_log.h"
 #include "core_alloc.h"
-#include "skin/skin_albumart_color.h" /* dynamic_colors_resolve */
+#include "skin/skin_albumart_color.h" /* dynamic_colors_screen */
 #include "viewers/text_viewer/text_viewer.h" /* text_viewer_places_changed */
 #include "screens/shortcuts.h"  /* shortcuts_file_changed */
 
@@ -95,6 +95,7 @@ static void volume_bar_update(void)
     {
         struct screen *screen = &screens[i];
         struct viewport vp, *last;
+        struct screen_palette pal;
         int w, x, y;
 
         vp.buffer = NULL;
@@ -105,9 +106,8 @@ static void volume_bar_update(void)
         x = (vp.width - w) / 2;
         y = vp.height - 3 * VOLUME_BAR_H;
 
-        screen->set_drawinfo(DRMODE_SOLID,
-                             dynamic_colors_resolve(global_settings.fg_color),
-                             dynamic_colors_resolve(global_settings.bg_color));
+        dynamic_colors_screen(&pal);
+        screen->set_drawinfo(DRMODE_SOLID, pal.fg, pal.bg);
         if (level == VOLUME_NONE)
         {
             screen->set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
@@ -230,6 +230,7 @@ static void usb_image_draw(struct screen *screen)
                             usb_mode_name() };
     unsigned nlines = lines[2] ? 3 : 2;
     struct viewport vp, *last;
+    struct screen_palette pal;
     int w, h, y;
 
     /* Trap: viewport_set_fullscreen() reads buffer before setting it */
@@ -239,10 +240,11 @@ static void usb_image_draw(struct screen *screen)
     last = screen->set_viewport(&vp);
     h = font_get(vp.font)->height;
 
+    dynamic_colors_screen(&pal);
     screen->set_drawmode(DRMODE_SOLID);
-    screen->set_foreground(dynamic_colors_resolve(global_settings.bg_color));
+    screen->set_foreground(pal.bg);
     screen->fillrect(0, 0, vp.width, vp.height);
-    screen->set_foreground(dynamic_colors_resolve(global_settings.fg_color));
+    screen->set_foreground(pal.fg);
     screen->set_drawmode(DRMODE_FG);
 
     y = MAX(0, (vp.height - usb_image_bm.height - h / 2 - (int)nlines * h)

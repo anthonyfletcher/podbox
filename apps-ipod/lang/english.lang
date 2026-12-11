@@ -31010,3 +31010,59 @@
     *: "Saved"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SYSINFO_CPU_MAIN
+  desc: System Info: the card for the main processor, on a player with two
+  user: core
+  <source>
+    *: "Main CPU"
+  </source>
+  <dest>
+    *: "Main CPU"
+  </dest>
+  <voice>
+    *: "Main C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_CPU_SECONDARY
+  desc: System Info: the card for the second processor, on a player with two
+  user: core
+  <source>
+    *: "Secondary CPU"
+  </source>
+  <dest>
+    *: "Secondary CPU"
+  </dest>
+  <voice>
+    *: "Secondary C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_BUSY
+  desc: System Info: how much of the last second a processor was working; %d is percent
+  user: core
+  <source>
+    *: "%d%% busy"
+  </source>
+  <dest>
+    *: "%d%% busy"
+  </dest>
+  <voice>
+    *: "busy"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_CPU_SHARE
+  desc: Signal Path: the share of the processor a stage takes; %d is percent
+  user: core
+  <source>
+    *: "%d%% of the CPU"
+  </source>
+  <dest>
+    *: "%d%% of the CPU"
+  </dest>
+  <voice>
+    *: "of the C P U"
+  </voice>
+</phrase>
