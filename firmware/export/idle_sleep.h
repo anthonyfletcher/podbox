@@ -4,8 +4,9 @@
  * Idle sleep: idle time, a held Play and the Sleep Timer's end put the player
  * to sleep, dark with everything kept in memory, instead of powering it off.
  * Any use wakes it on the screen it was showing. It powers off after Turn Off
- * After Sleep's hours of sleep on battery, or after 10 minutes of it below
- * 20 %. Ported from RockWheel (ssarkisy/RockWheel).
+ * After Sleep's hours of sleep on battery (on Auto, also once it has used 5 %
+ * of the battery), or after 10 minutes of it below 20 %. Ported from
+ * RockWheel (ssarkisy/RockWheel).
  ****************************************************************************/
 #ifndef _IDLE_SLEEP_H_
 #define _IDLE_SLEEP_H_

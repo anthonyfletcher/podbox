@@ -22,11 +22,15 @@
 #include "usb.h"
 #include "idle_sleep.h"
 
-/* Auto lets the sleep take this share of Battery Capacity, at the player's
-   SLEEP_CURRENT_UA, within these bounds */
+/* Auto lets the sleep take this share of Battery Capacity: as long as that
+   takes at the player's SLEEP_CURRENT_UA, within these bounds, or until the
+   level has read that much below the highest it read in the sleep for
+   SLEEP_DROP_TICKS, whichever comes first. The highest, not the first: the
+   level climbs back for a while once the player has stopped working. */
 #define SLEEP_AUTO_PERCENT     5
 #define SLEEP_AUTO_MIN_HOURS   2
 #define SLEEP_AUTO_MAX_HOURS   24
+#define SLEEP_DROP_TICKS       (5 * 60 * HZ)
 #define SLEEP_HOUR_TICKS       (60 * 60 * HZ)
 /* Below this battery level the sleep powers off after SLEEP_LOW_TICKS,
    whatever Turn Off After Sleep says */
@@ -47,6 +51,9 @@ static long sleep_event_tick;   /* last_event_tick as it fell asleep */
 static long sleep_retry_tick;
 static long last_event_seen;    /* last_event_tick at the latest step */
 static int poweroff_choice;     /* Turn Off After Sleep */
+static int level_top;           /* the highest level read asleep, or -1 */
+static bool level_dropped;      /* SLEEP_AUTO_PERCENT under it, since: */
+static long level_dropped_tick;
 
 static volatile bool sleep_requested;
 static volatile bool sleep_off_requested;
@@ -77,6 +84,26 @@ static long poweroff_ticks(void)
     mh = MAX(mh, SLEEP_AUTO_MIN_HOURS * 1000L);
     mh = MIN(mh, SLEEP_AUTO_MAX_HOURS * 1000L);
     return mh * (SLEEP_HOUR_TICKS / 1000);
+}
+
+/* Auto's measured limit: true once the sleep has taken its share */
+static bool auto_share_spent(int level, long tick)
+{
+    if (poweroff_choice != 0 || level < 0)
+        return false;
+    if (level > level_top)
+        level_top = level;
+    if (level_top - level < SLEEP_AUTO_PERCENT)
+    {
+        level_dropped = false;
+        return false;
+    }
+    if (!level_dropped)
+    {
+        level_dropped = true;
+        level_dropped_tick = tick;
+    }
+    return TIME_AFTER(tick, level_dropped_tick + SLEEP_DROP_TICKS);
 }
 
 /* ---- going to sleep and waking ------------------------------------------ */
@@ -114,6 +141,8 @@ static void sleep_enter(bool pause)
     button_queue_post(SYS_SLEEP_FLUSH, 0);
     sleeping = true;
     sleep_since = current_tick;
+    level_top = -1;
+    level_dropped = false;
     sleep_event_tick = last_event_seen;
     sleep_retry_tick = current_tick;
 #ifdef HAVE_IDLE_SLEEP_LCD
@@ -196,6 +225,8 @@ static void asleep_step(long last_event, long tick)
         /* the hours start as it is unplugged; a held Play's power-off goes
            ahead only where the player can power off on one */
         sleep_since = tick;
+        level_top = -1;
+        level_dropped = false;
         sleep_clock(false);
 #ifdef HAVE_POWEROFF_WHILE_CHARGING
         if (sleep_off_requested && TIME_AFTER(tick, sleep_retry_tick))
@@ -213,9 +244,10 @@ static void asleep_step(long last_event, long tick)
     const long slept = tick - sleep_since;
     const long most = poweroff_ticks();
     const int level = battery_level();
+    const bool spent = auto_share_spent(level, tick);
 
     if ((sleep_off_requested
-         || (most >= 0 && slept >= most)
+         || (most >= 0 && slept >= most) || spent
          || (level >= 0 && level < SLEEP_LOW_PERCENT
              && slept >= SLEEP_LOW_TICKS))
         && TIME_AFTER(tick, sleep_retry_tick))
