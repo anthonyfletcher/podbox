@@ -47,7 +47,10 @@
 #include "database/tagcache.h"
 #include "system/bg_task.h"    /* bg_task_halt */
 #include "screens/system/usb_screen.h"
+#include "input/pad.h"
+#ifdef HAVE_ARCADE
 #include "games/arcade/shell.h"   /* shell_power_off */
+#endif
 #include "metadata/book_resume.h"
 #include "screens/playback/wps.h"      /* pause_action, unpause_action */
 #include "screens/browse/browser.h"  /* browser_flush, browser_restore */
@@ -187,7 +190,9 @@ static bool clean_shutdown(enum shutdown_type sd_type,
         {
             output_sound_save();
             book_resume_save();
+#ifdef HAVE_ARCADE
             shell_power_off();
+#endif
 
             /* audio_stop_recording == audio_stop for HWCODEC */
             audio_stop();

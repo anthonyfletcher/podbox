@@ -44,7 +44,10 @@
 #include "screens/browse/browser.h"
 #include "screens/browse/browser_db.h"
 #include "screens/browse/ebook_shelf.h"
+#include "input/pad.h"
+#ifdef HAVE_ARCADE
 #include "games/arcade/shelf.h"
+#endif
 #include "files/file_index.h"
 #include "screens/playback/wps.h"
 #include "playlist/playlist.h"
@@ -72,7 +75,6 @@
 #ifdef USB_ENABLE_AUDIO
 #include "usbstack/usb_audio.h"
 #endif
-#include "input/pad.h"
 
 struct root_items {
     int (*function)(void* param);
@@ -932,7 +934,11 @@ static int books_scrn(void* param)
 static int arcade_scrn(void* param)
 {
     (void)param;
+#ifdef HAVE_ARCADE
     return arcade_shelf_run();
+#else
+    return GO_TO_PREVIOUS;
+#endif
 }
 
 /* Spun.
@@ -1922,8 +1928,11 @@ static int item_callback(int action,
             else if (this_item == &arcade_item)
             {
                 /* On from the start, and shown once the File Index has
-                 * found a game: one header read, on the same terms. */
+                 * found a game: one header read, on the same terms. A
+                 * player without the Arcade never shows it. */
+#ifdef HAVE_ARCADE
                 if (!file_index_has_games())
+#endif
                     return ACTION_EXIT_MENUITEM;
             }
         break;

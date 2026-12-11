@@ -33,4 +33,10 @@
 #error "No button roles for this CONFIG_KEYPAD"
 #endif
 
+/* The Arcade's carts are played on the five buttons around the click
+ * wheel. A pad without them has no Arcade; SOURCES tests the same pad. */
+#if CONFIG_KEYPAD == IPOD_4G_PAD
+#define HAVE_ARCADE
+#endif
+
 #endif /* PAD_H */

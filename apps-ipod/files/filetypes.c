@@ -26,7 +26,10 @@
 #include "filetypes.h"
 #include "viewers/text_viewer/text_viewer.h"
 #include "viewers/image_viewer/image_viewer_pub.h"
+#include "input/pad.h"
+#ifdef HAVE_ARCADE
 #include "games/arcade/shell.h"
+#endif
 #include "dir.h"
 #include "file.h"
 #include "draw/icon_bitmaps.h"
@@ -103,7 +106,9 @@ static const struct filetype_inbuilt inbuilt_filetypes[] = {
     { "ppm",  FILE_ATTR_IMG },
     { "gif",  FILE_ATTR_IMG },
     { "webp", FILE_ATTR_IMG },
+#ifdef HAVE_ARCADE
     { "pbg",  FILE_ATTR_GAME },
+#endif
 };
 
 struct fileattr_icon_voice {
@@ -436,9 +441,11 @@ bool filetype_open_core_viewer(int attr, const char *file, int *rc)
         case FILE_ATTR_IMG:
             *rc = image_viewer(file);
             return true;
+#ifdef HAVE_ARCADE
         case FILE_ATTR_GAME:
             *rc = arcade_play(file);
             return true;
+#endif
     }
     return false;
 }

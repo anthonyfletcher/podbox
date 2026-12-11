@@ -217,6 +217,8 @@ screens/covers/artist_portraits.c
 screens/covers/carousel.c
 #endif
 
+/* HAVE_ARCADE in input/pad.h: the pad the carts are played on */
+#if CONFIG_KEYPAD == IPOD_4G_PAD
 games/arcade/music_bar.c
 games/arcade/music_clock.c
 games/arcade/music_mood.c
@@ -261,6 +263,7 @@ games/arcade/cells_arm.S
 games/arcade/draw_arm.S
 games/arcade/links_arm.S
 #endif
+#endif /* the Arcade */
 
 screens/settings/display_settings.c
 screens/settings/eq_settings.c
