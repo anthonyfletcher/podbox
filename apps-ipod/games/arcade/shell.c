@@ -710,8 +710,10 @@ static void present_wait(void)
 }
 
 /* Panel rows to a game row: two where the screen is twice the game's 160
- * wide, else one, as on the iPod 4G's 160x128, centred in its height */
+ * wide, else one, as on the iPod 4G's 160x128 and the photo's 220x176,
+ * centred both ways */
 #define PRESENT_SCALE (LCD_WIDTH >= 2 * 160 ? 2 : 1)
+#define PRESENT_X0    ((LCD_WIDTH - 160 * PRESENT_SCALE) / 2)
 #define PRESENT_Y0    ((LCD_HEIGHT - 120 * PRESENT_SCALE) / 2)
 
 #if PRESENT_SCALE == 1
@@ -722,7 +724,8 @@ static void present_rows(const struct arcade_screen *s, void *fb, int stride,
 
     for (int y = r0; y <= r1; y++) {
         const uint8_t *src = s->px + y * s->width;
-        uint16_t *d = (uint16_t *)fb + (PRESENT_Y0 + y) * stride;
+        uint16_t *d = (uint16_t *)fb + (PRESENT_Y0 + y) * stride
+                      + PRESENT_X0;
 
         for (int x = 0; x < w; x++)
             d[x] = (uint16_t)lut2[src[x]];
@@ -995,6 +998,8 @@ static void take_screen(struct viewport *vp)
         banner_until += current_tick - banner_away;
     viewportmanager_theme_enable(SCREEN_MAIN, false, vp);
     lcd_set_backdrop(NULL);
+    /* black around a game smaller than the screen, whatever the theme's */
+    lcd_set_background(LCD_BLACK);
     lcd_clear_display();
     lcd_update();
     wheel_events(false);

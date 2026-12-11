@@ -248,8 +248,37 @@ static void logo_halve(uint32_t *rgb, int *w, int *h)
     *h = hh;
 }
 
-/* Cart c's logo into slot s, halved until it fits size; false when it has
- * none, or it is damaged */
+/* A logo down to tw x th, each pixel the average of the block of the
+ * original it covers: for a cell that halving would leave a quarter empty,
+ * where a whole logo a little soft beats a sharp one too small */
+static void logo_fit(uint32_t *rgb, int *w, int *h, int tw, int th)
+{
+    static uint32_t out[LOGO_PX];
+    for (int y = 0; y < th; y++)
+        for (int x = 0; x < tw; x++)
+        {
+            int x0 = x * *w / tw, x1 = ((x + 1) * *w + tw - 1) / tw;
+            int y0 = y * *h / th, y1 = ((y + 1) * *h + th - 1) / th;
+            uint32_t r = 0, g = 0, b = 0, n = 0;
+            for (int sy = y0; sy < y1; sy++)
+                for (int sx = x0; sx < x1; sx++, n++)
+                {
+                    uint32_t v = rgb[sy * *w + sx];
+                    r += v >> 16 & 0xff;
+                    g += v >> 8 & 0xff;
+                    b += v & 0xff;
+                }
+            out[y * tw + x] = (r + n / 2) / n << 16 | (g + n / 2) / n << 8
+                              | (b + n / 2) / n;
+        }
+    memcpy(rgb, out, sizeof(out[0]) * tw * th);
+    *w = tw;
+    *h = th;
+}
+
+/* Cart c's logo into slot s, halved until it fits size, or fitted to it
+ * where a half would be too small; false when it has none, or it is
+ * damaged */
 static bool logo_load(int c, int s, const struct dim *size,
                       const struct img_filter *filter)
 {
@@ -271,7 +300,19 @@ static bool logo_load(int c, int s, const struct dim *size,
     int ow = w, oh = h;
     while (size && size->width > 0 && size->height > 0 && w > 1 && h > 1
            && (w > size->width || h > size->height))
+    {
+        if (w / 2 < size->width * 3 / 4 && h / 2 < size->height * 3 / 4)
+        {
+            if (w * size->height > h * size->width)
+                logo_fit(rgb, &w, &h, size->width,
+                         MAX(1, h * size->width / w));
+            else
+                logo_fit(rgb, &w, &h, MAX(1, w * size->height / h),
+                         size->height);
+            break;
+        }
         logo_halve(rgb, &w, &h);
+    }
     /* A halved logo falls short of the row's art cell by the remainder;
      * its edge pixels are repeated out to fill the cell, up to one either
      * side, or the row behind shows through the gap */
