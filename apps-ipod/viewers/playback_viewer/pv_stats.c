@@ -831,6 +831,8 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
             }
             if (e->valid_ts && e->ts > ti->last_ts)
                 ti->last_ts = e->ts;
+            if (!ti->file_key || e->ts >= ti->last_ts)
+                ti->file_key = path == e->path ? key : path_key(path);
 #ifdef HAVE_ALBUMART
             /* A song's picture is its album's -- the same key the album row
              * takes. */

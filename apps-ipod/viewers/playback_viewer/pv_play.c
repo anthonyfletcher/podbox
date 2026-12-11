@@ -40,8 +40,10 @@
 #include "database/tagcache.h"
 #include "widgets/splash.h"
 #include "system/app_util.h"            /* warn_on_pl_erase */
+#include "system/strutil.h"             /* open_utf8 */
 #include "playlist/playlist.h"
 #include "pv_names.h"                   /* PV_NAME_MAX */
+#include "pv_stats.h"                   /* pv_stats_top */
 #include "pv_play.h"
 
 /* Tracks an album is ordered in one go. Past this it is played in the order
@@ -361,8 +363,20 @@ static int insert_in_track_order(struct queue *q,
     return added;
 }
 
+/* A song's file from the key its row keeps, when the database still holds
+ * it. Exact where the name is not: the name may be trimmed or cut short. */
+static bool song_path(struct tagcache_search *tcs, uint64_t key, char *path,
+                      long size)
+{
+    int idx = key ? tagcache_find_key(key) : -1;
+
+    return idx >= 0 && tagcache_retrieve(tcs, idx, tag_filename, path, size);
+}
+
 int pv_play_target(const struct pv_target *t)
 {
+    static char path[MAX_PATH];         /* off the main stack */
+    struct tagcache_search tcs;
     struct queue q;
     bool narrowed, usb;
     int found, added;
@@ -377,6 +391,24 @@ int pv_play_target(const struct pv_target *t)
     }
 
     cpu_boost(true);
+
+    if (t->kind == PV_TARGET_SONG && t->file_key
+        && tagcache_search(&tcs, tag_filename))
+    {
+        bool have = song_path(&tcs, t->file_key, path, sizeof(path));
+
+        tagcache_search_finish(&tcs);
+        if (have)
+        {
+            cpu_boost(false);
+            if (!warn_on_pl_erase_usb(&usb))
+                return usb ? -2 : -1;
+            cpu_boost(true);
+            q.open = false;
+            added = queue_add(&q, path) < 0 ? 0 : 1;
+            goto queued;
+        }
+    }
 
     if (t->kind == PV_TARGET_ALBUM)
     {
@@ -452,4 +484,46 @@ queued:
 
     playlist_start(0, 0, 0);
     return added;
+}
+
+#define TOP_SAVE 100
+
+int pv_play_save_top(const char *playlist)
+{
+    static const struct pv_agg *rows[TOP_SAVE];
+    static char path[MAX_PATH];
+    struct tagcache_search tcs;
+    int n, fd, written = 0;
+
+    if (!tagcache_is_usable())
+    {
+        splash(HZ, ID2P(LANG_TAGCACHE_BUSY));
+        return -1;
+    }
+
+    n = pv_stats_top(PV_T_TITLE, PV_RANK_PLAYS, rows, TOP_SAVE);
+    if (n <= 0)
+        return 0;
+    if (!tagcache_search(&tcs, tag_filename))
+        return -1;
+    fd = open_utf8(playlist, O_CREAT | O_WRONLY | O_TRUNC);
+    if (fd < 0)
+    {
+        tagcache_search_finish(&tcs);
+        return -1;
+    }
+
+    cpu_boost(true);
+    for (int i = 0; i < n; i++)
+        if (song_path(&tcs, rows[i]->file_key, path, sizeof(path))
+            && fdprintf(fd, "%s\n", path) > 0)
+            written++;
+    cpu_boost(false);
+
+    close(fd);
+    tagcache_search_finish(&tcs);
+    /* Not a file of nothing left lying in the playlists */
+    if (written == 0)
+        remove(playlist);
+    return written;
 }

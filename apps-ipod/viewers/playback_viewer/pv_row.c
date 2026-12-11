@@ -16,6 +16,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include <file.h>
+#include "dir.h"
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
@@ -44,6 +45,7 @@
 #include "pv_badges.h"
 #include "pv_tiles.h"
 #include "pv_play.h"
+#include "playlist/catalog.h"   /* the playlist folder, for Top 100 */
 #include "pv_row.h"
 #include "speech/talk.h"
 
@@ -832,6 +834,31 @@ static void repaint(int year)
  * ACTION_STD_CANCEL as "the callback asked us to exit" when the action it was
  * given was ACTION_STD_OK; anything else falls through to its own handling,
  * which for CANCEL leaves without the root-menu return. */
+/* Save Top 100 as Playlist: the year shown, named for it, in the playlist
+ * folder */
+static void save_top(int year)
+{
+    static char dir[MAX_PATH], name[48], file[MAX_PATH];
+    int written;
+
+    catalog_get_directory(dir, sizeof(dir));
+    if (!dir_exists(dir))
+        mkdir(dir);
+    snprintf(name, sizeof(name), str(LANG_PV_TOP100_NAME),
+             year == PV_YEAR_ALL ? (const char *)str(LANG_PV_ALL_TIME)
+                                 : pfmt_year(year));
+    snprintf(file, sizeof(file), "%s/%s.m3u8", dir, name);
+
+    splash(0, ID2P(LANG_WAIT));
+    written = pv_play_save_top(file);
+    if (written > 0)
+        splashf(HZ * 2, str(LANG_PV_TOP100_SAVED), written, name);
+    else if (written == 0)
+        splash(HZ * 2, ID2P(LANG_PV_NO_PLAYS_YET));
+    else
+        splash(HZ * 2, ID2P(LANG_FAILED));
+}
+
 static int year_menu_action(int action, struct gui_synclist *lists)
 {
     (void)lists;
@@ -871,6 +898,7 @@ static int year_menu(int cur, bool *to_root, bool *reload)
      * a held Menu is for are then one press away, and the alternative -- a
      * menu whose two rows are "which year" and "settings" -- makes the year,
      * which is the reason this gesture exists, two presses deep. */
+    simplelist_addline("%s", str(LANG_PV_SAVE_TOP100));
     simplelist_addline("%s", str(LANG_PV_SETTINGS));
 
     info.selection = at;
@@ -884,6 +912,9 @@ static int year_menu(int cur, bool *to_root, bool *reload)
     pick = info.selection;
 
     if (pick == n + 1)
+        save_top(cur);
+
+    if (pick == n + 2)
     {
         if (do_menu(&spun_menu, NULL, NULL, false) == MENU_ATTACHED_USB)
             *to_root = true;

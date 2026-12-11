@@ -11,6 +11,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include "pv_log.h"
 #include "pv_names.h"
 
@@ -60,6 +61,10 @@ struct pv_agg
      * the log is not read again. 0 means it could not be resolved, which is
      * also what the cache uses for "no folder". */
     unsigned int  art_hash;
+    /* A song's file, as path_key() of where it was last played from, for
+     * finding it again by tagcache_find_key(): the name may be trimmed or
+     * cut short and no longer equal any tag. 0 on other rows. */
+    uint64_t      file_key;
     char          name[PV_NAME_MAX];
 };
 

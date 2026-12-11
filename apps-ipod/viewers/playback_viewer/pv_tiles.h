@@ -110,6 +110,7 @@ struct pv_target
     enum pv_target_kind kind;
     const char *name;      /* the artist, the album or the song */
     const char *artist;    /* narrows an album or a song; NULL if unknown */
+    uint64_t file_key;     /* a song's file (pv_agg.file_key), or 0 */
 };
 
 /* Where card 'idx' points, false for a card that points nowhere. Any card in

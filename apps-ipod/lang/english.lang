@@ -30968,3 +30968,45 @@
     *: "so far versus"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_PV_SAVE_TOP100
+  desc: Playback Report, the held-Menu list: save the 100 most played songs of the year shown as a playlist
+  user: core
+  <source>
+    *: "Save Top 100 as Playlist"
+  </source>
+  <dest>
+    *: "Save Top 100 as Playlist"
+  </dest>
+  <voice>
+    *: "Save Top 100 as Playlist"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_TOP100_NAME
+  desc: Playback Report: the name a Top 100 playlist is saved under; %s is the year, or All time
+  user: core
+  <source>
+    *: "Top 100 %s"
+  </source>
+  <dest>
+    *: "Top 100 %s"
+  </dest>
+  <voice>
+    *: "Top 100"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_TOP100_SAVED
+  desc: Playback Report: splash after saving a Top 100 playlist; %d is how many songs, %s the playlist's name
+  user: core
+  <source>
+    *: "Saved %d songs as %s"
+  </source>
+  <dest>
+    *: "Saved %d songs as %s"
+  </dest>
+  <voice>
+    *: "Saved"
+  </voice>
+</phrase>
