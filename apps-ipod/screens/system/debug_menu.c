@@ -62,6 +62,12 @@
 #ifdef HAVE_LCD_SHADOW_GREY
 #include "screens/system/lcd_lab.h"
 #endif
+#ifdef HAVE_LCD_PHOTO_LAB
+#include "screens/system/photo_lab.h"
+#endif
+#if defined(HAVE_ATA_POWER_OFF) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+#include "screens/system/wake_test.h"
+#endif
 #include "screens/system/codec_cop_check.h"
 #include "dircache.h"
 #include "draw/viewport.h"
@@ -2176,6 +2182,9 @@ static const struct {
 
         { "Database", dbg_tagcache_info, false, NULL },
         { "Directory cache", dbg_dircache_info, false, NULL },
+#if defined(HAVE_ATA_POWER_OFF) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+        { "Storage wake test", wake_test_screen, true, NULL },
+#endif
         { "Featured artists", dbg_featured, false, NULL },
         { "Split album artists", dbg_split_artists, false, NULL },
         { "Metadata log", dbg_metadatalog, false, &write_metadata_log },
@@ -2185,6 +2194,9 @@ static const struct {
           &do_screendump_instead_of_usb },
 #ifdef HAVE_LCD_SHADOW_GREY
         { "LCD lab", lcd_lab_screen, true, NULL },
+#endif
+#ifdef HAVE_LCD_PHOTO_LAB
+        { "LCD lab", photo_lab_screen, true, NULL },
 #endif
 
 #ifdef HAVE_USBSTACK

@@ -1724,11 +1724,11 @@ const struct settings_list settings[] = {
                        NULL, NULL, dsp_room_set_level),
     OFFON_SETTING(F_SOUNDSETTING, room_tail, LANG_ROOM_TAIL, false,
                   "room tail", dsp_room_set_tail),
-    /* The 5G's and 4G's CPUs have well under half the 6G's speed: they
-     * start lighter. The player's budget, not the headphones': no sound
+    /* The 5G's, 4G's and photo's CPUs have well under half the 6G's speed:
+     * they start lighter. The player's budget, not the headphones': no sound
      * profile carries it */
     CHOICE_SETTING(0, room_reflections, LANG_ROOM_REFLECTIONS,
-#if defined(IPOD_VIDEO) || defined(IPOD_4G)
+#if defined(IPOD_VIDEO) || defined(IPOD_4G) || defined(IPOD_COLOR)
                    ROOM_REFLECT_6,
 #else
                    ROOM_REFLECT_8,
@@ -1753,7 +1753,7 @@ const struct settings_list settings[] = {
      * +12 on the CS42L55 */
     INT_SETTING_NOWRAP(F_SOUNDSETTING, loudness_reference,
                        LANG_LOUDNESS_REFERENCE, -10, "loudness reference",
-#if defined(IPOD_VIDEO) || defined(IPOD_4G)
+#if defined(IPOD_VIDEO) || defined(IPOD_4G) || defined(IPOD_COLOR)
                        UNIT_DB, -60, 6, 1,
 #else
                        UNIT_DB, -60, 12, 1,
@@ -2045,6 +2045,8 @@ const struct settings_list settings[] = {
                    ID2P(LANG_CODEPAGE_JAPANESE),
                    ID2P(LANG_CODEPAGE_SIMPLIFIED), ID2P(LANG_CODEPAGE_KOREAN),
                    ID2P(LANG_CODEPAGE_TRADITIONAL), ID2P(LANG_CODEPAGE_UTF8)),
+    OFFON_SETTING(0, capitalise_words, LANG_CAPITALISE_WORDS, true,
+                  "capitalise words", NULL),
 
     OFFON_SETTING(0, warnon_erase_dynplaylist, LANG_WARN_ERASEDYNPLAYLIST_MENU,
                   true, "warn when erasing dynamic playlist",NULL),
@@ -2179,9 +2181,10 @@ const struct settings_list settings[] = {
     INT_SETTING(0, text_viewer_line_spacing, LANG_TEXT_VIEWER_LINE_SPACING, 0,
                 "text viewer line spacing", UNIT_INT, 0, 8, 1,
                 NULL, NULL, NULL),
-    /* A screen too short for the 22 point reads in the theme's own font */
+    /* A screen too short for the 20 point reads in the theme's own font */
     TEXT_SETTING(0, text_viewer_font_file, "text viewer font",
-                 LCD_HEIGHT >= 240 ? "22-noto-serif" : "",
+                 LCD_HEIGHT >= 240 ? "22-noto-serif" :
+                 LCD_HEIGHT >= 176 ? "20-noto-serif" : "",
                  FONT_DIR "/", ".fnt"),
     CHOICE_SETTING(0, text_viewer_footer, LANG_TEXT_VIEWER_FOOTER, 0,
                    "text viewer footer", "off,page,chapter,book", NULL, 4,
@@ -2777,6 +2780,9 @@ const struct settings_list settings[] = {
    BOOL_SETTING(0, shortcuts_replaces_qs, LANG_USE_SHORTCUTS_INSTEAD_OF_QS,
                   false, "shortcuts instead of quickscreen", off_on,
                   LANG_SHORTCUTS_INSTEAD, LANG_ON, NULL),
+    CHOICE_SETTING(0, menu_button, LANG_MENU_BUTTON, 0, "menu button",
+                   "main menu,back", NULL, 2,
+                   ID2P(LANG_MAIN_MENU), ID2P(LANG_BACK)),
     OFFON_SETTING(0, remember_list_positions, LANG_REMEMBER_LIST_POSITIONS,
                   false, "remember list positions", NULL),
     OFFON_SETTING(0, menu_returns_to_top, LANG_MENU_RETURNS_TO_TOP,

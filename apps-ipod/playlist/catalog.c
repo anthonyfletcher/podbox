@@ -50,6 +50,107 @@ enum catbrowse_status_flags{
     CATBROWSE_PLAYLIST
 };
 
+/* ---- the tracks a saved playlist already holds ---------------------------
+ *
+ * A hash of each path in the playlist being added to, so a track already in
+ * it is not added again. The set is kept between adds to the same playlist
+ * while the file is the size the last add left it; any other change reads
+ * the file again. A hash match is taken as the same track. Past SEEN_MOST
+ * paths nothing more is recorded, and what is unrecorded is let through. */
+#define SEEN_SLOTS 8192                 /* a power of two */
+#define SEEN_MOST  (SEEN_SLOTS * 3 / 4)
+
+static uint32_t seen[SEEN_SLOTS];       /* 0 is a free slot */
+static int seen_count;
+static char seen_playlist[MAX_PATH];
+static off_t seen_size = -1;            /* the file as the set left it */
+static int seen_skipped;
+
+static uint32_t seen_hash(const char *path)
+{
+    uint32_t h = 2166136261u;           /* FNV-1a, ASCII case folded */
+
+    for (; *path; path++)
+    {
+        unsigned char c = *path;
+
+        if (c >= 'A' && c <= 'Z')
+            c += 'a' - 'A';
+        h = (h ^ c) * 16777619u;
+    }
+    return h ? h : 1;
+}
+
+/* Whether 'path' is new to the playlist; recorded if it is */
+static bool seen_add(const char *path)
+{
+    uint32_t h = seen_hash(path);
+    unsigned i = h & (SEEN_SLOTS - 1);
+
+    while (seen[i])
+    {
+        if (seen[i] == h)
+            return false;
+        i = (i + 1) & (SEEN_SLOTS - 1);
+    }
+    if (seen_count < SEEN_MOST)
+    {
+        seen[i] = h;
+        seen_count++;
+    }
+    return true;
+}
+
+void catalog_seen_begin(int fd, const char *playlist, bool new_playlist)
+{
+    static char line[MAX_PATH];         /* off the main stack */
+    int rfd;
+
+    if (!new_playlist && seen_size >= 0 && ffilesize(fd) == seen_size
+        && !strcmp(playlist, seen_playlist))
+        return;
+
+    memset(seen, 0, sizeof(seen));
+    seen_count = 0;
+    seen_size = -1;
+    strmemccpy(seen_playlist, playlist, sizeof(seen_playlist));
+    if (new_playlist)
+        return;
+
+    rfd = open_utf8(playlist, O_RDONLY);
+    if (rfd < 0)
+        return;
+    while (read_line(rfd, line, sizeof(line)) > 0)
+        if (line[0] != '#' && line[0] != '\0')
+            seen_add(line);
+    close(rfd);
+}
+
+bool catalog_seen_new(const char *path)
+{
+    if (seen_add(path))
+        return true;
+    seen_skipped++;
+    return false;
+}
+
+void catalog_seen_end(int fd)
+{
+    seen_size = ffilesize(fd);
+}
+
+void catalog_seen_count_from_zero(void)
+{
+    seen_skipped = 0;
+}
+
+void catalog_seen_report(void)
+{
+    if (seen_skipped > 0)
+        splashf(HZ * 2, str(LANG_PLAYLIST_REPEATS_LEFT_OUT), seen_skipped);
+    seen_skipped = 0;
+}
+
 /* keep track of most recently used playlist */
 static char most_recent_playlist[MAX_PATH];
 /* we need playlist_dir_length for easy removal of playlist dir prefix */
@@ -271,6 +372,8 @@ static int add_track_to_playlist(char* filename, void* context)
 {
     struct add_track_context* c = (struct add_track_context*) context;
 
+    if (!catalog_seen_new(filename))
+        return 0;
     if (fdprintf(c->fd, "%s\n", filename) <= 0)
         return -1;
 
@@ -283,9 +386,10 @@ static int add_track_to_playlist(char* filename, void* context)
 }
 
 /* Add "sel" file into specified "playlist".  How to insert depends on type
-   of file */
-int catalog_insert_into(const char* playlist, bool new_playlist,
-                        const char* sel, int sel_attr)
+   of file. A track already in the playlist is left out; with 'ask', a single
+   one is added again if the user says so. */
+static int insert_into(const char* playlist, bool new_playlist,
+                       const char* sel, int sel_attr, bool ask)
 {
     int fd;
     int result = -1;
@@ -302,18 +406,27 @@ int catalog_insert_into(const char* playlist, bool new_playlist,
     }
     /* In case we're in the playlist directory */
     reload_directory();
+    if (ask)
+        catalog_seen_count_from_zero();
+    catalog_seen_begin(fd, playlist, new_playlist);
 
     if ((sel_attr & FILE_ATTR_MASK) == FILE_ATTR_AUDIO)
     {
+        const char *lines[] = { ID2P(LANG_PLAYLIST_ADD_AGAIN) };
+        const struct text_message message = { lines, 1 };
+
         /* append the selected file */
-        if (fdprintf(fd, "%s\n", sel) > 0)
+        if (!catalog_seen_new(sel)
+            && (!ask || gui_syncyesno_run_no_first(&message) != YESNO_YES))
+            result = 0;
+        else if (fdprintf(fd, "%s\n", sel) > 0)
             result = 0;
     }
     else if ((sel_attr & FILE_ATTR_MASK) == FILE_ATTR_M3U)
     {
-        /* append playlist */
-        int f, fs, i;
-        char buf[1024];
+        /* append playlist, a track at a time */
+        int f;
+        static char line[MAX_PATH];     /* off the main stack */
 
         if(strcasecmp(playlist, sel) == 0)
             goto exit;
@@ -322,26 +435,21 @@ int catalog_insert_into(const char* playlist, bool new_playlist,
         if (f < 0)
             goto exit;
 
-        i = lseek(f, 0, SEEK_CUR);
-        fs = ffilesize(f);
-        while (i < fs)
+        result = 0;
+        while (read_line(f, line, sizeof(line)) > 0)
         {
-            int n;
-
-            n = read(f, buf, sizeof(buf));
-            if (n <= 0)
+            if (line[0] == '#' || line[0] == '\0' || !catalog_seen_new(line))
+                continue;
+            if (fdprintf(fd, "%s\n", line) <= 0)
+            {
+                result = -1;
                 break;
-
-            if (write(fd, buf, n) < 0)
-                break;
-
-            i += n;
+            }
         }
 
-        if (i >= fs)
-            result = 0;
-
         close(f);
+        if (ask)
+            catalog_seen_report();
     }
     else if (sel_attr & ATTR_DIRECTORY)
     {
@@ -372,11 +480,26 @@ int catalog_insert_into(const char* playlist, bool new_playlist,
             add_track_to_playlist, &context);
 
         display_insert_count(context.count);
+        if (ask)
+            catalog_seen_report();
     }
 
 exit:
+    catalog_seen_end(fd);
     close(fd);
     return result;
+}
+
+int catalog_insert_into(const char* playlist, bool new_playlist,
+                        const char* sel, int sel_attr)
+{
+    return insert_into(playlist, new_playlist, sel, sel_attr, true);
+}
+
+int catalog_insert_quietly(const char* playlist, bool new_playlist,
+                           const char* sel, int sel_attr)
+{
+    return insert_into(playlist, new_playlist, sel, sel_attr, false);
 }
 
 bool catalog_view_playlists(void)
@@ -419,9 +542,6 @@ bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
     size_t dirlen, max_name;
     bool do_save = false;
     char *sep = strrchr(pl_name, PATH_SEPCH);
-    /* FAT ignores case, so case is ignored in telling the playlist's own
-     * name from another file's */
-    bool own_name = curr_pl_name && !strcasecmp(curr_pl_name, pl_name);
 
     if (sep)
     {
@@ -439,15 +559,6 @@ bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
         strmemccpy(name, pl_name, sizeof(name));
     }
     remove_extension(name);
-
-    /* The wheel charset has no lowercase, so a lowercase prefill can't be
-     * retyped; the playlist's own name keeps its case, since accepting it
-     * as it stands needs no retyping. ASCII only, to leave UTF-8 sequences
-     * intact. */
-    if (!own_name)
-        for (char *u = name; *u; u++)
-            if (*u >= 'a' && *u <= 'z')
-                *u -= 'a' - 'A';
 
     /* Leave room for the separator, ".m3u8" and the terminator. Guarded: the
      * subtraction is on size_t. */

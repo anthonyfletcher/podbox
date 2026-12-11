@@ -74,7 +74,7 @@ SERVER=${PODBOX_BUILD_SERVER:-}
 # no username is written down here either.
 REMOTE_ROOT=${PODBOX_BUILD_ROOT:-podbox-release}
 
-TARGETS="ipod6g ipodvideo ipod4g"
+TARGETS="ipod6g ipodvideo ipod4g ipodcolor"
 
 # The four releases, reused forever. Their tags are moved to each commit built.
 RELEASE=latest
@@ -91,6 +91,7 @@ player_name() {
         ipod6g)    echo "iPod Classic 6G/7G" ;;
         ipodvideo) echo "iPod Video 5G/5.5G" ;;
         ipod4g)    echo "iPod 4G (greyscale)" ;;
+        ipodcolor) echo "iPod photo / iPod with colour display" ;;
     esac
 }
 
@@ -101,6 +102,7 @@ asset_name() {
         ipod6g)    echo "rockbox-ipod6g.zip" ;;
         ipodvideo) echo "rockbox-ipodvideo-5g.zip" ;;
         ipod4g)    echo "rockbox-ipod4g.zip" ;;
+        ipodcolor) echo "rockbox-ipodcolor.zip" ;;
     esac
 }
 
@@ -111,6 +113,7 @@ notools_asset_name() {
         ipod6g)    echo "rockbox-ipod6g-no-tools.zip" ;;
         ipodvideo) echo "rockbox-ipodvideo-5g-no-tools.zip" ;;
         ipod4g)    echo "rockbox-ipod4g-no-tools.zip" ;;
+        ipodcolor) echo "rockbox-ipodcolor-no-tools.zip" ;;
     esac
 }
 
@@ -123,6 +126,7 @@ map_name() {
         ipod6g)    echo "symbols-ipod6g.map" ;;
         ipodvideo) echo "symbols-ipodvideo-5g.map" ;;
         ipod4g)    echo "symbols-ipod4g.map" ;;
+        ipodcolor) echo "symbols-ipodcolor.map" ;;
     esac
 }
 
@@ -131,6 +135,7 @@ sim_asset_name() {
         ipod6g)    echo "simulator-ipod6g.zip" ;;
         ipodvideo) echo "simulator-ipodvideo-5g.zip" ;;
         ipod4g)    echo "simulator-ipod4g.zip" ;;
+        ipodcolor) echo "simulator-ipodcolor.zip" ;;
     esac
 }
 
@@ -140,6 +145,7 @@ voices_asset_name() {
         ipod6g)    echo "voices-ipod6g.zip" ;;
         ipodvideo) echo "voices-ipodvideo-5g.zip" ;;
         ipod4g)    echo "voices-ipod4g.zip" ;;
+        ipodcolor) echo "voices-ipodcolor.zip" ;;
     esac
 }
 
@@ -152,6 +158,12 @@ theme_want() {
                        .rockbox/themes/iclassic160.cfg \
                        .rockbox/wps/iclassic160.sbs \
                        .rockbox/fonts/LICENSE-Galmuri.txt ;;
+        ipodcolor) set -- .rockbox/themes/scrim220.cfg \
+                       .rockbox/wps/scrim220.sbs \
+                       .rockbox/wps/scrim220/volband.bmp \
+                       .rockbox/themes/iclassic220.cfg \
+                       .rockbox/wps/iclassic220.sbs \
+                       .rockbox/wps/iclassic220/battery.bmp ;;
         *)      set -- .rockbox/themes/scrim.cfg .rockbox/wps/scrim.sbs \
                        .rockbox/wps/scrim/volband.bmp \
                        .rockbox/themes/iclassic_square.cfg \
@@ -165,6 +177,7 @@ theme_want() {
 sim_theme() {
     case "$1" in
         ipod4g) echo scrim160 ;;
+        ipodcolor) echo scrim220 ;;
         *)      echo scrim ;;
     esac
 }
@@ -439,7 +452,9 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'Unzip `%s` anywhere and follow its `README.txt`:\n' "$BOOT_ASSET"
     printf 'run `install-5g.cmd` for an iPod Video 5G/5.5G, or\n'
     printf '`install-6g.cmd` for an iPod Classic 6G/7G. It is installed once;\n'
-    printf 'updating PodBox does not replace it.\n'
+    printf 'updating PodBox does not replace it.\n\n'
+    printf 'The iPod 4G and the iPod photo start PodBox with Rockbox'"'"'s own\n'
+    printf 'bootloader, which Rockbox Utility installs; this one is not for them.\n'
 } > "$BOOT_NOTES"
 
 # ------------------------------------------------------------------- plan ---
@@ -558,8 +573,9 @@ say "Checking the zips"
 for target in $TARGETS; do
     zip=$REMOTE_DIR/build-hw-$target/rockbox.zip
     case "$target" in
-        ipod4g) wrong='\.rockbox/themes/(scrim|iclassic_square)\.cfg' ;;
-        *)      wrong='\.rockbox/themes/(scrim160|iclassic160)\.cfg' ;;
+        ipod4g) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim220|iclassic220)\.cfg' ;;
+        ipodcolor) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim160|iclassic160)\.cfg' ;;
+        *)      wrong='\.rockbox/themes/(scrim160|iclassic160|scrim220|iclassic220)\.cfg' ;;
     esac
     ssh "$SERVER" "
         set -e

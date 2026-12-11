@@ -65,6 +65,11 @@ extern enum yesno_res gui_syncyesno_run_labels(
                            const struct text_message * main_message,
                            int yes_id, int no_id);
 
+/* As gui_syncyesno_run(), opening on No: for a question whose quick answer
+ * should be the one that changes nothing. */
+extern enum yesno_res gui_syncyesno_run_no_first(
+                           const struct text_message * main_message);
+
 bool yesno_pop(const char* text);
 bool yesno_pop_confirm(const char* text);
 

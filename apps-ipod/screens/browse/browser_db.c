@@ -6109,6 +6109,8 @@ static bool insert_all_playlist(struct browser_context *c,
             cpu_boost(false);
             return false;
         }
+        catalog_seen_count_from_zero();
+        catalog_seen_begin(fd, playlist, new_playlist);
     }
 
     last_tick = current_tick + HZ/2; /* Show splash after 0.5 seconds have passed */
@@ -6225,7 +6227,7 @@ static bool insert_all_playlist(struct browser_context *c,
                 break;
             }
         }
-        else if (fdprintf(fd, "%s\n", buf) <= 0)
+        else if (catalog_seen_new(buf) && fdprintf(fd, "%s\n", buf) <= 0)
         {
             exit_loop_now = true;
             break;
@@ -6239,10 +6241,15 @@ static bool insert_all_playlist(struct browser_context *c,
     if (playlist == NULL)
         playlist_insert_context_release(&context);
     else
+    {
+        catalog_seen_end(fd);
         close(fd);
+    }
 
     tagcache_search_finish(&tcs);
     cpu_boost(false);
+    if (playlist != NULL)
+        catalog_seen_report();
 
     return true;
 }

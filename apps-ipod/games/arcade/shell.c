@@ -57,6 +57,7 @@
 #include "games/arcade/shell_suspend.h"
 #include "games/arcade/shell_store.h"
 #include "games/arcade/shell_font.h"
+#include "games/arcade/fit.h"
 #include "speech/talk.h"           /* talk_text, talk_shutup */
 #include "audio/voice_thread.h"    /* voice_is_playing */
 #include "pcm_mixer.h"
@@ -717,8 +718,11 @@ static void present_wait(void)
 }
 
 /* Panel rows to a game row: two where the screen is twice the game's 160
- * wide, else one, as on the iPod 4G's 160x128, centred in its height */
+ * wide, else one, as on the iPod 4G's 160x128 and the photo's 220x176,
+ * centred both ways; the photo's fills its width instead with Fill Screen
+ * (fit.h) */
 #define PRESENT_SCALE (LCD_WIDTH >= 2 * 160 ? 2 : 1)
+#define PRESENT_X0    ((LCD_WIDTH - 160 * PRESENT_SCALE) / 2)
 #define PRESENT_Y0    ((LCD_HEIGHT - 120 * PRESENT_SCALE) / 2)
 
 #if PRESENT_SCALE == 1
@@ -729,7 +733,8 @@ static void present_rows(const struct arcade_screen *s, void *fb, int stride,
 
     for (int y = r0; y <= r1; y++) {
         const uint8_t *src = s->px + y * s->width;
-        uint16_t *d = (uint16_t *)fb + (PRESENT_Y0 + y) * stride;
+        uint16_t *d = (uint16_t *)fb + (PRESENT_Y0 + y) * stride
+                      + PRESENT_X0;
 
         for (int x = 0; x < w; x++)
             d[x] = (uint16_t)lut2[src[x]];
@@ -820,8 +825,15 @@ static void present(struct vm *vm, bool all)
 
     if (s->palette_changed || all) {
         arcade_present_lut(s, lut2, pack);
+#if ARCADE_FIT
+        fit_palette(lut2);
+#endif
         all = true;
     }
+#if ARCADE_FIT
+    fit_on = arcade_fill(vm);
+    fit_begin();
+#endif
     int r0 = all ? 0 : s->dirty_lo, r1 = all ? s->height - 1 : s->dirty_hi;
     int under = banner_due(vm);
     if (under) {
@@ -860,6 +872,11 @@ static void present(struct vm *vm, bool all)
             present_wait();
             first = y;
         }
+#if ARCADE_FIT
+        if (fit_on)
+            fit_rows(s->px, s->width, FBADDR(0, 0), stride, y, y);
+        else
+#endif
         present_rows(s, FBADDR(0, 0), stride, y, y);
         last = y;
     }
@@ -872,6 +889,12 @@ static void present(struct vm *vm, bool all)
 #ifdef HAVE_LCD_UPDATE_ASYNC
         lcd_update_start(first * 2, (last - first + 1) * 2);
 #else
+#if ARCADE_FIT
+        if (fit_on)
+            lcd_update_rect(0, fit_top(first), LCD_WIDTH,
+                            fit_end(last) - fit_top(first));
+        else
+#endif
         lcd_update_rect(0, PRESENT_Y0 + first * PRESENT_SCALE, LCD_WIDTH,
                         (last - first + 1) * PRESENT_SCALE);
 #endif
@@ -1002,6 +1025,8 @@ static void take_screen(struct viewport *vp)
         banner_until += current_tick - banner_away;
     viewportmanager_theme_enable(SCREEN_MAIN, false, vp);
     lcd_set_backdrop(NULL);
+    /* black around a game smaller than the screen, whatever the theme's */
+    lcd_set_background(LCD_BLACK);
     lcd_clear_display();
     lcd_update();
     wheel_events(false);
@@ -1163,13 +1188,14 @@ void shell_power_off(void)
 
 /* The pause menu's rows: Resume, the cart's own (menuitem), Settings,
  * High Scores when it has boards, Help when it has any, Now Playing,
- * Restart, Quit; Settings holds the cart's options and Game Sound. A row
+ * Restart, Quit; Settings holds the cart's options, Game Sound and, on a
+ * screen between one and two times the game's width, Fill Screen. A row
  * that opens a list is a menu row, an option a setting, the rest plain. */
-enum { ROW_RESUME, ROW_ITEM, ROW_SETTINGS, ROW_OPTION, ROW_SOUND,
+enum { ROW_RESUME, ROW_ITEM, ROW_SETTINGS, ROW_OPTION, ROW_SOUND, ROW_FILL,
        ROW_SCORES, ROW_HELP, ROW_MUSIC, ROW_RESTART, ROW_QUIT };
 static char item_label[5][32];
 static int item_index[5];
-static int row_kind[1 + 5 + ARCADE_OPTIONS + 5], row_item[ARRAYLEN(row_kind)];
+static int row_kind[1 + 5 + ARCADE_OPTIONS + 6], row_item[ARRAYLEN(row_kind)];
 static int row_count;
 
 static const char *menu_row(int row, void *data, char *buf, size_t len)
@@ -1181,6 +1207,7 @@ static const char *menu_row(int row, void *data, char *buf, size_t len)
     case ROW_SETTINGS: return str(LANG_SETTINGS);
     case ROW_OPTION:  return shell_option_title(data, row_item[row]);
     case ROW_SOUND:   return str(LANG_ARCADE_GAME_SOUND);
+    case ROW_FILL:    return str(LANG_ARCADE_FILL_SCREEN);
     case ROW_SCORES:  return str(LANG_HIGH_SCORES);
     case ROW_HELP:    return str(LANG_GAME_HELP);
     case ROW_MUSIC:   return str(LANG_NOW_PLAYING);
@@ -1191,7 +1218,7 @@ static const char *menu_row(int row, void *data, char *buf, size_t len)
 
 static enum list_row_kind menu_kind(int row, void *data)
 {
-    if (row_kind[row] == ROW_SOUND)
+    if (row_kind[row] == ROW_SOUND || row_kind[row] == ROW_FILL)
         return LIST_ROW_TOGGLE;
     if (row_kind[row] == ROW_SETTINGS || row_kind[row] == ROW_SCORES ||
         row_kind[row] == ROW_HELP || row_kind[row] == ROW_MUSIC)
@@ -1206,6 +1233,8 @@ static const char *menu_value(int row, void *data, char *buf, size_t len)
      * for those words */
     if (row_kind[row] == ROW_SOUND)
         return str(arcade_muted(data) ? LANG_SET_BOOL_NO : LANG_SET_BOOL_YES);
+    if (row_kind[row] == ROW_FILL)
+        return str(arcade_fill(data) ? LANG_SET_BOOL_YES : LANG_SET_BOOL_NO);
     return row_kind[row] == ROW_OPTION
         ? shell_option_value(data, row_item[row], buf, len) : NULL;
 }
@@ -1261,8 +1290,8 @@ static bool music_menu(void)
     }
 }
 
-/* Settings: the cart's options, then Game Sound, in the pause menu's
- * rows, which it builds again when this closes. Open until backed out of;
+/* Settings: the cart's options, then Game Sound and Fill Screen, in the
+ * pause menu's rows, which it builds again when this closes. Open until backed out of;
  * true for out to the root (MENU or USB). */
 static bool settings_menu(struct vm *vm)
 {
@@ -1273,6 +1302,9 @@ static bool settings_menu(struct vm *vm)
         for (int i = 0; i < arcade_options(vm)->count; i++)
             add_row(ROW_OPTION, i);
         add_row(ROW_SOUND, 0);
+#if ARCADE_FIT
+        add_row(ROW_FILL, 0);
+#endif
         simplelist_info_init(&info, str(LANG_SETTINGS), row_count, vm);
         info.get_name = menu_row;
         info.get_kind = menu_kind;
@@ -1286,6 +1318,12 @@ static bool settings_menu(struct vm *vm)
         selection = info.selection;
         if (row_kind[selection] == ROW_SOUND)
             shell_mute_toggle(vm);
+#if ARCADE_FIT
+        else if (row_kind[selection] == ROW_FILL) {
+            shell_fill_toggle(vm);
+            fit_on = arcade_fill(vm);
+        }
+#endif
         else if (shell_option_edit(vm, row_item[selection]))
             return true;
     }

@@ -634,6 +634,7 @@ struct user_settings
     int show_filename_ext; /* show filename extensions in file browser?
                               0 = no, 1 = yes, 2 = only unknown 0 */
     int default_codepage;   /* set default codepage for tag conversion */
+    bool capitalise_words;  /* typed letters after a word's first in lower case */
     bool hold_lr_for_scroll_in_list; /* hold L/R scrolls the list left/right */
     bool play_selected; /* Plays selected file even in shuffle mode */
     int single_mode;    /* single mode - stop after every track, album, album artist,
@@ -1171,6 +1172,7 @@ struct user_settings
     /* Has the root been customized from the .cfg file? false = no, true = loaded from cfg */
     bool root_menu_customized;
     bool shortcuts_replaces_qs;
+    int menu_button;                /* in lists: 0 main menu, 1 back */
     bool remember_list_positions;   /* lists and menus open where left */
     bool menu_returns_to_top;       /* Menu lands on the main menu's top */
 

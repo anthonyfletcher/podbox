@@ -44,6 +44,8 @@
  *   - the accessors skins resolve their colour tags through, palette words
  *     included, which also report whether a change is recent enough to need
  *     another repaint
+ *   - the built-in screens' colours: a dark or light ground, plain text and
+ *     two accents, rather than the album's pair as it comes
  ****************************************************************************/
 
 #include "config.h"
@@ -2236,5 +2238,82 @@ bool dynamic_colors_roles(unsigned int *dominant, unsigned int *vivid)
     else
         *vivid = cache.dominant;
     return true;
+}
+
+/* The built-in screens' colours from the album: the dominant taken to a
+ * near-black or near-white ground, plain white or black text, and the vivid
+ * colour, and a hue turned SECOND_TURN from it, taken to tones that read on
+ * that ground. The ground is dark when the album's pair has its dominant as
+ * the darker, so it follows Dynamic Colors Background. */
+#define GROUND_DARK_TONE    15
+#define GROUND_LIGHT_TONE   95
+#define ACCENT_DARK_TONE    70
+#define ACCENT_LIGHT_TONE   45
+#define SECOND_DARK_TONE    80
+#define SECOND_LIGHT_TONE   40
+#define SECOND_TURN         150
+
+static void album_screen_colours(struct screen_palette *c)
+{
+    /* Each tone bound is a bisection over OKLab: worked out once a palette */
+    static struct screen_palette made;
+    static unsigned made_dominant, made_accent, made_vivid;
+    static bool made_valid;
+    unsigned black = LCD_RGBPACK(0, 0, 0), white = LCD_RGBPACK(255, 255, 255);
+    unsigned dominant, vivid, second;
+    bool dark;
+    int h, s, v;
+
+    if (!dynamic_colors_roles(&dominant, &vivid))
+        return;
+    if (made_valid && made_dominant == dominant &&
+        made_accent == cache.accent && made_vivid == vivid)
+    {
+        *c = made;
+        return;
+    }
+
+    dark = color_contrast(dominant, black) <
+           color_contrast(cache.accent, black);
+    color_get_hsv(vivid, &h, &s, &v);
+    second = color_from_hsv(h + SECOND_TURN, s, v);
+    if (dark)
+    {
+        c->bg = color_tone_bound(dominant, GROUND_DARK_TONE, -1);
+        c->fg = white;
+        c->dim = color_blend(white, c->bg, 80);
+        c->accent = color_tone_bound(vivid, ACCENT_DARK_TONE, 1);
+        c->accent2 = color_tone_bound(second, SECOND_DARK_TONE, 1);
+    }
+    else
+    {
+        c->bg = color_tone_bound(dominant, GROUND_LIGHT_TONE, 1);
+        c->fg = black;
+        c->dim = color_blend(black, c->bg, 90);
+        c->accent = color_tone_bound(vivid, ACCENT_LIGHT_TONE, -1);
+        c->accent2 = color_tone_bound(second, SECOND_LIGHT_TONE, -1);
+    }
+    c->surface = color_blend(c->bg, c->fg, 24);
+    c->album = true;
+
+    made = *c;
+    made_dominant = dominant;
+    made_accent = cache.accent;
+    made_vivid = vivid;
+    made_valid = true;
+}
+
+void dynamic_colors_screen(struct screen_palette *c)
+{
+    c->fg = dynamic_colors_resolve(global_settings.fg_color);
+    c->bg = dynamic_colors_resolve(global_settings.bg_color);
+    c->accent = dynamic_colors_resolve(global_settings.lss_color);
+    if (color_contrast(c->accent, c->bg) < ACCENT_MIN_RATIO)
+        c->accent = c->fg;
+    c->accent2 = c->accent;
+    c->dim = color_blend(c->fg, c->bg, 100);
+    c->surface = color_blend(c->bg, c->fg, 28);
+    c->album = false;
+    album_screen_colours(c);
 }
 

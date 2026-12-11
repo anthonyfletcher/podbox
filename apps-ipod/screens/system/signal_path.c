@@ -7,8 +7,9 @@
  *
  * Every stage is read from state the playback chain already keeps: the DSP's
  * stages, the pre-gain, the output stage's dither, the mixer's rate and the
- * sink. Nothing is measured but the playback level, and nothing runs while
- * the screen is closed.
+ * sink. Two things are measured, the playback level and the time each DSP
+ * stage takes (dsp_cost.h), its share of the CPU shown on its card and its
+ * ring; neither runs while the screen is closed.
  *
  * The line is drawn in the accent up to the first stage that changes the
  * samples, and thin and faint after it, so a bit-perfect path is accent end
@@ -24,7 +25,8 @@
  * binary (apps-ipod/fonts/).
  *
  * Parts, in order:
- *   - the stages: what each node is, and building the path
+ *   - the stages: what each node is, building the path, and each one's
+ *     share of the CPU
  *   - the line, the music on it
  *   - the screen
  ****************************************************************************/
@@ -53,6 +55,7 @@
 #include "dsp_proc_entry.h"
 #include "dsp_misc.h"
 #include "pga.h"
+#include "dsp_cost.h"
 #include "resample_halfband.h"
 #include "room.h"                   /* ROOM_OFF */
 #include "settings/settings.h"
@@ -84,6 +87,7 @@ struct path
 {
     struct info_card stage[MAX_STAGES];
     bool alters[MAX_STAGES];    /* changes the samples: bit-perfect ends here */
+    signed char slot[MAX_STAGES];   /* its dsp_cost.h slot, or -1 */
     int count;
     int boundary;               /* the first stage that alters, or count */
     bool idle;                  /* nothing playing */
@@ -106,11 +110,23 @@ static struct info_card *add(struct path *p, int icon, bool alters,
     struct info_card *s = &p->stage[i];
 
     p->alters[i] = alters;
+    p->slot[i] = -1;
     s->icon = icon;
     s->name = name;
     s->gauge = -1;
+    s->gauge_base = 0;
     s->detail[0][0] = s->detail[1][0] = '\0';
     return s;
+}
+
+/* The DSP stage the card just added runs as, for its cost: the first card
+ * of a stage only, as the pre-gain serves both ReplayGain and lowering */
+static void runs_as(struct path *p, int slot)
+{
+    for (int i = 0; i < p->count - 1; i++)
+        if (p->slot[i] == slot)
+            return;
+    p->slot[p->count - 1] = slot;
 }
 
 static bool sound_card_playing(void)
@@ -198,21 +214,29 @@ static void add_changes(struct path *p, unsigned long rate)
     if (pga_gain_enabled(PGA_REPLAYGAIN))
     {
         s = add(p, IC_REPLAYGAIN, true, str(LANG_REPLAYGAIN));
+        runs_as(p, DSP_PROC_PGA);
         strlcpy(s->detail[0], choice(gain_names, ARRAYLEN(gain_names),
                 global_settings.replaygain_settings.type), DETAIL_LEN);
     }
     if (pga_gain_enabled(PGA_EQ_PRECUT))
+    {
         strlcpy(add(p, IC_LOWER, true,
                     str(LANG_SIGNAL_PATH_LOWERED))->detail[0],
                 str(LANG_SIGNAL_PATH_FOR_EQ), DETAIL_LEN);
+        runs_as(p, DSP_PROC_PGA);
+    }
     if (pga_gain_enabled(PGA_TONE_PRECUT))
+    {
         strlcpy(add(p, IC_LOWER, true,
                     str(LANG_SIGNAL_PATH_LOWERED))->detail[0],
                 str(LANG_SIGNAL_PATH_FOR_TONE), DETAIL_LEN);
+        runs_as(p, DSP_PROC_PGA);
+    }
 
     if (dsp_proc_active(dsp, DSP_PROC_RESAMPLE))
     {
         s = add(p, IC_RATE, true, str(LANG_SIGNAL_PATH_RATE));
+        runs_as(p, DSP_PROC_RESAMPLE);
         khz(from, sizeof from, rate);
         khz(to, sizeof to, mixer_get_frequency());
         snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_RATE_TO),
@@ -226,6 +250,7 @@ static void add_changes(struct path *p, unsigned long rate)
         !(dsp_proc_bypassed(dsp) & BIT_N(DSP_PROC_VINYL)))
     {
         s = add(p, IC_VINYL, true, str(LANG_VINYL));
+        runs_as(p, DSP_PROC_VINYL);
         snprintf(s->detail[0], DETAIL_LEN, "%s: %s", str(LANG_VINYL_NOISE),
                  choice(vinyl_noise_names, ARRAYLEN(vinyl_noise_names),
                         global_settings.vinyl_noise));
@@ -233,32 +258,51 @@ static void add_changes(struct path *p, unsigned long rate)
             strlcpy(s->detail[1], str(LANG_VINYL_WOW), DETAIL_LEN);
     }
     if (in_path(dsp, DSP_PROC_CROSSFEED))
+    {
         strlcpy(add(p, IC_CROSSFEED, true, str(LANG_CROSSFEED))->detail[0],
                 choice(crossfeed_names, ARRAYLEN(crossfeed_names),
                        global_settings.crossfeed), DETAIL_LEN);
+        runs_as(p, DSP_PROC_CROSSFEED);
+    }
     /* Room stays active once used, passing the sound through when Off */
     if (global_settings.room != ROOM_OFF &&
         !(dsp_proc_bypassed(dsp) & BIT_N(DSP_PROC_ROOM)))
+    {
         strlcpy(add(p, IC_ROOM, true, str(LANG_ROOM))->detail[0],
                 choice(room_names, ARRAYLEN(room_names),
                        global_settings.room), DETAIL_LEN);
+        runs_as(p, DSP_PROC_ROOM);
+    }
     if (in_path(dsp, DSP_PROC_EQUALIZER))
     {
         /* With a correction, what it is and how many filters run: a fit
          * of it and the owner's bands is ten at most */
         s = add(p, IC_EQ, true, str(LANG_EQUALIZER));
+        runs_as(p, DSP_PROC_EQUALIZER);
         if (eq_correction_name(s->detail[0], DETAIL_LEN))
             snprintf(s->detail[1], DETAIL_LEN, str(LANG_EQ_FILTERS_RUNNING),
                      eq_correction_running());
     }
     if (in_path(dsp, DSP_PROC_LOUDNESS))
+    {
         add(p, IC_LOUDNESS, true, str(LANG_LOUDNESS));
+        runs_as(p, DSP_PROC_LOUDNESS);
+    }
     if (in_path(dsp, DSP_PROC_PBE))
+    {
         add(p, IC_PBE, true, str(LANG_PBE));
+        runs_as(p, DSP_PROC_PBE);
+    }
     if (in_path(dsp, DSP_PROC_AFR))
+    {
         add(p, IC_AFR, true, str(LANG_AFR));
+        runs_as(p, DSP_PROC_AFR);
+    }
     if (in_path(dsp, DSP_PROC_SURROUND))
+    {
         add(p, IC_SURROUND, true, str(LANG_SURROUND));
+        runs_as(p, DSP_PROC_SURROUND);
+    }
     if (in_path(dsp, DSP_PROC_CHANNEL_MODE))
     {
         if (global_settings.channel_config == SOUND_CHAN_CUSTOM)
@@ -270,9 +314,13 @@ static void add_changes(struct path *p, unsigned long rate)
                         str(LANG_CHANNEL_CONFIGURATION))->detail[0],
                     choice(channel_names, ARRAYLEN(channel_names),
                            global_settings.channel_config), DETAIL_LEN);
+        runs_as(p, DSP_PROC_CHANNEL_MODE);
     }
     if (in_path(dsp, DSP_PROC_COMPRESSOR))
+    {
         add(p, IC_COMPRESSOR, true, str(LANG_COMPRESSOR));
+        runs_as(p, DSP_PROC_COMPRESSOR);
+    }
 
     /* Whether the last block was dithered: paused, no block is, so the
      * answer from the last time one was is kept */
@@ -280,9 +328,12 @@ static void add_changes(struct path *p, unsigned long rate)
     if (!(audio_status() & AUDIO_STATUS_PAUSE) || p->sound_card)
         dithered = dsp_dither_active();
     if (dithered)
+    {
         strlcpy(add(p, IC_DITHER, true,
                     str(LANG_SIGNAL_PATH_DITHER))->detail[0],
                 str(LANG_SIGNAL_PATH_ROUNDED), DETAIL_LEN);
+        runs_as(p, DSP_COST_OUTPUT);
+    }
 
 #ifdef HAVE_USB_HOST_AUDIO
     if (pcm_current_sink() == PCM_SINK_USB_HOST)
@@ -359,6 +410,64 @@ static void add_output(struct path *p)
             DETAIL_LEN);
 }
 
+/* Each stage's share of the CPU since the last sample, of 256, kept
+ * between collects closer together than COST_MIN_USEC: Select collects at
+ * once */
+#define COST_MIN_USEC   250000
+
+static struct
+{
+    bool sampled;
+    unsigned long at, usec[DSP_COST_SLOTS];
+    short share[DSP_COST_SLOTS];
+} cost;
+
+static void sample_costs(void)
+{
+    unsigned long now = dsp_cost_now(), span = now - cost.at;
+
+    if (cost.sampled && span < COST_MIN_USEC)
+        return;
+    for (int i = 0; i < DSP_COST_SLOTS; i++)
+    {
+        unsigned long u = dsp_cost_usec(i);
+        if (cost.sampled)
+            cost.share[i] = (short)MIN(256ULL,
+                (unsigned long long)(u - cost.usec[i]) * 256 / span);
+        cost.usec[i] = u;
+    }
+    cost.at = now;
+    cost.sampled = true;
+}
+
+/* On each stage's ring, and in the first of its detail lines left free */
+static void show_costs(struct path *p)
+{
+    if (p->idle)
+        return;
+    bool first = !cost.sampled;
+    sample_costs();
+    if (first)
+        return;
+    for (int i = 0; i < p->count; i++)
+    {
+        struct info_card *s = &p->stage[i];
+        int share = p->slot[i] >= 0 ? cost.share[(int)p->slot[i]] : -1;
+
+        if (share < 0)
+            continue;
+        s->gauge = share;
+        for (int j = 0; j < 2; j++)
+            if (!s->detail[j][0])
+            {
+                snprintf(s->detail[j], DETAIL_LEN,
+                         str(LANG_SIGNAL_PATH_CPU_SHARE),
+                         (share * 100 + 128) / 256);
+                break;
+            }
+    }
+}
+
 static void collect(struct path *p)
 {
     unsigned long rate = 0;
@@ -381,6 +490,7 @@ static void collect(struct path *p)
         }
     p->unknown = !p->idle && p->boundary == p->count &&
                  dsp_dither_mode() == DITHER_OFF;
+    show_costs(p);
 }
 
 /** the line, the music on it **/
@@ -390,6 +500,12 @@ static void collect(struct path *p)
 #define BAR_STEP    4           /* the waveform's bars */
 #define BAR_W       2
 #define BAR_AMP     22
+#define ICON_PATH   ROCKBOX_DIR "/fonts/33-signal-path.fnt"
+#elif LCD_HEIGHT >= 176
+#define THICK       3
+#define BAR_STEP    3
+#define BAR_W       2
+#define BAR_AMP     16
 #define ICON_PATH   ROCKBOX_DIR "/fonts/33-signal-path.fnt"
 #else
 #define THICK       2
@@ -453,7 +569,7 @@ static void timeline(int src, int out)
     if (p->idle || p->unknown)
     {
         lcd_set_foreground(info_colours.faint);
-        info_cards_dashed(src, out, INFO_LINE_Y, LCD_HEIGHT >= 240 ? 6 : 3);
+        info_cards_dashed(src, out, INFO_LINE_Y, LCD_HEIGHT >= 176 ? 6 : 3);
     }
     else
     {
@@ -561,6 +677,7 @@ static int frame(void)
 
 static void leave(void)
 {
+    dsp_cost_count(false);
 #ifdef HAVE_ADJUSTABLE_CPU_FREQ
     if (mo.boosted)
         cpu_boost(false);
@@ -583,6 +700,8 @@ bool signal_path_screen(void)
     memset(level, 0, sizeof level);
     memset(&mo, 0, sizeof mo);
     mo.flow_at = current_tick;
+    memset(&cost, 0, sizeof cost);
+    dsp_cost_count(true);
 
     screen = (struct info_cards){
         .icon_file = ICON_PATH, .icon_count = IC_COUNT,

@@ -1,0 +1,88 @@
+#-----------------------------------------------#
+#scrim220
+#by Anthony Fletcher for PodBox
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+#--- Fonts ---#
+#
+%Fl(2,22-noto-sans-medium.fnt)
+%Fl(3,14-noto-sans.fnt)
+%Fl(4,24x24-icons.fnt)
+%Fl(5,16-noto-sans-bold.fnt)
+%Fl(6,12x12-icons.fnt)
+#
+#--- Images ---#
+#
+%xl(vbg,volband.bmp,0,0)
+%xl(vwf,volfill.bmp,0,0)
+#
+#--- Background layer ---#
+#
+# Album art
+%V(0,0,-,-,-)%VB%Vf(000000)%Cl(44,0,176,176,c,c,-,-,original)%Cd(original)
+#
+# Album panel and progress tints, while the panel shows (see Auto-hide below)
+%?and(%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,5),%Tl(5)),%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,10),%Tl(10)),%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,30),%Tl(30)))<%?if(%tw(%it,2),>,157)<%dr(0,36,165,68,dominant<30:000000,-,10)|%dr(0,58,165,46,dominant<30:000000,-,10)>%dr(0,104,165,4,!ffffff,-,6)|>
+#
+#--- Foreground layer ---#
+#
+%V(0,0,-,-,-)
+#
+# Disable the status bar
+%wd
+#   
+# Auto-hide: show the panel -- title, sub-line, progress and track
+# number -- until there has been no input for the auto-hide: seconds
+# in scrim220.preferences. Any other value, or none, keeps it shown.
+%?and(%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,5),%Tl(5)),%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,10),%Tl(10)),%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,30),%Tl(30)))<%?if(%tw(%it,2),>,157)<%Vd(Tall)|%Vd(Short)>%Vd(Panel)|>
+#
+# Top bar: the volume overlay while the volume changes, else the status
+# icons, which auto-hide with the panel
+%?mv(3)<%Vd(Volume)|%?and(%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,5),%Tl(5)),%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,10),%Tl(10)),%or(%if(%ft(themes/scrim220.preferences,auto-hide:),!=,30),%Tl(30)))<%Vd(Chrome)|>>
+#
+# Album panel contents
+#
+# - Track title
+%Vl(Short,4,61,157,24,2)%Vf(!ffffff)
+%it
+%Vl(Tall,4,38,157,47,2)%Vf(!ffffff)%wt(%it,tl)
+#
+# - Sub-line: artist, album, artist-album, album-artist or
+#   playlist_name, per scrim220.preferences
+%Vl(Panel,4,84,157,20,-)%Vf(!ffffff)
+%s%?if(%ft(themes/scrim220.preferences,sub-line mode:),=,artist)<%ia|%?if(%ft(themes/scrim220.preferences,sub-line mode:),=,playlist_name)<%pn|%?if(%ft(themes/scrim220.preferences,sub-line mode:),=,artist-album)<%?ia<%ia%?id< - |>|>%id|%?if(%ft(themes/scrim220.preferences,sub-line mode:),=,album-artist)<%?id<%id%?ia< - |>|>%ia|%id>>>>
+#
+# Progress
+%Vl(Panel,0,104,165,4,-)%Vf(vivid>60:ffffff)%pb(0,0,-,-,noborder)
+#
+# - Track number, two digits at least, on the strip above the panel, which
+#   starts higher for a title of two lines
+%Vl(Short,4,42,38,16,3)
+%?if(%pp,<,10)<0>%pp
+%Vl(Tall,4,21,38,15,3)
+%?if(%pp,<,10)<0>%pp
+#
+# - Status icons, at 12px so all three fit across the strip. Transport:
+#   stopped C, playing A, paused B, ffwd G, rewind F. play-pause icon: next
+#   in scrim220.preferences swaps A and B.
+%Vl(Chrome,0,0,44,18,6)
+%Vl(Chrome,3,4,38,12,6)
+%?if(%ft(themes/scrim220.preferences,play-pause icon:),=,next)<%?mp<C|B|A|G|F>|%?mp<C|A|B|G|F>>%?ps<H>%?mm<|J|J|J|J>
+#
+# Spectrum analyser, with 2px peak caps unless spectrum peaks: off. The
+# caps are grey: dynamic colours keep a grey's contrast with the
+# background, so a darker grey here is a fainter cap.
+%V(0,140,44,36,-)
+%?if(%ft(themes/scrim220.preferences,spectrum peaks:),=,off)<%Sb(4,-,-,0)|%Sb(4,-,-,0,2,333333)>
+#
+# Volume overlay
+%Vl(Volume,0,0,220,24,5)%Vg(000000,000000,ffffff)
+%Vs(gradient) 
+%Vs(gradient) 
+%Vs(gradient) 
+%Vl(Volume,6,0,208,24,4)%Vg(000000,000000,ffffff)%Vf(ffffff)
+%Vs(gradient)%?pv<M|N|N>%arO
+%Vl(Volume,34,9,152,6,-)%Vf(!ffffff)
+%dr(0,0,152,6,000000)%pv(0,0,152,6,image,vwf,backdrop,vbg)
+

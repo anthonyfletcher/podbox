@@ -2329,6 +2329,7 @@ kernel/semaphore.c
 target/hosted/sdl/thread-sdl.c
 #else
 kernel/thread.c
+kernel/cpu_load.c
 #endif
 kernel/thread-common.c
 kernel/tick.c

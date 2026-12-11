@@ -25,7 +25,7 @@
 #include "draw/screen_access.h"   /* screens[] */
 #include "draw/viewport.h"
 #include "draw/scrollbar.h"
-#include "skin/skin_albumart_color.h"  /* dynamic_colors_resolve */
+#include "skin/skin_albumart_color.h"  /* dynamic_colors_screen */
 #include "system/shutdown.h"
 #include "screens/playback/track_info.h"
 #include "text_box.h"         /* view_text prototype */
@@ -177,13 +177,17 @@ static void draw_text(struct view_info *info)
      * whatever the album art has made of them -- viewport_set_fullscreen()
      * copies the settings straight through, so a view built from it paints
      * itself in the static theme while the list it was opened from is
-     * dynamic. Resolving is a no-op when the feature is off or no palette has
-     * been extracted, so it is unconditional.
+     * dynamic. With the feature off or no palette extracted the pair is the
+     * theme's own, so it is taken unconditionally.
      *
      * Every draw rather than once in init_view(), because the album the
      * palette comes from can change while the page is still up. */
-    unsigned fg = dynamic_colors_resolve(global_settings.fg_color);
-    unsigned bg = dynamic_colors_resolve(global_settings.bg_color);
+    struct screen_palette pal;
+    unsigned fg, bg;
+
+    dynamic_colors_screen(&pal);
+    fg = pal.fg;
+    bg = pal.bg;
 
     /* The ground and the title, through a viewport of this screen's own.
      * clear_display() and the NULL viewport are the *firmware's* default

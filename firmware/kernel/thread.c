@@ -35,6 +35,7 @@
 #include <profile.h>
 #endif
 #include "core_alloc.h"
+#include "cpu_load.h"           /* the idle loop's sleep, counted */
 
 #if (CONFIG_PLATFORM & PLATFORM_HOSTED)
 #include <errno.h>
@@ -1046,7 +1047,9 @@ void switch_thread(void)
 
         /* Enter sleep mode to reduce power usage */
         RTR_UNLOCK(corep);
+        unsigned long slept_at = cpu_load_stamp();
         core_sleep(IF_COP(core));
+        cpu_load_woke(core, slept_at);
 
         /* Awakened by interrupt or other CPU */
     }

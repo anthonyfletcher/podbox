@@ -32,11 +32,15 @@ fi
 #
 # The iPod 4G's 160x128 greyscale screen takes Scrim 160 and iClassic 160
 # instead, with a first-boot config of its own: Scrim's would start it on
-# Scrim's skins and 18px fonts.
+# Scrim's skins and 18px fonts. The iPod photo's 220x176 screen takes Scrim
+# 220 the same way.
 MODEL="$(sed -n 's/^export MODELNAME=//p' "$BUILDDIR/Makefile" 2>/dev/null)"
 if [ "$MODEL" = ipod4g ]; then
     THEMES="iclassic160 scrim160"
     DEFAULT_CONFIG="default-config-ipod4g.cfg"
+elif [ "$MODEL" = ipodcolor ]; then
+    THEMES="iclassic220 scrim220"
+    DEFAULT_CONFIG="default-config-ipodcolor.cfg"
 else
     THEMES="iclassic_square scrim"
     DEFAULT_CONFIG="default-config.cfg"
@@ -59,10 +63,14 @@ done
 # ship config.cfg itself: that file is the device's, and an install that
 # overwrites or deletes it resets the player.
 cp "$ROOT/themes/$DEFAULT_CONFIG" "$STAGE/.rockbox/default-config.cfg"
-# A `theme:` line only records the name, so the 4G's takes Scrim 160's
-# settings from the theme itself rather than a copy that could drift
+# A `theme:` line only records the name, so the 4G's and the photo's take
+# their Scrim's settings from the theme itself rather than a copy that could
+# drift
 if [ "$MODEL" = ipod4g ]; then
     cat "$ROOT/themes/scrim160/.rockbox/themes/scrim160.cfg" \
+        >> "$STAGE/.rockbox/default-config.cfg"
+elif [ "$MODEL" = ipodcolor ]; then
+    cat "$ROOT/themes/scrim220/.rockbox/themes/scrim220.cfg" \
         >> "$STAGE/.rockbox/default-config.cfg"
 fi
 
@@ -88,6 +96,17 @@ for font in $CORE_FONTS; do
     fi
     cp "$ROOT/themes/scrim/.rockbox/fonts/$font" "$STAGE/.rockbox/fonts/"
 done
+# The iPod photo's Playback Report takes two faces more, a size down, which
+# live in Scrim 220's folder
+if [ "$MODEL" = ipodcolor ]; then
+    for font in 16-noto-sans-bold.fnt 14-noto-sans.fnt; do
+        if [ ! -f "$ROOT/themes/scrim220/.rockbox/fonts/$font" ]; then
+            echo "bundle-theme.sh: the core loads $font; scrim220 dropped it" >&2
+            exit 1
+        fi
+        cp "$ROOT/themes/scrim220/.rockbox/fonts/$font" "$STAGE/.rockbox/fonts/"
+    done
+fi
 
 # The default iconset. buildzip.pl creates icons/ but copies nothing into it,
 # and DEFAULT_ICONSET ("tango_icons.16x16", settings_list.c) names this file.

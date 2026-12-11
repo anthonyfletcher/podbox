@@ -4,8 +4,9 @@
  * Idle sleep: idle time, a held Play and the Sleep Timer's end put the player
  * to sleep, dark with everything kept in memory, instead of powering it off.
  * Any use wakes it on the screen it was showing. It powers off after Turn Off
- * After Sleep's hours of sleep on battery, or after 10 minutes of it below
- * 20 %. Ported from RockWheel (ssarkisy/RockWheel).
+ * After Sleep's hours of sleep on battery (on Auto, also once it has used 5 %
+ * of the battery), or after 10 minutes of it below 20 %. Ported from
+ * RockWheel (ssarkisy/RockWheel).
  ****************************************************************************/
 #ifndef _IDLE_SLEEP_H_
 #define _IDLE_SLEEP_H_
@@ -28,6 +29,12 @@ void sys_sleep(void);
 /* Play held on past that sleep: the power-off, at the next step. On a power
    input only with HAVE_POWEROFF_WHILE_CHARGING; elsewhere it stays asleep */
 void sys_sleep_poweroff(void);
+/* A screen that acts on a held Play keeps that press from sleeping or
+   powering off, and its release is posted as any other; the button tick
+   asks whether it is kept, and ends it as Play is let go */
+void idle_sleep_keep_press(void);
+bool idle_sleep_press_kept(void);
+void idle_sleep_press_over(void);
 bool idle_sleep_asleep(void);
 /* Turn Off After Sleep's choice: Auto, 2 h, 6 h, 12 h, 24 h, 2 days, Never */
 void idle_sleep_set_poweroff(int choice);

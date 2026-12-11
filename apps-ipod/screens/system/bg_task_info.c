@@ -56,7 +56,21 @@ static void add_tagcache_lines(void)
         simplelist_addline("  Step %d of %d", stat->commit_step,
                            tagcache_get_max_commit_step());
 
-    simplelist_addline("  Tracks found: %d", stat->total_entries);
+    /* The entry count keeps every track that has left the player, flagged
+     * deleted so its plays come back with it: a file retagged and synced
+     * again is a new entry beside its old one. Only the RAM copy can count
+     * them. */
+    {
+        struct tagcache_marks marks;
+        int tracks = stat->total_entries;
+
+        tagcache_get_marks(&marks);
+        if (marks.deleted_ct > 0 && marks.deleted_ct <= tracks)
+            tracks -= marks.deleted_ct;
+        simplelist_addline("  Tracks found: %d", tracks);
+        if (marks.deleted_ct > 0)
+            simplelist_addline("  Deleted entries: %d", (int)marks.deleted_ct);
+    }
 
     /* Whether searches are answered from memory or the disk. It falls back
      * silently and everything merely gets slow, which is a bad way to find

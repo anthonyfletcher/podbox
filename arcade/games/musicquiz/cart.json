@@ -3,7 +3,7 @@
   "name": "Music Quiz",
   "author": "PodBox",
   "version": "1",
-  "help": "A track from your library plays from partway in. Turn the wheel to the right answer and press Select before the points drain away. Ten rounds, each harder than the last. Pausing loses the round you are in.",
+  "help": "A track from your library plays from partway in. Turn the wheel to the right answer and press Select before the points drain away. Ten rounds, each harder than the last. Prev and Next turn the volume. Pausing loses the round you are in.",
   "rate": 25,
   "music": "own",
   "suspend": false,

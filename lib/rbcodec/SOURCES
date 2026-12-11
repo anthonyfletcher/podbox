@@ -8,6 +8,7 @@ dsp/compressor_frames.c
 dsp/crossfeed.c
 dsp/vspeakers.c
 dsp/dsp_core.c
+dsp/dsp_cost.c
 dsp/pbe.c
 dsp/pbe_delay.c
 dsp/afr.c

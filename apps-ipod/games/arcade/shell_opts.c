@@ -79,6 +79,12 @@ void shell_mute_toggle(struct vm *vm)
     options_write(vm);
 }
 
+void shell_fill_toggle(struct vm *vm)
+{
+    arcade_set_fill(vm, !arcade_fill(vm));
+    options_write(vm);
+}
+
 const char *shell_option_title(struct vm *vm, int i)
 {
     return arcade_options(vm)->o[i].title;

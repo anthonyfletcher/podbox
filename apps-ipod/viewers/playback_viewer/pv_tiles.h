@@ -24,6 +24,7 @@ enum pv_sec
     PV_SEC_SONGS,
     PV_SEC_ALBUMS,
     PV_SEC_SKIPS,
+    PV_SEC_YEARS,       /* only with a year shown and plays in the one before */
     PV_SEC_ACH,
     PV_SEC_COUNT
 };
@@ -69,6 +70,10 @@ void pv_tiles_set_tint(pv_tint_fn fn);
  * For a caller that has to make sure a picture is in hand BEFORE it resolves
  * the card, which is the order the colour above depends on. */
 unsigned pv_tiles_art_key(int idx);
+/* Whether card 'idx' splits its band between two pictures, both then
+ * wanted at half size, and the second of them, or 0 */
+bool     pv_tiles_art_split(int idx);
+unsigned pv_tiles_art_key2(int idx);
 
 /* Fill in what card 'idx' shows.
  *
@@ -105,6 +110,7 @@ struct pv_target
     enum pv_target_kind kind;
     const char *name;      /* the artist, the album or the song */
     const char *artist;    /* narrows an album or a song; NULL if unknown */
+    uint64_t file_key;     /* a song's file (pv_agg.file_key), or 0 */
 };
 
 /* Where card 'idx' points, false for a card that points nowhere. Any card in

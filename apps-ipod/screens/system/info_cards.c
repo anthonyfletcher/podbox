@@ -9,8 +9,9 @@
  * overview's line and the line behind the nodes, each node's colour, work
  * each frame, Select, speech, and what to undo on leaving.
  *
- * A card's node can be a gauge: when it is the current card, its ring
- * filled clockwise from the top.
+ * A card's node can be a gauge: when it is the current card, a ring round
+ * it, apart from it by a gap, filled clockwise from the top, optionally
+ * after a base in a second colour.
  *
  * The icons are a small RB12 file the screen names, read into a static
  * buffer and drawn through the alpha blitter, never through font_load():
@@ -54,15 +55,27 @@
 #define R_NEAR      27          /* the cards beside it */
 #define GAP         110         /* between nodes */
 #define RING        2
-#define GAUGE_W     5           /* a gauge's ring */
+#define GAUGE_W     4           /* a gauge's ring */
+#define GAUGE_GAP   3           /* between the ring and the node inside */
 #define DOT_SEL     4
+#define DOT         2
+#elif LCD_HEIGHT >= 176
+/* the 240-row icons, in nodes a little smaller and closer together */
+#define R_SEL       30
+#define R_NEAR      23
+#define GAP         76
+#define RING        2
+#define GAUGE_W     3
+#define GAUGE_GAP   2
+#define DOT_SEL     3
 #define DOT         2
 #else
 #define R_SEL       19
 #define R_NEAR      16
 #define GAP         56
 #define RING        1
-#define GAUGE_W     3
+#define GAUGE_W     2
+#define GAUGE_GAP   2
 #define DOT_SEL     2
 #define DOT         1
 #endif
@@ -82,25 +95,28 @@ static struct
     int card_y, card_lines;
 } ui;
 
-/* As the EQ editor takes them. The 4G keeps to the panel's own greys, each
- * off the ground's, or every fill and edge is dithered. */
+/* The built-in screens' colours, as the EQ editor takes them, the gauges in
+ * the second accent. The 4G keeps to the panel's own greys, each off the
+ * ground's, or every fill and edge is dithered. */
 static void load_colours(void)
 {
     struct info_cards_colours *c = &info_colours;
+    struct screen_palette p;
 
-    c->fg = dynamic_colors_resolve(global_settings.fg_color);
-    c->bg = dynamic_colors_resolve(global_settings.bg_color);
-    c->accent = dynamic_colors_resolve(global_settings.lss_color);
-    if (color_contrast(c->accent, c->bg) < 300)
-        c->accent = c->fg;
-    c->dim = color_blend(c->fg, c->bg, 100);
+    dynamic_colors_screen(&p);
+    c->fg = p.fg;
+    c->bg = p.bg;
+    c->accent = p.accent;
+    c->gauge = p.accent2;
+    c->dim = p.dim;
     /* Faded from the accent, so the nodes, dots and lines keep one colour */
     c->faint = color_blend(c->accent, c->bg, 120);
-    c->surface = color_blend(c->bg, c->fg, 28);
+    c->surface = p.surface;
 #ifdef HAVE_LCD_SHADOW_GREY
     c->bg = grey_exact(c->bg);
     c->fg = grey_exact_apart(c->fg, c->bg);
     c->accent = c->fg;
+    c->gauge = c->fg;
     c->dim = grey_exact_apart(c->dim, c->bg);
     c->faint = grey_exact_apart(color_blend(c->fg, c->bg, 190), c->bg);
     c->surface = c->bg;
@@ -277,15 +293,11 @@ static int turn(int dx, int dy)
     return dy > 0 ? 512 + q : (1024 - q) & 1023;
 }
 
-/* A gauge's ring: the track in the faint colour, the part up to fill (of
- * 256) in colour. The inner edge is the caller's: the circle it fills
- * inside, over this. */
-static void gauge_ring(int cx, int cy, int r, int fill, unsigned colour)
+/* The ring's arc from the top clockwise to lim (of 1024), in colour */
+static void gauge_arc(int cx, int cy, int r, int lim, unsigned colour)
 {
     int inner = r - GAUGE_W;
-    int lim = fill * 4;         /* in 1024ths */
 
-    fill_circle(cx, cy, r, info_colours.faint);
     if (lim <= 0)
         return;
     lcd_set_foreground(colour);
@@ -329,6 +341,18 @@ static void gauge_ring(int cx, int cy, int r, int fill, unsigned colour)
                               cov * LCD_BLEND_OPAQUE / 256);
         }
 #endif
+}
+
+/* A gauge's ring: the track in the faint colour, the card's base (of 256)
+ * in the dim one and its fill after that in colour. The inner edge is the
+ * caller's: the circle it fills inside, over this. */
+static void gauge_ring(int cx, int cy, int r, int base, int fill,
+                       unsigned colour)
+{
+    fill_circle(cx, cy, r, info_colours.faint);
+    /* The base over the fill, so their join is not blended with the track */
+    gauge_arc(cx, cy, r, MIN(256, base + fill) * 4, colour);
+    gauge_arc(cx, cy, r, MIN(256, base) * 4, info_colours.dim);
 }
 
 void info_cards_dashed(int x1, int x2, int y, int dash)
@@ -381,18 +405,6 @@ static void draw_icon(int icon, int cx, int cy, unsigned colour)
     lcd_alpha_bitmap_part(icons.glyph[icon], 0, 0, s,
                           cx - s / 2, cy - s / 2, s, s);
     lcd_set_drawmode(DRMODE_SOLID);
-}
-
-/* Inside the current card's gauge: its colour, darkened; on the 4G one
- * of the panel's own greys */
-static unsigned gauge_inside(unsigned side)
-{
-#ifdef HAVE_LCD_SHADOW_GREY
-    return grey_exact_apart(color_blend(side, info_colours.bg, 170),
-                            info_colours.bg);
-#else
-    return color_blend(side, info_colours.bg, 170);
-#endif
 }
 
 static unsigned colour_of(int i)
@@ -453,31 +465,25 @@ static void draw_line(void)
 
         if (x < -r || x > LCD_WIDTH + r)
             continue;
-        /* Only the current card's ring is a gauge: at the others' size
-         * the arc does not read */
-        if (c->gauge >= 0 && current)
-        {
-            gauge_ring(x, INFO_LINE_Y, r, MIN(256, c->gauge), side);
-            fill_circle(x, INFO_LINE_Y, r - GAUGE_W,
-                        gauge_inside(side));
-            draw_icon(c->icon, x, INFO_LINE_Y, info_colours.fg);
-            continue;
-        }
+        /* The current card is always the filled one, the same size with
+         * or without a gauge; a gauge is a ring round it. Only the current
+         * card's: at the others' size the arc does not read. */
         if (current)
         {
-#ifdef HAVE_LCD_SHADOW_GREY
-            fill_circle(x, INFO_LINE_Y, r, info_colours.fg);
-#else
-            fill_circle(x, INFO_LINE_Y, r, side);
-#endif
+            if (c->gauge >= 0)
+            {
+                gauge_ring(x, INFO_LINE_Y, r, c->gauge_base, c->gauge,
+                           info_colours.gauge);
+                fill_circle(x, INFO_LINE_Y, r - GAUGE_W, info_colours.bg);
+            }
+            fill_circle(x, INFO_LINE_Y, r - GAUGE_W - GAUGE_GAP,
+                        info_colours.accent);
+            draw_icon(c->icon, x, INFO_LINE_Y, info_colours.bg);
+            continue;
         }
-        else
-        {
-            fill_circle(x, INFO_LINE_Y, r, side);
-            fill_circle(x, INFO_LINE_Y, r - RING, info_colours.surface);
-        }
-        draw_icon(c->icon, x, INFO_LINE_Y,
-                  current ? info_colours.bg : info_colours.fg);
+        fill_circle(x, INFO_LINE_Y, r, side);
+        fill_circle(x, INFO_LINE_Y, r - RING, info_colours.surface);
+        draw_icon(c->icon, x, INFO_LINE_Y, info_colours.fg);
     }
 }
 

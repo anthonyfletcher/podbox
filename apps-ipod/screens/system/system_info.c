@@ -2,15 +2,19 @@
  * GNU General Public License (version 2+)
  *
  * System Info: the player's state as info_cards.c's cards. Battery, CPU,
- * memory and storage are gauges, their rings filled by charge, time
- * boosted, music buffered and space used; then running time with the clock,
- * and the version.
+ * memory and storage are gauges, their rings filled by charge, how busy
+ * the processor is, RAM (the player's own, then music buffered) and space
+ * used; then running time with
+ * the clock, and the version. A player with two processors has a card for
+ * each, Main and Secondary.
  *
  * Select on Storage counts the free space again (seconds, walking the
  * whole FAT); on Running Time it offers to clear it.
  *
  * The CPU's share of time boosted is counted by a tick task while the
- * screen is open, over the last WINDOW seconds.
+ * screen is open, over the last WINDOW seconds. How busy each core is
+ * comes from the scheduler's own count of time asleep (cpu_load.h), over
+ * the second between two collects.
  *
  * Parts, in order:
  *   - the cards
@@ -29,6 +33,7 @@
 #include "lang.h"
 #include "audio.h"
 #include "power.h"
+#include "cpu_load.h"
 #include "powermgmt.h"
 #include "disk.h"
 #include "timefuncs.h"
@@ -37,6 +42,7 @@
 #include "speech/talk.h"
 #include "system/app_util.h"
 #include "audio/buffering.h"
+#include "core_alloc.h"
 #include "audio/playback.h"
 #include "widgets/yesno.h"
 #include "widgets/splash.h"
@@ -54,10 +60,14 @@ enum icon
 
 enum card
 {
-    C_BATTERY, C_CPU, C_MEMORY, C_STORAGE, C_RUNTIME, C_VERSION, C_COUNT
+    C_BATTERY, C_CPU,
+#if NUM_CORES > 1
+    C_COP,
+#endif
+    C_MEMORY, C_STORAGE, C_RUNTIME, C_VERSION, C_COUNT
 };
 
-#if LCD_HEIGHT >= 240
+#if LCD_HEIGHT >= 176
 #define ICON_PATH   ROCKBOX_DIR "/fonts/33-system-info.fnt"
 #else
 #define ICON_PATH   ROCKBOX_DIR "/fonts/20-system-info.fnt"
@@ -71,6 +81,7 @@ static struct
 {
     unsigned long ticks[WINDOW + 1], boosted[WINDOW + 1];
     int filled;
+    int last;                   /* the share the card shows, for speech */
 } boost;
 static volatile unsigned long ticks_now, boosted_now;
 
@@ -139,19 +150,84 @@ static void battery_card(struct info_card *c)
     }
 }
 
+/* Shorter than this since the last sample, a collect keeps the last
+ * answer: Select collects again at once */
+#define LOAD_MIN_USEC   250000
+
+static struct
+{
+    unsigned long slept, at;    /* the last sample */
+    bool sampled;
+    int busy;                   /* of 256 over the last span; -1 unknown */
+} load[NUM_CORES];
+
+/* How busy a core has been since the last sample, of 256; -1 until a
+ * span has passed */
+static int core_busy(unsigned int core)
+{
+    unsigned long slept, now, span, idle;
+
+    cpu_load_read(core, &slept, &now);
+    span = now - load[core].at;
+    if (load[core].sampled && span < LOAD_MIN_USEC)
+        return load[core].busy;
+    if (load[core].sampled)
+    {
+        idle = slept - load[core].slept;
+        load[core].busy = idle >= span ? 0
+                        : (int)((unsigned long long)(span - idle) * 256
+                                / span);
+    }
+    load[core].slept = slept;
+    load[core].at = now;
+    load[core].sampled = true;
+    return load[core].busy;
+}
+
+static int percent(int of256)
+{
+    return (of256 * 100 + 128) / 256;
+}
+
+/* The main core: how busy, at what clock, and how long boosted */
 static void cpu_card(struct info_card *c)
 {
-    int share = boost_share();
+    int share = boost.last = boost_share();
+    int busy = core_busy(0);
+    long mhz = (long)((FREQ + 500000) / 1000000);
 
-    c->name = str(LANG_SYSINFO_CPU);
+    c->name = str(NUM_CORES > 1 ? LANG_SYSINFO_CPU_MAIN : LANG_SYSINFO_CPU);
     c->icon = IC_CPU;
-    c->gauge = share;
-    snprintf(c->detail[0], INFO_DETAIL_LEN, "%ld MHz",
-             (long)((FREQ + 500000) / 1000000));
+    c->gauge = busy;
+    if (busy >= 0)
+    {
+        char b[INFO_DETAIL_LEN];
+        snprintf(b, sizeof b, str(LANG_SYSINFO_BUSY), percent(busy));
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %ld MHz", b, mhz);
+    }
+    else
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "%ld MHz", mhz);
     if (share >= 0)
         snprintf(c->detail[1], INFO_DETAIL_LEN, str(LANG_SYSINFO_BOOSTED),
-                 (share * 100 + 128) / 256);
+                 percent(share));
 }
+
+#if NUM_CORES > 1
+/* The second core, which shares the first one's clock */
+static void cop_card(struct info_card *c)
+{
+    int busy = core_busy(1);
+
+    c->name = str(LANG_SYSINFO_CPU_SECONDARY);
+    c->icon = IC_CPU;
+    c->gauge = busy;
+    if (busy >= 0)
+        snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_BUSY),
+                 percent(busy));
+    else
+        strlcpy(c->detail[0], str(LANG_UNKNOWN), INFO_DETAIL_LEN);
+}
+#endif
 
 /* The player's RAM, in KiB. The 5G is built for 64 MB and probes at boot:
  * the 30 GB model has 32. */
@@ -164,17 +240,22 @@ static long ram_kib(void)
     return MEMORYSIZE * 1024L;
 }
 
+/* The ring is the whole RAM: the player's own share (firmware, theme,
+ * fonts, the database in RAM, art), then the music buffered, then the
+ * buffer still empty as the track */
 static void memory_card(struct info_card *c)
 {
     struct buffering_debug d;
-    size_t len = audio_get_filebuflen();
+    unsigned long long ram = ram_kib() * 1024ULL;
+    size_t len = audio_get_filebuflen(), spare = core_available();
+    unsigned long long player = ram > len + spare ? ram - len - spare : 0;
     char s[24], t[24];
 
     buffering_get_debugdata(&d);
     c->name = str(LANG_SYSINFO_MEMORY);
     c->icon = IC_MEMORY;
-    c->gauge = len ? (int)((unsigned long long)d.buffered_data * 256 / len)
-                   : -1;
+    c->gauge_base = (int)(player * 256 / ram);
+    c->gauge = (int)((unsigned long long)d.buffered_data * 256 / ram);
     size_text(s, sizeof s, audio_buffer_size() >> 10);
     size_text(t, sizeof t, ram_kib());
     snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_MUSIC_BUFFER), s,
@@ -241,8 +322,11 @@ static struct info_cards screen;
 static void collect(void)
 {
     static void (*const make[C_COUNT])(struct info_card *) = {
-        battery_card, cpu_card, memory_card, storage_card, runtime_card,
-        version_card,
+        battery_card, cpu_card,
+#if NUM_CORES > 1
+        cop_card,
+#endif
+        memory_card, storage_card, runtime_card, version_card,
     };
 
     for (int i = 0; i < C_COUNT; i++)
@@ -299,15 +383,30 @@ static void speak(int i)
         }
         break;
     case C_CPU:
-        talk_id(LANG_SYSINFO_CPU, false);
+        talk_id(NUM_CORES > 1 ? LANG_SYSINFO_CPU_MAIN : LANG_SYSINFO_CPU,
+                false);
+        if (load[0].busy >= 0)
+        {
+            talk_value(percent(load[0].busy), UNIT_PERCENT, true);
+            talk_id(LANG_SYSINFO_BUSY, true);
+        }
         talk_number((FREQ + 500000) / 1000000, true);
-        if (card[C_CPU].gauge >= 0)
+        if (boost.last >= 0)
         {
             talk_id(LANG_SYSINFO_BOOSTED, true);
-            talk_value((card[C_CPU].gauge * 100 + 128) / 256, UNIT_PERCENT,
-                       true);
+            talk_value(percent(boost.last), UNIT_PERCENT, true);
         }
         break;
+#if NUM_CORES > 1
+    case C_COP:
+        talk_id(LANG_SYSINFO_CPU_SECONDARY, false);
+        if (load[1].busy >= 0)
+        {
+            talk_value(percent(load[1].busy), UNIT_PERCENT, true);
+            talk_id(LANG_SYSINFO_BUSY, true);
+        }
+        break;
+#endif
     case C_MEMORY:
     {
         struct buffering_debug d;
@@ -356,6 +455,9 @@ static void leave(void)
 
 bool system_info_screen(void)
 {
+    memset(load, 0, sizeof load);
+    for (int i = 0; i < NUM_CORES; i++)
+        load[i].busy = -1;
     memset(&boost, 0, sizeof boost);
     ticks_now = boosted_now = 0;
     tick_add_task(boost_tick);

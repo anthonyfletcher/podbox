@@ -21,7 +21,7 @@
 #include "settings/settings.h"
 #include "system/shutdown.h"
 #include "speech/talk.h"
-#include "skin/skin_albumart_color.h" /* dynamic_colors_resolve */
+#include "skin/skin_albumart_color.h" /* dynamic_colors_screen */
 #include "about_art.h"
 #include "about.h"
 
@@ -143,8 +143,10 @@ int about_screen(void)
     {
         /* Redrawn only when the colours move: they follow the album palette,
          * which fades between tracks. */
-        vp.fg_pattern = dynamic_colors_resolve(global_settings.fg_color);
-        vp.bg_pattern = dynamic_colors_resolve(global_settings.bg_color);
+        struct screen_palette pal;
+        dynamic_colors_screen(&pal);
+        vp.fg_pattern = pal.fg;
+        vp.bg_pattern = pal.bg;
         if (!drawn || vp.fg_pattern != fg || vp.bg_pattern != bg)
         {
             drawn = true;

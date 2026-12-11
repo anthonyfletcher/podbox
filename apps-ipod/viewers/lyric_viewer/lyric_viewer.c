@@ -63,7 +63,7 @@
 #include "draw/viewport.h"        /* viewportmanager_theme_enable/undo */
 #include "draw/color.h"           /* color_blend */
 #include "draw/grey_art.h"        /* grey_exact */
-#include "skin/skin_albumart_color.h"  /* dynamic_colors_resolve */
+#include "skin/skin_albumart_color.h"  /* dynamic_colors_screen */
 #include "widgets/splash.h"
 #include "input/action.h"
 #include "system/activity.h"
@@ -317,15 +317,16 @@ static void lv_refresh_colours(void)
             break;
     }
 
-    /* Only the theme's own colours follow the album art -- an explicitly
-     * chosen black-on-white is a choice, not a default to be overridden.
-     * dynamic_colors_resolve() already only acts on colours that match the
-     * theme, so passing the fixed pairs through it would be a no-op; it is
-     * skipped to say so. */
+    /* Only the theme's own colours follow the album art, as the other
+     * built-in screens take them -- an explicitly chosen black-on-white is a
+     * choice, not a default to be overridden. */
     if (global_settings.lyric_colour_mode == LV_COLOUR_THEME)
     {
-        fg = dynamic_colors_resolve(fg);
-        bg = dynamic_colors_resolve(bg);
+        struct screen_palette pal;
+
+        dynamic_colors_screen(&pal);
+        fg = pal.fg;
+        bg = pal.bg;
     }
 
     lv.bg = grey_exact(bg);

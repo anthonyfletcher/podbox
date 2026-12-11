@@ -22,6 +22,7 @@
 #include "platform.h"
 #include "dsp_core.h"
 #include "dsp_sample_io.h"
+#include "dsp_cost.h"           /* Signal Path's cost per stage */
 
 #include "tdspeed.h"
 #include "resample.h"
@@ -413,7 +414,8 @@ static FORCE_INLINE void dsp_proc_call(struct dsp_proc_slot *s,
         buf->proc_mask |= s->mask;
     }
 
-    s->proc_entry.process(&s->proc_entry, buf_p);
+    DSP_COST_RUN(dsp == &dsp_conf[CODEC_IDX_AUDIO], proc_db_entry(s)->id,
+                 s->proc_entry.process(&s->proc_entry, buf_p));
 }
 
 /**
@@ -501,7 +503,8 @@ void dsp_process(struct dsp_config *dsp, struct dsp_buffer *src,
             dsp_sample_output_format_change(&dsp->io_data, &buf->format);
 
         dsp->io_data.outcount = outcount;
-        dsp->io_data.output_samples(&dsp->io_data, buf, dst);
+        DSP_COST_RUN(dsp == &dsp_conf[CODEC_IDX_AUDIO], DSP_COST_OUTPUT,
+                     dsp->io_data.output_samples(&dsp->io_data, buf, dst));
 
         /* Advance buffers by what output consumed and produced */
         dsp_advance_buffer32(buf, outcount);

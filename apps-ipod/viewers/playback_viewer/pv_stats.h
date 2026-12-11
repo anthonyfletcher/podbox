@@ -11,6 +11,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include "pv_log.h"
 #include "pv_names.h"
 
@@ -24,20 +25,29 @@
  * A row is identified by its name AND its artist, not by its name alone.
  * Keying on the name by itself makes two different songs that share a title
  * one row with their plays summed, does the same to two albums that share a
- * name, and leaves nothing able to say which artist a song belongs to. */
+ * name, and leaves nothing able to say which artist a song belongs to.
+ *
+ * 92 bytes, and every one counts: the song table is most of the report's
+ * memory, and on a 5G a smaller row is more songs counted. So the figures no
+ * row reaches 65,535 of are 16 bits and stop there rather than wrap
+ * (PV_COUNT16), the links are 16 bits with the tables capped to fit
+ * (PV_ROW_MAX), and nothing is 64-bit, which would round the row up to a
+ * multiple of 8. */
+#define PV_COUNT16_MAX 0xFFFF
+#define PV_ROW_MAX     0x7FFF
 struct pv_agg
 {
     int           count;      /* plays */
     unsigned      seconds;    /* listened, summed */
-    int           skips;
-    int           night;      /* plays between midnight and 05:00 */
+    uint16_t      skips;
+    uint16_t      night;      /* plays between midnight and 05:00 */
     unsigned long last_ts;    /* most recent play; 0 if never dated */
     /* The artist row a title or an album belongs to. PV_ROW_NONE on an artist
      * row, and on any row whose artist could not be recorded because the
      * artist table was full. */
-    int           artist;
+    int16_t       artist;
     /* The album row a title belongs to. PV_ROW_NONE on anything else. */
-    int           album;
+    int16_t       album;
     /* The same three figures again, counting only the year being shown.
      *
      * Both sets, rather than one scoped set, because the badge engine reads
@@ -47,15 +57,31 @@ struct pv_agg
      * reads the plain ones and needs no year to exist at all. */
     int           y_count;
     unsigned      y_seconds;
-    int           y_skips;
+    uint16_t      y_skips;
+    /* Plays, seconds and skips in the year before the one shown, which is
+     * what Year vs Year ranks against. Zero throughout when every year is
+     * shown. The skips sit beside y_skips to share its four bytes. */
+    uint16_t      p_skips;
+    int           p_count;
+    unsigned      p_seconds;
     /* The artwork cache's key for this row: art_cache_track_key() for a song
      * or an album, the name's for an artist. Captured the first time the row
      * is seen, because the logged path is the only place it can come from and
      * the log is not read again. 0 means it could not be resolved, which is
      * also what the cache uses for "no folder". */
     unsigned int  art_hash;
+    /* A song's file, as path_key() of where it was last played from, for
+     * finding it again by tagcache_find_key(): the name may be trimmed or
+     * cut short and no longer equal any tag. 0 on other rows. In halves;
+     * pv_agg_file_key() puts them together. */
+    uint32_t      file_key_lo, file_key_hi;
     char          name[PV_NAME_MAX];
 };
+
+static inline uint64_t pv_agg_file_key(const struct pv_agg *a)
+{
+    return ((uint64_t)a->file_key_hi << 32) | a->file_key_lo;
+}
 
 /* A day with at least one play.
  *
@@ -211,6 +237,30 @@ void pv_stats_year_span(int *first, int *last);
 
 /* Which year the last build reported, or PV_YEAR_ALL. */
 int pv_stats_year(void);
+
+/* The year before the one shown, as Year vs Year compares it: its minutes
+ * and plays, how many songs were played in it, its most played artist, album
+ * and song by the ranking in force, and its most skipped song (NULL where it
+ * had none).
+ *
+ * While the year shown is still running, the year before is counted only to
+ * the same date, so the two are compared over the same stretch; 'so_far'
+ * says so. */
+struct pv_prev_year
+{
+    int  year;
+    bool so_far;
+    long seconds;
+    long plays;
+    int  titles;
+    const struct pv_agg *artist;
+    const struct pv_agg *album;
+    const struct pv_agg *title;
+    const struct pv_agg *skipped;
+};
+
+/* False when every year is shown, or the year before has no plays. */
+bool pv_stats_prev_year(struct pv_prev_year *out);
 
 /* Reading the model afterwards.
  *

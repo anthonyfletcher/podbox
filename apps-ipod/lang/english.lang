@@ -30814,3 +30814,269 @@
     *: "longest"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_PLAYLIST_ADD_AGAIN
+  desc: Yes/No when the one track being added to a saved playlist is already in it
+  user: core
+  <source>
+    *: "Already in this playlist. Add it again?"
+  </source>
+  <dest>
+    *: "Already in this playlist. Add it again?"
+  </dest>
+  <voice>
+    *: "Already in this playlist. Add it again?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYLIST_REPEATS_LEFT_OUT
+  desc: Splash after adding several tracks to a saved playlist; %d is how many were in it already and not added
+  user: core
+  <source>
+    *: "%d already in the playlist, left out"
+  </source>
+  <dest>
+    *: "%d already in the playlist, left out"
+  </dest>
+  <voice>
+    *: "already in the playlist, left out"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MENU_BUTTON
+  desc: Setting under System: whether Menu in lists goes to the main menu or back one level
+  user: core
+  <source>
+    *: "Menu Button"
+  </source>
+  <dest>
+    *: "Menu Button"
+  </dest>
+  <voice>
+    *: "Menu Button"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CAPITALISE_WORDS
+  desc: Setting under System > Language & Text: typed text keeps each word's first letter a capital and the rest lower case
+  user: core
+  <source>
+    *: "Capitalise Words"
+  </source>
+  <dest>
+    *: "Capitalise Words"
+  </dest>
+  <voice>
+    *: "Capitalise Words"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_SEC_YEARS
+  desc: Playback Report, a section heading: this year against the one before
+  user: core
+  <source>
+    *: "Year vs Year"
+  </source>
+  <dest>
+    *: "Year vs Year"
+  </dest>
+  <voice>
+    *: "Year vs Year"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_YEAR_VS_YEAR
+  desc: Playback Report, the Year vs Year section's title band; the two %s are the years, this one first
+  user: core
+  <source>
+    *: "%s vs %s"
+  </source>
+  <dest>
+    *: "%s vs %s"
+  </dest>
+  <voice>
+    *: "versus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_MORE
+  desc: Playback Report, Year vs Year: how much this year's figure is above last year's; %d is a percentage
+  user: core
+  <source>
+    *: "%d%% more"
+  </source>
+  <dest>
+    *: "%d%% more"
+  </dest>
+  <voice>
+    *: "more"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_FEWER
+  desc: Playback Report, Year vs Year: how much this year's figure is below last year's; %d is a percentage
+  user: core
+  <source>
+    *: "%d%% fewer"
+  </source>
+  <dest>
+    *: "%d%% fewer"
+  </dest>
+  <voice>
+    *: "fewer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_SAME
+  desc: Playback Report, Year vs Year: this year's figure equals last year's
+  user: core
+  <source>
+    *: "No change"
+  </source>
+  <dest>
+    *: "No change"
+  </dest>
+  <voice>
+    *: "No change"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_MOST_SKIPPED
+  desc: Playback Report, Year vs Year: heading of the card naming each year's most skipped song
+  user: core
+  <source>
+    *: "Most skipped"
+  </source>
+  <dest>
+    *: "Most skipped"
+  </dest>
+  <voice>
+    *: "Most skipped"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_YEAR_SO_FAR_VS
+  desc: Playback Report, Year vs Year's title band while the year shown is still running, both counted to today's date; the two %s are the years, this one first
+  user: core
+  <source>
+    *: "%s so far vs %s"
+  </source>
+  <dest>
+    *: "%s so far vs %s"
+  </dest>
+  <voice>
+    *: "so far versus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_SAVE_TOP100
+  desc: Playback Report, the held-Menu list: save the 100 most played songs of the year shown as a playlist
+  user: core
+  <source>
+    *: "Save Top 100 as Playlist"
+  </source>
+  <dest>
+    *: "Save Top 100 as Playlist"
+  </dest>
+  <voice>
+    *: "Save Top 100 as Playlist"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_TOP100_NAME
+  desc: Playback Report: the name a Top 100 playlist is saved under; %s is the year, or All time
+  user: core
+  <source>
+    *: "Top 100 %s"
+  </source>
+  <dest>
+    *: "Top 100 %s"
+  </dest>
+  <voice>
+    *: "Top 100"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_TOP100_SAVED
+  desc: Playback Report: splash after saving a Top 100 playlist; %d is how many songs, %s the playlist's name
+  user: core
+  <source>
+    *: "Saved %d songs as %s"
+  </source>
+  <dest>
+    *: "Saved %d songs as %s"
+  </dest>
+  <voice>
+    *: "Saved"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_CPU_MAIN
+  desc: System Info: the card for the main processor, on a player with two
+  user: core
+  <source>
+    *: "Main CPU"
+  </source>
+  <dest>
+    *: "Main CPU"
+  </dest>
+  <voice>
+    *: "Main C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_CPU_SECONDARY
+  desc: System Info: the card for the second processor, on a player with two
+  user: core
+  <source>
+    *: "Secondary CPU"
+  </source>
+  <dest>
+    *: "Secondary CPU"
+  </dest>
+  <voice>
+    *: "Secondary C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_BUSY
+  desc: System Info: how much of the last second a processor was working; %d is percent
+  user: core
+  <source>
+    *: "%d%% busy"
+  </source>
+  <dest>
+    *: "%d%% busy"
+  </dest>
+  <voice>
+    *: "busy"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_CPU_SHARE
+  desc: Signal Path: the share of the processor a stage takes; %d is percent
+  user: core
+  <source>
+    *: "%d%% of the CPU"
+  </source>
+  <dest>
+    *: "%d%% of the CPU"
+  </dest>
+  <voice>
+    *: "of the C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ARCADE_FILL_SCREEN
+  desc: a game's pause menu, on the iPod photo: the game stretched to the screen's width, or at its own size
+  user: core
+  <source>
+    *: "Fill Screen"
+  </source>
+  <dest>
+    *: "Fill Screen"
+  </dest>
+  <voice>
+    *: "Fill Screen"
+  </voice>
+</phrase>

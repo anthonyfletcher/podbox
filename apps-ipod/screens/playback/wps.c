@@ -70,6 +70,7 @@
 #include "widgets/splash.h"
 #include "metadata/cuesheet.h"
 #include "ata_idle_notify.h"
+#include "idle_sleep.h"     /* idle_sleep_keep_press */
 #include "root_menu.h"
 #include "screens/covers/album_covers.h"
 #include "speech/announce.h"
@@ -807,6 +808,7 @@ static long do_party_mode(long action)
             case ACTION_WPS_NEXT_ALBUM:
             case ACTION_WPS_PREV_ALBUM:
             case ACTION_WPS_STOP:
+            case ACTION_WPS_LONG_PLAY:
                 return ACTION_NONE;
                 break;
             default:
@@ -984,6 +986,22 @@ long gui_wps_show(void)
 
         if (scrub.on)
             button = scrub_action(button);
+
+#ifdef HAVE_IDLE_SLEEP
+        /* Held Play, acted on now and not slept on. Stop waits for the
+         * release instead, so a hold into the sleep does not stop. */
+        if (button == ACTION_WPS_LONG_PLAY)
+        {
+            if (HK_CTX_GET(0, global_settings.wps_long_press_play_action)
+                == HOTKEY_STOP)
+                button = ACTION_NONE;
+            else
+            {
+                idle_sleep_keep_press();
+                button = ACTION_WPS_STOP;
+            }
+        }
+#endif
 
         switch(button)
         {

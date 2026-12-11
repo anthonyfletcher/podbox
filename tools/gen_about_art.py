@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Write apps-ipod/screens/system/about_art.h: the About page's logo and QR.
 
-usage: gen_about_art.py <logo.png> <about_art.h>
+usage: gen_about_art.py <logo.png> <logo-220.png> <logo-160.png> <about_art.h>
 
-logo.png is docs/podbox/images/logo/podbox-horizontal-white-1200.png; only
-its alpha is used, so the firmware can draw it in any colour. The QR code
-encodes URL. Needs Pillow and qrcode.
+logo.png is docs/podbox/images/logo/podbox-horizontal-white-1200.png, cut
+to LOGO_W for a 320-wide screen. logo-220.png and logo-160.png, beside it as
+about-logo-220.png and about-logo-160.png, are the logos for the 220- and
+160-wide screens, drawn at their size and used as they are; each width must
+be even. Only alpha is used, so the firmware can draw a logo in any colour.
+The QR code encodes URL. Needs Pillow and qrcode.
 """
 import sys
 
@@ -16,20 +19,25 @@ URL = 'https://github.com/anthonyfletcher/podbox'
 LOGO_W = 200   # pixels on screen; kept even so mask rows pack to whole bytes
 
 
-def logo_mask(path):
+def logo_mask(path, width=None):
+    """The logo's alpha as a 4bpp mask: cut and scaled to width, or as the
+    file has it when width is None. Returns (width, height, bytes)."""
     alpha = Image.open(path).convert('RGBA').getchannel('A')
-    alpha = alpha.crop(alpha.getbbox())
-    h = round(alpha.height * LOGO_W / alpha.width)
-    alpha = alpha.resize((LOGO_W, h), Image.BOX)
+    if width:
+        alpha = alpha.crop(alpha.getbbox())
+        alpha = alpha.resize((width, round(alpha.height * width / alpha.width)),
+                             Image.BOX)
+    w, h = alpha.size
+    assert w % 2 == 0, '%s: the width must be even' % path
     px = alpha.load()
     out = []
     for y in range(h):
-        for x in range(0, LOGO_W, 2):
+        for x in range(0, w, 2):
             # 0 opaque .. 15 transparent, first pixel in the low nibble
             lo = 15 - round(px[x, y] * 15 / 255)
             hi = 15 - round(px[x + 1, y] * 15 / 255)
             out.append(lo | hi << 4)
-    return h, out
+    return w, h, out
 
 
 def qr_bits():
@@ -56,10 +64,20 @@ def c_bytes(data):
     return '\n'.join(lines)
 
 
+def logo_block(w, h, data):
+    return f'''#define ABOUT_LOGO_W {w}
+#define ABOUT_LOGO_H {h}
+static const unsigned char about_logo[] = {{
+{c_bytes(data)}
+}};'''
+
+
 def main():
-    logo_h, logo = logo_mask(sys.argv[1])
+    big = logo_block(*logo_mask(sys.argv[1], LOGO_W))
+    mid = logo_block(*logo_mask(sys.argv[2]))
+    small = logo_block(*logo_mask(sys.argv[3]))
     qr_n, qr = qr_bits()
-    with open(sys.argv[2], 'w', newline='\n') as f:
+    with open(sys.argv[4], 'w', newline='\n') as f:
         f.write(f'''/***************************************************************************
  * GNU General Public License (version 2+)
  *
@@ -67,12 +85,15 @@ def main():
  * change the generator or its input. Included by about.c only.
  ****************************************************************************/
 
-/* The logo as a 4bpp alpha mask, the format lcd_alpha_bitmap_part() takes */
-#define ABOUT_LOGO_W {LOGO_W}
-#define ABOUT_LOGO_H {logo_h}
-static const unsigned char about_logo[] = {{
-{c_bytes(logo)}
-}};
+/* The logo as a 4bpp alpha mask, the format lcd_alpha_bitmap_part() takes,
+ * at the size drawn for the screen's width */
+#if LCD_WIDTH >= 320
+{big}
+#elif LCD_WIDTH >= 220
+{mid}
+#else
+{small}
+#endif
 
 /* QR code for {URL}: one bit per module, set where dark, first module in
  * the high bit, each row padded to a whole byte */

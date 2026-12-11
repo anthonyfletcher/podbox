@@ -89,21 +89,23 @@ static bool word_is(const char *p, const char *end, const char *word, int len)
  * separator must also end one -- otherwise "defeat" and "Feather" both match.
  * "w/" and "f/" bring their own separator with them.
  *
- * "with" is deliberately absent. "Song with a Broken Heart" is a title, not a
- * credit, and there is no test that tells the two apart. Bare "duet" is absent
- * for the same reason -- it would credit "Version" out of "(Duet Version)" --
- * so the marker is the pair of words. */
+ * "with" credits only as the first word in a bracket, "Song (with X)": loose
+ * in a title, "Song with a Broken Heart", it is the title's own word. Bare
+ * "duet" is never a marker -- it would credit "Version" out of "(Duet
+ * Version)" -- so the marker is the pair of words. */
 static const struct {
     const char *text;
     int len;
     bool needs_sep;
+    bool bracket_first;
 } markers[] = {
-    { "duet with", 9, true  },
-    { "featuring", 9, true  },
-    { "feat",      4, true  },
-    { "ft",        2, true  },
-    { "w/",        2, false },
-    { "f/",        2, false },
+    { "duet with", 9, true,  false },
+    { "featuring", 9, true,  false },
+    { "feat",      4, true,  false },
+    { "with",      4, true,  true  },
+    { "ft",        2, true,  false },
+    { "w/",        2, false, false },
+    { "f/",        2, false, false },
 };
 
 #define MARKER_COUNT ((int)(sizeof(markers) / sizeof(markers[0])))
@@ -127,6 +129,9 @@ static const char *find_marker(const char *s)
                     break;
 
             if (i < markers[m].len)
+                continue;
+            if (markers[m].bracket_first
+                && (p == s || (p[-1] != '(' && p[-1] != '[')))
                 continue;
 
             if (!markers[m].needs_sep)

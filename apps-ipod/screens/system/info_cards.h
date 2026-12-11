@@ -16,6 +16,9 @@
 #if LCD_HEIGHT >= 240
 #define INFO_OV_Y           14
 #define INFO_LINE_Y         92
+#elif LCD_HEIGHT >= 176
+#define INFO_OV_Y           10
+#define INFO_LINE_Y         70
 #else
 #define INFO_OV_Y           6
 #define INFO_LINE_Y         44
@@ -27,6 +30,7 @@ struct info_card
     const char *name;
     char detail[2][INFO_DETAIL_LEN];
     int gauge;                  /* the ring filled 0..256; -1 for a plain one */
+    int gauge_base;             /* 0..256 dim before the fill; 0 for none */
 };
 
 struct info_cards
@@ -60,10 +64,11 @@ struct info_cards
     void (*leave)(void);
 };
 
-/* The colours, as the EQ editor takes them, for the hooks */
+/* The colours, as the EQ editor takes them, for the hooks; `gauge` is a
+ * gauge ring's fill */
 struct info_cards_colours
 {
-    unsigned fg, bg, accent, dim, faint, surface;
+    unsigned fg, bg, accent, gauge, dim, faint, surface;
 };
 extern struct info_cards_colours info_colours;
 

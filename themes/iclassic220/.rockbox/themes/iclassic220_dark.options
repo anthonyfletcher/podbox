@@ -1,0 +1,228 @@
+# iClassic 220 Dark's options, shown in Appearance > Theme Options.
+format = 1
+title  = iClassic 220 Dark
+help   = Which parts take the album's colour, and which keep the theme's own.
+
+[vivid_progress_bar]
+name    = Progress Bar
+help    = The bar under the cover on the playing screen.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | White
+default = yes
+
+[vivid_volume_icons]
+name    = Volume Icons
+help    = The speaker icons either side of the volume bar.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | White
+default = yes
+
+[vivid_volume_bar]
+name    = Volume Bar
+help    = The bar shown in place of the progress bar while the volume changes.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | White
+default = yes
+
+[vivid_transport_icon]
+name    = Transport Icon
+help    = The play, pause, fast-forward, rewind and hold icon in the title bar.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | White
+default = no
+
+[vivid_title_bar]
+name    = Title Bar
+help    = The bar along the top of the screen.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | Grey
+default = no
+
+[vivid_title_text]
+name    = Title Text
+help    = The text in the title bar: the list's name, or Now Playing.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | White
+default = no
+
+[vivid_song_text]
+name    = Song Text
+help    = The song's title, on the playing screen and in the pane beside lists.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | White
+default = no
+
+[vivid_selection]
+name    = Selection
+help    = The bar behind the selected row in lists.
+type    = choice
+choice  = yes | Album Colour
+choice  = no  | White
+default = yes
+
+[album_header]
+name    = Album Header
+help    = The cover, name and counts above an album's tracks, a book's
+help    = chapters and a podcast's episodes, which then show fewer rows. Off,
+help    = the lists keep all their rows.
+type    = choice
+choice  = on  | On
+choice  = off | Off
+default = on
+
+[episode_notes]
+name    = Episode Notes
+help    = The selected podcast episode's notes in a box below its list, which
+help    = is shorter for it. Off, the lists keep all their rows.
+type    = choice
+choice  = on  | On
+choice  = off | Off
+default = on
+
+[time_in_title]
+name    = Time in Title
+help    = The time in place of Now Playing and of the main menu's title, on
+help    = the 12- or 24-hour clock Time Format sets.
+type    = choice
+choice  = off | Off
+choice  = on  | On
+default = on
+
+[info_1]
+name    = Now Playing Row 1
+help    = The first row under the song's title on the playing screen, a shade
+help    = stronger than the rest. Nothing leaves the row out.
+type    = choice
+choice  = none         | Nothing
+choice  = artist       | Artist
+choice  = album_artist | Album Artist
+choice  = album        | Album
+choice  = composer     | Composer
+choice  = genre        | Genre
+choice  = year         | Year
+choice  = track        | Disc and Track
+choice  = position     | Place in Playlist
+choice  = format       | Format and Sample Rate
+choice  = bitrate      | Bitrate
+choice  = rating       | Rating
+choice  = plays        | Play Count
+choice  = next         | Next Song
+choice  = comment      | Comment
+default = artist
+
+[info_2]
+name    = Now Playing Row 2
+help    = Row 2 under the song's title on the playing screen. Nothing
+help    = leaves the row out.
+type    = choice
+choice  = none         | Nothing
+choice  = artist       | Artist
+choice  = album_artist | Album Artist
+choice  = album        | Album
+choice  = composer     | Composer
+choice  = genre        | Genre
+choice  = year         | Year
+choice  = track        | Disc and Track
+choice  = position     | Place in Playlist
+choice  = format       | Format and Sample Rate
+choice  = bitrate      | Bitrate
+choice  = rating       | Rating
+choice  = plays        | Play Count
+choice  = next         | Next Song
+choice  = comment      | Comment
+default = album
+
+[info_3]
+name    = Now Playing Row 3
+help    = Row 3 under the song's title on the playing screen. Nothing
+help    = leaves the row out.
+type    = choice
+choice  = none         | Nothing
+choice  = artist       | Artist
+choice  = album_artist | Album Artist
+choice  = album        | Album
+choice  = composer     | Composer
+choice  = genre        | Genre
+choice  = year         | Year
+choice  = track        | Disc and Track
+choice  = position     | Place in Playlist
+choice  = format       | Format and Sample Rate
+choice  = bitrate      | Bitrate
+choice  = rating       | Rating
+choice  = plays        | Play Count
+choice  = next         | Next Song
+choice  = comment      | Comment
+default = position
+
+[info_4]
+name    = Now Playing Row 4
+help    = Row 4 under the song's title on the playing screen. Nothing
+help    = leaves the row out.
+type    = choice
+choice  = none         | Nothing
+choice  = artist       | Artist
+choice  = album_artist | Album Artist
+choice  = album        | Album
+choice  = composer     | Composer
+choice  = genre        | Genre
+choice  = year         | Year
+choice  = track        | Disc and Track
+choice  = position     | Place in Playlist
+choice  = format       | Format and Sample Rate
+choice  = bitrate      | Bitrate
+choice  = rating       | Rating
+choice  = plays        | Play Count
+choice  = next         | Next Song
+choice  = comment      | Comment
+default = none
+
+[info_5]
+name    = Now Playing Row 5
+help    = Row 5 under the song's title on the playing screen. Nothing
+help    = leaves the row out.
+type    = choice
+choice  = none         | Nothing
+choice  = artist       | Artist
+choice  = album_artist | Album Artist
+choice  = album        | Album
+choice  = composer     | Composer
+choice  = genre        | Genre
+choice  = year         | Year
+choice  = track        | Disc and Track
+choice  = position     | Place in Playlist
+choice  = format       | Format and Sample Rate
+choice  = bitrate      | Bitrate
+choice  = rating       | Rating
+choice  = plays        | Play Count
+choice  = next         | Next Song
+choice  = comment      | Comment
+default = none
+
+[info_top]
+name    = Above the Cover
+help    = The line above the cover on the playing screen, on the left. Nothing
+help    = leaves it empty.
+type    = choice
+choice  = none         | Nothing
+choice  = artist       | Artist
+choice  = album_artist | Album Artist
+choice  = album        | Album
+choice  = composer     | Composer
+choice  = genre        | Genre
+choice  = year         | Year
+choice  = track        | Disc and Track
+choice  = position     | Place in Playlist
+choice  = format       | Format and Sample Rate
+choice  = bitrate      | Bitrate
+choice  = rating       | Rating
+choice  = plays        | Play Count
+choice  = next         | Next Song
+choice  = comment      | Comment
+default = none

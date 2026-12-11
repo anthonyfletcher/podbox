@@ -100,6 +100,23 @@ bool dynamic_colors_pending(void);
  * use. */
 bool dynamic_colors_roles(unsigned int *dominant, unsigned int *vivid);
 
+/* The colours a built-in screen draws with -- System Info, Signal Path, the
+ * EQ editor, About and the like. With an album palette in use: a ground
+ * taken near black or near white from the album's dominant colour, white or
+ * black text, and two accents from its vivid colour, so the album shows in
+ * the tint and the accents and never costs the text its contrast. Without
+ * one: the theme's own pair, its selector colour as both accents where that
+ * reads against the background, else the foreground. */
+struct screen_palette
+{
+    unsigned bg, surface;       /* the ground, and a card or node on it */
+    unsigned fg, dim;           /* text, and secondary text */
+    unsigned accent;            /* the selection, the line, a curve */
+    unsigned accent2;           /* a measurement: a gauge's fill */
+    bool album;                 /* from the album, not the theme */
+};
+void dynamic_colors_screen(struct screen_palette *c);
+
 /* The same pair worked out from the art the cache keeps under `hash` (an
  * album's cover, a person's picture), whatever is playing: one small
  * thumbnail read. False when the cache has none. UI thread only. */
