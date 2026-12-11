@@ -49,6 +49,7 @@
 #include "database/tagcache.h"
 #include "database/db_spoken.h"
 #include "settings/settings.h"
+#include "metadata/tag_trim.h"
 #include "pv_moves.h"
 #include "pv_names.h"
 
@@ -85,7 +86,7 @@ static bool db_state(struct pv_moves_db *db)
 unsigned long pv_names_identity(void)
 {
     struct pv_moves_db db;
-    unsigned long key[4];
+    unsigned long key[5];
 
     if (!db_state(&db))
         return 0;
@@ -96,6 +97,8 @@ unsigned long pv_names_identity(void)
     key[2] = tagcache_is_in_ram();
     /* And which plays it leaves out: see pv_names_kept_apart() */
     key[3] = (unsigned long)db_spoken_apart();
+    /* And whether titles and albums are trimmed: see entry_trimmed() */
+    key[4] = global_settings.trim_titles;
     return fnv1a_bytes(key, sizeof(key));
 }
 
@@ -384,6 +387,21 @@ bool pv_names_kept_apart_idx(int idx_id)
     return db_spoken_kind_apart(db_spoken_is_podcast_genre(genre) ? 2 : 1);
 }
 
+/* A title or album as Now Playing shows it under Trim Titles. Read longer
+ * than it is kept, or a note cut off at PV_NAME_MAX could not be found. */
+static bool entry_trimmed(int idx_id, int tag, char *out)
+{
+    char whole[96];
+    const char *name;
+
+    if (!tagcache_entry_string(idx_id, tag, whole, sizeof(whole)))
+        return false;
+    name = tag_trim(whole, out, PV_NAME_MAX);
+    if (name != out)
+        strmemccpy(out, name, PV_NAME_MAX);
+    return true;
+}
+
 enum pv_name_src pv_names_resolve(const char *path, char *artist,
                                       char *title, char *album,
                                       char *album_artist)
@@ -399,10 +417,10 @@ enum pv_name_src pv_names_resolve(const char *path, char *artist,
      * tagcache_entry_string() refuses <Untagged> itself. */
     if (idx_id >= 0
         && tagcache_entry_string(idx_id, tag_artist, artist, PV_NAME_MAX)
-        && tagcache_entry_string(idx_id, tag_title, title, PV_NAME_MAX)
+        && entry_trimmed(idx_id, tag_title, title)
         && artist[0] && title[0])
     {
-        if (!tagcache_entry_string(idx_id, tag_album, album, PV_NAME_MAX))
+        if (!entry_trimmed(idx_id, tag_album, album))
             album[0] = '\0';
         if (album_artist
             && !tagcache_entry_string(idx_id, tag_albumartist, album_artist,
