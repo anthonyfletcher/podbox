@@ -61,6 +61,9 @@
 #include "speech/talk.h"           /* talk_text, talk_shutup */
 #include "audio/voice_thread.h"    /* voice_is_playing */
 #include "pcm_mixer.h"
+#ifdef HAVE_CS42L55
+#include "audiohw.h"          /* audiohw_idle_powerup */
+#endif
 #include "piezo.h"
 #include "audio.h"            /* audio_status, audio_current_track */
 #include "metadata.h"         /* struct mp3entry */
@@ -683,6 +686,12 @@ static void sound_fill(void)
         mixer_channel_set_amplitude(PCM_MIXER_CHAN_BEEP, MIX_AMP_UNITY);
         mixer_channel_play_data(PCM_MIXER_CHAN_BEEP, &sound_cbs, sound_quiet,
                                 sizeof(sound_quiet));
+#ifdef HAVE_CS42L55
+        /* pcmbuf_play_stop() leaves the codec powered down; it leaves
+         * PDN_CODEC only with MCLK running, so after the channel starts */
+        if (mixer_channel_status(PCM_MIXER_CHAN_PLAYBACK) == CHANNEL_STOPPED)
+            audiohw_idle_powerup();
+#endif
         sound_on = true;
     } else if (!sounding && sound_on && sound_head == sound_tail)
         sound_stop();
