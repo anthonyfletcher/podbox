@@ -31,6 +31,8 @@ bool shell_option_edit(struct vm *vm, int i);
 void shell_options_keep(struct vm *vm);
 /* Game Sound: the game's own sound muted or not, kept with its options */
 void shell_mute_toggle(struct vm *vm);
+/* Fill Screen: the game filling a screen wider than it, or at 1x */
+void shell_fill_toggle(struct vm *vm);
 
 /* Whether the cart has any help, and showing it; true for out to the root */
 bool shell_has_help(struct vm *vm);

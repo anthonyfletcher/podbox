@@ -31066,3 +31066,17 @@
     *: "of the C P U"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_ARCADE_FILL_SCREEN
+  desc: a game's pause menu, on the iPod photo: the game stretched to the screen's width, or at its own size
+  user: core
+  <source>
+    *: "Fill Screen"
+  </source>
+  <dest>
+    *: "Fill Screen"
+  </dest>
+  <voice>
+    *: "Fill Screen"
+  </voice>
+</phrase>

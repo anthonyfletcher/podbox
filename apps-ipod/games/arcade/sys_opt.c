@@ -45,8 +45,8 @@ void arcade_option_set(struct vm *vm, int i, int32_t value)
     o->value = value;
 }
 
-/* "PBOP", a version byte, the count, two spare bytes, then each option's
- * key and value; little-endian */
+/* "PBOP", a version byte, the count, the mute, Fill Screen off, then each
+ * option's key and value; little-endian */
 int arcade_options_pack(const struct vm *vm, uint8_t *buf, int cap)
 {
     const struct arcade_options *s = &vm->opts;
@@ -57,7 +57,7 @@ int arcade_options_pack(const struct vm *vm, uint8_t *buf, int cap)
     buf[4] = 1;
     buf[5] = (uint8_t)s->count;
     buf[6] = vm->muted;             /* the owner's mute */
-    buf[7] = 0;
+    buf[7] = vm->actual_size;       /* Fill Screen off */
     for (int i = 0; i < s->count; i++) {
         wr_le32(buf + 8 + i * 8, s->o[i].key);
         wr_le32(buf + 12 + i * 8, (uint32_t)s->o[i].value);
@@ -71,6 +71,7 @@ int arcade_options_unpack(struct vm *vm, const uint8_t *buf, int n)
         n < 8 + buf[5] * 8)
         return 0;
     vm->muted = buf[6] & 1;
+    vm->actual_size = buf[7] & 1;
     for (int k = 0; k < buf[5]; k++) {
         uint32_t key = rd_le32(buf + 8 + k * 8);
         int32_t value = (int32_t)rd_le32(buf + 12 + k * 8);
@@ -79,6 +80,16 @@ int arcade_options_unpack(struct vm *vm, const uint8_t *buf, int n)
                 vm->opts.o[i].value = fit(&vm->opts.o[i], value);
     }
     return 1;
+}
+
+void arcade_set_fill(struct vm *vm, int on)
+{
+    vm->actual_size = on ? 0 : 1;
+}
+
+int arcade_fill(const struct vm *vm)
+{
+    return !vm->actual_size;
 }
 
 /* ---- the help ------------------------------------------------------------ */

@@ -433,6 +433,7 @@ struct vm
     uint32_t nfonts;
     struct voice voices[4];
     uint8_t muted;              /* the owner muted the game's sound */
+    uint8_t actual_size;        /* the owner turned Fill Screen off */
     uint32_t actor_shape, particle_shape;   /* what makes a record a pool */
     struct planeview plane;
     uint32_t rules_shape;                   /* what makes a record rules */

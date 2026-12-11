@@ -294,6 +294,10 @@ void arcade_paused(struct vm *vm);
  * options: arcade_audio() then mixes silence, its effects ending on time */
 void arcade_mute(struct vm *vm, int on);
 int arcade_muted(const struct vm *vm);
+/* The owner's Fill Screen, kept with the options as well: off, a screen
+ * between one and two times the game's width shows it at 1x */
+void arcade_set_fill(struct vm *vm, int on);
+int arcade_fill(const struct vm *vm);
 const uint8_t *arcade_id(const struct vm *vm);
 
 /* The buttons for btn(): one bit each, in btn()'s numbering. */
