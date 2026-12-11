@@ -96,6 +96,17 @@ for font in $CORE_FONTS; do
     fi
     cp "$ROOT/themes/scrim/.rockbox/fonts/$font" "$STAGE/.rockbox/fonts/"
 done
+# The iPod photo's Playback Report takes two faces more, a size down, which
+# live in Scrim 220's folder
+if [ "$MODEL" = ipodcolor ]; then
+    for font in 16-noto-sans-bold.fnt 14-noto-sans.fnt; do
+        if [ ! -f "$ROOT/themes/scrim220/.rockbox/fonts/$font" ]; then
+            echo "bundle-theme.sh: the core loads $font; scrim220 dropped it" >&2
+            exit 1
+        fi
+        cp "$ROOT/themes/scrim220/.rockbox/fonts/$font" "$STAGE/.rockbox/fonts/"
+    done
+fi
 
 # The default iconset. buildzip.pl creates icons/ but copies nothing into it,
 # and DEFAULT_ICONSET ("tango_icons.16x16", settings_list.c) names this file.
