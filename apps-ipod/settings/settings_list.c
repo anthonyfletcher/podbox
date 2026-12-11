@@ -1705,11 +1705,11 @@ const struct settings_list settings[] = {
                        NULL, NULL, dsp_room_set_level),
     OFFON_SETTING(F_SOUNDSETTING, room_tail, LANG_ROOM_TAIL, false,
                   "room tail", dsp_room_set_tail),
-    /* The 5G's and 4G's CPUs have well under half the 6G's speed: they
-     * start lighter. The player's budget, not the headphones': no sound
+    /* The 5G's, 4G's and photo's CPUs have well under half the 6G's speed:
+     * they start lighter. The player's budget, not the headphones': no sound
      * profile carries it */
     CHOICE_SETTING(0, room_reflections, LANG_ROOM_REFLECTIONS,
-#if defined(IPOD_VIDEO) || defined(IPOD_4G)
+#if defined(IPOD_VIDEO) || defined(IPOD_4G) || defined(IPOD_COLOR)
                    ROOM_REFLECT_6,
 #else
                    ROOM_REFLECT_8,
@@ -1734,7 +1734,7 @@ const struct settings_list settings[] = {
      * +12 on the CS42L55 */
     INT_SETTING_NOWRAP(F_SOUNDSETTING, loudness_reference,
                        LANG_LOUDNESS_REFERENCE, -10, "loudness reference",
-#if defined(IPOD_VIDEO) || defined(IPOD_4G)
+#if defined(IPOD_VIDEO) || defined(IPOD_4G) || defined(IPOD_COLOR)
                        UNIT_DB, -60, 6, 1,
 #else
                        UNIT_DB, -60, 12, 1,

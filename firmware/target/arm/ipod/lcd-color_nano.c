@@ -31,6 +31,8 @@
 #include "system.h"
 #include "hwcompat.h"
 #include "backlight-target.h"
+#include "lcd-ipodcolor-swap.h"
+#include "lcd-slide.h"
 
 /* LCD command codes for HD66789R */
 #define LCD_CNTL_RAM_ADDR_SET           0x21
@@ -237,9 +239,9 @@ void lcd_blit_yuv(unsigned char * const src[3],
             pixels_to_write = (width * h) * 2;
         }
         
-        LCD2_BLOCK_CTRL   = 0x10000080;
-        LCD2_BLOCK_CONFIG = 0xc0010000 | (pixels_to_write - 1);
-        LCD2_BLOCK_CTRL   = 0x34000000;
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL1;
+        LCD2_BLOCK_CONFIG = LCD_BLOCK_CONFIG | (pixels_to_write - 1);
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL2;
 
         r = h>>1; /* lcd_write_yuv420_lines writes two lines at once */
         do {
@@ -257,8 +259,12 @@ void lcd_blit_yuv(unsigned char * const src[3],
     }
 }
 
-/* Helper function writes 'count' consecutive pixels from src to LCD IF */
-static void lcd_write_line(int count, unsigned long *src)
+#ifdef HAVE_LCD_PHOTO_LAB
+bool lcd_lab_raw;
+unsigned long lcd_lab_xor[LCD_LAB_TARGETS];
+
+/* lcd_write_line() without the swap */
+static void lcd_write_line_raw(int count, unsigned long *src)
 {
     do {
         while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_TXOK)); /* FIFO wait */
@@ -266,11 +272,127 @@ static void lcd_write_line(int count, unsigned long *src)
         count -= 2;
     } while (count > 0);
 }
+#endif
+
+/* Helper function writes 'count' consecutive pixels from src to LCD IF */
+static void lcd_write_line(int count, unsigned long *src)
+{
+#ifdef HAVE_LCD_PHOTO_LAB
+    if (lcd_lab_raw)
+    {
+        lcd_write_line_raw(count, src);
+        return;
+    }
+#endif
+    do {
+        while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_TXOK)); /* FIFO wait */
+        LCD2_BLOCK_DATA = lcd_panel_pair(*src++);     /* output 2 pixels */
+        count -= 2;
+    } while (count > 0);
+}
+
+#ifdef HAVE_LCD_ENABLE
+/* Only lcd_type 0 has a known sequence to power its panel on again; the
+ * others stay on, dark, and lcd_enable() leaves them. */
+static bool lcd_on = true;
+
+bool lcd_active(void)
+{
+    return lcd_on;
+}
+
+/* Apple's firmware's power-on, as RockWheel found it: it leaves the other
+   registers lcd_init_device() set */
+static void lcd_power_on(void)
+{
+    lcd_cmd_data(0xef, 0x0);
+    lcd_cmd_data(0x01, 0x0);
+    lcd_cmd_data(0x80, 0x1); udelay(1000);
+    lcd_cmd_data(0x7e, 0x5);
+    lcd_cmd_data(0x7f, 0x1);
+    lcd_on = true;
+}
+
+void lcd_enable(bool on)
+{
+    if (on == lcd_on || lcd_type != 0)
+        return;
+    if (on)
+    {
+        lcd_power_on();
+        lcd_end_hold();
+        lcd_update();
+        send_event(LCD_EVENT_ACTIVATION, NULL);
+    }
+    else
+    {
+        lcd_on = false;
+        lcd_cmd_data(0x00EF, 0x0000);
+        lcd_cmd_data(0x0080, 0x0000); udelay(1000);
+        lcd_cmd_data(0x0001, 0x0001);
+    }
+}
+#endif /* HAVE_LCD_ENABLE */
+
+bool lcd_slide_rect(int x, int y, int width, int height, int split,
+                    const fb_data *left, int left_x,
+                    const fb_data *right, int right_x)
+{
+    /* static: a whole row is too much for the UI thread's stack */
+    static fb_data mix[LCD_WIDTH] __attribute__((aligned(4)));
+    int x0 = x & ~1, w0 = ((x + width + 1) & ~1) - x0;
+
+    if (width <= 0 || height <= 0)
+        return true;
+#ifdef HAVE_LCD_ENABLE
+    if (!lcd_on)
+        return false;
+#endif
+    if (y + height > LCD_HEIGHT)
+        height = LCD_HEIGHT - y;
+
+    lcd_setup_drawing_region(x0, y, w0, height);
+    for (int r = y; r < y + height; r++)
+    {
+        const fb_data *l = left + r * LCD_WIDTH + left_x;
+        const fb_data *rt = right + r * LCD_WIDTH + right_x;
+        const fb_data *fb = FBADDR(0, r);
+
+        /* An end pixel outside the rectangle, sent to keep the pairs
+           aligned, keeps the screen's own. */
+        for (int px = x0; px < x0 + w0; px++)
+        {
+            int i = px - x;
+            mix[px] = i < 0 || i >= width ? fb[px]
+                    : i < split ? l[i] : rt[i - split];
+        }
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL1;
+        LCD2_BLOCK_CONFIG = LCD_BLOCK_CONFIG | (w0 * 2 - 1);
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL2;
+        lcd_write_line(w0, (unsigned long *)(mix + x0));
+        while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_READY));
+        LCD2_BLOCK_CONFIG = 0;
+    }
+    return true;
+}
 
 /* Update a fraction of the display. */
 void lcd_update_rect(int x, int y, int width, int height)
 {
     unsigned long *addr;
+
+#ifdef HAVE_LCD_ENABLE
+    /* Off, lcd_enable() sends the whole screen as it wakes. Anything drawn
+       with interrupts off wakes the panel itself, as nothing else will. */
+    if (!lcd_on)
+    {
+        if (irq_enabled())
+            return;
+        lcd_power_on();
+    }
+#endif
+    if (lcd_hold_rect(x, y, width, height))
+        return;
 
     /* Ensure both x and width are even to be able to read 32-bit aligned 
      * data from lcd_framebuffer */
@@ -293,9 +415,9 @@ void lcd_update_rect(int x, int y, int width, int height)
             pixels_to_write = (width * h) * 2;
         }
 
-        LCD2_BLOCK_CTRL   = 0x10000080;
-        LCD2_BLOCK_CONFIG = 0xc0010000 | (pixels_to_write - 1);
-        LCD2_BLOCK_CTRL   = 0x34000000;
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL1;
+        LCD2_BLOCK_CONFIG = LCD_BLOCK_CONFIG | (pixels_to_write - 1);
+        LCD2_BLOCK_CTRL   = LCD_BLOCK_CTRL2;
 
         if (LCD_WIDTH == width) {
             /* for each row and column in a single call */
@@ -323,3 +445,59 @@ void lcd_update(void)
 {
     lcd_update_rect(0, 0, LCD_WIDTH, LCD_HEIGHT);
 }
+
+#ifdef HAVE_LCD_PHOTO_LAB
+/* The bridge's control word, at LCD2_BASE */
+#define LCD2_CTRL (*(volatile unsigned long *)LCD2_BASE)
+
+static unsigned long lab_base_orig;
+static bool lab_base_read;
+
+int lcd_lab_type(void)
+{
+    return lcd_type;
+}
+
+unsigned long lcd_lab_base(void)
+{
+    if (!lab_base_read)
+    {
+        lab_base_orig = LCD2_CTRL;
+        lab_base_read = true;
+    }
+    return lab_base_orig;
+}
+
+unsigned long lcd_lab_entry(void)
+{
+    /* 0x6 is lcd_init_device()'s; 0x1030 the HD66789R's reset value */
+    return (lcd_type & 1) == 0 ? 0x6 : 0x1030;
+}
+
+void lcd_lab_set_raw(bool raw)
+{
+    lcd_lab_raw = raw;
+}
+
+void lcd_lab_set_xor(enum lcd_lab_target target, unsigned long xor)
+{
+    lcd_lab_xor[target] = xor;
+    if (target == LCD_LAB_BASE)
+        LCD2_CTRL = lcd_lab_base() ^ xor;
+    else if (target == LCD_LAB_ENTRY)
+        lcd_cmd_data((lcd_type & 1) == 0 ? 0x18 : 0x03,
+                     lcd_lab_entry() ^ xor);
+}
+
+void lcd_lab_reset(void)
+{
+    lcd_lab_raw = false;
+    for (int t = 0; t < LCD_LAB_TARGETS; t++)
+    {
+        /* the entry mode of types 1 and 3 left as it is unless flipped:
+           its true value is unknown */
+        if (lcd_lab_xor[t] || t != LCD_LAB_ENTRY)
+            lcd_lab_set_xor(t, 0);
+    }
+}
+#endif /* HAVE_LCD_PHOTO_LAB */

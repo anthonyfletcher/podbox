@@ -15,8 +15,8 @@
 /*define this if the ATA controller and method of USB access support LBA48 */
 #define HAVE_LBA48
 
-/* define this if you have recording possibility */
-#define HAVE_RECORDING
+/* Recording support removed for this DAP-only fork. */
+//#define HAVE_RECORDING
 
 /* Define bitmask of input sources - recordable bitmask can be defined
    explicitly if different */
@@ -55,10 +55,27 @@
 /* sqrt(220^2 + 176^2) / 2.0 = 140.9 */
 #define LCD_DPI 141
 #define LCD_DEPTH  16   /* 65536 colours */
+#ifdef BOOTLOADER
 #define LCD_PIXELFORMAT RGB565SWAPPED /* rgb565 byte-swapped */
+#else
+/* The panel takes each pixel's bytes swapped. The application draws plain
+ * RGB565, as on the 5G, so the fork's pixel assembly serves it unchanged, and
+ * lcd_update_rect() swaps the bytes on their way out (lcd-ipodcolor-swap.h). */
+#define LCD_PIXELFORMAT RGB565
+#endif
 
 /* Define this if the LCD can shut down */
 #define HAVE_LCD_SHUTDOWN
+/* The panel's power, through lcd_enable(): off while asleep
+   (HAVE_IDLE_SLEEP_LCD) */
+#ifndef BOOTLOADER
+#define HAVE_LCD_ENABLE
+#endif
+#if !defined(BOOTLOADER) && !defined(SIMULATOR)
+/* Debug > LCD lab: the byte swap timed, and the panel's registers flipped a
+   bit at a time (lcd-photo-lab.h) */
+#define HAVE_LCD_PHOTO_LAB
+#endif
 
 /* LCD stays visible without backlight - simulator hint */
 #define HAVE_TRANSFLECTIVE_LCD
@@ -77,8 +94,8 @@
 /* define this if you have a real-time clock */
 #define CONFIG_RTC RTC_PCF50605
 
-/* Define if the device can wake from an RTC alarm */
-#define HAVE_RTC_ALARM
+/* RTC wake-up alarm -- disabled for this fork (matches ipodvideo.h). */
+//#define HAVE_RTC_ALARM
 
 /* Define this if you can switch on/off the accessory power supply */
 #define HAVE_ACCESSORY_SUPPLY
@@ -86,8 +103,28 @@
 /* Define this if you have a software controlled poweroff */
 #define HAVE_SW_POWEROFF
 
+#ifndef BOOTLOADER
+/* Idle, a held Play and the Sleep Timer sleep instead of powering off
+   (idle_sleep.c) */
+#define HAVE_IDLE_SLEEP
+#ifndef SIMULATOR
+/* The WM8975's DACs and outputs off and its clock stopped while asleep with
+   no PCM (wm8975-standby.c) */
+#define HAVE_DAC_STANDBY
+/* Unboosted at 24 MHz from the crystal while asleep on battery, as the
+   4G is */
+#define HAVE_IDLE_SLEEP_CPU_IDLE
+/* The panel reads without its light, so asleep it goes off with the
+   light (backlight.c) */
+#define HAVE_IDLE_SLEEP_LCD
+#endif
+/* Battery current asleep, for Turn Off After Sleep's Auto: the 4G's figure
+   until a run-down on this player measures its own */
+#define SLEEP_CURRENT_UA 12000
+#endif
+
 /* The number of bytes reserved for loadable codecs */
-#define CODEC_SIZE 0x80000
+#define CODEC_SIZE 0x100000
 
 /* The number of bytes reserved for loadable plugins */
 #define PLUGIN_BUFFER_SIZE 0x80000
@@ -149,10 +186,11 @@
 #define CURRENT_RECORD     35  /* FIXME: this needs adjusting */
 #endif
 
-/* Define Apple remote tuner */
-#define CONFIG_TUNER IPOD_REMOTE_TUNER
-#define HAVE_RDS_CAP
-#define CONFIG_RDS RDS_CFG_PUSH
+/* Apple remote tuner accessory support -- disabled for this fork (matches
+ * ipodvideo.h): apps-ipod has no radio screen. */
+//#define CONFIG_TUNER IPOD_REMOTE_TUNER
+//#define HAVE_RDS_CAP
+//#define CONFIG_RDS RDS_CFG_PUSH
 
 /* Define this if you have a PortalPlayer PP5020 */
 #define CONFIG_CPU PP5020
@@ -188,6 +226,11 @@
 #define USB_VENDOR_ID 0x05ac
 #define USB_PRODUCT_ID 0x1204
 #define HAVE_USB_HID_MOUSE
+/* A dock's track info parses tags on the usb thread, with a 501-byte value
+ * buffer on the stack. */
+#ifndef BOOTLOADER
+#define USB_EXTRA_STACK 0x400
+#endif
 
 /* Define this if you have adjustable CPU frequency */
 #define HAVE_ADJUSTABLE_CPU_FREQ
@@ -197,10 +240,20 @@
 
 #define HAVE_HARDWARE_CLICK
 
+/* The equalizer's worker on the COP, and one for a codec's run there, as on
+ * the 5G. */
+#ifndef BOOTLOADER
+#define TARGET_EXTRA_THREADS 2
+#endif
+
 #define BOOTFILE_EXT "ipod"
 #define BOOTFILE "rockbox." BOOTFILE_EXT
 
 #define ICODE_ATTR_TREMOR_NOT_MDCT
+
+/* The PP5020's codec IRAM is 48 KB, against the PP5022's 80: ALAC's output
+ * buffers and its assembly fill it, so its C decodes from DRAM. */
+#define ICODE_ATTR_ALAC
 
 #define IPOD_ACCESSORY_PROTOCOL
 #define HAVE_IAP_MULTIPORT

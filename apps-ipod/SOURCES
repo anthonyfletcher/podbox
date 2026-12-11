@@ -175,6 +175,9 @@ screens/system/probe_debug.c
 #ifdef HAVE_LCD_SHADOW_GREY
 screens/system/lcd_lab.c
 #endif
+#ifdef HAVE_LCD_PHOTO_LAB
+screens/system/photo_lab.c
+#endif
 #if NUM_CORES > 1 && (CONFIG_PLATFORM & PLATFORM_NATIVE)
 screens/system/codec_cop_check.c
 #endif
