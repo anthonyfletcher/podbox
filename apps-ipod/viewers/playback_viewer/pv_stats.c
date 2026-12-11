@@ -109,6 +109,9 @@ static bool in_year(const struct pv_entry *e)
     return e->ts >= year_lo && e->ts < year_hi;
 }
 
+/* One more of a 16-bit figure, which stops at its most (pv_stats.h) */
+#define PV_COUNT16(v) do { if ((v) < PV_COUNT16_MAX) (v)++; } while (0)
+
 static bool in_prev_year(const struct pv_entry *e)
 {
     return e->valid_ts && e->ts >= prev_lo && e->ts < prev_hi;
@@ -796,7 +799,7 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
             ar->count++;
             ar->seconds += elapsed;
             if (night)
-                ar->night++;
+                PV_COUNT16(ar->night);
             if (year)
             {
                 ar->y_count++;
@@ -818,7 +821,7 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
             ti->count++;
             ti->seconds += elapsed;
             if (night)
-                ti->night++;
+                PV_COUNT16(ti->night);
             if (year)
             {
                 ti->y_count++;
@@ -831,8 +834,13 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
             }
             if (e->valid_ts && e->ts > ti->last_ts)
                 ti->last_ts = e->ts;
-            if (!ti->file_key || e->ts >= ti->last_ts)
-                ti->file_key = path == e->path ? key : path_key(path);
+            if (!pv_agg_file_key(ti) || e->ts >= ti->last_ts)
+            {
+                uint64_t fk = path == e->path ? key : path_key(path);
+
+                ti->file_key_lo = (uint32_t)fk;
+                ti->file_key_hi = (uint32_t)(fk >> 32);
+            }
 #ifdef HAVE_ALBUMART
             /* A song's picture is its album's -- the same key the album row
              * takes. */
@@ -896,23 +904,23 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
             t->skips++;
         if (ti)
         {
-            ti->skips++;
+            PV_COUNT16(ti->skips);
             if (year)
-                ti->y_skips++;
+                PV_COUNT16(ti->y_skips);
             if (prev)
-                ti->p_skips++;
+                PV_COUNT16(ti->p_skips);
         }
         if (ar)
         {
-            ar->skips++;
+            PV_COUNT16(ar->skips);
             if (year)
-                ar->y_skips++;
+                PV_COUNT16(ar->y_skips);
         }
         if (al)
         {
-            al->skips++;
+            PV_COUNT16(al->skips);
             if (year)
-                al->y_skips++;
+                PV_COUNT16(al->y_skips);
         }
         if (e->valid_ts)
             day_skip((long)(e->ts / 86400UL));
@@ -1446,6 +1454,25 @@ const struct pv_day *pv_stats_days(int *count)
     return days;
 }
 
+/* What the tables take at these sizes, their hash slots included */
+static size_t tables_need(int cap_title, int cap_artist, int cap_album,
+                          int cap_logged)
+{
+    size_t need;
+
+    need  = (size_t)cap_title * sizeof(struct pv_agg)
+          + (size_t)next_pow2(cap_title * 2) * sizeof(int);
+    if (cap_logged)
+        need += (size_t)cap_logged * sizeof(struct pv_logged) + 8
+              + (size_t)next_pow2(cap_logged * 2) * sizeof(int);
+    need += (size_t)cap_artist * sizeof(struct pv_agg)
+          + (size_t)next_pow2(cap_artist * 2) * sizeof(int);
+    need += (size_t)cap_album * sizeof(struct pv_agg)
+          + (size_t)next_pow2(cap_album * 2) * sizeof(int);
+    need += (size_t)day_cap * sizeof(struct pv_day);
+    return need;
+}
+
 static enum pv_build_result build_body(void *buf, size_t bufsz,
                                        struct pv_totals *out)
 {
@@ -1497,6 +1524,11 @@ static enum pv_build_result build_body(void *buf, size_t bufsz,
         cap_artist = 200;
     if (cap_album < 200)
         cap_album = 200;
+    /* A title's links to these are 16 bits (pv_stats.h) */
+    if (cap_artist > PV_ROW_MAX)
+        cap_artist = PV_ROW_MAX;
+    if (cap_album > PV_ROW_MAX)
+        cap_album = PV_ROW_MAX;
 
     /* Give ground in order of what is least missed. The 5G has 512 KB of
      * scratch against the 6G's 3 MB, so on a large library what gets
@@ -1509,9 +1541,11 @@ static enum pv_build_result build_body(void *buf, size_t bufsz,
      * nearly three years of daily listening, and they feed only the heatmap
      * and the streak), then albums down to 200 rows, then artists down to
      * 200. The track table is cut last and only
-     * when nothing else is left. A table that then fills up stops counting,
-     * and the day table drops its oldest days; either sets out->overflowed,
-     * which nothing on screen shows.
+     * when nothing else is left, and then to the most rows that fit: halving
+     * it instead lands anywhere up to half below that, so a row a few bytes
+     * bigger could cost half the songs counted. A table that then fills up
+     * stops counting, and the day table drops its oldest days; either sets
+     * out->overflowed, which nothing on screen shows.
      *
      * Trap: halving albums and artists once each is not enough. At 16,000
      * tracks they are still 300 KB between them, and on a 5G no size of track
@@ -1520,20 +1554,8 @@ static enum pv_build_result build_body(void *buf, size_t bufsz,
     day_cap = 1500;
     for (;;)
     {
-        size_t need;
-
-        need  = (size_t)cap_title * sizeof(struct pv_agg)
-              + (size_t)next_pow2(cap_title * 2) * sizeof(int);
-        if (cap_logged)
-            need += (size_t)cap_logged * sizeof(struct pv_logged) + 8
-                  + (size_t)next_pow2(cap_logged * 2) * sizeof(int);
-        need += (size_t)cap_artist * sizeof(struct pv_agg)
-              + (size_t)next_pow2(cap_artist * 2) * sizeof(int);
-        need += (size_t)cap_album * sizeof(struct pv_agg)
-              + (size_t)next_pow2(cap_album * 2) * sizeof(int);
-        need += (size_t)day_cap * sizeof(struct pv_day);
-
-        if (need <= abuf_sz)
+        if (tables_need(cap_title, cap_artist, cap_album, cap_logged)
+            <= abuf_sz)
             break;
 
         if (cap_logged)
@@ -1546,10 +1568,25 @@ static enum pv_build_result build_body(void *buf, size_t bufsz,
             cap_album = cap_album / 2 > 200 ? cap_album / 2 : 200;
         else if (cap_artist > 200)
             cap_artist = cap_artist / 2 > 200 ? cap_artist / 2 : 200;
-        else if (cap_title > 200)
-            cap_title /= 2;
         else
-            break;      /* as small as it goes; overflowed records it */
+        {
+            /* The most that fit, from 200 up: a search, because the hash
+             * slots grow in steps of a power of two */
+            int lo = 200, hi = cap_title;
+
+            while (lo < hi)
+            {
+                int mid = lo + (hi - lo + 1) / 2;
+
+                if (tables_need(mid, cap_artist, cap_album, cap_logged)
+                    <= abuf_sz)
+                    lo = mid;
+                else
+                    hi = mid - 1;
+            }
+            cap_title = lo;     /* 200 may still not fit: overflowed says */
+            break;
+        }
     }
 
     long t_alloc = current_tick;

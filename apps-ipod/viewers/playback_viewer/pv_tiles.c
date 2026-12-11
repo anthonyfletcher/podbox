@@ -1039,7 +1039,7 @@ bool pv_tiles_target(int idx, struct pv_target *out)
     out->kind     = kind;
     out->name     = r->name;
     out->artist   = kind == PV_TARGET_ARTIST ? NULL : artist_of(r);
-    out->file_key = kind == PV_TARGET_SONG ? r->file_key : 0;
+    out->file_key = kind == PV_TARGET_SONG ? pv_agg_file_key(r) : 0;
     return true;
 }
 

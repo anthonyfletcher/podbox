@@ -515,7 +515,7 @@ int pv_play_save_top(const char *playlist)
 
     cpu_boost(true);
     for (int i = 0; i < n; i++)
-        if (song_path(&tcs, rows[i]->file_key, path, sizeof(path))
+        if (song_path(&tcs, pv_agg_file_key(rows[i]), path, sizeof(path))
             && fdprintf(fd, "%s\n", path) > 0)
             written++;
     cpu_boost(false);
