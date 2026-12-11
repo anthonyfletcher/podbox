@@ -102,19 +102,26 @@ void ide_power_enable(bool on)
         GPIOC_OUTPUT_VAL |= 0x40;
 #elif defined(IPOD_4G) || defined(IPOD_COLOR) \
    || defined(IPOD_MINI) || defined(IPOD_MINI2G)
+    /* In the iPod Video's order: the supply up before the bus is handed to
+       the IDE controller, and the bus let go before the supply is cut. A
+       flash adapter powered on with the bus already driven can stay busy
+       through every reset that follows. */
     if (on)
     {
         GPIO_CLEAR_BITWISE(GPIOJ_OUTPUT_VAL, 0x04);
+        sleep(1);  /* only need 4 ms */
+        DEV_EN |= DEV_IDE0;
         GPIO_CLEAR_BITWISE(GPIOI_ENABLE, 0xBF);
         GPIO_CLEAR_BITWISE(GPIOK_ENABLE, 0x1F);
-        DEV_EN |= DEV_IDE0;
+        udelay(10);
     }
     else
     {
         DEV_EN &= ~DEV_IDE0;
-        GPIO_SET_BITWISE(GPIOJ_OUTPUT_VAL, 0x04);
+        udelay(10);
         GPIO_SET_BITWISE(GPIOI_ENABLE, 0xBF);
         GPIO_SET_BITWISE(GPIOK_ENABLE, 0x1F);
+        GPIO_SET_BITWISE(GPIOJ_OUTPUT_VAL, 0x04);
     }
 #elif defined(IPOD_VIDEO)
     if (on)

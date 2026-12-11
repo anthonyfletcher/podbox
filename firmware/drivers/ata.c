@@ -35,6 +35,9 @@
 #include "storage.h"
 #include "logf.h"
 #include "backlight.h"
+#if defined(HAVE_ATA_POWER_OFF) && !defined(BOOTLOADER)
+#include "ata-wake-test.h"
+#endif
 
 #define SELECT_DEVICE1  0x10
 #define SELECT_LBA      0x40
@@ -136,6 +139,8 @@ static int dma_mode = 0;
 
 #ifdef HAVE_ATA_POWER_OFF
 static int ata_power_on(void);
+/* ata_power_on()'s wait for the supply, which the wake test can change */
+static long power_on_settle = HZ/4;
 #endif
 static int perform_soft_reset(void);
 static int set_multiple_mode(int sectors);
@@ -900,14 +905,36 @@ int ata_soft_reset(void)
 }
 
 #ifdef HAVE_ATA_POWER_OFF
+/* Flash that is still busy this long after its reset is stuck, where a
+ * healthy one is ready in well under a second, and only a power cut clears
+ * it: the iPod photo's iFlash does this on some wakes. A hard disk keeps
+ * ata_hard_reset()'s 30 s, as one spinning up is busy for seconds. */
+#define FLASH_RESET_TIMEOUT  (3*HZ)
+#define FLASH_POWER_ON_TRIES 8
+/* the last ata_power_on()'s power-ups, for the wake test */
+static int power_on_tries;
+
+/* ata_hard_reset() with its own limit on the wait for BSY */
+static int flash_hard_reset(void)
+{
+    long end = current_tick + FLASH_RESET_TIMEOUT;
+
+    ata_reset();
+    ATA_OUT8(ATA_SELECT, ata_device);
+    while (ATA_IN8(ATA_STATUS) & STATUS_BSY) {
+        if (TIME_AFTER(current_tick, end))
+            return -1;
+        keep_ata_active();
+        yield();
+    }
+    return 0;
+}
+
 static int ata_power_on(void)
 {
     int rc;
 
     logf("ata ON %ld", current_tick);
-
-    ide_power_enable(true);
-    sleep(HZ/4); /* allow voltage to build up */
 
     /* Accessing the PP IDE controller too early after powering up the disk
      * makes the core hang for a short time, causing an audio dropout. This
@@ -915,9 +942,22 @@ static int ata_power_on(void)
      * of the dropout. Since this time isn't additive (the wait_for_bsy() in
      * ata_hard_reset() will shortened by the same amount), it's a good idea
      * to do this on all HDD based targets. */
+    for (power_on_tries = 1; ; power_on_tries++) {
+        ide_power_enable(true);
+        sleep(power_on_settle); /* allow voltage to build up */
 
-    if( ata_hard_reset() )
-        return -1;
+        if (!ata_ssd_mode) {
+            if (ata_hard_reset())
+                return -1;
+            break;
+        }
+        if (!flash_hard_reset())
+            break;
+        if (power_on_tries == FLASH_POWER_ON_TRIES)
+            return -1;
+        ide_power_enable(false);
+        sleep(HZ);
+    }
 
     if (identify())
         return -5;
@@ -937,6 +977,69 @@ static int ata_power_on(void)
 
     return 0;
 }
+
+#ifndef BOOTLOADER
+int ata_wake_last_tries(void)
+{
+    return power_on_tries;
+}
+
+long ata_wake_settle(void)
+{
+    return power_on_settle;
+}
+
+void ata_set_wake_settle(long ticks)
+{
+    power_on_settle = ticks;
+}
+
+static int wake_test_power_on(long *us)
+{
+    unsigned long t = USEC_TIMER;
+    int rc = ata_power_on();
+
+    *us = USEC_TIMER - t;
+    if (!rc) {
+        ata_state = ATA_ON;
+        keep_ata_active();
+    }
+    return rc;
+}
+
+int ata_wake_test_cycle(long off_ticks, int retries, long *us, int *tries)
+{
+    int rc, again = -1;
+
+    /* the cycle and its retries under one lock: a wake that fails leaves
+       the disk off, and any other thread's access would try its own */
+    mutex_lock(&ata_mutex);
+    if (ata_state == ATA_ON) {
+        ata_perform_flush_cache();
+        ata_perform_sleep();
+    }
+    if (ata_state > ATA_OFF) {
+        power_off_tick = 0;
+        ide_power_enable(false);
+        ata_state = ATA_OFF;
+    }
+    sleep(off_ticks);
+    rc = wake_test_power_on(us);
+    *tries = 0;
+    while (rc && again && *tries < retries) {
+        long retry_us;
+        ++*tries;
+        /* a full power cycle, as only that can clear a stuck adapter */
+        ide_power_enable(false);
+        sleep(off_ticks);
+        again = wake_test_power_on(&retry_us);
+    }
+    if (rc && again)
+        *tries = retries + 1;
+    mutex_unlock(&ata_mutex);
+    return rc;
+}
+#endif /* !BOOTLOADER */
 #endif /* HAVE_ATA_POWER_OFF */
 
 static int STORAGE_INIT_ATTR master_slave_detect(void)

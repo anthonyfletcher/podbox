@@ -178,6 +178,9 @@ screens/system/lcd_lab.c
 #ifdef HAVE_LCD_PHOTO_LAB
 screens/system/photo_lab.c
 #endif
+#if defined(HAVE_ATA_POWER_OFF) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+screens/system/wake_test.c
+#endif
 #if NUM_CORES > 1 && (CONFIG_PLATFORM & PLATFORM_NATIVE)
 screens/system/codec_cop_check.c
 #endif
