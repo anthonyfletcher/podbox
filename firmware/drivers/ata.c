@@ -122,6 +122,10 @@ static bool ata_ssd_mode = false;
 static long last_disk_activity = -1;
 #ifdef HAVE_ATA_POWER_OFF
 static long power_off_tick = 0;
+/* A USB host owns the disk: it is never powered off under one. A host
+ * gives up on a read within seconds, and the iPod photo's iFlash can fail
+ * to come back from a power-on. Standby still applies. */
+static bool usb_session = false;
 #endif
 
 static uint8_t  multisectors; /* number of supported multisectors */
@@ -1282,6 +1286,7 @@ int ata_event(long id, intptr_t data)
         if (ata_state != ATA_ON || !ata_sleep_timed_out()) {
 #ifdef HAVE_ATA_POWER_OFF
             if (ata_state == ATA_SLEEPING && ata_power_off_timed_out()
+                && !usb_session
                 && (!ata_ssd_mode || !is_backlight_on(true))) {
                 power_off_tick = 0;
                 mutex_lock(&ata_mutex);
@@ -1323,6 +1328,9 @@ int ata_event(long id, intptr_t data)
 #ifndef USB_NONE
     else if (id == SYS_USB_CONNECTED) {
         logf("deq USB %ld", current_tick);
+#ifdef HAVE_ATA_POWER_OFF
+        usb_session = true;
+#endif
         if (ATA_ACTIVE_IN_USB) {
             /* There is no need to force ATA power on */
             STG_EVENT_ASSERT_ACTIVE(STORAGE_ATA_BIT);
@@ -1341,6 +1349,10 @@ int ata_event(long id, intptr_t data)
     }
 #endif /* ndef USB_NONE */
     else {
+#ifdef HAVE_ATA_POWER_OFF
+        if (id == SYS_USB_DISCONNECTED)
+            usb_session = false;
+#endif
         rc = storage_event_default_handler(id, data, last_disk_activity,
                                            STORAGE_ATA_BIT);
     }
