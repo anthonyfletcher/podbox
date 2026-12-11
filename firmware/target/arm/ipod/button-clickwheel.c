@@ -47,6 +47,7 @@
 #endif
 #ifdef HAVE_MIKEY_REMOTE
 #include "mikey-target.h"    /* inline earphone remote */
+static struct mikey_button_merge mikey_merge;
 #endif
 
 #define WHEEL_FAST_OFF_TIMEOUT   250000 /* timeout for acceleration = 250ms */
@@ -548,10 +549,9 @@ int button_read_device(void)
      * keeps working while the device is locked */
     int remote = mikey_button_read();
     /* A multimedia code reuses the wheel buttons' bits (PLAYPAUSE carries
-     * SELECT's, VOLUME_UP PLAY's), so it replaces them rather than mixing
-     * into a code that means neither. */
-    if (remote)
-        btn = (btn & ~BUTTON_MAIN) | remote;
+     * SELECT's, VOLUME_UP PLAY's); keep the two sources mutually exclusive
+     * with a clean two-tick release boundary between handoffs. */
+    btn = mikey_merge_buttons(&mikey_merge, btn, remote);
 #endif
     return btn;
 }

@@ -103,10 +103,22 @@ extern int rec_hw_ver;   /* capture hardware version, gpio-s5l8702.c */
  * chooses between that and reporting every click at once.
  *
  * In ticks rather than polls: a poll is a sleep plus three or four I2C
- * transfers, which measures nearer 30ms than the 20ms the sleep asks
- * for, and the window is a human interval either way. */
+ * transfers, so its length varies, and the window is a human interval
+ * either way. */
 #define MIKEY_MULTI_WINDOW  (HZ*36/100)  /* 360ms to the next click */
 #define MIKEY_MULTI_MAX     3            /* clicks past this are ignored */
+
+/* sleep_thread() rounds up by one tick, so sleep(1) gives a 20ms poll
+ * period (two 10ms ticks) -- safely inside Mikey's <60ms reg5 window. */
+#define MIKEY_POLL_TICKS    (HZ/100)
+
+/* reg5 edges stay readable for under 60ms, and Apple volume holds emit only
+ * press and release edges with no held-level register bit. Drop held volume
+ * state if a poll arrives past the edge window (a release edge may have
+ * expired unseen) or if a hold exceeds MIKEY_VOL_HOLD_MAX (6s covers the
+ * full 72 dB CS42L55 volume range, ~4.5s at Rockbox's repeat rate). */
+#define MIKEY_EVT_WINDOW    (HZ*5/100)   /* >=60ms poll gap drops held vol */
+#define MIKEY_VOL_HOLD_MAX  (HZ*6)       /* cap a lost release at 6s */
 
 static volatile bool track_skip = false;
 
@@ -176,9 +188,11 @@ void mikey_set_mic_capture(bool enable)
 
 /* Decode one volume button's press/release edge events into a held state.
  * A real hold only produces the two edges, so between them *held carries
- * the state; *click stretches a same-poll press+release (see above). */
+ * the state; *click stretches a same-poll press+release (see above), and
+ * *since caps a hold whose release edge was lost. */
 static void mikey_decode_vol(unsigned char evt, unsigned char dn,
-                             unsigned char up, bool *held, int *click)
+                             unsigned char up, bool *held, int *click,
+                             long *since)
 {
     if (*click > 0 && --*click == 0)
         *held = false;
@@ -187,8 +201,12 @@ static void mikey_decode_vol(unsigned char evt, unsigned char dn,
     {
         *held = true;
         *click = (evt & up) ? MIKEY_CLICK_POLLS : 0;
+        *since = current_tick;
     }
     else if ((evt & up) && *click == 0)
+        *held = false;
+    else if (*held && *click == 0 &&
+             TIME_AFTER(current_tick, *since + MIKEY_VOL_HOLD_MAX))
         *held = false;
 }
 
@@ -215,6 +233,9 @@ struct mikey_decode {
     bool armed;          /* need a released reading before first press */
     bool vol_up, vol_dn;
     int up_click, dn_click;
+    long up_since, dn_since; /* tick when current volume hold started */
+    long last_poll;      /* tick of the previous decode poll */
+    bool poll_seen;      /* last_poll is valid */
     int arm_window;      /* polls left of phantom-press suppression window */
     bool up_suppressed, dn_suppressed;
     bool center_down;    /* debounced "press already reported" */
@@ -242,6 +263,9 @@ static void mikey_decode_reset(struct mikey_decode *d)
     d->armed = false;
     d->vol_up = d->vol_dn = false;
     d->up_click = d->dn_click = 0;
+    d->up_since = d->dn_since = 0;
+    d->last_poll = 0;
+    d->poll_seen = false;
     d->arm_window = MIKEY_ARM_WINDOW_POLLS;
     d->up_suppressed = d->dn_suppressed = false;
     d->center_down = false;
@@ -324,10 +348,18 @@ static unsigned char mikey_line_gate(struct mikey_decode *d,
     if (!d->line_window)
         return evt;
 
-    unsigned char vol = evt & (MIKEY_EVT_VOLUP | MIKEY_EVT_VOLDN);
+    /* Preserve a release edge for an Apple volume hold already in progress
+     * so a concurrent centre click cannot swallow it. */
+    unsigned char rel_pass = 0;
+    if (d->vol_up && d->up_click == 0)
+        rel_pass |= evt & MIKEY_EVT_VOLUP_UP;
+    if (d->vol_dn && d->dn_click == 0)
+        rel_pass |= evt & MIKEY_EVT_VOLDN_UP;
+
+    unsigned char vol = (evt & (MIKEY_EVT_VOLUP | MIKEY_EVT_VOLDN)) & ~rel_pass;
     bool center;
 
-    evt &= ~vol;
+    evt = (evt & ~(MIKEY_EVT_VOLUP | MIKEY_EVT_VOLDN)) | rel_pass;
     if (!vol)
         return evt;
     if (d->line_tail &&
@@ -364,6 +396,15 @@ static unsigned char mikey_line_gate(struct mikey_decode *d,
 static int mikey_decode_poll(struct mikey_decode *d,
                              unsigned char btn, unsigned char evt)
 {
+    if (d->poll_seen &&
+        TIME_AFTER(current_tick, d->last_poll + MIKEY_EVT_WINDOW))
+    {
+        d->vol_up = d->vol_dn = false;
+        d->up_click = d->dn_click = 0;
+    }
+    d->last_poll = current_tick;
+    d->poll_seen = true;
+
     evt = mikey_line_gate(d, btn, evt);
     evt = mikey_vol_gate(d, evt, MIKEY_EVT_VOLUP_DN, MIKEY_EVT_VOLUP_UP,
                          &d->up_suppressed);
@@ -372,10 +413,23 @@ static int mikey_decode_poll(struct mikey_decode *d,
     if (d->arm_window > 0)
         d->arm_window--;
 
+    /* Volume buttons share one mic-line resistor ladder, so a fresh press
+     * on one button ends any latched hold on the opposite button. */
+    if ((evt & MIKEY_EVT_VOLUP_DN) && !(evt & MIKEY_EVT_VOLDN_DN))
+    {
+        d->vol_dn = false;
+        d->dn_click = 0;
+    }
+    if ((evt & MIKEY_EVT_VOLDN_DN) && !(evt & MIKEY_EVT_VOLUP_DN))
+    {
+        d->vol_up = false;
+        d->up_click = 0;
+    }
+
     mikey_decode_vol(evt, MIKEY_EVT_VOLUP_DN, MIKEY_EVT_VOLUP_UP,
-                     &d->vol_up, &d->up_click);
+                     &d->vol_up, &d->up_click, &d->up_since);
     mikey_decode_vol(evt, MIKEY_EVT_VOLDN_DN, MIKEY_EVT_VOLDN_UP,
-                     &d->vol_dn, &d->dn_click);
+                     &d->vol_dn, &d->dn_click, &d->dn_since);
 
     /* reg4 can read pressed while the mode settles; don't report the
      * center button until it has been seen released once */
@@ -440,10 +494,17 @@ static int mikey_decode_poll(struct mikey_decode *d,
     /* All buttons report as multimedia keys: handled globally by
      * default_event_handler on every screen, so volume, play/pause and
      * the track skips work in menus, WPS and games alike, matching the
-     * OF. */
-    return center
-         | (d->vol_up ? BUTTON_MULTIMEDIA_VOLUME_UP   : 0)
-         | (d->vol_dn ? BUTTON_MULTIMEDIA_VOLUME_DOWN : 0);
+     * OF. Report at most one code per poll: ORing two produces a code no
+     * handler matches and lets button_tick() emit a bare wheel release
+     * when the shorter pulse ends. A centre click is a brief pulse, so
+     * it takes precedence over a held volume button. */
+    if (center != BUTTON_NONE)
+        return center;
+    if (d->vol_up)
+        return BUTTON_MULTIMEDIA_VOLUME_UP;
+    if (d->vol_dn)
+        return BUTTON_MULTIMEDIA_VOLUME_DOWN;
+    return BUTTON_NONE;
 }
 
 /* ---- the register scope (button.h) ----------------------------------- */
@@ -609,7 +670,7 @@ static void mikey_thread(void)
 
         /* volume edge events stay readable for under 60ms, so the poll
          * has to come round inside that */
-        sleep(HZ/50);
+        sleep(MIKEY_POLL_TICKS);
     }
 }
 
@@ -630,8 +691,13 @@ void mikey_init(void)
     /* Presence can't be probed here: the chip only ACKs while the
      * jack is occupied (booting without headphones must not disable
      * the remote). The thread probes on insertion instead and backs
-     * off on models without the chip (2007). */
+     * off on models without the chip (2007).
+     *
+     * Run at PRIORITY_REALTIME so UI motion, buffering and playback cannot
+     * delay a poll past Mikey's <60ms reg5 edge window. Each active poll is
+     * three 1-byte I2C reads followed by sleep(), and idle states back off
+     * to HZ/2..HZ*2. */
     mikey_reset();
     create_thread(mikey_thread, mikey_stack, sizeof(mikey_stack), 0,
-                  "mikey" IF_PRIO(, PRIORITY_SYSTEM) IF_COP(, CPU));
+                  "mikey" IF_PRIO(, PRIORITY_REALTIME) IF_COP(, CPU));
 }
