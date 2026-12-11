@@ -920,8 +920,21 @@ static int sound_album_callback(int action,
 MENUITEM_FUNCTION(sound_album_item, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_SOUND_ALBUM),
                   sound_album_run, sound_album_callback, Icon_Audio);
+/* In a list's menu too, while there is music playing or paused */
+static int current_playlist_callback(int action,
+                                     const struct menu_item_ex *this_item,
+                                     struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM
+        && !(audio_status() & AUDIO_STATUS_PLAY))
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
 MAKE_ONPLAYMENU( wps_playlist_menu, ID2P(LANG_CURRENT_PLAYLIST),
-                 NULL, Icon_Playlist,
+                 current_playlist_callback, Icon_Playlist,
                  &wps_view_cur_playlist_item, &playlist_save_item,
                  &search_playlist_item, &reshuffle_item, &playing_time_item
                );
@@ -2841,6 +2854,7 @@ MAKE_ONPLAYMENU_TITLED( browser_context_menu,
            &i_pl_item, &i_first_pl_item, &i_last_pl_item,
            &select_item,
            &cat_playlist_menu,
+           &wps_playlist_menu,
            &sound_mix_item, &winddown_item,
            &rating_item, &album_rating_item,
            &go_to_album_item, &go_to_artist_item,
@@ -3638,39 +3652,41 @@ static const short now_playing_rows[] = {
     LANG_DELETE,
 };
 static const short track_rows[] = {
-    LANG_ADD_TO_PL, LANG_SOUND_MIX, LANG_WINDDOWN, LANG_MENU_SET_RATING,
-    LANG_GO_TO_ALBUM, LANG_GO_TO_ARTIST, LANG_GO_TO_PODCAST,
+    LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_SOUND_MIX, LANG_WINDDOWN,
+    LANG_MENU_SET_RATING, LANG_GO_TO_ALBUM, LANG_GO_TO_ARTIST, LANG_GO_TO_PODCAST,
     LANG_GO_TO_AUDIOBOOK, LANG_GO_TO_AUTHOR, LANG_PASTE, LANG_QUEUE_MENU,
     LANG_SHOW_IN_FILES, LANG_ADD_TO_FAVES, LANG_RENAME, LANG_CUT, LANG_COPY,
     LANG_DELETE, LANG_CREATE_DIR, LANG_SELECT_MANY,
 };
 static const short album_rows[] = {
-    LANG_ADD_TO_PL, LANG_SOUND_MIX, LANG_MENU_SET_ALBUM_RATING,
-    LANG_GO_TO_ARTIST, LANG_NOTES_LINER_NOTES, LANG_NOTES_BIOGRAPHY,
+    LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_SOUND_MIX,
+    LANG_MENU_SET_ALBUM_RATING, LANG_GO_TO_ARTIST, LANG_NOTES_LINER_NOTES, LANG_NOTES_BIOGRAPHY,
     LANG_NOTES_MENTIONS, LANG_ADD_SHUFFLED, LANG_PLAY_LAST_SHUFFLED,
     LANG_QUEUE_MENU, LANG_SOUND_ALBUM, LANG_LISTEN_PROGRESS,
     LANG_SHOW_IN_FILES,
 };
 static const short artist_rows[] = {
-    LANG_ADD_TO_PL, LANG_NOTES_BIOGRAPHY, LANG_NOTES_MENTIONS,
-    LANG_ADD_SHUFFLED, LANG_PLAY_LAST_SHUFFLED,
+    LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_NOTES_BIOGRAPHY,
+    LANG_NOTES_MENTIONS, LANG_ADD_SHUFFLED, LANG_PLAY_LAST_SHUFFLED,
     LANG_QUEUE_MENU, LANG_LISTEN_PROGRESS, LANG_SHOW_IN_FILES,
 };
 static const short folder_rows[] = {
-    LANG_VIEW, LANG_ADD_TO_PL, LANG_SOUND_MIX, LANG_SOUND_ALBUM, LANG_PASTE,
+    LANG_VIEW, LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_SOUND_MIX,
+    LANG_SOUND_ALBUM, LANG_PASTE,
     LANG_ADD_SHUFFLED, LANG_PLAY_LAST_SHUFFLED, LANG_QUEUE_MENU,
     LANG_ADD_TO_FAVES, LANG_RENAME, LANG_CUT, LANG_COPY, LANG_DELETE,
     LANG_DELETE_DIR, LANG_CREATE_DIR, LANG_SET_AS_BACKDROP, LANG_SET_AS,
     LANG_SELECT_MANY,
 };
 static const short audiobook_rows[] = {
-    LANG_BOOK_MARK_AS, LANG_LISTENING_STATS, LANG_ADD_TO_PL, LANG_QUEUE_MENU,
-    LANG_SHOW_IN_FILES,
+    LANG_BOOK_MARK_AS, LANG_LISTENING_STATS, LANG_ADD_TO_PL,
+    LANG_CURRENT_PLAYLIST, LANG_QUEUE_MENU, LANG_SHOW_IN_FILES,
 };
 static const short podcast_rows[] = {
     LANG_BOOK_MARK_AS, LANG_PODCAST_MARK_OLDER, LANG_PODCAST_MARK_ALL,
     LANG_PODCAST_DELETE_PLAYED, LANG_LISTENING_STATS, LANG_ADD_TO_PL,
-    LANG_QUEUE_MENU, LANG_SHOW_IN_FILES, LANG_PODCAST_DELETE_ALL_PLAYED,
+    LANG_CURRENT_PLAYLIST, LANG_QUEUE_MENU, LANG_SHOW_IN_FILES,
+    LANG_PODCAST_DELETE_ALL_PLAYED,
 };
 /* Books' own menu, in ebook_shelf.c: Book Info is the row that stays */
 static const short book_rows[] = {
