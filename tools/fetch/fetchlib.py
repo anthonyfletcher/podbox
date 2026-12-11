@@ -318,8 +318,10 @@ def same_person(a: str, b: str) -> bool:
 _CREDIT_NAME_MAX = 63           # DB_FEATURED_NAME_MAX
 _CREDIT_NAMES_MAX = 8           # DB_FEATURED_MAX_GUESTS
 _JOINT_CUT_LEN = 499            # DB_NAMES_CUT_LEN
-_MARKERS = (("duet with", True), ("featuring", True), ("feat", True),
-            ("ft", True), ("w/", False), ("f/", False))
+# (text, needs a separator, only as the first word in a bracket)
+_MARKERS = (("duet with", True, False), ("featuring", True, False),
+            ("feat", True, False), ("with", True, True), ("ft", True, False),
+            ("w/", False, False), ("f/", False, False))
 
 
 def _word_char(c: str) -> bool:
@@ -354,9 +356,11 @@ def _find_marker(s: str) -> int:
     for p in range(len(s)):
         if p > 0 and _word_char(s[p - 1]):
             continue
-        for text, needs_sep in _MARKERS:
+        for text, needs_sep, bracket_first in _MARKERS:
             after = p + len(text)
             if _lower(s[p:after]) != text:
+                continue
+            if bracket_first and (p == 0 or s[p - 1] not in "(["):
                 continue
             nxt = s[after] if after < len(s) else ""
             if not needs_sep:
