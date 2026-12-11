@@ -538,11 +538,15 @@ bool (*sound_index_genre_of)(uint64_t key, char *buf, size_t size);
 
 /* A file's time as the player reads it: a FAT entry's local time made a
  * number as if it were UTC. Windows turns that local time into UTC with the
- * offset in force now, so adding that offset back gives the player's number
- * exactly. Image stamps are made from these, and the simulator's filesystem
- * layer is the only caller. Trap: the C library's localtime and mktime come
- * out an hour off in summer time, and every image then looks replaced. */
+ * offset in force now. The UCRT's stat keeps that UTC, so adding the offset in
+ * force now gives the player's number; msvcrt's stat turns it back to local
+ * time and then to a number with the summer-time rule of the file's own date,
+ * so the C library's localtime gives it back. Either way round in the wrong
+ * runtime is an hour off for every image dated in the other half of the year,
+ * and those images look replaced. Image stamps are made from these, and the
+ * simulator's filesystem layer is the only caller. */
 #ifdef _WIN32
+#ifdef _UCRT
 static time_t utc_offset_now(void)
 {
     time_t now = time(NULL);
@@ -550,10 +554,21 @@ static time_t utc_offset_now(void)
 
     return _mkgmtime(&local) - now;
 }
+#endif
 
 struct tm *localtime_r(const time_t *t, struct tm *out)
 {
+#ifdef _UCRT
     time_t shifted = *t + utc_offset_now();
+#else
+    /* msvcrt's stat makes the local time a number with the summer-time rule
+     * of the file's own date, so the same rule undoes it */
+    struct tm *local = localtime(t);
+
+    if (local == NULL)
+        return NULL;
+    time_t shifted = _mkgmtime(local);
+#endif
     struct tm *tmp = gmtime(&shifted);
 
     if (tmp == NULL)
