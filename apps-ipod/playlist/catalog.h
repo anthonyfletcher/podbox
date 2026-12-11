@@ -24,8 +24,24 @@ bool catalog_view_playlists(void);
 bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
                                     const char* curr_pl_name);
 
+/* Adds 'sel' (a track, a playlist or a folder) to 'playlist', leaving out
+ * the tracks already in it. A single track already there is added again if
+ * the user says so; several left out are counted on a splash. Quietly does
+ * neither, for a caller adding one item of many. */
 int catalog_insert_into(const char* playlist, bool new_playlist,
                         const char* sel, int sel_attr);
+int catalog_insert_quietly(const char* playlist, bool new_playlist,
+                           const char* sel, int sel_attr);
+
+/* For a caller writing a saved playlist itself, or adding several items
+ * quietly: count from zero, begin with each open file, ask of each track
+ * whether it is new to the playlist, end before closing it, and report how
+ * many were left out once all are written. */
+void catalog_seen_count_from_zero(void);
+void catalog_seen_begin(int fd, const char *playlist, bool new_playlist);
+bool catalog_seen_new(const char *path);
+void catalog_seen_end(int fd);
+void catalog_seen_report(void);
 
 /*
  * Add something to a playlist (new or select from list of playlists in

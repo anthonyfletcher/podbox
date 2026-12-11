@@ -372,7 +372,8 @@ static void yesno_on_close(struct dialog *d, void *data)
  *   no_message - displayed when YESNO_NO is choosen
 */
 static enum yesno_res yesno_run(int ticks, enum yesno_res tmo_default_res,
-                                bool defer_usb, int yes_id, int no_id,
+                                bool defer_usb, enum yesno_res first,
+                                int yes_id, int no_id,
                                 const char * title,
                                 const struct text_message * main_message,
                                 const struct text_message * yes_message,
@@ -391,7 +392,7 @@ static enum yesno_res yesno_run(int ticks, enum yesno_res tmo_default_res,
         tmo_default_res = YESNO_TMO;
 
     c.message      = main_message;
-    c.selection    = YESNO_YES;     /* default highlighted button */
+    c.selection    = first;         /* the button highlighted to begin */
     c.tmo_default  = tmo_default_res;
     c.tmo_secs     = ticks / HZ;
     c.end_tick     = current_tick + ticks;
@@ -417,7 +418,7 @@ enum yesno_res gui_syncyesno_run_w_tmo(int ticks, enum yesno_res tmo_default_res
                                        const struct text_message * yes_message,
                                        const struct text_message * no_message)
 {
-    return yesno_run(ticks, tmo_default_res, false,
+    return yesno_run(ticks, tmo_default_res, false, YESNO_YES,
                      LANG_SET_BOOL_YES, LANG_SET_BOOL_NO, title,
                      main_message, yes_message, no_message);
 }
@@ -425,7 +426,7 @@ enum yesno_res gui_syncyesno_run_w_tmo(int ticks, enum yesno_res tmo_default_res
 enum yesno_res gui_syncyesno_run_defer_usb(
                                  const struct text_message * main_message)
 {
-    return yesno_run(TIMEOUT_BLOCK, YESNO_TMO, true,
+    return yesno_run(TIMEOUT_BLOCK, YESNO_TMO, true, YESNO_YES,
                      LANG_SET_BOOL_YES, LANG_SET_BOOL_NO, NULL,
                      main_message, NULL, NULL);
 }
@@ -434,7 +435,15 @@ enum yesno_res gui_syncyesno_run_labels(
                                  const struct text_message * main_message,
                                  int yes_id, int no_id)
 {
-    return yesno_run(TIMEOUT_BLOCK, YESNO_TMO, false, yes_id, no_id, NULL,
+    return yesno_run(TIMEOUT_BLOCK, YESNO_TMO, false, YESNO_YES, yes_id,
+                     no_id, NULL, main_message, NULL, NULL);
+}
+
+enum yesno_res gui_syncyesno_run_no_first(
+                                 const struct text_message * main_message)
+{
+    return yesno_run(TIMEOUT_BLOCK, YESNO_TMO, false, YESNO_NO,
+                     LANG_SET_BOOL_YES, LANG_SET_BOOL_NO, NULL,
                      main_message, NULL, NULL);
 }
 

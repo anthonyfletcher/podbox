@@ -1013,8 +1013,8 @@ struct write_state {
 static bool write_one(const char *path, int attr, void *data)
 {
     struct write_state *w = data;
-    bool ok = catalog_insert_into(w->playlist, w->new_playlist, path,
-                                  attr) >= 0;
+    bool ok = catalog_insert_quietly(w->playlist, w->new_playlist, path,
+                                     attr) >= 0;
 
     w->new_playlist = false;    /* the first truncates; the rest append */
     return ok;
@@ -1023,9 +1023,13 @@ static bool write_one(const char *path, int attr, void *data)
 static int select_write(const char *playlist, bool new_playlist)
 {
     struct write_state w = { playlist, new_playlist };
+    int ret;
 
     select_acted = true;
-    return list_select_saved_each(write_one, &w) > 0 ? 0 : -1;
+    catalog_seen_count_from_zero();
+    ret = list_select_saved_each(write_one, &w) > 0 ? 0 : -1;
+    catalog_seen_report();
+    return ret;
 }
 
 static enum pv_context_result select_menu(void)

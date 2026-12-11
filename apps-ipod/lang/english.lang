@@ -30814,3 +30814,31 @@
     *: "longest"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_PLAYLIST_ADD_AGAIN
+  desc: Yes/No when the one track being added to a saved playlist is already in it
+  user: core
+  <source>
+    *: "Already in this playlist. Add it again?"
+  </source>
+  <dest>
+    *: "Already in this playlist. Add it again?"
+  </dest>
+  <voice>
+    *: "Already in this playlist. Add it again?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYLIST_REPEATS_LEFT_OUT
+  desc: Splash after adding several tracks to a saved playlist; %d is how many were in it already and not added
+  user: core
+  <source>
+    *: "%d already in the playlist, left out"
+  </source>
+  <dest>
+    *: "%d already in the playlist, left out"
+  </dest>
+  <voice>
+    *: "already in the playlist, left out"
+  </voice>
+</phrase>
