@@ -397,6 +397,9 @@ bool tagcache_tool_run(bool rebuild);
 /* tools/artcache_pb: the database read as it stands and loaded into RAM.
  * True when it is ready and loaded. */
 bool tagcache_tool_open(void);
+/* tools/database_pb --export: Export Modifications' changelog, written to the
+ * player's /.rockbox. True when written. */
+bool tagcache_tool_export(void);
 #endif
 bool tagcache_is_initialized(void);
 /* Boot has loaded the skins: the boot scan may build or update. */

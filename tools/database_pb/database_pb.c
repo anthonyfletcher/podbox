@@ -56,12 +56,16 @@ static void usage(void)
     printf(
 "database_pb -- bring a mounted player's database up to date\n"
 "\n"
-"  database_pb [--rebuild] [-v] [player root]\n"
+"  database_pb [--rebuild | --export] [-v] [player root]\n"
 "\n"
 "  [player root]  where the player is mounted: the folder holding .rockbox.\n"
 "                 Left out, the first drive with a .rockbox folder is used.\n"
 "  --rebuild      build the database again from nothing, as Rebuild does on\n"
 "                 the player. Play counts, ratings and positions are kept.\n"
+"  --export       write play counts, ratings and play figures to\n"
+"                 /.rockbox/database_changelog.txt, as Export Modifications\n"
+"                 does on the player, and change nothing else. Paths start\n"
+"                 /<HDD0>/, and lastplayed counts plays, not time.\n"
 "  -v             list each file that is new, changed, gone or unreadable\n");
 }
 
@@ -211,6 +215,7 @@ static void report(int tracks, long secs)
 int main(int argc, char **argv)
 {
     const char *target = NULL;
+    bool export = false;
     time_t t0;
     int tracks;
     bool ok;
@@ -224,6 +229,8 @@ int main(int argc, char **argv)
     {
         if (!strcmp(argv[i], "--rebuild"))
             database_pb_rebuild = true;
+        else if (!strcmp(argv[i], "--export"))
+            export = true;
         else if (!strcmp(argv[i], "-v"))
             database_pb_verbose = 1;
         else if (argv[i][0] == '-')
@@ -233,6 +240,11 @@ int main(int argc, char **argv)
         }
         else
             target = argv[i];
+    }
+    if (export && database_pb_rebuild)
+    {
+        usage();
+        return 1;
     }
 
     if (target == NULL && (target = find_player()) == NULL)
@@ -257,6 +269,17 @@ int main(int argc, char **argv)
             printf("This player runs newer firmware than this tool.\n"
                    "Use the database_pb.exe from that firmware's zip.\n");
         return 1;
+    }
+
+    if (export)
+    {
+        if (!tagcache_tool_export())
+        {
+            printf("The play figures could not be written.\n");
+            return 1;
+        }
+        printf("Wrote /.rockbox/database_changelog.txt on %s\n", target);
+        return 0;
     }
 
     read_settings();

@@ -7959,6 +7959,14 @@ bool tagcache_tool_run(bool rebuild)
         import_runtime_data(false);
     return tc_stat.ready;
 }
+
+/* database_pb --export: Export Modifications, run against the mounted
+ * player. Nothing else is written. */
+bool tagcache_tool_export(void)
+{
+    tool_init();
+    return save_runtime_data(true) > 0;
+}
 #endif /* DBTOOL */
 
 void tagcache_init(void)
