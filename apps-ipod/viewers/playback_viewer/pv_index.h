@@ -47,6 +47,9 @@ struct pv_index_id
      * from its folder -- because the database did not have the file yet, or
      * had it somewhere else -- stays that way however the database changes. */
     unsigned long names;
+    /* Where the year before stops for Year vs Year: the unix day after the
+     * date it is cut at, which moves daily while the year is running. */
+    unsigned long prev_end;
 };
 
 /* Open the saved index and check it describes this log at this moment.

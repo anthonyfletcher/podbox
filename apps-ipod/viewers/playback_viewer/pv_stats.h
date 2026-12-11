@@ -48,6 +48,12 @@ struct pv_agg
     int           y_count;
     unsigned      y_seconds;
     int           y_skips;
+    /* Plays, seconds and skips in the year before the one shown, which is
+     * what Year vs Year ranks against. Zero throughout when every year is
+     * shown. */
+    int           p_count;
+    unsigned      p_seconds;
+    int           p_skips;
     /* The artwork cache's key for this row: art_cache_track_key() for a song
      * or an album, the name's for an artist. Captured the first time the row
      * is seen, because the logged path is the only place it can come from and
@@ -211,6 +217,30 @@ void pv_stats_year_span(int *first, int *last);
 
 /* Which year the last build reported, or PV_YEAR_ALL. */
 int pv_stats_year(void);
+
+/* The year before the one shown, as Year vs Year compares it: its minutes
+ * and plays, how many songs were played in it, its most played artist, album
+ * and song by the ranking in force, and its most skipped song (NULL where it
+ * had none).
+ *
+ * While the year shown is still running, the year before is counted only to
+ * the same date, so the two are compared over the same stretch; 'so_far'
+ * says so. */
+struct pv_prev_year
+{
+    int  year;
+    bool so_far;
+    long seconds;
+    long plays;
+    int  titles;
+    const struct pv_agg *artist;
+    const struct pv_agg *album;
+    const struct pv_agg *title;
+    const struct pv_agg *skipped;
+};
+
+/* False when every year is shown, or the year before has no plays. */
+bool pv_stats_prev_year(struct pv_prev_year *out);
 
 /* Reading the model afterwards.
  *

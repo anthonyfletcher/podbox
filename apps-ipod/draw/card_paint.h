@@ -196,7 +196,8 @@ unsigned card_paint_gen_base(enum card_gen gen);
  * and a decode is orders of magnitude too slow for that. **This is why art
  * needs a cache of its own whether or not finished cards get one** -- the two
  * hold different things, and only one of them is optional. */
-typedef const fb_data *(*card_paint_art_fn)(unsigned key, int *stride,
+typedef const fb_data *(*card_paint_art_fn)(unsigned key, bool half,
+                                            int *stride,
                                             int *w, int *h);
 
 void card_paint_set_art(card_paint_art_fn fn);
@@ -252,6 +253,11 @@ struct card_content
     bool          art;
     unsigned      art_key;
     unsigned char pat;
+    /* Two pictures side by side instead, the second on the right, each
+     * whole at half its size, from the callback's 'half'. */
+    bool          art_split;
+    unsigned      art_key2;
+    unsigned char pat2;
 
     const short *series;        /* a chart, normalised 0..1000 */
     int          n_series;

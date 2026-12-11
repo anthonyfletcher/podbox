@@ -892,6 +892,41 @@ static const short auto_w[] = { 104, 128, 152, 180, 210, CARD_W_MAX };
  * that barely one is on screen at a time -- which stops a row being a row. */
 #define AUTO_LINES 3
 
+/* A picture across 'w' by 'h' of the band, or the card's pattern where there
+ * is none.
+ *
+ * Cropped rather than squashed: the cache stores squares and the band is
+ * wider than it is tall, so the blit takes part of the picture and it keeps
+ * its proportions. The middle of it across, and from the TOP down: a
+ * sleeve's subject sits above its centre far more often than below it, and
+ * the band is the top of the card, so taking the top of the picture is also
+ * what lines the two up. With 'half', the picture at half its size, which
+ * a split band's half takes whole; what it leaves is the card's colour. */
+static void art_band(unsigned key, bool half, unsigned char pat, int x,
+                     int w, int h, const struct card_ink *ink)
+{
+    const fb_data *art = NULL;
+    int stride = 0, aw = 0, ah = 0;
+
+    if (art_fn && key)
+        art = art_fn(key, half, &stride, &aw, &ah);
+    if (!art)
+    {
+        card_paint_pattern((enum card_pat)(pat % CARD_PAT_COUNT), x, 0, w, h,
+                           ink->bg, ink->pat);
+        return;
+    }
+    if (aw < w || ah < h)
+    {
+        lcd_set_drawmode(DRMODE_SOLID);
+        lcd_set_foreground(ink->bg);
+        lcd_fillrect(x, 0, w, h);
+    }
+    lcd_bitmap_part(art, aw > w ? (aw - w) / 2 : 0, 0, stride,
+                    x + (aw < w ? (w - aw) / 2 : 0), 0,
+                    aw < w ? aw : w, ah < h ? ah : h);
+}
+
 void card_paint_clear(struct card_content *c)
 {
     memset(c, 0, sizeof(*c));
@@ -922,10 +957,28 @@ int card_paint_measure(const struct card_content *c, int h)
 
     /* A picture is blitted at its own size rather than rescaled per card, and
      * a grid wants every pixel it can have. Neither is negotiable. */
-    if (c->art)
+    if (c->art && !c->art_split)
         return CARD_ART_W;
     if (c->level)
         return CARD_W_MAX;
+
+    /* Two half pictures take a picture's width at the left, and the card
+     * widens past them as far as its text needs, so each line stays one */
+    if (c->art_split)
+    {
+        int t = 0;
+
+        card_text_measure(&c->text, text_w_for(CARD_W_MAX), 0, &tw, &th);
+        w = tw + 2 * CARD_INSET + CARD_GUTTER;
+        if (c->title)
+            font_getstringsize((const unsigned char *)c->title, &t, NULL,
+                               font_card);
+        if (t + 2 * CARD_INSET > w)
+            w = t + 2 * CARD_INSET;
+        if (w < CARD_ART_W) w = CARD_ART_W;
+        if (w > CARD_W_MAX) w = CARD_W_MAX;
+        return w;
+    }
 
     /* A table is as wide as its widest label and its widest figure, with room
      * between them: wrapping a label would defeat the point of the table.
@@ -1101,8 +1154,6 @@ void card_paint_draw(const struct card_content *c, int w, int h, int x_off)
      * assumed. */
     if (c->art)
     {
-        const fb_data *art = NULL;
-        int a_stride = 0, a_w = 0, a_h = 0;
         int panel_h = 2 * CARD_INSET + (c->title ? tfh + CARD_TITLE_GAP : 0)
                     + text_h;
         int art_h;
@@ -1111,31 +1162,19 @@ void card_paint_draw(const struct card_content *c, int w, int h, int x_off)
             panel_h = body_bot - CARD_ART_MIN_H;
         art_h = body_bot - panel_h;
 
-        if (art_fn && c->art_key)
-            art = art_fn(c->art_key, &a_stride, &a_w, &a_h);
-
-        if (art)
+        if (c->art_split)
         {
-            /* Cropped rather than squashed: the cache stores squares and
-             * the band is wider than it is tall, so the blit takes part of
-             * the picture and it keeps its proportions.
-             *
-             * From the TOP, not the middle. A sleeve's subject sits above its
-             * centre far more often than below it, and the band is the top of
-             * the card, so taking the top of the picture is also what lines
-             * the two up. */
-            int sy = 0;
-            int sx = (a_w - w) / 2;
+            int half = CARD_ART_W / 2;
 
-            if (sx < 0) sx = 0;
-            lcd_bitmap_part(art, sx, sy, a_stride, ox, 0,
-                            a_w < w ? a_w : w, a_h < art_h ? a_h : art_h);
+            art_band(c->art_key, true, c->pat, ox, half, art_h, &ink);
+            art_band(c->art_key2, true, c->pat2, ox + half, half, art_h,
+                     &ink);
+            lcd_set_drawmode(DRMODE_SOLID);
+            lcd_set_foreground(ink.bg);
+            lcd_fillrect(ox + 2 * half, 0, w - 2 * half, art_h);
         }
         else
-        {
-            card_paint_pattern((enum card_pat)(c->pat % CARD_PAT_COUNT),
-                               ox, 0, w, art_h, ink.bg, ink.pat);
-        }
+            art_band(c->art_key, false, c->pat, ox, w, art_h, &ink);
 
         lcd_set_drawmode(DRMODE_SOLID);
         lcd_set_foreground(ink.bg);

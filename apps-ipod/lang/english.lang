@@ -30870,3 +30870,101 @@
     *: "Capitalise Words"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_PV_SEC_YEARS
+  desc: Playback Report, a section heading: this year against the one before
+  user: core
+  <source>
+    *: "Year vs Year"
+  </source>
+  <dest>
+    *: "Year vs Year"
+  </dest>
+  <voice>
+    *: "Year vs Year"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_YEAR_VS_YEAR
+  desc: Playback Report, the Year vs Year section's title band; the two %s are the years, this one first
+  user: core
+  <source>
+    *: "%s vs %s"
+  </source>
+  <dest>
+    *: "%s vs %s"
+  </dest>
+  <voice>
+    *: "versus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_MORE
+  desc: Playback Report, Year vs Year: how much this year's figure is above last year's; %d is a percentage
+  user: core
+  <source>
+    *: "%d%% more"
+  </source>
+  <dest>
+    *: "%d%% more"
+  </dest>
+  <voice>
+    *: "more"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_FEWER
+  desc: Playback Report, Year vs Year: how much this year's figure is below last year's; %d is a percentage
+  user: core
+  <source>
+    *: "%d%% fewer"
+  </source>
+  <dest>
+    *: "%d%% fewer"
+  </dest>
+  <voice>
+    *: "fewer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_SAME
+  desc: Playback Report, Year vs Year: this year's figure equals last year's
+  user: core
+  <source>
+    *: "No change"
+  </source>
+  <dest>
+    *: "No change"
+  </dest>
+  <voice>
+    *: "No change"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_MOST_SKIPPED
+  desc: Playback Report, Year vs Year: heading of the card naming each year's most skipped song
+  user: core
+  <source>
+    *: "Most skipped"
+  </source>
+  <dest>
+    *: "Most skipped"
+  </dest>
+  <voice>
+    *: "Most skipped"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_YEAR_SO_FAR_VS
+  desc: Playback Report, Year vs Year's title band while the year shown is still running, both counted to today's date; the two %s are the years, this one first
+  user: core
+  <source>
+    *: "%s so far vs %s"
+  </source>
+  <dest>
+    *: "%s so far vs %s"
+  </dest>
+  <voice>
+    *: "so far versus"
+  </voice>
+</phrase>

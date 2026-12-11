@@ -101,6 +101,7 @@ _Static_assert(ART_PX == ART_CACHE_COVERFLOW_DIM,
 
 static fb_data     *art_mem;
 static unsigned     art_key[ART_SLOTS];
+static bool         art_half[ART_SLOTS];  /* halved, for a split card */
 static bool         art_ok[ART_SLOTS];
 
 /* Hues, kept apart from the pictures and for far longer.
@@ -132,8 +133,16 @@ static int          art_square_idx = -1;  /* the 128px, read straight */
  * leaves a pattern on screen while the reads go to cards nobody can see yet,
  * which is what the look-ahead is there to prevent. */
 static unsigned     art_want[MAX_VISIBLE + 4];
+static bool         art_want_half[MAX_VISIBLE + 4];
 static int          art_want_n;
 static int          art_want_at;
+/* Slots no card on screen drew from this frame, which is all a fetch may
+ * take: a load into one that a card did draw from evicts it, and the next
+ * frame wants it back. With two pictures to a split card the screen can want
+ * more than there are slots, and a fetch that cannot be given one would keep
+ * the loop drawing for ever. */
+static int          art_spare;
+static unsigned     art_frame;    /* art_tick as this frame's plan began */
 
 /* Loads allowed this frame. A miss is a file read, and letting every miss in
  * one frame do one is what turns a fast scroll into a stutter: the row is
@@ -215,7 +224,7 @@ static bool art_read_square(unsigned key, fb_data *dst)
 
 /* Whether this picture's slot has been settled -- loaded, or looked for and
  * not there. A key that has never been tried is what keeps the loop awake. */
-static bool art_resolved(unsigned key)
+static bool art_resolved(unsigned key, bool half)
 {
     static unsigned generation;
     unsigned current = art_cache_generation();
@@ -226,20 +235,24 @@ static bool art_resolved(unsigned key)
         generation = current;
     }
     for (int i = 0; i < ART_SLOTS; i++)
-        if (art_key[i] == key)
+        if (art_key[i] == key && art_half[i] == half)
             return true;
     return false;
 }
 
-/* Note a picture worth fetching, once, and only if it is not in hand. */
-static void art_want_add(unsigned key)
+/* Note a picture worth fetching, once, and only if it is not in hand and a
+ * slot is free for it. */
+static void art_want_add(unsigned key, bool half)
 {
-    if (!key || art_want_n >= (int)ARRAYLEN(art_want) || art_resolved(key))
+    if (!key || art_spare <= 0 || art_want_n >= (int)ARRAYLEN(art_want)
+        || art_resolved(key, half))
         return;
     for (int i = 0; i < art_want_n; i++)
-        if (art_want[i] == key)
+        if (art_want[i] == key && art_want_half[i] == half)
             return;
+    art_want_half[art_want_n] = half;
     art_want[art_want_n++] = key;
+    art_spare--;
 }
 
 /* Remember a picture's hue at the front of its set, the rest moving back one
@@ -261,7 +274,34 @@ static void hue_store(unsigned key, int hue)
     val[0] = (short)hue;
 }
 
-static const fb_data *art_get(unsigned key, int *stride, int *w, int *h)
+/* A square of ART_PX halved in place to ART_PX / 2, each pixel the average
+ * of four. In place is safe going forward: every pixel written lies at or
+ * before the four it is made from. */
+static void art_halve(fb_data *px)
+{
+    const int half = ART_PX / 2;
+
+    for (int y = 0; y < half; y++)
+        for (int x = 0; x < half; x++)
+        {
+            const fb_data *s = px + 2 * y * ART_PX + 2 * x;
+            unsigned a = FB_UNPACK_SCALAR_LCD(s[0]);
+            unsigned b = FB_UNPACK_SCALAR_LCD(s[1]);
+            unsigned c = FB_UNPACK_SCALAR_LCD(s[ART_PX]);
+            unsigned d = FB_UNPACK_SCALAR_LCD(s[ART_PX + 1]);
+            unsigned r = (RGB_UNPACK_RED(a) + RGB_UNPACK_RED(b)
+                          + RGB_UNPACK_RED(c) + RGB_UNPACK_RED(d)) / 4;
+            unsigned g = (RGB_UNPACK_GREEN(a) + RGB_UNPACK_GREEN(b)
+                          + RGB_UNPACK_GREEN(c) + RGB_UNPACK_GREEN(d)) / 4;
+            unsigned bl = (RGB_UNPACK_BLUE(a) + RGB_UNPACK_BLUE(b)
+                           + RGB_UNPACK_BLUE(c) + RGB_UNPACK_BLUE(d)) / 4;
+
+            px[y * half + x] = FB_SCALARPACK(LCD_RGBPACK(r, g, bl));
+        }
+}
+
+static const fb_data *art_get(unsigned key, bool half, int *stride, int *w,
+                              int *h)
 {
 #ifdef HAVE_ALBUMART
     char path[MAX_PATH];
@@ -274,13 +314,13 @@ static const fb_data *art_get(unsigned key, int *stride, int *w, int *h)
 
     for (int i = 0; i < ART_SLOTS; i++)
     {
-        if (art_key[i] == key)
+        if (art_key[i] == key && art_half[i] == half)
         {
             art_used[i] = ++art_tick;
             if (!art_ok[i])
                 return NULL;
-            *stride = ART_PX;
-            *w = *h = ART_PX;
+            *stride = half ? ART_PX / 2 : ART_PX;
+            *w = *h = *stride;
             return art_mem + (size_t)i * ART_PX * ART_PX;
         }
         if (art_used[i] < art_used[lru])
@@ -292,6 +332,7 @@ static const fb_data *art_get(unsigned key, int *stride, int *w, int *h)
     art_budget--;
 
     art_key[lru]  = key;
+    art_half[lru] = half;
     art_ok[lru]   = false;
     art_used[lru] = ++art_tick;
     slot = art_mem + (size_t)lru * ART_PX * ART_PX;
@@ -324,13 +365,24 @@ static const fb_data *art_get(unsigned key, int *stride, int *w, int *h)
 
     art_ok[lru] = true;
     hue_store(key, card_paint_dominant_hue(slot, ART_PX, ART_PX, ART_PX));
-    *stride = ART_PX;
-    *w = *h = ART_PX;
+    if (half)
+        art_halve(slot);
+    *stride = half ? ART_PX / 2 : ART_PX;
+    *w = *h = *stride;
     return slot;
 #else
-    (void)key; (void)stride; (void)w; (void)h;
+    (void)key; (void)half; (void)stride; (void)w; (void)h;
     return NULL;
 #endif
+}
+
+/* Mark a picture a card on screen draws from as in use this frame */
+static void art_touch(unsigned key, bool half)
+{
+    int stride, aw, ah;
+
+    if (key)
+        art_get(key, half, &stride, &aw, &ah);
 }
 
 /* What accent a card carrying this picture should wear.
@@ -572,15 +624,23 @@ static void composite(void)
      * take a fifth of a second; one load measures 211 ms on a 5G. */
     art_budget = 0;
     art_want_n = art_want_at = 0;
+    art_frame = art_tick;
     for (int i = 0; i < n; i++)
     {
-        unsigned key = pv_tiles_art_key(it[i].index);
-        int stride, aw, ah;
+        bool half = pv_tiles_art_split(it[i].index);
 
-        if (!key)
-            continue;
-        art_get(key, &stride, &aw, &ah);
-        art_want_add(key);
+        art_touch(pv_tiles_art_key(it[i].index), half);
+        art_touch(pv_tiles_art_key2(it[i].index), true);
+    }
+    art_spare = 0;
+    for (int i = 0; i < ART_SLOTS; i++)
+        if (art_used[i] <= art_frame)
+            art_spare++;
+    for (int i = 0; i < n; i++)
+    {
+        art_want_add(pv_tiles_art_key(it[i].index),
+                     pv_tiles_art_split(it[i].index));
+        art_want_add(pv_tiles_art_key2(it[i].index), true);
     }
 
     /* Then the cards either side of the view, so a picture is in hand before
@@ -588,8 +648,12 @@ static void composite(void)
      * ones, never before them. */
     for (int a = 1; a <= ART_AHEAD && n > 0; a++)
     {
-        art_want_add(pv_tiles_art_key(it[n - 1].index + a));
-        art_want_add(pv_tiles_art_key(it[0].index - a));
+        int after = it[n - 1].index + a, before = it[0].index - a;
+
+        art_want_add(pv_tiles_art_key(after), pv_tiles_art_split(after));
+        art_want_add(pv_tiles_art_key2(after), true);
+        art_want_add(pv_tiles_art_key(before), pv_tiles_art_split(before));
+        art_want_add(pv_tiles_art_key2(before), true);
     }
 
     fill_uncovered(it, n);
@@ -680,6 +744,20 @@ static void draw_title(int year)
         snprintf(line, sizeof(line), str(LANG_PV_YEAR_IN_NUMBERS),
                  year == PV_YEAR_ALL ? (const char *)str(LANG_PV_ALL_TIME)
                                      : pfmt_year(year));
+    else if (sec == PV_SEC_YEARS)
+    {
+        char now[8];
+
+        /* pfmt_year() hands back one buffer, so the first year is copied */
+        snprintf(now, sizeof(now), "%s", pfmt_year(year));
+        struct pv_prev_year prev;
+
+        pv_stats_prev_year(&prev);
+        snprintf(line, sizeof(line),
+                 str(prev.so_far ? LANG_PV_YEAR_SO_FAR_VS
+                                 : LANG_PV_YEAR_VS_YEAR),
+                 now, pfmt_year(year - 1));
+    }
     else
         snprintf(line, sizeof(line), "%s", pv_tiles_section_name(sec));
 
@@ -1316,14 +1394,15 @@ static int row_session(bool *again)
              * a frame is what keeps it to that. */
             while (art_want_at < art_want_n && left > 0)
             {
+                bool half = art_want_half[art_want_at];
                 unsigned key = art_want[art_want_at++];
                 int stride, aw, ah;
 
-                if (art_resolved(key))
+                if (art_resolved(key, half))
                     continue;       /* arrived since the plan was made */
 
                 art_budget = 1;
-                art_get(key, &stride, &aw, &ah);
+                art_get(key, half, &stride, &aw, &ah);
 
                 left = FRAME_MS - (int)((USEC_TIMER - now) / 1000);
                 break;              /* one a frame; the screen stays alive */

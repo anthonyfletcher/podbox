@@ -119,6 +119,9 @@ enum tile_id
     /* In numbers */
     T_YEARMINS, T_YEARPLAYS, T_YEARTRACKS, T_YEARSKIPPED, T_YEARTIME,
     T_CHART, T_NIGHTPLAYS,
+    /* Year vs Year */
+    T_VSMINS, T_VSPLAYS, T_VSSONGS,
+    T_VSARTIST, T_VSALBUM, T_VSSONG, T_VSSKIP,
     /* Week by week */
     T_ACTIVEWEEKS, T_LONGESTDAY, T_STREAK, T_SUBSTREAK, T_CALTITLE,
     T_CALWEEK, T_SUBWEEK1, T_SUBWEEK2,
@@ -156,6 +159,8 @@ static bool          tile_lit[TILE_MAX];
  * the picture put it in. Apart, because a picture card with no artwork cached
  * has no key and is still a picture card. */
 static unsigned      tile_art[TILE_MAX];
+static unsigned      tile_art2[TILE_MAX];   /* a split band's right half */
+static bool          tile_split[TILE_MAX];
 static bool          tile_pic[TILE_MAX];
 static int           tile_n;
 
@@ -171,6 +176,10 @@ void pv_tiles_set_tint(pv_tint_fn fn)
 }
 
 static const struct pv_totals *totals;
+
+/* The year before the one shown, for Year vs Year; year 0 when there is
+ * none. Taken at each build, beside the rankings it is set against. */
+static struct pv_prev_year last_year;
 
 /* The rankings, resolved once when the row is built rather than per card:
  * pv_stats_top() sorts, and a card is drawn every frame. */
@@ -344,6 +353,7 @@ const char *pv_tiles_section_name(enum pv_sec sec)
     {
     case PV_SEC_NEW:     return str(LANG_PV_SEC_NEW);
     case PV_SEC_NUMBERS: return str(LANG_PV_SEC_NUMBERS);
+    case PV_SEC_YEARS:   return str(LANG_PV_SEC_YEARS);
     case PV_SEC_WEEKS:   return str(LANG_PV_SEC_WEEKS);
     case PV_SEC_ARTISTS: return str(LANG_PV_SEC_ARTISTS);
     case PV_SEC_SONGS:   return str(LANG_PV_SEC_SONGS);
@@ -366,6 +376,7 @@ bool pv_tiles_section_present(enum pv_sec sec, const struct pv_totals *t)
 {
     const struct pv_agg *rows;
     int n = 0;
+    struct pv_prev_year prev;
 
     switch (sec)
     {
@@ -373,6 +384,8 @@ bool pv_tiles_section_present(enum pv_sec sec, const struct pv_totals *t)
         return pv_badges_new_count() > 0;
     case PV_SEC_NUMBERS:
         return true;
+    case PV_SEC_YEARS:
+        return t->plays > 0 && pv_stats_prev_year(&prev);
     case PV_SEC_WEEKS:
         return has_dates(t) && pv_stats_week_count() > 0;
     case PV_SEC_ARTISTS:
@@ -416,11 +429,15 @@ static void remeasure(int i)
         while (p > 0 && (tile_flags[p] & CARD_ROW_SUB))
             p--;
         tile_art[i] = tile_art[p];
+        tile_art2[i] = 0;
+        tile_split[i] = false;
         tile_pic[i] = tile_pic[p];
     }
     else
     {
         tile_art[i] = c.art_key;
+        tile_art2[i] = c.art_split ? c.art_key2 : 0;
+        tile_split[i] = c.art_split;
         tile_pic[i] = c.art;
     }
 }
@@ -440,6 +457,8 @@ static int add(enum tile_id id, int arg, unsigned char flags, int depth,
     tile_lit[i]   = (flags & CARD_ROW_SUB) ? tile_lit[parent] : lit;
     tile_depth[i] = (unsigned char)depth;
     tile_art[i]   = 0;
+    tile_art2[i]  = 0;
+    tile_split[i] = false;
     tile_pic[i]   = false;
     tile_n++;
 
@@ -490,6 +509,21 @@ static void build_numbers(const struct pv_totals *t)
             tile(T_CHART, q);
     }
     tile(T_NIGHTPLAYS, 0);
+}
+
+static void build_years(void)
+{
+    tile(T_VSMINS, 0);
+    tile(T_VSPLAYS, 0);
+    tile(T_VSSONGS, 0);
+    if (n_artist > 0 || last_year.artist)
+        tile(T_VSARTIST, 0);
+    if (n_album > 0 || last_year.album)
+        tile(T_VSALBUM, 0);
+    if (n_song > 0 || last_year.title)
+        tile(T_VSSONG, 0);
+    if (n_skip > 0 || last_year.skipped)
+        tile(T_VSSKIP, 0);
 }
 
 static void build_weeks(void)
@@ -665,7 +699,10 @@ int pv_tiles_build(enum pv_sec sec, const struct pv_totals *t)
     int want;
 
     tile_n = 0;
-    tile_sec = (int)sec;
+    /* Year vs Year wears In numbers' accent, so adding it moved no other
+     * section's colour */
+    tile_sec = sec == PV_SEC_YEARS ? (int)PV_SEC_NUMBERS
+             : sec > PV_SEC_YEARS  ? (int)sec - 1 : (int)sec;
     totals = t;
     /* A week is an index into these totals, which may not be the last ones */
     wk_week = -1;
@@ -679,6 +716,7 @@ int pv_tiles_build(enum pv_sec sec, const struct pv_totals *t)
      * about what "most played" counts, and this is the only place they are
      * all taken. */
     pv_stats_rank_by_time(global_settings.spun_rank_by != 0);
+    pv_stats_prev_year(&last_year);
 
     n_artist = pv_stats_top(PV_T_ARTIST, PV_RANK_PLAYS, top_artist, want);
     n_song   = pv_stats_top(PV_T_TITLE,  PV_RANK_PLAYS, top_song,   want);
@@ -692,6 +730,7 @@ int pv_tiles_build(enum pv_sec sec, const struct pv_totals *t)
     {
     case PV_SEC_NEW:     build_new(); break;
     case PV_SEC_NUMBERS: build_numbers(t); break;
+    case PV_SEC_YEARS:   build_years(); break;
     case PV_SEC_WEEKS:   build_weeks(); break;
     case PV_SEC_ARTISTS: build_top(T_TOPARTIST, T_SUBARTIST1, T_SUBARTIST2,
                                    n_artist); break;
@@ -713,6 +752,16 @@ int pv_tiles_build(enum pv_sec sec, const struct pv_totals *t)
 unsigned pv_tiles_art_key(int idx)
 {
     return (idx >= 0 && idx < tile_n) ? tile_art[idx] : 0;
+}
+
+bool pv_tiles_art_split(int idx)
+{
+    return idx >= 0 && idx < tile_n && tile_split[idx];
+}
+
+unsigned pv_tiles_art_key2(int idx)
+{
+    return (idx >= 0 && idx < tile_n) ? tile_art2[idx] : 0;
 }
 
 int                  pv_tiles_count(void)  { return tile_n; }
@@ -957,18 +1006,22 @@ bool pv_tiles_target(int idx, struct pv_target *out)
     switch (tile_id[idx])
     {
     case T_TOPARTIST:
+    case T_VSARTIST:
         kind = PV_TARGET_ARTIST;
         r = arg < n_artist ? top_artist[arg] : NULL;
         break;
     case T_TOPALBUM:
+    case T_VSALBUM:
         kind = PV_TARGET_ALBUM;
         r = arg < n_album ? top_album[arg] : NULL;
         break;
     case T_TOPSONG:
+    case T_VSSONG:
         kind = PV_TARGET_SONG;
         r = arg < n_song ? top_song[arg] : NULL;
         break;
     case T_TOPSKIP:
+    case T_VSSKIP:
         kind = PV_TARGET_SONG;
         r = arg < n_skip ? top_skip[arg] : NULL;
         break;
@@ -1060,6 +1113,60 @@ static void by_artist(struct card_content *c, const struct pv_agg *row)
     card_text_add_line(&c->text, str(LANG_PV_BY_ARTIST), card_paint_body_font(),
                        ink.dim);
     card_text_add(&c->text, shown(artist), card_paint_card_font(), ink.text);
+}
+
+/* Year vs Year's figure card: this year's figure and its word, the year
+ * before's figure under it, and the change between them. */
+static void versus(struct card_content *c, long now, long before,
+                   const char *label)
+{
+    struct card_ink ink;
+    const char *change;
+    long pct;
+
+    card_paint_ink(c->base, &ink);
+    figure(c, num(now), label);
+    card_text_add_line(&c->text,
+                       pfmt("%d: %s", last_year.year, num(before)),
+                       card_paint_body_font(), ink.dim);
+    if (before <= 0)
+        return;
+    pct = (now - before) * 100 / before;
+    if (pct > 0)
+        change = pfmt(str(LANG_PV_VS_MORE), (int)pct);
+    else if (pct < 0)
+        change = pfmt(str(LANG_PV_VS_FEWER), (int)-pct);
+    else
+        change = str(LANG_PV_VS_SAME);
+    card_text_add_line(&c->text, change, card_paint_card_font(), ink.text);
+}
+
+/* Both years' top of something on one card: this year's name and picture
+ * first, the year before's after it. */
+static void both_years(struct card_content *c, int title,
+                       const struct pv_agg *now, const struct pv_agg *before,
+                       bool pictures)
+{
+    const char *none = (const char *)str(LANG_PV_NO_PLAYS_YET);
+    struct card_ink ink;
+
+    card_paint_ink(c->base, &ink);
+    c->title = str(title);
+    if (pictures)
+    {
+        c->art       = true;
+        c->art_split = true;
+        c->art_key   = now ? now->art_hash : 0;
+        c->pat       = (unsigned char)c->art_key;
+        c->art_key2  = before ? before->art_hash : 0;
+        c->pat2      = (unsigned char)c->art_key2;
+    }
+    card_text_add(&c->text, now ? shown(now->name) : none,
+                  card_paint_card_font(), now ? ink.text : ink.dim);
+    card_text_add_line(&c->text,
+                       pfmt("%d: %s", last_year.year,
+                            before ? shown(before->name) : none),
+                       card_paint_body_font(), ink.dim);
 }
 
 static void kv_add(struct card_content *c, const char *label,
@@ -1193,6 +1300,43 @@ void pv_tiles_content(int idx, struct card_content *out)
             break;
         }
         figure(out, num(totals->night), str(LANG_PV_F_AFTER_MIDNIGHT));
+        break;
+
+    /* ------------------------------------------------------ year vs year */
+
+    case T_VSMINS:
+        versus(out, totals->seconds / 60, last_year.seconds / 60,
+               str(LANG_PV_F_MINUTES));
+        break;
+
+    case T_VSPLAYS:
+        versus(out, totals->plays, last_year.plays, str(LANG_PV_F_PLAYS));
+        break;
+
+    case T_VSSONGS:
+        versus(out, totals->titles, last_year.titles, str(LANG_PV_F_TRACKS));
+        break;
+
+    case T_VSARTIST:
+        both_years(out, LANG_PV_TOP_ARTIST, n_artist ? top_artist[0] : NULL,
+                   last_year.artist, true);
+        break;
+
+    case T_VSALBUM:
+        both_years(out, LANG_PV_TOP_ALBUM, n_album ? top_album[0] : NULL,
+                   last_year.album, true);
+        break;
+
+    case T_VSSONG:
+        both_years(out, LANG_PV_TOP_SONG, n_song ? top_song[0] : NULL,
+                   last_year.title, true);
+        break;
+
+    /* A text card: with a fourth pair of pictures beside the three above,
+     * the screen would want more than the six it keeps (pv_row.c) */
+    case T_VSSKIP:
+        both_years(out, LANG_PV_MOST_SKIPPED, n_skip ? top_skip[0] : NULL,
+                   last_year.skipped, false);
         break;
 
     /* ------------------------------------------------------ week by week */
