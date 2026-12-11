@@ -390,6 +390,9 @@ void lcd_bidir_scroll(int threshold) { (void)threshold; }
 void lcd_scroll_delay(int ms) { (void)ms; }
 void lcd_scroll_speed(int speed) { (void)speed; }
 void lcd_scroll_step(int pixels) { (void)pixels; }
+#ifdef HAVE_LCD_CONTRAST
+void lcd_set_contrast(int val) { (void)val; }   /* the 4G's Contrast */
+#endif
 void lcd_set_sleep_after_backlight_off(int seconds) { (void)seconds; }
 void lineout_set(bool on) { (void)on; }
 void notes_chose_dim(int value) { (void)value; }
