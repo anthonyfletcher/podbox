@@ -1166,6 +1166,7 @@ struct user_settings
     /* Has the root been customized from the .cfg file? false = no, true = loaded from cfg */
     bool root_menu_customized;
     bool shortcuts_replaces_qs;
+    int menu_button;                /* in lists: 0 main menu, 1 back */
     bool remember_list_positions;   /* lists and menus open where left */
     bool menu_returns_to_top;       /* Menu lands on the main menu's top */
 

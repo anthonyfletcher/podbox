@@ -451,6 +451,7 @@ MAKE_MENU(limits_menu, ID2P(LANG_LIMITS_MENU), 0, Icon_NOICON,
    appearance one, which is why it is here and not under Appearance. */
 MENUITEM_SETTING(shortcuts_replaces_quickscreen,
                  &global_settings.shortcuts_replaces_qs, NULL);
+MENUITEM_SETTING(menu_button, &global_settings.menu_button, NULL);
 
 /* Volume adjustment. The step count is what Perceptual divides the range into
    and Direct never reads, so it is listed only in that mode. */
@@ -1382,6 +1383,7 @@ MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
             &usb_menu,
             &accessories_menu,
             &shortcuts_replaces_quickscreen,
+            &menu_button,
             &keyclick_menu,
             &limits_menu,
             &volume_adjust_mode,

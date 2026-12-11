@@ -54,6 +54,17 @@ static const struct button_mapping button_context_standard[]  = {
     LAST_ITEM_IN_LIST
 }; /* button_context_standard */
 
+/* The standard table as the Menu Button setting's Back has it, served for
+ * CONTEXT_STD: a tap of MENU goes back a level instead of to the main menu.
+ * Only the button changes -- an ACTION_STD_MENU a screen raises itself, for
+ * a USB attach or a held Left, still goes to the main menu. */
+#define CONTEXT_STD_TABLE (CONTEXT_CUSTOM|CONTEXT_STD)
+static const struct button_mapping button_context_menu_back[]  = {
+    { ACTION_STD_CANCEL,        BUTTON_MENU|BUTTON_REL,             BUTTON_MENU },
+
+    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD_TABLE)
+}; /* button_context_menu_back */
+
 /* A list in selecting mode. A tap of SELECT ticks a row; held, it belongs to a
  * run (list_select.c reads it from button_status() as the wheel turns), so
  * the context menu it would open is claimed here, and a release after the
@@ -206,6 +217,8 @@ static const struct button_mapping button_context_bmark[]  = {
 static const struct button_mapping button_context_quickscreen[]  = {
     { ACTION_QS_TOP,        BUTTON_MENU,                    BUTTON_NONE },
     { ACTION_QS_TOP,        BUTTON_MENU|BUTTON_REPEAT,      BUTTON_NONE },
+    /* Claimed, so Menu Button's Back does not close the screen on it */
+    { ACTION_NONE,          BUTTON_MENU|BUTTON_REL,         BUTTON_NONE },
     { ACTION_QS_DOWN,       BUTTON_PLAY,                    BUTTON_NONE },
     { ACTION_QS_DOWN,       BUTTON_PLAY|BUTTON_REPEAT,      BUTTON_NONE },
     { ACTION_QS_LEFT,       BUTTON_LEFT,                    BUTTON_NONE },
@@ -475,6 +488,10 @@ const struct button_mapping* get_context_mapping(int context)
     switch (context)
     {
         case CONTEXT_STD:
+            if (global_settings.menu_button)
+                return button_context_menu_back;
+            return button_context_standard;
+        case CONTEXT_STD_TABLE:
             return button_context_standard;
         case CONTEXT_WPS:
             return button_context_wps;
@@ -488,7 +505,7 @@ const struct button_mapping* get_context_mapping(int context)
             return button_context_tree;
 
         case CONTEXT_LIST:
-            return button_context_standard;
+            return get_context_mapping(CONTEXT_STD);
 
         case CONTEXT_LIST_SELECT:
             return button_context_list_select;
@@ -522,7 +539,7 @@ const struct button_mapping* get_context_mapping(int context)
         case CONTEXT_USB_HID_MODE_MOUSE:
             return button_context_usb_hid_mode_mouse;
         default:
-            return button_context_standard;
+            return get_context_mapping(CONTEXT_STD);
     }
     return button_context_standard;
 }

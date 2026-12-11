@@ -30843,6 +30843,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_MENU_BUTTON
+  desc: Setting under System: whether Menu in lists goes to the main menu or back one level
+  user: core
+  <source>
+    *: "Menu Button"
+  </source>
+  <dest>
+    *: "Menu Button"
+  </dest>
+  <voice>
+    *: "Menu Button"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_CAPITALISE_WORDS
   desc: Setting under System > Language & Text: typed text keeps each word's first letter a capital and the rest lower case
   user: core
