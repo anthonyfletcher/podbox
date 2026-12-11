@@ -1,0 +1,236 @@
+#-----------------------------------------------#
+#iclassic220_dark
+#(CC-BY-SA 3.0) by Humberto Santana
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+#Colours: vivid is the album's most colourful colour, and
+#iClassic blue (186dbd, toned to suit) with none. Icons and
+#text take it at tone 50 or lighter, so they read on black;
+#the selection bar at 60 or lighter, so black text reads on
+#it; the title bar at 40 or darker, so white text does. Every
+#other colour is pinned with !. Each word carries the blue as
+#its fallback, already at its tone.
+#
+#Which parts take vivid is set in
+#themes/iclassic220_dark.preferences, read at load. An
+#entry that is missing reads as its default: the tests for a
+#yes default ask for no, and those for a no ask for yes.
+#
+#Status bar off
+%wd
+#
+#Preload fonts
+%Fl(2,24x24-icons.fnt)
+%Fl(3,16-noto-sans-bold.fnt)
+%Fl(4,16-noto-sans-bold.fnt)
+%Fl(5,14-noto-sans.fnt)
+%Fl(6,19-iclassic-icons.fnt)
+%Fl(7,14-noto-sans.fnt)
+#
+#Battery: a frame per charge level, and the same while charging
+%xl(battery,battery.bmp,0,4,8)
+%xl(charging,battery_charging.bmp,0,4,8)
+#
+#Background layer
+#
+#- Title bar, 20px as on the iPod, and the list rule
+%V(0,0,-,-,-)%VB%Vb(!000000)%Vf(!ffffff)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_title_bar:),=,yes)<%dr(0,0,220,19,vivid<40:0056a5,vivid<40.50:002b52)|%dr(0,0,220,19,!4a4a4a,!161616)>
+%dr(0,19,220,1,!505050)
+#
+#Foreground layer
+#
+#- The cover filling the pane, its middle 80 of 156 columns, as the
+#  iPod shows it
+%Vl(Bleed,140,20,80,156,2)%Vy%Vg(!3a3a3a,!202020,!909090)
+%?C<|%ac%Vs(gradient)b>
+%Cl(-38,0,156,156,c,c,-,-,bleed)%Cd(bleed)
+#- The menu's shadow on it, darkest at the edge
+%dr(0,0,1,156,!000000,!000000,1)%dr(0,0,2,156,!000000,!000000,1)%dr(0,0,3,156,!000000,!000000,1)%dr(0,0,4,156,!000000,!000000,1)
+#
+#- Screen switches. 1x1 because a flip clears its line
+%V(219,175,1,1,-)
+%?if(%cs,=,22)<|%Vd(Chrome)%?St(battery display)<%Vd(ChromeW)|%Vd(ChromeN)>>
+%?if(%cs,=,10)<%Vd(QuickBg)%?if(%QT,!=,ERR)<%Vd(QuickT)>%?if(%QL,!=,ERR)<%Vd(QuickL)>%?if(%QR,!=,ERR)<%Vd(QuickR)>%?if(%QB,!=,ERR)<%Vd(QuickB)>>
+%?if(%cs,=,22)<|%?Ld<|%?and(%LH,%if(%ft(themes/iclassic220_dark.preferences,album_header:),!=,off))<%Vd(AlbumHead)%?LH(artist)<%Vd(AlbumArtist)>|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%Vd(Bleed)|>>>>
+%?and(%LD,%if(%ft(themes/iclassic220_dark.preferences,episode_notes:),!=,off))<%Vd(Notes)>
+#
+#Rows, as the iPod's: art 34 in rows of 39 across the whole screen, four
+#full covers to the page; an album's tracks 26, numbered, under its header, in a
+#wider column on an album of several discs; any
+#other list 22, a menu's beside the pane and the rest across the screen,
+#each row choosing as it draws: the title it goes by is a draw behind
+#when %Lb renders. A menu is the main menu, settings and the library's
+#Music, Audiobooks, Podcasts and custom menus; in the library, Rockbox
+#too, the main menu's title, which the library's first draw still has
+%?Ld<%Lb(Rows,220,22,-,39)|%?if(%LH,=,album)<%?LH(discs)<%Lb(Discs,220,26)|%Lb(Tracks,220,26)>|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%Lb(Rows,140,22,-,39)|%Lb(Rows,220,22,-,39)>>>
+#
+#Set up list
+%Vi(list,0,20,140,156,3)%Vb(!000000)%Vf(!ffffff)
+%Vi(full,0,20,220,156,3)%Vb(!000000)%Vf(!ffffff)
+%Vi(album,0,71,220,104,3)%Vb(!000000)%Vf(!ffffff)
+#- Under the header, over the notes: two rows
+%Vi(albumnotes,0,71,220,52,3)%Vb(!000000)%Vf(!ffffff)
+#- Over the notes: five rows
+%Vi(notes,0,20,220,110,3)%Vb(!000000)%Vf(!ffffff)
+#- Cover Flow takes the whole screen, title bar and all
+%Vi(covers,0,0,220,176,-)
+#
+#- Hidden list for the quick screen
+%Vi(qsblank,0,0,1,1,-)
+#
+%V(218,175,1,1,-)%Vb(!000000)%Vf(!ffffff)%?if(%cs,=,10)<%VI(qsblank)|%?if(%cs,=,22)<%VI(covers)|%?Ld<%VI(full)|%?and(%LH,%if(%ft(themes/iclassic220_dark.preferences,album_header:),!=,off))<%?and(%LD,%if(%ft(themes/iclassic220_dark.preferences,episode_notes:),!=,off))<%VI(albumnotes)|%VI(album)>|%?and(%LD,%if(%ft(themes/iclassic220_dark.preferences,episode_notes:),!=,off))<%VI(notes)|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%VI(list)|%VI(full)>>>>>>
+#
+#- Empty title bar: its clear repaints what the three below leave,
+#  once dynamic colours have recoloured the backdrop
+%Vl(Chrome,0,0,220,20,-)
+#
+#- Title, centred between the two: the time in place of the main menu's, if
+#  time_in_title is on. ChromeW without the battery's number,
+#  ChromeN with it, narrower by its width on each side
+%Vl(ChromeW,48,1,124,17,4)%Vf(!ffffff)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_title_text:),=,yes)<%Vf(vivid>50:2e7cc6)|>%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic220_dark.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic220_dark.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
+%Vl(ChromeN,28,1,106,17,4)%Vf(!ffffff)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_title_text:),=,yes)<%Vf(vivid>50:2e7cc6)|>%ac%?if(%cs,=,10)<Quick Settings|%?if(%Lt,=,Rockbox)<%?if(%ft(themes/iclassic220_dark.preferences,time_in_title:),=,off)<iPod|%?cf<%cH:%cM|%cl:%cM %cP>>|%?and(%LH,%if(%ft(themes/iclassic220_dark.preferences,album_header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt>>>
+#
+#- Play state, on the left as on the iPod
+%Vl(Chrome,6,0,20,19,6)%Vf(!ffffff)
+%al%?if(%ft(themes/iclassic220_dark.preferences,vivid_transport_icon:),=,yes)<%Vf(vivid>50:2e7cc6)|>%?mh<À|%?mp<|A|B|G|F>>
+#
+#- Busy spinner, against the battery or its number
+%Vl(ChromeW,170,0,22,19,6)%Vf(!ffffff)
+%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+%Vl(ChromeN,136,0,20,19,6)%Vf(!ffffff)
+%ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|>
+#
+#- The battery's number, "100%" wide, against the battery
+%Vl(ChromeN,156,3,34,15,7)%Vf(!ffffff)
+%ar%bl%%
+#
+#- Battery
+%Vl(Chrome,192,0,26,19,-)
+%?bc<%xd(charging,%bl)|%xd(battery,%bl)>
+#
+#- Plain row, the full width where there is no chevron
+%Vl(Rows,0,0,140,22,3)%Vy
+%?La<|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%?and(%or(%if(%cs,!=,6),%if(%Lk,!=,1)),%or(%and(%if(%cs,!=,7),%if(%cs,!=,8),%if(%cs,!=,13),%if(%cs,!=,27),%if(%cs,!=,28)),%if(%Lk,!=,6)),%or(%if(%cs,!=,13),%if(%Lk,!=,8)))<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)>|>>
+#
+#- Plain row beside a chevron. Only one of the two draws a
+#  given row, so neither clears the other's text
+%Vl(Rows,0,0,116,22,3)%Vy
+%?La<|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%?or(%and(%if(%cs,=,6),%if(%Lk,=,1)),%and(%or(%if(%cs,=,7),%if(%cs,=,8),%if(%cs,=,13),%if(%cs,=,27),%if(%cs,=,28)),%if(%Lk,=,6)),%and(%if(%cs,=,13),%if(%Lk,=,8)))<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)>|>>
+#
+#- Plain row chevron, on the selected row only
+%Vl(Rows,116,0,24,22,6)%Vy
+%?La<|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<%?or(%and(%if(%cs,=,6),%if(%Lk,=,1)),%and(%or(%if(%cs,=,7),%if(%cs,=,8),%if(%cs,=,13),%if(%cs,=,27),%if(%cs,=,28)),%if(%Lk,=,6)),%and(%if(%cs,=,13),%if(%Lk,=,8)))<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)Þ|>>|>>
+#
+#- Art row under the cover: the selection bar, a game's cartridge where it
+#  has no logo (%LI 9, which the cover line leaves alone), and a special row's
+#  icon. The no-break space keeps the bar on a row with a cover
+%Vl(Rows,0,0,40,39,2)%Vy
+%?La<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%ac%sel(%LT,%Sx([All Tracks]),A,%Sx([Random]),V,%Sx([Shuffle Albums]),H,%Sx([Resume]),T,%Sx([Featured In]),Z,%Sx([Untagged]),¿,%Sx([By album]),d,%Sx(Finished),Ē,%Sx(Not Started),đ,%Sx(In Progress),ē,%Sx(All Episodes),Ė,%Sx([Play Unplayed]),A,%Sx(Search),®,%Sx(High Scores),Ĕ,%sel(%cs,40,%sel(%LI,9,ĥ, ), ))>
+#
+#- Art row cover
+%Vl(Rows,3,2,34,34,-)
+%?and(%La,%if(%LT,!=,%Sx([All Tracks])),%if(%LT,!=,%Sx([Random])),%if(%LT,!=,%Sx([Shuffle Albums])),%if(%LT,!=,%Sx([Resume])),%if(%LT,!=,%Sx([Featured In])),%if(%LT,!=,%Sx([Untagged])),%if(%LT,!=,%Sx([By album])),%if(%LT,!=,%Sx(Finished)),%if(%LT,!=,%Sx(Not Started)),%if(%LT,!=,%Sx(In Progress)),%if(%LT,!=,%Sx(All Episodes)),%if(%LT,!=,%Sx([Play Unplayed])),%if(%LT,!=,%Sx(Search)),%if(%LT,!=,%Sx(High Scores)),%if(%LI,!=,9))<%La>
+#
+#- Art row text
+%Vl(Rows,40,0,156,39,3)%Vy
+%?La<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)|>
+#
+#- Art row chevron, on the selected row only, or the dot of a book of
+#  one file; a selecting list's ring in their place
+%Vl(Rows,196,0,24,39,6)%Vy
+%?La<%?Lm<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%?if(%Lm,=,u)<%Vf(!909090)|%Vf(vivid>50:2e7cc6)>>%ac%?if(%Lm,=,m)<×|Ö>|%?and(%Lr,%if(%Lk,!=,3),%if(%Lr,!=,100))<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(vivid>50:2e7cc6)>%?if(%Lr,!=,100)<%sel(%Lr,0,h,%sel(%ma(%ma(%Lr,*,7),/,100),0,g,1,f,2,e,3,d,4,c,5,b,6,a))| >|%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)Þ|>>>|>
+#
+#- An album's track: its number, then its title. A row with no number
+#  shows what it does there instead, shuffle or play, in the icon font,
+#  which carries the digits so the one column draws both. A selecting
+#  list's ring takes the place of either
+%Vl(Tracks,0,0,30,26,6)%Vy
+%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!909090)%?if(%Lm,=,m)<%Vf(vivid>50:2e7cc6)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A, )>>
+%Vl(Tracks,30,0,190,26,3)%Vy
+%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)
+#
+#- The same on an album of several discs, in a column wide enough for
+#  1-12 and from the left so the hyphens line up
+%Vl(Discs,0,0,40,26,6)%Vy
+%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!909090)%?if(%Lm,=,m)<%Vf(vivid>50:2e7cc6)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%al %Ls-%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A, )>>
+%Vl(Discs,40,0,180,26,3)%Vy
+%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)
+#
+#- Any other list's row across the screen, as the iPod's: the text, then
+#  in the last column the dot for what is left to hear, or the chevron
+#  on the selected row where it opens a list, or a selecting list's
+#  ring. Both drawn on every row,
+#  so neither clears the other
+%Vl(Rows,0,0,196,22,3)%Vy
+%?La<|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<|%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)>>
+%Vl(Rows,196,0,24,22,6)%Vy
+%?La<|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<|%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%?if(%Lm,=,u)<%Vf(!909090)|%Vf(vivid>50:2e7cc6)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?and(%Lr,%if(%Lk,!=,3),%if(%Lr,!=,100))<%sel(%Lr,0,h,%sel(%ma(%ma(%Lr,*,7),/,100),0,g,1,f,2,e,3,d,4,c,5,b,6,a))|%?and(%Lc,%or(%if(%Lk,=,1),%if(%Lk,=,6),%if(%Lk,=,10),%if(%Lk,=,11)))<Þ| >>>>>
+#
+#An album's header over its tracks, a book's over its chapters and a
+#show's over its episodes: the cover, then the name, the artist or
+#author, and the year and count, a stack that centres beside the cover
+#when there is no artist
+%Vl(AlbumHead,0,20,220,50,-)
+%Vl(AlbumHead,8,28,34,34,-)
+%LH(art)
+%Vl(AlbumHead,50,22,164,17,3)%Vk(22,47)%Vf(!ffffff)
+%s%LH(name)
+%Vl(AlbumArtist,50,39,164,15,5)%Vk(22,47)%Vf(!909090)
+%s%LH(artist)
+%Vl(AlbumHead,50,54,164,15,5)%Vk(22,47)%Vf(!909090)
+%s%?if(%LH,=,show)<%LH(tracks) %Sx(episodes)|%?LH(year)<%LH(year) · >%?if(%LH,=,book)<%LH(tracks) %Sx(chapters)%?LH(length)< · %LH(length)>|%LH(tracks) %Sx(tracks)>>
+#- The rule under it, in a row of its own: each scroll step of a line
+#  above clears that line's box, so none of them reaches row 70
+%Vl(AlbumHead,0,70,220,1,-)
+%dr(0,0,220,1,!303030)
+#
+#A podcast episode's notes, three lines under a shorter list, scrolled
+#up through when they do not fit
+%Vl(Notes,0,131,220,45,-)
+%Vl(Notes,6,134,208,42,5)%Vf(!909090)
+%s%wt(%LD,tl)
+#- The rule over it, in a row of its own, as the header's
+%Vl(Notes,0,130,220,1,-)
+%dr(0,0,220,1,!303030)
+#
+#Quick screen
+#
+#- Background
+%Vl(QuickBg,0,20,140,156,-)
+%dr(0,0,140,156,!000000)
+#
+#- Up
+%Vl(QuickT,4,25,24,24,2)%Vf(vivid>50:2e7cc6)
+Ý
+%Vl(QuickT,30,23,106,16,7)%Vf(!909090)
+%s%QT
+%Vl(QuickT,30,39,106,18,3)%Vf(!ffffff)
+%s%Qt
+#
+#- Left
+%Vl(QuickL,4,64,24,24,2)%Vf(vivid>50:2e7cc6)
+à
+%Vl(QuickL,30,62,106,16,7)%Vf(!909090)
+%s%QL
+%Vl(QuickL,30,78,106,18,3)%Vf(!ffffff)
+%s%Ql
+#
+#- Right
+%Vl(QuickR,4,103,24,24,2)%Vf(vivid>50:2e7cc6)
+Þ
+%Vl(QuickR,30,101,106,16,7)%Vf(!909090)
+%s%QR
+%Vl(QuickR,30,117,106,18,3)%Vf(!ffffff)
+%s%Qr
+#
+#- Down
+%Vl(QuickB,4,142,24,24,2)%Vf(vivid>50:2e7cc6)
+ß
+%Vl(QuickB,30,140,106,16,7)%Vf(!909090)
+%s%QB
+%Vl(QuickB,30,156,106,18,3)%Vf(!ffffff)
+%s%Qb

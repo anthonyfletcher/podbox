@@ -1,0 +1,45 @@
+#-----------------------------------------------#
+#scrim220
+#by Anthony Fletcher for PodBox
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+#-- Sub Line --#
+# The line under the track title in the music player. Reload the theme
+# after changing it.
+# Possible Values: artist, album, artist-album, album-artist, playlist_name
+sub-line mode: artist
+#
+#-- Auto-hide --#
+# Hide the track title, sub-line, progress, times and status icons
+# after this many seconds without a button press or wheel turn; any input
+# brings them back. Reload the theme after changing it.
+# Possible Values: off, 5, 10, 30
+auto-hide: off
+#
+#-- Play-Pause Icon --#
+# What the play/pause icon shows: current shows the state (play while
+# playing), next shows what pressing Play will do (pause while playing).
+# Reload the theme after changing it.
+# Possible Values: current, next
+play-pause icon: current
+#
+#-- Spectrum Peaks --#
+# Falling peak caps on the spectrum analyser.
+# Reload the theme after changing it.
+# Possible Values: on, off
+spectrum peaks: on
+#
+#-- Episode Notes --#
+# The selected podcast episode's notes in a box below its list, which is
+# shorter for it. Off, the lists keep all their rows. Reload the theme
+# after changing it.
+# Possible Values: on, off
+episode notes: on
+#
+#-- Album Header --#
+# An album's cover, artist, year, track count and length above its tracks,
+# which then show four rows. Off, the list keeps all its rows. Reload the
+# theme after changing it.
+# Possible Values: on, off
+album header: on
