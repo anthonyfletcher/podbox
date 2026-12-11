@@ -139,6 +139,7 @@ bool sb_set_title_text(const char *title, enum themable_icons icon,
 
 int sb_get_backdrop(enum screen_type screen) { (void)screen; return -1; }
 void sb_skin_has_title(enum screen_type screen) { (void)screen; }
+bool sb_skin_owe(void) { return false; }
 void sb_skin_uses_header(enum screen_type screen) { (void)screen; }
 void sb_skin_uses_mark(enum screen_type screen) { (void)screen; }
 void sb_skin_uses_rows(enum screen_type screen) { (void)screen; }
@@ -309,6 +310,7 @@ void backlight_set_on_button_hold(int index) { (void)index; }
 void backlight_set_timeout(int value) { (void)value; }
 void backlight_set_timeout_plugged(int value) { (void)value; }
 void codec_supply_set(bool full) { (void)full; }
+void cs42l55_set_hp_supply_full(bool full) { (void)full; }
 
 bool context_hidden_is_changed(void *setting, void *defaultval)
 {
@@ -360,6 +362,12 @@ void dsp_surround_mix(int var) { (void)var; }
 void dsp_surround_set_balance(int delay_ms) { (void)delay_ms; }
 void dsp_surround_set_cutoff(int frq_l, int frq_h) { (void)frq_l; (void)frq_h; }
 void dsp_surround_side_only(bool var) { (void)var; }
+void dsp_vinyl_enable(bool on) { (void)on; }
+void dsp_vinyl_set_noise(int level) { (void)level; }
+void dsp_vinyl_set_wow(bool on) { (void)on; }
+void loudness_enable(bool on) { (void)on; }
+void loudness_set_reference(int reference) { (void)reference; }
+void output_sound_choice_set(int choice) { (void)choice; }
 void eq_enabled_option_callback(bool enabled) { (void)enabled; }
 void eq_correction_overflow_set(int choice) { (void)choice; }
 void eq_crossfeed_set(int type) { (void)type; }
