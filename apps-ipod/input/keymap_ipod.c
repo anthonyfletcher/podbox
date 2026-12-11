@@ -98,8 +98,10 @@ static const struct button_mapping button_context_tree_scroll_lr[]  = {
 static const struct button_mapping button_context_wps[]  = {
     { ACTION_WPS_PLAY,      BUTTON_PLAY|BUTTON_REL,         BUTTON_PLAY },
 #ifdef HAVE_IDLE_SLEEP
-    /* The long press acts as Play is let go: held on into the sleep, its
-     * release is never posted (button.c), so the sleep opens nothing */
+    /* Stop acts as Play is let go: held on into the sleep, its release is
+     * never posted (button.c), so the sleep stops nothing. Every other long
+     * press acts at once and keeps the sleep from that press (wps.c). */
+    { ACTION_WPS_LONG_PLAY, BUTTON_PLAY|BUTTON_REPEAT,      BUTTON_PLAY },
     { ACTION_NONE,          BUTTON_PLAY|BUTTON_REPEAT,      BUTTON_NONE },
     { ACTION_WPS_STOP,      BUTTON_PLAY|BUTTON_REL,         BUTTON_PLAY|BUTTON_REPEAT },
 #else

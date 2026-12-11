@@ -250,7 +250,10 @@ static void button_tick(void)
 
 #if defined(HAVE_SW_POWEROFF) && defined(HAVE_IDLE_SLEEP)
     if (!(btn & POWEROFF_BUTTON))
+    {
         held_to_sleep = held_to_off = false;
+        idle_sleep_press_over();
+    }
 #endif
 
     /* Find out if a key has been released */
@@ -337,7 +340,8 @@ static void button_tick(void)
                         if (enable_sw_poweroff &&
                             !(btn & BUTTON_MULTIMEDIA) &&
                             (btn & POWEROFF_BUTTON) &&
-                            repeat_count > POWEROFF_COUNT)
+                            repeat_count > POWEROFF_COUNT &&
+                            !idle_sleep_press_kept())
                         {
                             if (!held_to_sleep)
                             {

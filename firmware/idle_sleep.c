@@ -58,6 +58,7 @@ static long level_dropped_tick;
 static volatile bool sleep_requested;
 static volatile bool sleep_off_requested;
 static volatile bool sleep_held;
+static volatile bool press_kept;    /* the held Play is a screen's own */
 static volatile long sleep_held_since, sleep_held_last;
 
 /* ---- Turn Off After Sleep ----------------------------------------------- */
@@ -179,6 +180,21 @@ bool idle_sleep_asleep(void)
 }
 
 /* ---- the held Play ------------------------------------------------------ */
+
+void idle_sleep_keep_press(void)
+{
+    press_kept = true;
+}
+
+bool idle_sleep_press_kept(void)
+{
+    return press_kept;
+}
+
+void idle_sleep_press_over(void)
+{
+    press_kept = false;
+}
 
 void sys_sleep(void)
 {
