@@ -61,6 +61,10 @@
 #include "shutdown.h"
 #include "output_pause.h"
 #include "output_sound.h"
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+#include "storage.h"
+#include "screens/system/card_screen.h"
+#endif
 
 /* Long enough for a background pass to finish the file it is writing: the
  * slowest step between its checks is one cover decode. */
@@ -437,6 +441,14 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
                 talk_force_enqueue_next();
             }
             break;
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+        /* The card the player runs from was taken out */
+        case SYS_HOTSWAP_EXTRACTED:
+        case SYS_FS_CHANGED:
+            if (!storage_present(0) && !card_screen_showing())
+                card_screen_run();
+            return event;
+#endif
         case SYS_USB_CONNECTED:
         {
             intptr_t seqnum = button_get_data();

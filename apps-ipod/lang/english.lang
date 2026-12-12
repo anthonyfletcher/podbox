@@ -31384,3 +31384,37 @@
     *: "Light Rounding"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CARD_REMOVED
+  desc: shown while the card the player runs from is out
+  user: core
+  <source>
+    *: none
+    card_as_main: "Card removed"
+  </source>
+  <dest>
+    *: none
+    card_as_main: "Card removed"
+  </dest>
+  <voice>
+    *: none
+    card_as_main: "Card removed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARD_PUT_BACK
+  desc: under Card removed: what to do
+  user: core
+  <source>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </source>
+  <dest>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </dest>
+  <voice>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </voice>
+</phrase>

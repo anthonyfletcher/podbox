@@ -870,6 +870,10 @@ static void init(void)
     settings_apply_skins();
     CHART(">settings_apply_skins");
     tagcache_boot_finished();
+#if defined(HAVE_HOTSWAP_STORAGE_AS_MAIN) && defined(BOOTFILE)
+    /* The firmware file as booted, for the card's return to compare with */
+    check_bootfile(false);
+#endif
 #if defined(CPU_PP502x) || CONFIG_CPU == S5L8702
     hang_catch_init();
 #endif

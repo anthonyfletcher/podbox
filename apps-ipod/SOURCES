@@ -212,6 +212,9 @@ screens/playback/quick_screen.c
 #endif
 #ifndef USB_NONE
 screens/system/usb_screen.c
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+screens/system/card_screen.c
+#endif
 #endif
 
 /* Core-linked "Album covers" screen, ported from the pictureflow plugin.

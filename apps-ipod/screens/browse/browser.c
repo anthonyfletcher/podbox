@@ -2465,6 +2465,21 @@ void browser_flush(void)
  * them into one scan. */
 static bool rescan_pending = false;
 
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+/* The card may have been changed in another device, so the directory cache
+ * is rebuilt and the library updated. */
+void browser_card_returned(void)
+{
+    if (dircache_suspended_for_usb)
+    {
+        dircache_resume();
+        dircache_suspended_for_usb = false;
+    }
+    tagcache_reinstate_ramcache();
+    tagcache_update();
+}
+#endif
+
 void browser_restore(void)
 {
 
