@@ -1,4 +1,4 @@
-# Scrim 160
+# Scrim 160 and Scrim 160 P
 
 ## Details
 
@@ -12,6 +12,10 @@ playing screen with the cover filling it behind the song's title and artist,
 a spectrum and the progress bar. It draws in the screen's four greys, black on
 white, and dithers the covers into them; `Settings > Appearance > Interface
 Elements > Art Dithering` chooses how. For the iPod 4G only.
+
+Scrim 160 P is the other playing screen: the cover centred on white, the
+title and artist under it, and the progress along the foot with the times
+either side.
 
 ## Fonts
 
@@ -28,8 +32,10 @@ Elements > Art Dithering` chooses how. For the iPod 4G only.
 <img src="ss_2.png"/>
 <img src="ss_3.png"/>
 <img src="ss_4.png"/>
+<img src="ss_5.png"/>
 
 ## Installation
 
 Scrim 160 comes in the PodBox zip for the iPod 4G, and is the theme it starts
-on. Switch back to it with `Settings > Appearance > Load Theme`.
+on. Switch between `scrim160` and `scrim160_p` via `Settings > Appearance >
+Load Theme`.
