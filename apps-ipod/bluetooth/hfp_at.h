@@ -1,3 +1,12 @@
+/***************************************************************************
+ * Original code from BlackIsBlack/rockbox-h2-bluetooth
+ * was: apps/bluetooth/hfp_at.h
+ * Copyright (C) 2026 Cameron
+ * GNU General Public License (version 2+)
+ *
+ * Interface to hfp_at.c.
+ ****************************************************************************/
+
 #ifndef HFP_AT_H
 #define HFP_AT_H
 

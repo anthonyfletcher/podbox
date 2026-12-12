@@ -1,6 +1,7 @@
 /*
  * Copyright 2016 The Android Open Source Project
  * Copyright 2026 Skye Green
+ * Modified for PodBox, 2026
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +16,9 @@
  * limitations under the License.
  */
 
+/* Bluedroid's headers test settings this port leaves undefined, which
+ * read as 0 as they mean to */
+#pragma GCC diagnostic ignored "-Wundef"
 #include "common/bt_defs.h"
 #include "esp_a2dp_api.h"
 #include "osi/allocator.h"
@@ -388,7 +392,7 @@ static void aptx_set_freq(uint32_t freq, esp_a2d_mcc_t *pref_mcc) {
 }
 
 static void aptx_debug_info(char * buffer, size_t buffer_len) {
-  snprintf(buffer, buffer_len, "sampr %d", a2dp_aptx_encoder_cb.sample_rate);
+  snprintf(buffer, buffer_len, "sampr %lu", (unsigned long)a2dp_aptx_encoder_cb.sample_rate);
 }
 
 struct a2dp_codec a2dp_codec_aptx = {

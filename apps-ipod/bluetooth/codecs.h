@@ -1,3 +1,12 @@
+/***************************************************************************
+ * Original code from BlackIsBlack/rockbox-h2-bluetooth
+ * was: apps/bluetooth/codecs.h
+ * Copyright (C) 2026 Skye Green
+ * GNU General Public License (version 2+)
+ *
+ * What each A2DP codec in codecs/ provides to bt.c.
+ ****************************************************************************/
+
 #pragma once
 #include "esp_a2dp_api.h"
 #include "pcm_sink.h"

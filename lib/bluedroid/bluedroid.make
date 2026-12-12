@@ -21,7 +21,10 @@ INCLUDES += -I$(BLUEDROID_DIR)/export -I$(BLUEDROID_DIR)/include \
 			-I$(BLUEDROID_DIR)/libldac/abr/inc -I$(BLUEDROID_DIR)/encoder_for_aptx/include \
 			-I$(BLUEDROID_DIR)/encoder_for_aptxhd/include
 
-BLUEDROID_FLAGS := $(CFLAGS) -Wno-undef -Wno-unused-parameter -Wno-format -D_32BIT_FIXED_POINT
+BLUEDROID_FLAGS := $(CFLAGS) -Wno-undef -Wno-unused-parameter -Wno-format -D_32BIT_FIXED_POINT \
+                   -Wno-sign-compare -Wno-old-style-declaration \
+                   -Wno-address-of-packed-member -Wno-unused-variable \
+                   -Wno-unused-function -Wno-unused-const-variable
 
 $(BUILDDIR)/lib/bluedroid/%.o: $(BLUEDROID_DIR)/%.c
 	$(SILENT)mkdir -p $(dir $@)

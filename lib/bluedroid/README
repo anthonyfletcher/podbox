@@ -1,3 +1,8 @@
+Ported to Rockbox by Skye Green, offered upstream as Rockbox Gerrit change
+7384 ("bt: port Bluedroid for Rockbox", c23042c, 2026-05-01). The HiFi Walker
+H2's Bluetooth app on top of it is Cameron's and Skye Green's, from
+https://github.com/BlackIsBlack/rockbox-h2-bluetooth.
+
 Upstream repo: https://github.com/espressif/esp-idf.git
 Current rev: v6.1 (fff9895c82d744c7237be8847347bdd1b07c6643)
 

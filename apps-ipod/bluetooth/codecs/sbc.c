@@ -3,6 +3,7 @@
  *  Copyright 2016 The Android Open Source Project
  *  Copyright 2009-2012 Broadcom Corporation
  *  Copyright 2026 Skye Green
+ *  Modified for PodBox, 2026
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -18,6 +19,9 @@
  *
  ******************************************************************************/
 
+/* Bluedroid's headers test settings this port leaves undefined, which
+ * read as 0 as they mean to */
+#pragma GCC diagnostic ignored "-Wundef"
 #include "esp_a2dp_api.h"
 #include "tick.h"
 #include "bluetooth/codecs.h"
@@ -481,7 +485,6 @@ static void a2dp_sbc_get_num_frame_iteration(uint8_t* num_of_iterations, uint8_t
 
 static void a2dp_sbc_encode_frames(uint8_t nb_frame) {
   SBC_ENC_PARAMS* p_encoder_params = &a2dp_sbc_encoder_cb.sbc_encoder_params;
-  uint8_t remain_nb_frame = nb_frame;
   uint16_t blocm_x_subband = p_encoder_params->s16NumOfSubBands * p_encoder_params->s16NumOfBlocks;
 
   uint8_t last_frame_len = 0;
@@ -540,8 +543,6 @@ static void a2dp_sbc_encode_frames(uint8_t nb_frame) {
                                        (p_buf->number_frame * blocm_x_subband)) &
                                       UINT32_MAX;
 
-      uint8_t done_nb_frame = remain_nb_frame - nb_frame;
-      remain_nb_frame = nb_frame;
       if (esp_a2d_source_audio_data_send(a2dp_sbc_encoder_cb.peer, p_buf) != ESP_OK) {
         esp_a2d_audio_buff_free(p_buf);
         a2dp_sbc_encoder_cb.send_failed = true; /* see a2dp_sbc_adapt_bitpool */
@@ -558,36 +559,9 @@ static bool a2dp_sbc_read_feeding(uint32_t* bytes_read) {
   SBC_ENC_PARAMS* p_encoder_params = &a2dp_sbc_encoder_cb.sbc_encoder_params;
   uint16_t blocm_x_subband = p_encoder_params->s16NumOfSubBands * p_encoder_params->s16NumOfBlocks;
   uint32_t read_size;
-  uint32_t sbc_sampling = 48000;
-  uint32_t src_samples;
   uint16_t bytes_needed = blocm_x_subband * p_encoder_params->s16NumOfChannels *
                           16 / 8;
-  static uint16_t up_sampled_buffer[SBC_MAX_NUM_FRAME * SBC_MAX_NUM_OF_BLOCKS *
-                                    SBC_MAX_NUM_OF_CHANNELS * SBC_MAX_NUM_OF_SUBBANDS * 2];
-  static uint16_t read_buffer[SBC_MAX_NUM_FRAME * SBC_MAX_NUM_OF_BLOCKS * SBC_MAX_NUM_OF_CHANNELS *
-                              SBC_MAX_NUM_OF_SUBBANDS];
-  uint32_t src_size_used;
-  uint32_t dst_size_used;
-  bool fract_needed;
-  int32_t fract_max;
-  int32_t fract_threshold;
   uint32_t nb_byte_read;
-
-  /* Get the SBC sampling rate */
-  switch (p_encoder_params->s16SamplingFreq) {
-    case SBC_sf48000:
-      sbc_sampling = 48000;
-      break;
-    case SBC_sf44100:
-      sbc_sampling = 44100;
-      break;
-    case SBC_sf32000:
-      sbc_sampling = 32000;
-      break;
-    case SBC_sf16000:
-      sbc_sampling = 16000;
-      break;
-  }
 
   a2dp_sbc_encoder_cb.stats.media_read_total_expected_reads_count++;
   read_size = bytes_needed - a2dp_sbc_encoder_cb.feeding_state.aa_feed_residue;
@@ -696,7 +670,7 @@ static uint32_t a2dp_sbc_frame_length(void) {
   return frame_len;
 }
 
-uint32_t a2dp_sbc_get_bitrate() {
+uint32_t a2dp_sbc_get_bitrate(void) {
   SBC_ENC_PARAMS* p_encoder_params = &a2dp_sbc_encoder_cb.sbc_encoder_params;
   return p_encoder_params->u16BitRate * 1000;
 }

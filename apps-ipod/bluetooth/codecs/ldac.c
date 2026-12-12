@@ -1,6 +1,7 @@
 /*
  * Copyright 2016 The Android Open Source Project
  * Copyright 2026 Skye Green
+ * Modified for PodBox, 2026
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +16,9 @@
  * limitations under the License.
  */
 
+/* Bluedroid's headers test settings this port leaves undefined, which
+ * read as 0 as they mean to */
+#pragma GCC diagnostic ignored "-Wundef"
 #include "settings/settings.h"
 #include "common/bt_defs.h"
 #include "esp_a2dp_api.h"
@@ -274,13 +278,10 @@ static void a2dp_vendor_ldac_encoder_update(uint32_t freq, esp_a2d_mcc_t *pref_m
 
   // Initialize the encoder.
   // NOTE: MTU in the initialization must include the AVDT media header size.
-  int result = ldacBT_init_handle_encode(a2dP_ldac_encoder_cb.ldac_handle,
-                                         a2dP_ldac_encoder_cb.TxAaMtuSize + AVDT_MEDIA_HDR_SIZE,
-                                         ldac_eqmid, p_encoder_params->channel_mode,
-                                         p_encoder_params->pcm_fmt, p_encoder_params->sample_rate);
-  if (result != 0) {
-    int err_code = ldacBT_get_error_code(a2dP_ldac_encoder_cb.ldac_handle);
-  }
+  ldacBT_init_handle_encode(a2dP_ldac_encoder_cb.ldac_handle,
+                            a2dP_ldac_encoder_cb.TxAaMtuSize + AVDT_MEDIA_HDR_SIZE,
+                            ldac_eqmid, p_encoder_params->channel_mode,
+                            p_encoder_params->pcm_fmt, p_encoder_params->sample_rate);
 }
 
 void a2dp_vendor_ldac_encoder_cleanup(void) {
@@ -375,7 +376,6 @@ static void a2dP_ldac_get_num_frame_iteration(uint8_t* num_of_iterations, uint8_
 
 static void a2dP_ldac_encode_frames(uint8_t nb_frame) {
   tA2DP_LDAC_ENCODER_PARAMS* p_encoder_params = &a2dP_ldac_encoder_cb.ldac_encoder_params;
-  uint8_t remain_nb_frame = nb_frame;
   uint16_t ldac_frame_size;
   uint8_t read_buffer[LDACBT_MAX_LSU * 4 /* byte/sample */ * 2 /* ch */];
 
@@ -428,7 +428,6 @@ static void a2dP_ldac_encode_frames(uint8_t nb_frame) {
                 ldacBT_encode(a2dP_ldac_encoder_cb.ldac_handle, read_buffer, (int*)&encode_count,
                               packet + count, (int*)&written, (int*)&out_frames);
         if (result != 0) {
-          int err_code = ldacBT_get_error_code(a2dP_ldac_encoder_cb.ldac_handle);
           a2dP_ldac_encoder_cb.stats.media_read_total_dropped_packets++;
           esp_a2d_audio_buff_free(p_buf);
           return;
@@ -462,8 +461,6 @@ static void a2dP_ldac_encode_frames(uint8_t nb_frame) {
                                         (p_buf->number_frame * ldac_frame_size)) &
                                        UINT32_MAX;
 
-      uint8_t done_nb_frame = remain_nb_frame - nb_frame;
-      remain_nb_frame = nb_frame;
       if (esp_a2d_source_audio_data_send(a2dP_ldac_encoder_cb.peer, p_buf) != ESP_OK) {
         esp_a2d_audio_buff_free(p_buf);
         return;
@@ -544,9 +541,9 @@ static void ldac_set_freq(uint32_t freq, esp_a2d_mcc_t *pref_mcc) {
 
 static void ldac_debug_info(char * buffer, size_t buffer_len) {
   if (a2dP_ldac_encoder_cb.has_ldac_abr_handle) {
-    snprintf(buffer, buffer_len, "ABR eqmid %d sampr %d", a2dP_ldac_encoder_cb.last_ldac_abr_eqmid, a2dP_ldac_encoder_cb.ldac_encoder_params.sample_rate);
+    snprintf(buffer, buffer_len, "ABR eqmid %d sampr %lu", a2dP_ldac_encoder_cb.last_ldac_abr_eqmid, (unsigned long)a2dP_ldac_encoder_cb.ldac_encoder_params.sample_rate);
   } else {
-    snprintf(buffer, buffer_len, "CBR eqmid %d sampr %d", a2dP_ldac_encoder_cb.ldac_encoder_params.quality_mode_index, a2dP_ldac_encoder_cb.ldac_encoder_params.sample_rate);
+    snprintf(buffer, buffer_len, "CBR eqmid %d sampr %lu", a2dP_ldac_encoder_cb.ldac_encoder_params.quality_mode_index, (unsigned long)a2dP_ldac_encoder_cb.ldac_encoder_params.sample_rate);
   }
 }
 
