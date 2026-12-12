@@ -1,7 +1,8 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * Sound settings per output: USB DAC Sound and Dock and Car Sound choose
+ * Sound settings per output: USB DAC Sound, Dock and Car Sound and
+ * Bluetooth Sound choose
  * whether the listening settings -- what shapes the sound for the speaker
  * or headphones at the end of the chain -- reach that output as the
  * headphones have them, as a set of its own, or not at all. The track's
@@ -119,6 +120,10 @@ static enum output_sound_to output_of(int sink)
     case PCM_SINK_IAP:
         return OUTPUT_TO_DOCK;
 #endif
+#ifdef HAVE_BLUETOOTH
+    case PCM_SINK_BLUETOOTH:
+        return OUTPUT_TO_BLUETOOTH;
+#endif
     default:
         return OUTPUT_TO_HEADPHONES;
     }
@@ -159,6 +164,10 @@ int output_sound_choice(enum output_sound_to to)
     case OUTPUT_TO_DOCK:
         return global_settings.dock_sound;
 #endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+    case OUTPUT_TO_BLUETOOTH:
+        return global_settings.bluetooth_sound;
+#endif
     default:
         return OUTPUT_SOUND_SAME;
     }
@@ -182,12 +191,13 @@ static void bypass(bool off)
 
 /** Own, and following the output **/
 
-enum { SET_USB_DAC, SET_DOCK, NUM_SETS };
+enum { SET_USB_DAC, SET_DOCK, SET_BLUETOOTH, NUM_SETS };
 
 static const char *const own_file[NUM_SETS] =
 {
     ROCKBOX_DIR "/sound-usb-dac.cfg",
     ROCKBOX_DIR "/sound-dock.cfg",
+    ROCKBOX_DIR "/sound-bluetooth.cfg",
 };
 
 static struct listening headphones;
@@ -199,7 +209,8 @@ static int editing = -1;    /* the own set an Edit screen has open, or -1 */
 
 static int set_of(enum output_sound_to to)
 {
-    return to == OUTPUT_TO_USB_DAC ? SET_USB_DAC : SET_DOCK;
+    return to == OUTPUT_TO_USB_DAC ? SET_USB_DAC
+         : to == OUTPUT_TO_BLUETOOTH ? SET_BLUETOOTH : SET_DOCK;
 }
 
 /* global_settings holds set i: keep it, and write it if it changed */
@@ -295,7 +306,8 @@ void output_sound_choice_set(int choice)
     follow();
 }
 
-#if defined(HAVE_USB_HOST_AUDIO) || defined(USB_ENABLE_IAP)
+#if defined(HAVE_USB_HOST_AUDIO) || defined(USB_ENABLE_IAP) || \
+    defined(HAVE_BLUETOOTH)
 /* The sender's thread. A going is sent before the switch, and names the
  * kind of output; the sink still playing is the one going if it is of that
  * kind -- a serial dock's going names an accessory while a DAC plays. */
@@ -305,8 +317,10 @@ static void output_event(unsigned short id, void *data)
 
     if (id == SYS_EVENT_OUTPUT_GONE)
     {
-        intptr_t kind = output_of(sink) == OUTPUT_TO_USB_DAC ? OUTPUT_DAC
-                                                             : OUTPUT_ACCESSORY;
+        enum output_sound_to to = output_of(sink);
+        intptr_t kind = to == OUTPUT_TO_USB_DAC ? OUTPUT_DAC
+                      : to == OUTPUT_TO_BLUETOOTH ? OUTPUT_BLUETOOTH
+                      : OUTPUT_ACCESSORY;
         if (sink != PCM_SINK_BUILTIN && kind == (intptr_t)data)
             going = sink;
     }
@@ -318,7 +332,8 @@ static void output_event(unsigned short id, void *data)
 
 void output_sound_init(void)
 {
-#if defined(HAVE_USB_HOST_AUDIO) || defined(USB_ENABLE_IAP)
+#if defined(HAVE_USB_HOST_AUDIO) || defined(USB_ENABLE_IAP) || \
+    defined(HAVE_BLUETOOTH)
     add_event(SYS_EVENT_OUTPUT_GONE, output_event);
     add_event(SYS_EVENT_OUTPUT_BACK, output_event);
 #endif

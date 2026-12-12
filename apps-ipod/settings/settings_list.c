@@ -1878,6 +1878,14 @@ const struct settings_list settings[] = {
                    ID2P(LANG_OUTPUT_SOUND_SAME), ID2P(LANG_OUTPUT_SOUND_OWN),
                    ID2P(LANG_OFF)),
 #endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, bluetooth_sound,
+                   LANG_BLUETOOTH_SOUND, OUTPUT_SOUND_SAME,
+                   "bluetooth sound", "same,own,off",
+                   output_sound_choice_set, 3,
+                   ID2P(LANG_OUTPUT_SOUND_SAME), ID2P(LANG_OUTPUT_SOUND_OWN),
+                   ID2P(LANG_OFF)),
+#endif
 
     /* equalizer */
     OFFON_SETTING(F_EQSETTING, eq_enabled, LANG_EQUALIZER_ENABLED, false,

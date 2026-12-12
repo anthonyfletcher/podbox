@@ -1,4 +1,19 @@
+/***************************************************************************
+ * Original code from BlackIsBlack/rockbox-h2-bluetooth
+ * was: apps/bluetooth/bt.c
+ * Copyright (C) 2026 Cameron, Skye Green
+ * GNU General Public License (version 2+)
+ *
+ * Bluetooth on the HiFi Walker H2: the radio on and off, finding, pairing
+ * and connecting headphones and speakers, the A2DP stream through the
+ * Bluetooth PCM sink, AVRCP both ways, the HFP link that brings the
+ * headphones' battery, the device list and the Bluetooth log.
+ ****************************************************************************/
+
 #define LOGF_ENABLE
+/* Bluedroid's headers test settings this port leaves undefined, which
+ * read as 0 as they mean to */
+#pragma GCC diagnostic ignored "-Wundef"
 #include "input/action.h"
 #include "asm/thread.h"
 #include "bluetooth/codecs.h"
@@ -89,8 +104,7 @@ void bt_log(const char *fmt, ...)
 #define logf bt_log
 
 /* Shown as the device list title; set from BT threads, drawn by the UI */
-#define BT_TITLE_HINT "Devices"
-static char bt_status[64] = BT_TITLE_HINT;
+static char bt_status[64];
 static volatile bool bt_status_changed;
 static volatile bool bt_status_popup;
 
@@ -146,7 +160,7 @@ static volatile long bt_idle_since; /* for Auto Off When Idle */
 static volatile bool bt_abs_vol;     /* headphones control the volume */
 static volatile int bt_abs_vol_sent = -1; /* last 0..127 value exchanged */
 
-static const char *bt_codec_name(void)
+const char *bt_codec_name(void)
 {
     if (current_codec == &a2dp_codec_ldac)    return "LDAC";
     if (current_codec == &a2dp_codec_aptx_hd) return "aptX HD";
@@ -177,15 +191,6 @@ static void bt_track_changed(unsigned short id, void *data);
 
 /* Losing the headphones pauses playback, like a wired unplug. Called
  * before audio is switched back to the DAC so nothing leaks out there. */
-static void bt_pause_playback(void)
-{
-    int st = audio_status();
-    if ((st & AUDIO_STATUS_PLAY) && !(st & AUDIO_STATUS_PAUSE)) {
-        bt_log("pausing playback: bluetooth disconnected");
-        audio_pause();
-    }
-}
-
 bool bt_is_enabled(void)
 {
     return esp_bluedroid_get_status() == ESP_BLUEDROID_STATUS_ENABLED;
@@ -224,7 +229,7 @@ static void bt_connect_last(void)
     bt_log("reconnect " ESP_BD_ADDR_STR " '%s'", ESP_BD_ADDR_HEX(addr), bt_target_name);
     bt_connect_tries = 1;
     if (esp_a2d_source_connect(addr) == ESP_OK)
-        bt_set_status(false, "Connecting to %s...", bt_target_name);
+        bt_set_status(false, str(LANG_BLUETOOTH_CONNECTING), bt_target_name);
 }
 
 /* HFP AG: we only want the headphones' battery (see hfp_at.c). Answer
@@ -249,7 +254,7 @@ static void bt_app_hf_cb(esp_hf_cb_event_t event, esp_hf_cb_param_t *param)
             break;
         }
         case ESP_HF_COPS_RESPONSE_EVT:
-            esp_hf_ag_cops_response(param->cops_rep.remote_addr, "Rockbox");
+            esp_hf_ag_cops_response(param->cops_rep.remote_addr, "PodBox");
             break;
         case ESP_HF_DIAL_EVT: /* no phone here */
             esp_hf_ag_cmee_send(param->out_call.remote_addr, ESP_HF_AT_RESPONSE_CODE_ERR,
@@ -300,7 +305,7 @@ static bool bt_enable(bool quiet)
         return true;
     }
     if (!quiet)
-        splashf(0, "Enabling bluetooth...");
+        splash(0, str(LANG_BLUETOOTH_STARTING));
     bt_log("--- enabling bluetooth ---");
     bt_idle_since = current_tick;
     if (!bt_hci_enable(debug_log_enabled(DEBUG_LOG_BLUETOOTH))) {
@@ -317,7 +322,7 @@ static bool bt_enable(bool quiet)
     esp_bt_pin_code_t pin_code;
     esp_bt_gap_set_pin(ESP_BT_PIN_TYPE_VARIABLE, 0, pin_code);
     BT_TRY(esp_bt_gap_register_callback(bt_app_gap_cb), "gap");
-    char device_name[32] = "Rockbox";
+    char device_name[32] = "PodBox";
     int fd = open_utf8(ROCKBOX_DIR "/playername.txt", O_RDONLY);
     if (fd >= 0) {
         read_line(fd, device_name, sizeof(device_name));
@@ -377,7 +382,7 @@ static bool bt_enable(bool quiet)
     for (int i = 0; i < num_bonded_addrs; i++) {
         memcpy(bt_entries[i].addr, (bonded_addrs + i), ESP_BD_ADDR_LEN);
         if (!bt_lookup_name(bt_entries[i].addr, bt_entries[i].name, BT_MAX_NAME_LEN))
-            strlcpy(bt_entries[i].name, "Unknown Paired Device", BT_MAX_NAME_LEN);
+            strlcpy(bt_entries[i].name, str(LANG_BLUETOOTH_UNKNOWN_DEVICE), BT_MAX_NAME_LEN);
         bt_entries[i].rssi = -128;
         bt_entries[i].valid = true;
     }
@@ -400,7 +405,7 @@ fail:
     global_settings.bt_power = false;
     mutex_unlock(&bt_power_mutex);
     if (!quiet)
-        splashf(HZ * 3, "Bluetooth failed to start (%s %d)", what, ret);
+        splashf(HZ * 3, str(LANG_BLUETOOTH_START_FAILED), what, ret);
     return false;
 }
 
@@ -408,8 +413,12 @@ void bt_disable(void)
 {
     mutex_lock(&bt_power_mutex);
     if (bt_is_enabled()) {
-        if (bt_connected)
-            bt_pause_playback();
+        /* Back to the player's own output first: Pause on Unplug acts on
+         * the going, as it does for any output */
+        if (pcm_current_sink() == PCM_SINK_BLUETOOTH) {
+            mixer_switch_sink(PCM_SINK_BUILTIN);
+            setvol();
+        }
         /* no AVRCP notifications once the stack is going away */
         bt_avrc_play_status_registered = false;
         bt_avrc_track_registered = false;
@@ -442,7 +451,7 @@ void bt_disable(void)
     bt_abs_vol = false;
     bt_abs_vol_sent = -1;
     bt_avrc_play_status_registered = false;
-    strlcpy(bt_status, BT_TITLE_HINT, sizeof(bt_status));
+    strlcpy(bt_status, str(LANG_BLUETOOTH_DEVICES), sizeof(bt_status));
     mutex_unlock(&bt_power_mutex);
 }
 
@@ -471,7 +480,7 @@ static bool bluetooth_enable_discover(void)
     if (!bt_enable(false))
         return false;
     if ((ret = esp_bt_gap_start_discovery(ESP_BT_INQ_MODE_GENERAL_INQUIRY, 5, 0)) != ESP_OK) {
-        bt_set_status(true, "Scan failed (%d)", ret);
+        bt_set_status(true, str(LANG_BLUETOOTH_SEARCH_FAILED), ret);
     }
     return true;
 }
@@ -505,6 +514,7 @@ void bt_init(void)
     memset(btbuf, 0, 4); /* so TLSF finds no pool left from before */
     init_memory_pool(BT_HEAP_SIZE, btbuf);
     global_settings.bt_power = false; /* the saved value means nothing at boot */
+    strlcpy(bt_status, str(LANG_BLUETOOTH_DEVICES), sizeof(bt_status));
     mutex_init(&bt_log_mutex);
     mutex_init(&bt_power_mutex);
     add_event(PLAYBACK_EVENT_TRACK_CHANGE, bt_track_changed);
@@ -536,19 +546,20 @@ static void bt_handle_pairing(void)
     esp_bd_addr_t bda;
     int req = bt_pair_req;
     unsigned long code = bt_pair_code;
-    const char *name = bt_target_name[0] ? bt_target_name : "the other device";
+    const char *name = bt_target_name[0] ? bt_target_name
+                                          : (const char *)str(LANG_BLUETOOTH_OTHER_DEVICE);
 
     memcpy(bda, bt_pair_bda, ESP_BD_ADDR_LEN);
     switch (req) {
         case BT_PAIR_CONFIRM:
             bt_pair_req = BT_PAIR_NONE;
-            snprintf(msg, sizeof(msg), "Does %s show %06lu?", name, code);
+            snprintf(msg, sizeof(msg), str(LANG_BLUETOOTH_CONFIRM_CODE), name, code);
             esp_bt_gap_ssp_confirm_reply(bda, yesno_pop(msg));
             break;
         case BT_PAIR_SHOW_CODE: {
             /* stays up until pairing finishes (or gives up after 30 s) */
             long until = current_tick + 30 * HZ;
-            snprintf(msg, sizeof(msg), "Type %06lu on %s", code, name);
+            snprintf(msg, sizeof(msg), str(LANG_BLUETOOTH_TYPE_CODE), code, name);
             while (bt_pair_req == BT_PAIR_SHOW_CODE && TIME_BEFORE(current_tick, until))
                 splash(HZ / 2, msg);
             if (bt_pair_req == BT_PAIR_SHOW_CODE)
@@ -559,7 +570,7 @@ static void bt_handle_pairing(void)
             char pin[17] = "0000";
             esp_bt_pin_code_t pin_code = {0};
             bt_pair_req = BT_PAIR_NONE;
-            splashf(HZ * 2, "Enter the PIN for %s", name);
+            splashf(HZ * 2, str(LANG_BLUETOOTH_ENTER_PIN), name);
             bool ok = kbd_input(pin, sizeof(pin), NULL) == 0 && pin[0] != 0;
             size_t len = ok ? strlen(pin) : 0;
             memcpy(pin_code, pin, len);
@@ -606,13 +617,13 @@ int bt_action_callback(int action, struct gui_synclist *lists)
         }
         case ACTION_STD_OK: {
             bt_list_entry_t *entry = bt_entry_for_row(lists->selected_item);
-            if (!entry) { /* "Scan again" */
+            if (!entry) { /* Find Nearby Devices */
                 esp_err_t ret = ESP_OK;
                 bt_idle_since = current_tick;
                 if (!bt_discovering)
                     ret = esp_bt_gap_start_discovery(ESP_BT_INQ_MODE_GENERAL_INQUIRY, 5, 0);
                 if (ret != ESP_OK)
-                    bt_set_status(true, "Scan failed (%d)", ret);
+                    bt_set_status(true, str(LANG_BLUETOOTH_SEARCH_FAILED), ret);
                 return ACTION_REDRAW;
             }
             esp_err_t ret;
@@ -620,7 +631,7 @@ int bt_action_callback(int action, struct gui_synclist *lists)
                 /* its switch is on: turn it off */
                 bt_switching = false;
                 bt_disconnect_device(entry->addr);
-                bt_set_status(false, "Disconnecting...");
+                bt_set_status(false, "%s", str(LANG_BLUETOOTH_DISCONNECTING));
                 return ACTION_NONE;
             }
             /* paging while an inquiry runs is unreliable; ESP-IDF's own
@@ -637,14 +648,14 @@ int bt_action_callback(int action, struct gui_synclist *lists)
                 bt_resume_after_switch = (st & AUDIO_STATUS_PLAY) && !(st & AUDIO_STATUS_PAUSE);
                 bt_switching = true;
                 bt_disconnect_device(bt_conn_addr);
-                bt_set_status(false, "Switching to %s...", entry->name);
+                bt_set_status(false, str(LANG_BLUETOOTH_SWITCHING), entry->name);
                 return ACTION_NONE;
             }
             if ((ret = esp_a2d_source_connect(entry->addr)) != ESP_OK) {
-                bt_set_status(true, "Connect failed to start (%d)", ret);
+                bt_set_status(true, str(LANG_BLUETOOTH_CONNECT_FAILED), ret);
                 return ACTION_NONE;
             }
-            bt_set_status(false, "Connecting to %s...", entry->name);
+            bt_set_status(false, str(LANG_BLUETOOTH_CONNECTING), entry->name);
             return ACTION_NONE;
         }
         case ACTION_STD_CONTEXT: {
@@ -657,7 +668,7 @@ int bt_action_callback(int action, struct gui_synclist *lists)
             }
             bt_switching = false;
             bt_disconnect_device(entry->addr);
-            bt_set_status(false, "Disconnecting...");
+            bt_set_status(false, "%s", str(LANG_BLUETOOTH_DISCONNECTING));
             return ACTION_NONE;
         }
         case ACTION_STD_MENU:
@@ -679,7 +690,7 @@ const char * bt_getname(int selected_item, void * data, char * buffer, size_t bu
     (void)data;
     bt_list_entry_t *entry = bt_entry_for_row(selected_item);
     if (!entry) /* row 0 */
-        return bt_discovering ? "Searching..." : "Find Nearby Devices";
+        return str(bt_discovering ? LANG_BLUETOOTH_SEARCHING : LANG_BLUETOOTH_FIND);
 
     if (!bt_entry_connected(entry))
         return entry->name;
@@ -806,14 +817,14 @@ static void bt_app_gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *pa
             logf("gap auth " ESP_BD_ADDR_STR " stat %d", ESP_BD_ADDR_HEX(param->auth_cmpl.bda), param->auth_cmpl.stat);
             bt_pair_req = BT_PAIR_NONE;
             if (param->auth_cmpl.stat == ESP_BT_STATUS_SUCCESS) {
-                bt_set_status(false, "Paired, connecting audio...");
+                bt_set_status(false, "%s", str(LANG_BLUETOOTH_PAIRED_CONNECTING));
             } else {
                 /* A half finished pairing leaves us with a key the other
                  * side doesn't have, and every later connection fails. Drop
                  * it so the next try pairs from scratch. */
                 esp_bt_gap_remove_bond_device(param->auth_cmpl.bda);
                 bt_connect_tries = 0; /* don't ask again on our own */
-                bt_set_status(true, "Pairing failed, try again");
+                bt_set_status(true, "%s", str(LANG_BLUETOOTH_PAIRING_FAILED));
             }
             return;
         /* We're connectable, so only pair with the device picked in the list */
@@ -896,7 +907,7 @@ int bt_forget_devices(void)
     for (int i = 0; i < n; i++) {
         memcpy(bt_entries[i].addr, bonded[i], ESP_BD_ADDR_LEN);
         if (!bt_lookup_name(bonded[i], bt_entries[i].name, BT_MAX_NAME_LEN))
-            strlcpy(bt_entries[i].name, "Unknown Paired Device", BT_MAX_NAME_LEN);
+            strlcpy(bt_entries[i].name, str(LANG_BLUETOOTH_UNKNOWN_DEVICE), BT_MAX_NAME_LEN);
         bt_entries[i].rssi = -128;
         bt_entries[i].valid = true;
     }
@@ -1019,6 +1030,11 @@ static void bt_codec_task(void)
     thread_exit();
 }
 
+bool bt_volume_on_device(void)
+{
+    return bt_connected && bt_abs_vol;
+}
+
 int bt_get_battery(void)
 {
     if (!bt_connected)
@@ -1138,7 +1154,9 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
                 bt_connect_tries = 0;
                 bt_batt_pct = -1;
                 esp_hf_ag_slc_connect(param->conn_stat.remote_bda); /* battery */
-                bt_set_status(true, "Connected: %s", bt_target_name[0] ? bt_target_name : "headphones");
+                bt_set_status(true, str(LANG_BLUETOOTH_CONNECTED),
+                              bt_target_name[0] ? bt_target_name
+                                                : (const char *)str(LANG_BLUETOOTH_HEADPHONES));
                 semaphore_init(&sink_control_sem, 1, 0);
                 queue_init(&sink_control_queue, false);
                 sink_suspended = 1;
@@ -1149,21 +1167,23 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
                 bt_open_cfg_valid = false;
                 if (bt_connected && bt_switching) {
                     bt_switching = false;
-                    bt_set_status(false, "Connecting to %s...", bt_target_name);
+                    bt_set_status(false, str(LANG_BLUETOOTH_CONNECTING), bt_target_name);
                     esp_a2d_source_connect(bt_target_addr);
                 } else if (bt_connected) {
-                    bt_set_status(true, param->conn_stat.disc_rsn == ESP_A2D_DISC_RSN_NORMAL ? "Disconnected" : "Connection lost");
+                    bt_set_status(true, "%s", str(param->conn_stat.disc_rsn == ESP_A2D_DISC_RSN_NORMAL
+                                  ? LANG_BLUETOOTH_DISCONNECTED
+                                  : LANG_BLUETOOTH_CONNECTION_LOST));
                 } else if (bt_connect_tries > 0 && bt_connect_tries < 3) {
                     /* Headphones busy with another device (a phone) only
                      * listen for new connections now and then, so one page
                      * often misses. Phones retry too. */
                     bt_connect_tries++;
-                    bt_set_status(false, "Connecting to %s (try %d of 3)...", bt_target_name, bt_connect_tries);
+                    bt_set_status(false, str(LANG_BLUETOOTH_CONNECTING_TRY), bt_target_name, bt_connect_tries);
                     esp_a2d_source_connect(bt_target_addr);
                 } else {
                     bt_connect_tries = 0;
                     bt_resume_after_switch = false;
-                    bt_set_status(true, "Could not connect");
+                    bt_set_status(true, "%s", str(LANG_BLUETOOTH_COULD_NOT_CONNECT));
                 }
                 bt_connected = false;
                 bt_idle_since = current_tick;
@@ -1171,11 +1191,11 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
             }
             if (param->conn_stat.state == ESP_A2D_CONNECTION_STATE_DISCONNECTED || param->conn_stat.state == ESP_A2D_CONNECTION_STATE_DISCONNECTING) {
                 if (current_codec != NULL) {
-                    bt_pause_playback();
                     bt_current_state = ESP_A2D_AUDIO_STATE_SUSPEND;
                     current_codec->deinit();
                     current_codec = NULL;
-                    mixer_switch_sink_quiet(PCM_SINK_BUILTIN);
+                    /* Pause on Unplug acts on the going */
+                    mixer_switch_sink(PCM_SINK_BUILTIN);
                     setvol(); /* back to DAC volume */
                 }
             }
@@ -1183,7 +1203,9 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
         case ESP_A2D_MEDIA_CTRL_ACK_EVT:
             logf("a2d %d %d %d", event, param->media_ctrl_stat.cmd, param->media_ctrl_stat.status);
             if (param->media_ctrl_stat.cmd == ESP_A2D_MEDIA_CTRL_CHECK_SRC_RDY) {
-                mixer_switch_sink_quiet(PCM_SINK_BLUETOOTH);
+                /* Pause on Unplug's resume and the Bluetooth Sound set
+                 * follow the arrival */
+                mixer_switch_sink(PCM_SINK_BLUETOOTH);
                 setvol(); /* BT uses software volume */
                 if (bt_resume_after_switch) { /* switched devices mid song */
                     bt_resume_after_switch = false;
@@ -1197,7 +1219,7 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
             } else if (param->media_ctrl_stat.cmd == ESP_A2D_MEDIA_CTRL_START && param->media_ctrl_stat.status == ESP_A2D_MEDIA_CTRL_ACK_SUCCESS) {
                 bt_current_state = ESP_A2D_AUDIO_STATE_STARTED;
                 bt_hci_log_stop_after(1500); /* setup + first ~10 s of audio */
-                bt_set_status(false, "Streaming: %s", bt_codec_name());
+                bt_set_status(false, str(LANG_BLUETOOTH_STREAMING), bt_codec_name());
                 current_codec->feeding_reset();
                 create_thread(bt_codec_task, bt_codec_stack, BT_CODEC_STACK_SIZE, 0, "bt_codec" IF_PRIO(, PRIORITY_BLUETOOTH));
             }
@@ -1277,7 +1299,7 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
             }
             if (!done) {
                 current_codec = NULL;
-                bt_set_status(true, "No supported codec on headphones");
+                bt_set_status(true, "%s", str(LANG_BLUETOOTH_NO_CODEC));
                 esp_a2d_source_disconnect(bt_target_addr);
                 return;
             }

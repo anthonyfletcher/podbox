@@ -107,6 +107,9 @@ static const struct tag_row tag_rows[] = {
 #ifdef HAVE_OUTPUT_SOUND_DOCK
 { "dock and car sound",  TAG_SOUND|TAG_USB,                      "dock car amplifier receiver output eq equalizer flat" },
 #endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+{ "bluetooth sound",     TAG_SOUND,                              "bluetooth headphones speaker output eq equalizer flat" },
+#endif
 { "volume adjustment mode",     TAG_ADVANCED|TAG_SOUND|TAG_SYSTEM, "perceptual steps" },
 { "perceptual volume step count", TAG_ADVANCED|TAG_SOUND|TAG_SYSTEM, "steps" },
 

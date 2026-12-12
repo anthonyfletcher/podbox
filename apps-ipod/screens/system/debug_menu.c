@@ -2177,14 +2177,22 @@ static bool dbg_device_data(void)
 static bool dbg_pretend_output(void)
 {
     /* In enum output_sound_to's order */
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+    MENUITEM_STRINGLIST(menu, "Pretend output", NULL,
+                        "Nothing (real output)", "USB DAC", "Dock or car",
+                        "Bluetooth");
+    const int last = OUTPUT_TO_BLUETOOTH;
+#else
     MENUITEM_STRINGLIST(menu, "Pretend output", NULL,
                         "Nothing (real output)", "USB DAC", "Dock or car");
+    const int last = OUTPUT_TO_DOCK;
+#endif
     int sel = output_sound_pretending();
     int choice = do_menu(&menu, &sel, NULL, false);
 
     if (choice == MENU_ATTACHED_USB || choice == GO_TO_ROOT)
         return true;
-    if (choice >= OUTPUT_TO_HEADPHONES && choice <= OUTPUT_TO_DOCK)
+    if (choice >= OUTPUT_TO_HEADPHONES && choice <= last)
         output_sound_pretend(choice);
     return false;
 }

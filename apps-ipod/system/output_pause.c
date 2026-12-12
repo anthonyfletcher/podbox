@@ -30,7 +30,7 @@
 #include "usb_log.h"
 #include "output_pause.h"
 
-enum paused_by { BY_NONE, BY_JACK, BY_DAC, BY_ACCESSORY };
+enum paused_by { BY_NONE, BY_JACK, BY_DAC, BY_ACCESSORY, BY_BLUETOOTH };
 
 static enum paused_by paused_by;
 static int paused_index;
@@ -91,7 +91,9 @@ static bool drives_playback(enum paused_by by)
 
 static void output_event(unsigned short id, void *data)
 {
-    enum paused_by by = (intptr_t)data == OUTPUT_DAC ? BY_DAC : BY_ACCESSORY;
+    enum paused_by by = (intptr_t)data == OUTPUT_DAC ? BY_DAC
+                      : (intptr_t)data == OUTPUT_BLUETOOTH ? BY_BLUETOOTH
+                      : BY_ACCESSORY;
     bool acted = false;
 
     if (id == SYS_EVENT_OUTPUT_GONE)

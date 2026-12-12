@@ -67,6 +67,9 @@
 #ifdef USB_ENABLE_AUDIO
 #include "usbstack/usb_audio.h"
 #endif
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"
+#endif
 #include "info_cards.h"
 #include "signal_path.h"
 
@@ -400,6 +403,16 @@ static void add_output(struct path *p)
         snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_16_BIT), hz);
         strlcpy(s->detail[1], str(usb_host_audio_get_status()->dac_volume ?
                                   LANG_SIGNAL_PATH_VOL_DAC :
+                                  LANG_SIGNAL_PATH_VOL_SAMPLES), DETAIL_LEN);
+        return;
+#endif
+#ifdef HAVE_BLUETOOTH
+    case PCM_SINK_BLUETOOTH:
+        s = add(p, IC_HEADPHONES, false, str(LANG_SIGNAL_PATH_BLUETOOTH));
+        snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_CODEC_RATE),
+                 bt_codec_name(), hz);
+        strlcpy(s->detail[1], str(bt_volume_on_device() ?
+                                  LANG_SIGNAL_PATH_VOL_BLUETOOTH :
                                   LANG_SIGNAL_PATH_VOL_SAMPLES), DETAIL_LEN);
         return;
 #endif

@@ -1230,6 +1230,9 @@ struct user_settings
 #ifdef HAVE_OUTPUT_SOUND_DOCK
     int dock_sound;
 #endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+    int bluetooth_sound;
+#endif
 
     int pbe;
     int pbe_precut;

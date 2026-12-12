@@ -141,6 +141,13 @@ Settings
 | Dock and Car Sound | Which sound settings reach a dock, receiver or car playing over USB. Off, the default, sends the music flat, so the amplifier's or car's own EQ is not stacked on yours. Own gives it a set of its own, set up with Edit Dock and Car Sound. | Off |  |
 | Edit Dock and Car Sound | The EQ and effects a dock or car gets when Dock and Car Sound is Own. You can set them up with or without it attached, and you hear them on whatever is playing while you do. While it plays, Sound Settings changes them too. | — |  |
 
+### Sound Settings — Outputs — Bluetooth Sound
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Bluetooth Sound | Which sound settings reach Bluetooth headphones or a speaker: the headphones', a set of its own, or none. Set up its own with Edit Bluetooth Sound, below this. ReplayGain and crossfade apply whichever you choose. | Same as Headphones |  |
+| Edit Bluetooth Sound | The EQ and effects Bluetooth gets when Bluetooth Sound is Own. You can set them up with or without a device connected, and you hear them on whatever is playing while you do. While Bluetooth plays, Sound Settings changes them too. | — |  |
+
 ### Sound Settings — Output Quality
 
 | Setting | What it does | Default | |
