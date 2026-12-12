@@ -37,6 +37,13 @@ static const struct tag_info custom_tags[] =
     /* True while Scrub has the wheel moving the play position, for a theme
      * to draw its scrubber; the progress tags already show the target. */
     TAG(SKIN_TOKEN_SCRUBBING,          "ms", "",     SKIN_REFRESH_DYNAMIC),
+    /* The button that works each side of the quickscreen, for a player whose
+     * sides are not the click wheel's edges: 0 none, 1 Back, 2 Menu, 3
+     * Previous, 4 Next */
+    TAG(SKIN_TOKEN_QS_BUTTON_TOP,      "Qkt", "",    SKIN_REFRESH_DYNAMIC),
+    TAG(SKIN_TOKEN_QS_BUTTON_LEFT,     "Qkl", "",    SKIN_REFRESH_DYNAMIC),
+    TAG(SKIN_TOKEN_QS_BUTTON_RIGHT,    "Qkr", "",    SKIN_REFRESH_DYNAMIC),
+    TAG(SKIN_TOKEN_QS_BUTTON_BOTTOM,   "Qkb", "",    SKIN_REFRESH_DYNAMIC),
     /* The wrap argument is lowercase 's' for the same reason as the filter
      * chain after it: upstream's 'S' would make the arguments past it
      * reachable only by also writing wrap or nowrap.

@@ -208,6 +208,10 @@ const CUSTOM = {
   Vt:["s|iiii","Drop shadow behind this viewport's text — '-' turns it off",["colour","x","y","blur","opacity"]],
   Vk:["ii|s","Stack this viewport with the others naming the same band, packed and aligned by which are on show",["top","height","align"]],
   ms:["","Set while Scrub has the wheel moving the play position"],
+  Qkt:["","The button for the quickscreen's top side: 0 none, 1 Back, 2 Menu, 3 Previous, 4 Next"],
+  Qkl:["","The button for the quickscreen's left side, as %Qkt"],
+  Qkr:["","The button for the quickscreen's right side, as %Qkt"],
+  Qkb:["","The button for the quickscreen's bottom side, as %Qkt"],
   prb:["","Time left in the playing audiobook, at Spoken Word Speed; empty for anything else"],
   pbp:["","How much of the playing audiobook is heard, 0–100; empty for anything else"],
   bsp:["","Sleep timer left, 0–100 of the length it started from"],
@@ -1730,6 +1734,7 @@ const COND_INDEX = {
   la: e => (e.frame % 1000) + 1,
   cs: e => e.st.screen + 1,
   rr: e => e.st.rating + 1,
+  Qkt: () => 1, Qkl: () => 1, Qkr: () => 1, Qkb: () => 1,
   /* Equal parts of 0-100, lowest first; no timer falls through to the
      empty-value rule and takes the last branch, as on the player. */
   bsp: (e, num) => { const p = sleepPercent(e.st);
@@ -1889,6 +1894,8 @@ function evalTag(n, env) {
     case "la": return String(env.frame % 1000);
     case "mv": return st.volumeChanging ? "v" : "";
     case "ms": return st.scrubbing ? "s" : "";
+    /* The previewed iPod's sides are its wheel's edges */
+    case "Qkt": case "Qkl": case "Qkr": case "Qkb": return "0";
     case "Tl": return (st.idle || 0) < (argNum(n, 0, env) || 0) ? "t" : "";
     case "cs": return String(st.screen);
     /* clock */

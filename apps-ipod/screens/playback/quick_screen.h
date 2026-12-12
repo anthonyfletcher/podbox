@@ -32,6 +32,17 @@ enum quickscreen_return {
     QUICKSCREEN_CHANGED = 0x4,
 };
 
+/* The button that works a side, for a theme to label it. NONE where the
+ * sides are the click wheel's own edges. */
+enum quickscreen_button {
+    QS_BUTTON_NONE,
+    QS_BUTTON_BACK,
+    QS_BUTTON_MENU,
+    QS_BUTTON_PREVIOUS,
+    QS_BUTTON_NEXT,
+};
+enum quickscreen_button quickscreen_side_button(enum quickscreen_item side);
+
 extern int quick_screen_quick(int button_enter);
 bool is_setting_quickscreenable(const struct settings_list *setting);
 

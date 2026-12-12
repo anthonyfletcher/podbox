@@ -86,6 +86,7 @@
 #include "widgets/option_select.h"
 #include "screens/playback/wps.h"
 #include "screens/browse/book_shelf.h"  /* %prb, %pbp */
+#include "screens/playback/quick_screen.h"  /* %Qkt, %Qkl, %Qkr, %Qkb */
 
 #define NOINLINE __attribute__ ((noinline))
 
@@ -2183,6 +2184,21 @@ const char *get_token_value(struct gui_wps *gwps,
             return "a";
         case SKIN_TOKEN_SCRUBBING:
             return wps_scrubbing() ? "s" : NULL;
+        case SKIN_TOKEN_QS_BUTTON_TOP:
+        case SKIN_TOKEN_QS_BUTTON_LEFT:
+        case SKIN_TOKEN_QS_BUTTON_RIGHT:
+        case SKIN_TOKEN_QS_BUTTON_BOTTOM:
+        {
+            enum quickscreen_button b = quickscreen_side_button(
+                token->type == SKIN_TOKEN_QS_BUTTON_TOP ? QUICKSCREEN_TOP :
+                token->type == SKIN_TOKEN_QS_BUTTON_LEFT ? QUICKSCREEN_LEFT :
+                token->type == SKIN_TOKEN_QS_BUTTON_RIGHT ? QUICKSCREEN_RIGHT :
+                QUICKSCREEN_BOTTOM);
+            itoa_buf(buf, buf_size, b);
+            numeric_ret = b + 1;
+            numeric_buf = buf;
+            goto gtv_ret_numeric_tag_info;
+        }
         case SKIN_TOKEN_BUTTON_VOLUME:
             if (global_status.last_volume_change &&
                 TIME_BEFORE(current_tick, global_status.last_volume_change +

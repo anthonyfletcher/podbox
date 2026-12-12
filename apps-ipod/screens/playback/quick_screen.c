@@ -556,3 +556,21 @@ bool is_setting_quickscreenable(const struct settings_list *setting)
             return false;
     }
 }
+
+/* As the keymap's button_context_quickscreen binds the sides */
+enum quickscreen_button quickscreen_side_button(enum quickscreen_item side)
+{
+#if CONFIG_KEYPAD == EROSQ_PAD
+    switch (side)
+    {
+        case QUICKSCREEN_TOP:    return QS_BUTTON_BACK;
+        case QUICKSCREEN_BOTTOM: return QS_BUTTON_MENU;
+        case QUICKSCREEN_LEFT:   return QS_BUTTON_PREVIOUS;
+        case QUICKSCREEN_RIGHT:  return QS_BUTTON_NEXT;
+        default:                 return QS_BUTTON_NONE;
+    }
+#else
+    (void)side;
+    return QS_BUTTON_NONE;
+#endif
+}
