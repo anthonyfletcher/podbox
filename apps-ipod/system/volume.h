@@ -44,6 +44,10 @@ void loudness_enable(bool on);
 void loudness_set_reference(int reference);
 void loudness_update(void);
 
+/* Valve Drive: VALVE_DRIVE_FIXED, or VALVE_DRIVE_VOLUME to drive the Valve
+ * Amp's curve by the volume as well */
+void valve_set_drive(int mode);
+
 /* Return current ReplayGain mode a file should have (REPLAYGAIN_TRACK or
  * REPLAYGAIN_ALBUM) if ReplayGain processing is enabled, or -1 if no
  * information present.

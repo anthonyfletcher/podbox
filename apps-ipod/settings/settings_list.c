@@ -74,6 +74,7 @@
 #include "audio/spoken_speed.h"         /* spoken_speed_set */
 #include "room.h"                       /* dsp_room_set_* */
 #include "vinyl.h"                      /* dsp_vinyl_* */
+#include "valve.h"                      /* dsp_valve_* */
 #include "vspeakers.h"                  /* VSPEAKERS_30 */
 #include "system/output_sound.h"
 
@@ -1728,6 +1729,21 @@ const struct settings_list settings[] = {
                    ID2P(LANG_VINYL_NOISE_HEAVY)),
     OFFON_SETTING(F_SOUNDSETTING, vinyl_wow, LANG_VINYL_WOW, false,
                   "vinyl wow", dsp_vinyl_set_wow),
+    CHOICE_SETTING(F_SOUNDSETTING, valve_amp, LANG_VALVE_AMP, VALVE_OFF,
+                   "valve amp", "off,subtle,warm,hot",
+                   dsp_valve_set_preset, 4,
+                   ID2P(LANG_OFF), ID2P(LANG_VALVE_SUBTLE),
+                   ID2P(LANG_VALVE_WARM), ID2P(LANG_VALVE_HOT)),
+    CHOICE_SETTING(F_SOUNDSETTING, valve_sag, LANG_VALVE_SAG,
+                   VALVE_SAG_LIGHT, "valve sag", "off,light,heavy",
+                   dsp_valve_set_sag, 3,
+                   ID2P(LANG_OFF), ID2P(LANG_VINYL_NOISE_LIGHT),
+                   ID2P(LANG_VINYL_NOISE_HEAVY)),
+    CHOICE_SETTING(F_SOUNDSETTING, valve_drive, LANG_VALVE_DRIVE,
+                   VALVE_DRIVE_FIXED, "valve drive", "fixed,with volume",
+                   valve_set_drive, 2,
+                   ID2P(LANG_VALVE_DRIVE_FIXED),
+                   ID2P(LANG_VALVE_DRIVE_VOLUME)),
     OFFON_SETTING(F_SOUNDSETTING, loudness, LANG_LOUDNESS, false,
                   "loudness", loudness_enable),
     /* Up to the codec's greatest volume: +6 dB on the WM8758 and WM8975,

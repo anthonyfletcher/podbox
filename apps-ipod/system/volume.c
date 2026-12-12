@@ -28,6 +28,7 @@
 #include "iap.h"
 #endif
 #include "loudness.h"
+#include "valve.h"
 #include "output_sound.h"
 #include "volume.h"
 
@@ -80,10 +81,47 @@ static int loudness_follow(int volume)
     return dsp_loudness_set(under);
 }
 
+/* Valve Drive With Volume: the Valve Amp's curve as its preset at 12 dB
+ * under the ceiling and above, each 6 dB lower halving its second
+ * harmonic. The volume is in whole dB, as for Loudness. Elsewhere than the
+ * headphones the volume does not set the level, so there it is Fixed. */
+#define VALVE_DRIVE_UNDER 12
+static int valve_drive_mode;
+
+static void valve_follow(int volume)
+{
+    long g = 65536;
+
+    if (valve_drive_mode == VALVE_DRIVE_VOLUME
+#ifdef HAVE_OUTPUT_SOUND
+        && output_sound_playing() == OUTPUT_TO_HEADPHONES
+#endif
+       )
+    {
+        int under = volume_ceiling() - VALVE_DRIVE_UNDER - volume;
+        if (under > 0)
+            g = fp_factor(-((long)under << 16), 16);
+    }
+    dsp_valve_set_drive(g);
+}
+
+/* Both stages that follow the volume, through sound.c's one hook */
+static int volume_follow(int volume)
+{
+    valve_follow(volume);
+    return loudness_follow(volume);
+}
+
 void loudness_update(void)
 {
-    sound_set_dsp_gain_fn(loudness_follow);
+    sound_set_dsp_gain_fn(volume_follow);
     sound_set_volume(volume_in_range());
+}
+
+void valve_set_drive(int mode)
+{
+    valve_drive_mode = mode;
+    loudness_update();
 }
 
 void loudness_enable(bool on)

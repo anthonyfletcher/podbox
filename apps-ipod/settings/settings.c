@@ -107,6 +107,7 @@ static long lasttime = 0;
 #include "dsp_proc_settings.h"
 #include "room.h"
 #include "vinyl.h"
+#include "valve.h"
 #include "vspeakers.h"
 #include "audio/playback.h"
 #include "screens/browse/browser.h"    /* browser_albumart_invalidate */
@@ -1515,6 +1516,9 @@ void settings_apply_listening(void)
     dsp_pbe_enable(global_settings.pbe);
     compressor_strength_sync();
     dsp_set_compressor(&global_settings.compressor_settings);
+    dsp_valve_set_sag(global_settings.valve_sag);
+    dsp_valve_set_preset(global_settings.valve_amp);
+    valve_set_drive(global_settings.valve_drive);
     loudness_set_reference(global_settings.loudness_reference);
     loudness_enable(global_settings.loudness);
 }

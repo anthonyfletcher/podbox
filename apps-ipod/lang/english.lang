@@ -30479,6 +30479,146 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_VALVE_AMP
+  desc: Sound effect: the sound of a valve (tube) power amplifier
+  user: core
+  <source>
+    *: "Valve Amp"
+  </source>
+  <dest>
+    *: "Valve Amp"
+  </dest>
+  <voice>
+    *: "Valve Amp"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_SUBTLE
+  desc: Valve Amp: the least harmonic colour
+  user: core
+  <source>
+    *: "Subtle"
+  </source>
+  <dest>
+    *: "Subtle"
+  </dest>
+  <voice>
+    *: "Subtle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_WARM
+  desc: Valve Amp: moderate harmonic colour
+  user: core
+  <source>
+    *: "Warm"
+  </source>
+  <dest>
+    *: "Warm"
+  </dest>
+  <voice>
+    *: "Warm"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_HOT
+  desc: Valve Amp: the most harmonic colour, an amplifier driven hard
+  user: core
+  <source>
+    *: "Hot"
+  </source>
+  <dest>
+    *: "Hot"
+  </dest>
+  <voice>
+    *: "Hot"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_SAG
+  desc: Valve Amp: loud hits dip, as the amplifier's power supply gives way
+  user: core
+  <source>
+    *: "Valve Sag"
+  </source>
+  <dest>
+    *: "Valve Sag"
+  </dest>
+  <voice>
+    *: "Valve Sag"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE
+  desc: Valve Amp: what sets how hard the amplifier is driven
+  user: core
+  <source>
+    *: "Valve Drive"
+  </source>
+  <dest>
+    *: "Valve Drive"
+  </dest>
+  <voice>
+    *: "Valve Drive"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE_FIXED
+  desc: Valve Drive: the track's own level only
+  user: core
+  <source>
+    *: "Fixed"
+  </source>
+  <dest>
+    *: "Fixed"
+  </dest>
+  <voice>
+    *: "Fixed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE_VOLUME
+  desc: Valve Drive: the volume control drives the amplifier too
+  user: core
+  <source>
+    *: "With Volume"
+  </source>
+  <dest>
+    *: "With Volume"
+  </dest>
+  <voice>
+    *: "With Volume"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_STRENGTH
+  desc: Valve Amp: the row for LANG_VALVE_AMP in its own menu
+  user: core
+  <source>
+    *: "Strength"
+  </source>
+  <dest>
+    *: "Strength"
+  </dest>
+  <voice>
+    *: "Strength"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_SOUND
+  desc: Vinyl: the row for LANG_VINYL in its own menu
+  user: core
+  <source>
+    *: "Record Sound"
+  </source>
+  <dest>
+    *: "Record Sound"
+  </dest>
+  <voice>
+    *: "Record Sound"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_CROSSFEED_TYPE
   desc: Crossfeed: the row for LANG_CROSSFEED in its own menu
   user: core

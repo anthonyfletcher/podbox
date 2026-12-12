@@ -313,6 +313,23 @@ Off keeps the rest of Vinyl with no noise.
 Adds the slow pitch wander of a turntable. Most easily heard on piano and
 long held notes.
 
+[valve amp]
+Adds the warmth of a valve amplifier: even-harmonic colour that grows on
+loud passages, with the peaks rounded. Subtle is a light touch; Hot is
+plainly coloured. Warm plays about 1 dB quieter than Off and Hot about
+2.5 dB, so the loudest peaks still fit.
+
+[valve sag]
+Lets loud hits dip briefly, as a valve amplifier's power supply gives way
+under them, so drums soften a little. Light dips up to 1.5 dB, Heavy up to
+3 dB; Off keeps the level steady.
+
+[valve drive]
+What drives the amplifier. Fixed colours each track by its own loudness,
+whatever the volume. With Volume also follows the volume control, as a real
+amplifier does: turning up adds colour, turning down takes it away. On a
+dock, car or USB DAC it acts as Fixed.
+
 [eq enabled]
 Master switch for the ten-band equaliser. Changing a band in Edit EQ, or
 choosing a preset, switches it on.

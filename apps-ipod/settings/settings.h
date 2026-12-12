@@ -1190,6 +1190,9 @@ struct user_settings
     bool vinyl;
     int vinyl_noise;            /* VINYL_NOISE_* */
     bool vinyl_wow;
+    int valve_amp;              /* VALVE_OFF.. VALVE_HOT */
+    int valve_sag;              /* VALVE_SAG_* */
+    int valve_drive;            /* VALVE_DRIVE_* */
     bool loudness;              /* Loudness Compensation */
     int loudness_reference;     /* volume, dB */
     /* The sound profile last loaded or saved, its name without ".cfg" */
