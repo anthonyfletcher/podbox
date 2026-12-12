@@ -1530,6 +1530,14 @@ void settings_apply_listening(void)
     loudness_enable(global_settings.loudness);
 }
 
+#ifdef USB_ENABLE_IAP
+/* Identify As's choice, numbered from the first identity it offers */
+void iap_identity_set(int choice)
+{
+    usb_set_identity(choice + USB_IDENTITY_FIRST);
+}
+#endif
+
 void settings_apply(bool read_disk)
 {
     logf("%s", __func__);
@@ -1714,7 +1722,7 @@ void settings_apply(bool read_disk)
 #ifdef USB_ENABLE_IAP
     usb_set_iap(global_settings.iap_enabled);
     usb_set_iap2_mode(global_settings.iap2_mode);
-    usb_set_identity(global_settings.iap_identity);
+    iap_identity_set(global_settings.iap_identity);
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
     settings_apply_tv_out();

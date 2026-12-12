@@ -432,6 +432,9 @@ bool settings_write_listening(const char *path);
 void settings_apply_skins(void);
 
 void settings_apply(bool read_disk);
+#ifdef USB_ENABLE_IAP
+void iap_identity_set(int choice);
+#endif
 void settings_apply_pm_range(void);
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 void settings_apply_tv_out(void);
@@ -1096,7 +1099,8 @@ struct user_settings
     int iap_browse_size; /* 0=off, else index into 5000,10000,20000,40000 */
     int car_artwork;     /* CAR_ARTWORK_*: the art an iAP2 car is sent */
     int iap2_mode;       /* 0 off, 1 auto, 2 on: answering iAP2 over USB */
-    int iap_identity;    /* USB_IDENTITY_*: the model accessories are told */
+    int iap_identity;    /* the model accessories are told: USB_IDENTITY_*
+                            less USB_IDENTITY_FIRST (iap_identity_set) */
     int serial_bitrate; /* 0=auto 1=9600 2=19200 3=38400 4=57600 */
     bool accessory_supply; /* 0=off 1=on, accessory power supply for iPod */
 #ifdef HAVE_CODEC_SUPPLY_LEVEL

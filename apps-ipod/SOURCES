@@ -458,7 +458,7 @@ system/volume.c
 
 /* -- boundaries ------------------------------------------------------- */
 
-#ifdef IPOD_ACCESSORY_PROTOCOL
+#if defined(USB_ENABLE_IAP) || defined(IPOD_ACCESSORY_PROTOCOL)
 iap/iap-core.c
 iap/iap-artwork.c
 iap/iap-lingo0.c

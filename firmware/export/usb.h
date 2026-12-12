@@ -425,6 +425,13 @@ enum {
     USB_IDENTITY_IPHONE_4,
     USB_IDENTITY_IPHONE_5,      /* Lightning iPhones: 5 and later */
 };
+/* The first the Identify As setting offers: a player whose own vendor ID is
+ * not Apple's has no "this player" */
+#ifdef USB_IAP_IDENTITY_ONLY
+#define USB_IDENTITY_FIRST USB_IDENTITY_IPOD_VIDEO
+#else
+#define USB_IDENTITY_FIRST USB_IDENTITY_OWN
+#endif
 struct usb_identity {
     uint16_t    product_id;     /* 0 for the player's own */
     uint32_t    model_id;       /* ReturniPodModelNum's */

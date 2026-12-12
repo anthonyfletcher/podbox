@@ -1297,15 +1297,29 @@ const struct settings_list settings[] = {
                    LANG_IAP2_ACCESSORIES, 1,
                    "iap2 accessories", "off,auto,on", usb_set_iap2_mode, 3,
                    ID2P(LANG_OFF), ID2P(LANG_AUTO), ID2P(LANG_ON)),
+#ifdef USB_IAP_IDENTITY_ONLY
+    /* No "this player": an iPod Classic unless chosen otherwise */
     CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, iap_identity,
-                   LANG_IAP_IDENTITY, USB_IDENTITY_OWN,
+                   LANG_IAP_IDENTITY,
+                   USB_IDENTITY_IPOD_CLASSIC - USB_IDENTITY_FIRST,
                    "identify as",
-                   "this player,ipod video,ipod classic,iphone 4,iphone 5",
-                   usb_set_identity, 5, ID2P(LANG_IAP_IDENTITY_OWN),
+                   "ipod video,ipod classic,iphone 4,iphone 5",
+                   iap_identity_set, 4,
                    ID2P(LANG_IAP_IDENTITY_VIDEO),
                    ID2P(LANG_IAP_IDENTITY_CLASSIC),
                    ID2P(LANG_IAP_IDENTITY_IPHONE),
                    ID2P(LANG_IAP_IDENTITY_IPHONE5)),
+#else
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, iap_identity,
+                   LANG_IAP_IDENTITY, USB_IDENTITY_OWN,
+                   "identify as",
+                   "this player,ipod video,ipod classic,iphone 4,iphone 5",
+                   iap_identity_set, 5, ID2P(LANG_IAP_IDENTITY_OWN),
+                   ID2P(LANG_IAP_IDENTITY_VIDEO),
+                   ID2P(LANG_IAP_IDENTITY_CLASSIC),
+                   ID2P(LANG_IAP_IDENTITY_IPHONE),
+                   ID2P(LANG_IAP_IDENTITY_IPHONE5)),
+#endif
 #endif
     CHOICE_SETTING(0, car_artwork, LANG_CAR_ARTWORK, CAR_ARTWORK_CACHE,
                    "car artwork",

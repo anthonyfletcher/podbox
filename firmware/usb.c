@@ -1545,11 +1545,16 @@ static const struct usb_identity identities[] = {
     [USB_IDENTITY_IPHONE_4]     = { 0x1297, 0x00111349, "MC676", true  },
     [USB_IDENTITY_IPHONE_5]     = { 0x12a8, 0x00111349, "MD297", true  },
 };
+#ifdef USB_IAP_IDENTITY_ONLY
+static int identity = USB_IDENTITY_IPOD_CLASSIC;
+#else
 static int identity = USB_IDENTITY_OWN;
+#endif
 
 void usb_set_identity(int new_identity)
 {
-    if(new_identity >= 0 && new_identity < (int)ARRAYLEN(identities) &&
+    if(new_identity >= USB_IDENTITY_FIRST &&
+       new_identity < (int)ARRAYLEN(identities) &&
        new_identity != identity)
     {
         identity = new_identity;

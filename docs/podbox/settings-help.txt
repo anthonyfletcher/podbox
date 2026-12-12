@@ -1787,8 +1787,9 @@ drivers may not show the disk with iPhone 4 or iPhone 5 or later. iPhone 5
 or later is for head units that accept only Lightning iPhones, such as
 Uconnect 5. Any model but This Player also gives Apple's maker and product
 names, so a computer shows an iPod or iPhone rather than PodBox; some head
-units look for them to find the player's sound card. Shown only while
-Accessory Protocol is on.
+units look for them to find the player's sound card. The HiFi Walker H2 has
+no This Player: it is an iPod Classic unless you choose another. Shown only
+while Accessory Protocol is on.
 
 [accessory browsing]
 Lets a receiver, car or dock browse artists, albums, genres, composers and

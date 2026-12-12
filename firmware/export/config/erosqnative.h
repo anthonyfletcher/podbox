@@ -119,6 +119,9 @@
 #define HAVE_USBSTACK
 #define USB_VENDOR_ID 0xc502
 #define USB_PRODUCT_ID 0x0023
+/* Its own vendor ID is not Apple's: a dock or car is spoken to only as an
+ * iPod or iPhone, through Identify As */
+#define USB_IAP_IDENTITY_ONLY
 #define HAVE_USB_HID_MOUSE
 #define USB_DEVBSS_ATTR __attribute__((aligned(32)))
 #define HAVE_USB_CHARGING_IN_THREAD
