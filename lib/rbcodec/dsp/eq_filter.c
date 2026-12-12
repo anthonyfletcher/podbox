@@ -28,7 +28,9 @@
  *     shelves in 64 bits from sin^2 and cos^2 of half the cutoff, the
  *     first-order shelves from its sin and cos
  *   - changing a band's type without losing its history
- *   - the filters in C, where eq_filter_arm.S does not stand in for them
+ *   - the filters in C, where eq_filter_arm.S does not stand in for them;
+ *     the _light ones drop the bits below each difference rather than
+ *     carrying them to the next sample
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -177,26 +179,31 @@ void eq_filter_convert(struct dsp_filter *f, enum eq_filter_type from,
 }
 
 void eq_filter_process(struct dsp_filter *f, enum eq_filter_type type,
-                       int32_t * const buf[], int count,
+                       bool light, int32_t * const buf[], int count,
                        unsigned int channels)
 {
     if (type == EQ_FILTER_PEAK)
-        eq_peak_process(f, buf, count, channels);
+        (light ? eq_peak_light_process : eq_peak_process)
+            (f, buf, count, channels);
     else if (type == EQ_FILTER_LOW_SHELF)
-        eq_low_shelf_process(f, buf, count, channels);
+        (light ? eq_low_shelf_light_process : eq_low_shelf_process)
+            (f, buf, count, channels);
     else
-        eq_high_shelf_process(f, buf, count, channels);
+        (light ? eq_high_shelf_light_process : eq_high_shelf_process)
+            (f, buf, count, channels);
 }
 
 /** The filters in C **/
 
 #if !defined(CPU_ARM) || defined(CPU_ARM_MICRO)
-/* e from the sum, carrying the bits below it in frac */
+/* e from the sum, carrying the bits below it in frac; with no frac,
+   dropping them */
 static inline int32_t carry_down(int64_t acc, unsigned int shift,
                                  uint32_t *frac)
 {
-    uint64_t out = ((uint64_t)acc << shift) + *frac;
-    *frac = out;
+    uint64_t out = ((uint64_t)acc << shift) + (frac ? *frac : 0);
+    if (frac)
+        *frac = out;
     return out >> 32;
 }
 
@@ -205,8 +212,8 @@ static inline int32_t sat32(int64_t v)
     return v > INT32_MAX ? INT32_MAX : v < INT32_MIN ? INT32_MIN : v;
 }
 
-void eq_peak_process(struct dsp_filter *f, int32_t * const buf[], int count,
-                     unsigned int channels)
+static void peak_process(struct dsp_filter *f, int32_t * const buf[],
+                         int count, unsigned int channels, bool light)
 {
     const int32_t *c = f->coefs;
 
@@ -219,15 +226,29 @@ void eq_peak_process(struct dsp_filter *f, int32_t * const buf[], int count,
             int32_t x = p[i];
             int64_t acc = (int64_t)sat32((int64_t)x - h[0]) * c[0]
                         + (int64_t)h[2] * c[1] + (int64_t)h[3] * c[2];
-            int32_t e = carry_down(acc, PEAK_SHIFT, &f->frac[ch]);
+            int32_t e = carry_down(acc, PEAK_SHIFT,
+                                   light ? NULL : &f->frac[ch]);
             h[0] = h[1], h[1] = x, h[3] = h[2], h[2] = e;
             p[i] = x + e;
         }
     }
 }
 
+void eq_peak_process(struct dsp_filter *f, int32_t * const buf[], int count,
+                     unsigned int channels)
+{
+    peak_process(f, buf, count, channels, false);
+}
+
+void eq_peak_light_process(struct dsp_filter *f, int32_t * const buf[],
+                           int count, unsigned int channels)
+{
+    peak_process(f, buf, count, channels, true);
+}
+
 static void shelf_process(struct dsp_filter *f, int32_t * const buf[],
-                          int count, unsigned int channels, bool low)
+                          int count, unsigned int channels, bool low,
+                          bool light)
 {
     const int32_t *c = f->coefs;
 
@@ -241,7 +262,8 @@ static void shelf_process(struct dsp_filter *f, int32_t * const buf[],
             int32_t u = sat32(low ? (int64_t)x + h[0] : (int64_t)x - h[0]);
             int64_t acc = (int64_t)u * c[0] + (int64_t)h[1] * c[1]
                         + (int64_t)h[2] * c[2] + (int64_t)h[3] * c[3];
-            int32_t e = carry_down(acc, SHELF_SHIFT, &f->frac[ch]);
+            int32_t e = carry_down(acc, SHELF_SHIFT,
+                                   light ? NULL : &f->frac[ch]);
             h[0] = x, h[1] = u, h[3] = h[2], h[2] = e;
             p[i] = x + e;
         }
@@ -251,13 +273,25 @@ static void shelf_process(struct dsp_filter *f, int32_t * const buf[],
 void eq_low_shelf_process(struct dsp_filter *f, int32_t * const buf[],
                           int count, unsigned int channels)
 {
-    shelf_process(f, buf, count, channels, true);
+    shelf_process(f, buf, count, channels, true, false);
 }
 
 void eq_high_shelf_process(struct dsp_filter *f, int32_t * const buf[],
                            int count, unsigned int channels)
 {
-    shelf_process(f, buf, count, channels, false);
+    shelf_process(f, buf, count, channels, false, false);
+}
+
+void eq_low_shelf_light_process(struct dsp_filter *f, int32_t * const buf[],
+                                int count, unsigned int channels)
+{
+    shelf_process(f, buf, count, channels, true, true);
+}
+
+void eq_high_shelf_light_process(struct dsp_filter *f, int32_t * const buf[],
+                                 int count, unsigned int channels)
+{
+    shelf_process(f, buf, count, channels, false, true);
 }
 
 static void shelf1_process(struct dsp_filter *f, int32_t * const buf[],

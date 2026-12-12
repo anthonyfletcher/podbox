@@ -28,6 +28,7 @@
 #ifdef HAVE_LCD_SHADOW_GREY
 #include "lcd-shadow-grey.h"
 #endif
+#include "lcd-colour.h"
 
 SDL_Surface* lcd_surface;
 
@@ -130,6 +131,26 @@ void lcd_set_flip(bool yesno)
 }
 #endif
 
+#ifdef HAVE_LCD_COLOUR_MODE
+void sim_lcd_colour_rect(int x, int y, int width, int height)
+{
+    unsigned int colour = lcd_colour;
+    int x_end = MIN(x + width, LCD_WIDTH), y_end = MIN(y + height, LCD_HEIGHT);
+
+    if (!colour)
+        return;
+    SDL_LockSurface(lcd_surface);
+    for (int row = MAX(y, 0); row < y_end; row++)
+    {
+        fb_data *p = (fb_data *)((char *)lcd_surface->pixels +
+                                 row * lcd_surface->pitch);
+        for (int col = MAX(x, 0); col < x_end; col++)
+            p[col] = lcd_colour_pixel(p[col], colour);
+    }
+    SDL_UnlockSurface(lcd_surface);
+}
+#endif
+
 void lcd_update(void)
 {
     /* update a full screen rect */
@@ -165,6 +186,9 @@ void lcd_update_rect(int x_start, int y_start, int width, int height)
 
     sdl_update_rect(lcd_surface, x_start, y_start, width, height,
                     LCD_WIDTH, LCD_HEIGHT, get_lcd_pixel);
+#ifdef HAVE_LCD_COLOUR_MODE
+    sim_lcd_colour_rect(x_start, y_start, width, height);
+#endif
     sdl_gui_update(lcd_surface, x_start, y_start, width,
                    height + LCD_SPLIT_LINES, SIM_LCD_WIDTH, SIM_LCD_HEIGHT,
                    background ? UI_LCD_POSX : 0, background? UI_LCD_POSY : 0);

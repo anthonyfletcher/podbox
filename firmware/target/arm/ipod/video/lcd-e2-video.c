@@ -30,6 +30,7 @@
 #include "kernel.h"
 #include "pcm_mixer.h"
 #include "lcd-e2-video.h"
+#include "lcd-colour.h"
 
 /*** the port lock ***
  * The port has one auto-incrementing address register, and a push now
@@ -191,9 +192,27 @@ static void e2_stop(void)
 }
 
 /*** the push ***/
-size_t lcd_e2_push(unsigned bcmaddr, const fb_data *src, size_t bytes)
+#ifdef HAVE_LCD_COLOUR_MODE
+/* A colour mode's pieces. 16 KB is about 50,000 cycles of conversion,
+ * 0.6 ms boosted, against about 1.5 ms to send. */
+#define COLOUR_PIECE  0x4000
+static uint32_t colour_buf[2][COLOUR_PIECE / 4] CACHEALIGN_ATTR;
+
+/* Up to a piece of src from offset `at` into colour_buf[k] */
+static void colour_piece(int k, const fb_data *src, size_t at, size_t bytes,
+                         unsigned int colour)
+{
+    lcd_colour_copy(colour_buf[k], (const uint32_t *)((const char *)src + at),
+                    MIN(bytes - at, COLOUR_PIECE) / 4, colour);
+}
+#endif
+
+size_t lcd_e2_push(unsigned bcmaddr, const fb_data *src, size_t bytes,
+                   unsigned int colour)
 {
     size_t done = 0;
+    size_t piece_max = PIECE_MAX;
+    int k = 0;
 
     /* IRAM is unproven as a source */
     if (bytes < PUSH_MIN || (bytes & 3) || (bcmaddr & 3) ||
@@ -204,19 +223,41 @@ size_t lcd_e2_push(unsigned bcmaddr, const fb_data *src, size_t bytes)
     if (!e2_on || thread_self() != lcd_port_pusher ||
         mixer_channel_status(PCM_MIXER_CHAN_PLAYBACK) != CHANNEL_PLAYING)
         return 0;
+#ifdef HAVE_LCD_COLOUR_MODE
+    if (colour)
+    {
+        piece_max = COLOUR_PIECE;
+        colour_piece(0, src, 0, bytes, colour);
+    }
+#else
+    (void)colour;
+#endif
 
     while (done < bytes)
     {
-        size_t n = MIN(bytes - done, PIECE_MAX);
+        size_t n = MIN(bytes - done, piece_max);
+        const void *from = (const char *)src + done;
         unsigned long t0;
 
+#ifdef HAVE_LCD_COLOUR_MODE
+        if (colour)
+            from = colour_buf[k];
+#endif
         e2_moving = true;
-        if (!e2_start(bcmaddr + done, (const char *)src + done, n))
+        if (!e2_start(bcmaddr + done, from, n))
         {
             e2_moving = false;
             break;
         }
         t0 = USEC_TIMER;
+#ifdef HAVE_LCD_COLOUR_MODE
+        /* The next piece, while this one moves */
+        if (colour && done + n < bytes)
+        {
+            k ^= 1;
+            colour_piece(k, src, done + n, bytes, colour);
+        }
+#endif
         /* Unboosted, a big piece outlasts a tick, and yield() returns at
          * once when nothing else is runnable: sleeping lets the core idle. */
         if (n >= PIECE_MAX / 2 && cpu_frequency < CPUFREQ_MAX)

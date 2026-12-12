@@ -311,6 +311,10 @@ static struct mutex command_queue_mutex SHAREDBSS_ATTR;
 static volatile uint32_t db_generation;
 /* Set once boot has loaded the skins; the boot scan waits for it. */
 static volatile bool boot_finished;
+/* A load found a tag file that disagrees with the master: the database is
+ * rebuilt once the boot has finished, once per boot, so a library that will
+ * not load even rebuilt is not rebuilt for ever */
+static bool rebuild_owed, rebuilt_for_load;
 
 /* Tag database structures. */
 
@@ -6354,6 +6358,7 @@ static bool load_entry_ok(int tag, int idx_id, off_t pos, int entries)
     if (idx_id < 0 || idx_id >= entries)
     {
         logf("corrupt tagfile entry:tag=%d:idxid=%d", tag, idx_id);
+        rebuild_owed = !rebuilt_for_load;
         return false;
     }
 
@@ -6370,6 +6375,7 @@ static bool load_entry_ok(int tag, int idx_id, off_t pos, int entries)
         logf("corrupt data structures!:");
         logf("  tag_seek[%d]=%" PRId32 ":pos=%ld", tag,
              idx->tag_seek[tag], (long) pos);
+        rebuild_owed = !rebuilt_for_load;
         return false;
     }
 
@@ -7581,6 +7587,15 @@ static void tagcache_thread(void)
 
         queue_wait_w_tmo(&tagcache_queue, &ev, first_wait ? 0 : HZ);
         first_wait = false;
+
+        if (rebuild_owed && boot_finished && !usb_db_replaced)
+        {
+            debug_log(DEBUG_LOG_TAGCACHE,
+                      "load: tag file and master disagree, rebuilding");
+            rebuild_owed = false;
+            rebuilt_for_load = true;
+            queue_post(&tagcache_queue, Q_REBUILD, 0);
+        }
 
         /* A database a host replaced is not this run's: a scan of it with
          * ready clear would build it again. Only USB is answered until the

@@ -3,10 +3,13 @@
  *
  * The stretch of fit.h, after Martin Curkovic's for his iPod photo port.
  * Each panel pixel covers a little less than a game pixel: inside one it
- * takes its colour, across two it mixes them by how much of each it covers,
- * the mix pushed twice as far toward the larger part. That keeps strokes
- * close to one weight with less blur than a plain average. Rows and columns
- * stretch alike, so one table serves both.
+ * takes its colour, across two it mixes them by how much of each it covers.
+ * Every game pixel so carries the same weight wherever it lands, and a
+ * sprite keeps its shape as it moves. Trap: a mix pushed toward the larger
+ * part looks sharper, but makes a stroke one or two pixels wide by where
+ * it falls.
+ * Rows and columns stretch alike, so one table serves both. At 220 wide
+ * the mixes are in eighths, and fit_arm.S does both passes on the player.
  *
  * Parts, in order:
  *   - the stretch
@@ -48,6 +51,15 @@ static inline uint32_t blend(uint32_t a, uint32_t b, unsigned w)
 static uint8_t from[LCD_WIDTH], share[LCD_WIDTH];
 static bool tables;
 
+#if defined(CPU_ARM) && LCD_WIDTH == 220 && LCD_PIXELFORMAT == RGB565
+#define FIT_ARM
+/* row()'s and draw_row()'s loops in fit_arm.S: game pixels to a stretched
+ * row, and two stretched rows mixed k eighths of b into the panel */
+void fit_row_arm(const uint8_t *src, uint32_t *out,
+                 const uint32_t palette[256]);
+void fit_mix_arm(const uint32_t *a, const uint32_t *b, fb_data *d, int k);
+#endif
+
 static uint32_t palette[256];
 /* Two game rows already stretched sideways, an even one and an odd one */
 static uint32_t wide[2][LCD_WIDTH];
@@ -60,11 +72,7 @@ static void make_tables(void)
         int over = (i + 1) * 160 - (s + 1) * LCD_WIDTH;
 
         from[i] = s;
-        if (over > 0) {
-            int w = over * 32 / 160 * 2 - 16;
-            share[i] = w < 0 ? 0 : w > 32 ? 32 : w;
-        } else
-            share[i] = 0;
+        share[i] = over > 0 ? over * 32 / 160 : 0;
     }
     tables = true;
 }
@@ -93,6 +101,12 @@ static const uint32_t *row(int y, const uint8_t *px, int width,
     if (held[y & 1] == y)
         return out;
     held[y & 1] = y;
+#ifdef FIT_ARM
+    if (px && !((uintptr_t)(px + y * width) & 3)) {
+        fit_row_arm(px + y * width, out, palette);
+        return out;
+    }
+#endif
     for (int x = 0; x < 160; x++)
         in[x] = px ? palette[px[y * width + x]] : spread(fb[y * stride + x]);
     for (int x = 0; x < LCD_WIDTH; x++) {
@@ -113,8 +127,12 @@ static void draw_row(int dy, const uint8_t *px, int width, fb_data *fb,
     const uint32_t *b = w ? row(y + 1, px, width, fb, stride) : a;
     fb_data *d = fb + (FIT_TOP + dy) * stride;
 
+#ifdef FIT_ARM
+    fit_mix_arm(a, b, d, w / 4);
+#else
     for (int x = 0; x < LCD_WIDTH; x++)
         d[x] = collapse(w ? blend(a[x], b[x], w) : a[x]);
+#endif
 }
 
 void fit_rows(const uint8_t *px, int width, fb_data *fb, int stride,

@@ -30479,6 +30479,146 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_VALVE_AMP
+  desc: Sound effect: the sound of a valve (tube) power amplifier
+  user: core
+  <source>
+    *: "Valve Amp"
+  </source>
+  <dest>
+    *: "Valve Amp"
+  </dest>
+  <voice>
+    *: "Valve Amp"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_SUBTLE
+  desc: Valve Amp: the least harmonic colour
+  user: core
+  <source>
+    *: "Subtle"
+  </source>
+  <dest>
+    *: "Subtle"
+  </dest>
+  <voice>
+    *: "Subtle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_WARM
+  desc: Valve Amp: moderate harmonic colour
+  user: core
+  <source>
+    *: "Warm"
+  </source>
+  <dest>
+    *: "Warm"
+  </dest>
+  <voice>
+    *: "Warm"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_HOT
+  desc: Valve Amp: the most harmonic colour, an amplifier driven hard
+  user: core
+  <source>
+    *: "Hot"
+  </source>
+  <dest>
+    *: "Hot"
+  </dest>
+  <voice>
+    *: "Hot"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_SAG
+  desc: Valve Amp: loud hits dip, as the amplifier's power supply gives way
+  user: core
+  <source>
+    *: "Valve Sag"
+  </source>
+  <dest>
+    *: "Valve Sag"
+  </dest>
+  <voice>
+    *: "Valve Sag"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE
+  desc: Valve Amp: what sets how hard the amplifier is driven
+  user: core
+  <source>
+    *: "Valve Drive"
+  </source>
+  <dest>
+    *: "Valve Drive"
+  </dest>
+  <voice>
+    *: "Valve Drive"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE_FIXED
+  desc: Valve Drive: the track's own level only
+  user: core
+  <source>
+    *: "Fixed"
+  </source>
+  <dest>
+    *: "Fixed"
+  </dest>
+  <voice>
+    *: "Fixed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE_VOLUME
+  desc: Valve Drive: the volume control drives the amplifier too
+  user: core
+  <source>
+    *: "With Volume"
+  </source>
+  <dest>
+    *: "With Volume"
+  </dest>
+  <voice>
+    *: "With Volume"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_STRENGTH
+  desc: Valve Amp: the row for LANG_VALVE_AMP in its own menu
+  user: core
+  <source>
+    *: "Strength"
+  </source>
+  <dest>
+    *: "Strength"
+  </dest>
+  <voice>
+    *: "Strength"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_SOUND
+  desc: Vinyl: the row for LANG_VINYL in its own menu
+  user: core
+  <source>
+    *: "Record Sound"
+  </source>
+  <dest>
+    *: "Record Sound"
+  </dest>
+  <voice>
+    *: "Record Sound"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_CROSSFEED_TYPE
   desc: Crossfeed: the row for LANG_CROSSFEED in its own menu
   user: core
@@ -31039,17 +31179,17 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_SYSINFO_BUSY
-  desc: System Info: how much of the last second a processor was working; %d is percent
+  id: LANG_SYSINFO_LOAD
+  desc: System Info: how much of a processor at full speed the last second used; %d is percent
   user: core
   <source>
-    *: "%d%% busy"
+    *: "%d%% load"
   </source>
   <dest>
-    *: "%d%% busy"
+    *: "%d%% load"
   </dest>
   <voice>
-    *: "busy"
+    *: "load"
   </voice>
 </phrase>
 <phrase>
@@ -31078,5 +31218,169 @@
   </dest>
   <voice>
     *: "Fill Screen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR
+  desc: in Appearance: the whole screen warmed or turned grey on its way to the panel; the menu and its Mode setting
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Screen Colour"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Screen Colour"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Screen Colour"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_NIGHT
+  desc: Screen Colour: warmer, with less blue light
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_GREY
+  desc: Screen Colour: every colour shown as a grey
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_WARMTH
+  desc: in Appearance > Screen Colour: how warm Night makes the screen, as its white's colour temperature
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_AUTO
+  desc: Screen Colour: Night between Night From and Night Until by the clock, and off the rest of the day
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_FROM
+  desc: in Appearance > Screen Colour: the time of day Auto Night starts
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night From"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night From"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night From"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_UNTIL
+  desc: in Appearance > Screen Colour: the time of day Auto Night ends
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_MODE
+  desc: in Appearance > Screen Colour: the row choosing Off, Night, Black and White or Auto Night
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Mode"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Mode"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_FEWER_FILTERS
+  desc: in the equalizer menu: play the owner's bands through the fewest filters that stay close to the curve
+  user: core
+  <source>
+    *: "Fewer Filters"
+  </source>
+  <dest>
+    *: "Fewer Filters"
+  </dest>
+  <voice>
+    *: "Fewer Filters"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_LIGHT_ROUNDING
+  desc: in the equalizer menu: the higher bands drop the bits below each sample rather than carrying them, for less CPU
+  user: core
+  <source>
+    *: "Light Rounding"
+  </source>
+  <dest>
+    *: "Light Rounding"
+  </dest>
+  <voice>
+    *: "Light Rounding"
   </voice>
 </phrase>

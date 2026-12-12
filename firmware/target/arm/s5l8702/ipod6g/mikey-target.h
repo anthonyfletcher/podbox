@@ -50,4 +50,81 @@ int  mikey_button_read(void);
  * in the hardware debug screen. */
 bool mikey_present(void);
 
+#ifdef BUTTON_MAIN
+/* Inline-remote multimedia codes reuse BUTTON_MAIN bits (PLAYPAUSE=SELECT,
+ * VOLUME_UP=PLAY, etc.), so wheel and inline-remote inputs are kept
+ * mutually exclusive. A held wheel button keeps ownership so the remote
+ * cannot drop or re-press it; leaving either source holds the shared bits
+ * at zero for two ticks so button_read()'s two-tick debounce cleanly
+ * releases the outgoing source before the opposite source takes over. */
+enum mikey_merge_owner {
+    MIKEY_OWNER_NONE = 0,
+    MIKEY_OWNER_WHEEL,
+    MIKEY_OWNER_REMOTE,
+};
+
+struct mikey_button_merge {
+    unsigned char owner;
+    unsigned char prev_owner;
+    unsigned char gap_ticks;
+};
+
+static inline int mikey_merge_buttons(struct mikey_button_merge *m,
+                                      int btn, int remote)
+{
+    int wheel = btn & BUTTON_MAIN;
+    int other = btn & ~BUTTON_MAIN;
+
+    if (m->owner == MIKEY_OWNER_WHEEL)
+    {
+        if (wheel)
+            return btn;
+        m->owner = MIKEY_OWNER_NONE;
+        m->prev_owner = MIKEY_OWNER_WHEEL;
+        m->gap_ticks = 1;
+        return other;
+    }
+
+    if (m->owner == MIKEY_OWNER_REMOTE)
+    {
+        if (remote && !wheel)
+            return other | remote;
+        m->owner = MIKEY_OWNER_NONE;
+        m->prev_owner = MIKEY_OWNER_REMOTE;
+        m->gap_ticks = 1;
+        return other;
+    }
+
+    if (m->gap_ticks > 0)
+    {
+        m->gap_ticks--;
+        if (m->prev_owner == MIKEY_OWNER_WHEEL && wheel)
+        {
+            m->owner = MIKEY_OWNER_WHEEL;
+            m->gap_ticks = 0;
+            return btn;
+        }
+        if (m->prev_owner == MIKEY_OWNER_REMOTE && remote && !wheel)
+        {
+            m->owner = MIKEY_OWNER_REMOTE;
+            m->gap_ticks = 0;
+            return other | remote;
+        }
+        return other;
+    }
+
+    if (wheel)
+    {
+        m->owner = MIKEY_OWNER_WHEEL;
+        return btn;
+    }
+    if (remote)
+    {
+        m->owner = MIKEY_OWNER_REMOTE;
+        return other | remote;
+    }
+    return other;
+}
+#endif /* BUTTON_MAIN */
+
 #endif /* __MIKEY_TARGET_H__ */

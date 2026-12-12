@@ -58,6 +58,7 @@
 #include "dsp_cost.h"
 #include "resample_halfband.h"
 #include "room.h"                   /* ROOM_OFF */
+#include "valve.h"                  /* VALVE_OFF */
 #include "settings/settings.h"
 #include "screens/settings/eq_correction.h"
 #ifdef HAVE_USB_HOST_AUDIO
@@ -77,10 +78,10 @@ enum icon
     IC_FILE, IC_USB, IC_REPLAYGAIN, IC_LOWER, IC_RATE, IC_CROSSFEED,
     IC_ROOM, IC_EQ, IC_LOUDNESS, IC_PBE, IC_AFR, IC_SURROUND, IC_CHANNELS,
     IC_COMPRESSOR, IC_DITHER, IC_TONE, IC_HEADPHONES, IC_LINE_OUT,
-    IC_SILENT, IC_VINYL, IC_COUNT
+    IC_SILENT, IC_VINYL, IC_VALVE, IC_COUNT
 };
 
-#define MAX_STAGES 19
+#define MAX_STAGES 20
 #define DETAIL_LEN INFO_DETAIL_LEN
 
 struct path
@@ -155,6 +156,12 @@ static const int room_names[] = {
 static const int vinyl_noise_names[] = {
     LANG_OFF, LANG_VINYL_NOISE_LIGHT, LANG_VINYL_NOISE_MEDIUM,
     LANG_VINYL_NOISE_HEAVY
+};
+static const int valve_names[] = {
+    LANG_OFF, LANG_VALVE_SUBTLE, LANG_VALVE_WARM, LANG_VALVE_HOT
+};
+static const int valve_sag_names[] = {
+    LANG_OFF, LANG_VINYL_NOISE_LIGHT, LANG_VINYL_NOISE_HEAVY
 };
 static const int channel_names[] = {
     LANG_CHANNEL_STEREO, LANG_CHANNEL_MONO, LANG_CHANNEL_CUSTOM,
@@ -315,6 +322,23 @@ static void add_changes(struct path *p, unsigned long rate)
                     choice(channel_names, ARRAYLEN(channel_names),
                            global_settings.channel_config), DETAIL_LEN);
         runs_as(p, DSP_PROC_CHANNEL_MODE);
+    }
+    /* Valve Amp stays active once used, passing the sound through when off */
+    if (global_settings.valve_amp != VALVE_OFF &&
+        !(dsp_proc_bypassed(dsp) & BIT_N(DSP_PROC_VALVE)))
+    {
+        s = add(p, IC_VALVE, true, str(LANG_VALVE_AMP));
+        runs_as(p, DSP_PROC_VALVE);
+        /* one line, leaving the second for the CPU share */
+        const char *preset = choice(valve_names, ARRAYLEN(valve_names),
+                                    global_settings.valve_amp);
+        if (global_settings.valve_sag != VALVE_SAG_OFF)
+            snprintf(s->detail[0], DETAIL_LEN, "%s, %s: %s", preset,
+                     str(LANG_VALVE_SAG),
+                     choice(valve_sag_names, ARRAYLEN(valve_sag_names),
+                            global_settings.valve_sag));
+        else
+            strlcpy(s->detail[0], preset, DETAIL_LEN);
     }
     if (in_path(dsp, DSP_PROC_COMPRESSOR))
     {

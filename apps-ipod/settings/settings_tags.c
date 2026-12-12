@@ -126,6 +126,9 @@ static const struct tag_row tag_rows[] = {
 { "vinyl",               TAG_SOUND,                              "record turntable lp analogue crackle" },
 { "vinyl noise",         TAG_SOUND,                              "vinyl record crackle hiss surface" },
 { "vinyl wow",           TAG_SOUND,                              "vinyl record turntable pitch flutter" },
+{ "valve amp",           TAG_SOUND,                              "valve tube amplifier warm warmth harmonic distortion" },
+{ "valve sag",           TAG_SOUND,                              "valve tube amplifier power supply dynamics" },
+{ "valve drive",         TAG_SOUND,                              "valve tube amplifier volume overdrive" },
 
 /* equalizer. The per-band filters carry no lang_id, so they are not here:
  * search would have no name to show for them. */
@@ -133,6 +136,8 @@ static const struct tag_row tag_rows[] = {
 { "eq precut",           TAG_ADVANCED|TAG_SOUND,                 "eq equalizer headroom clipping" },
 { "eq auto headroom",    TAG_ADVANCED|TAG_SOUND,                 "eq equalizer precut clipping" },
 { "eq correction overflow", TAG_ADVANCED|TAG_SOUND,              "headphone correction autoeq bands battery" },
+{ "eq fewer filters",    TAG_ADVANCED|TAG_SOUND,                 "eq equalizer bands fit cpu battery" },
+{ "eq light rounding",   TAG_ADVANCED|TAG_SOUND,                 "eq equalizer cpu battery precision" },
 
 /* haas surround */
 { "surround enabled",    TAG_SOUND,                              "haas surround" },
@@ -336,6 +341,10 @@ static const struct tag_row tag_rows[] = {
 { "progress bar radius", TAG_ADVANCED|TAG_THEMEAUTHOR,           "progress bar corner" },
 { "show icons",          TAG_APPEARANCE,                         "icons list" },
 { "screen transitions",  TAG_APPEARANCE,                         "animation slide" },
+{ "screen colour",       TAG_APPEARANCE,                         "night mode warm blue light black white grey greyscale monochrome" },
+{ "night warmth",        TAG_APPEARANCE,                         "night shift colour temperature kelvin warm blue light" },
+{ "night from",          TAG_APPEARANCE,                         "auto night shift schedule evening time" },
+{ "night until",         TAG_APPEARANCE,                         "auto night shift schedule morning time" },
 { "art dithering",       TAG_ARTWORK|TAG_APPEARANCE,             "grey greyscale cover picture smooth pattern classic" },
 { "foreground color",    TAG_APPEARANCE,                         "colour text" },
 { "background color",    TAG_APPEARANCE,                         "colour" },

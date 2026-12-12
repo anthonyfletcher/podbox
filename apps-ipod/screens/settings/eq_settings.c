@@ -601,10 +601,16 @@ static int eq_overflow_callback(int action,
 }
 MENUITEM_SETTING(eq_overflow, &global_settings.eq_correction_overflow,
                  eq_overflow_callback);
+/* Both do nothing while the EQ is off */
+MENUITEM_SETTING(eq_fewer_filters, &global_settings.eq_fewer_filters,
+                 eq_headroom_callback);
+MENUITEM_SETTING(eq_light_rounding, &global_settings.eq_light_rounding,
+                 eq_headroom_callback);
 MENUITEM_FUNCTION(eq_presets, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_EQUALIZER_PRESETS),
                   eq_presets_screen, lowlatency_callback, Icon_NOICON);
 
 MAKE_MENU(equalizer_menu, ID2P(LANG_EQUALIZER), NULL, Icon_EQ,
         &eq_enable, &eq_correction, &eq_overflow, &eq_edit, &eq_presets,
-        &eq_auto_headroom, &eq_precut);
+        &eq_auto_headroom, &eq_precut, &eq_fewer_filters,
+        &eq_light_rounding);

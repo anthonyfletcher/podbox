@@ -29,6 +29,7 @@
 #include "system/volume.h"
 #include "sound_settings.h"
 #include "room.h"                       /* ROOM_OFF */
+#include "valve.h"                      /* VALVE_OFF */
 #include "sound_profiles.h"
 #include "system/output_sound.h"
 #include "root_menu.h"              /* GO_TO_PREVIOUS */
@@ -368,13 +369,32 @@ static int vinyl_row(int action, const struct menu_item_ex *this_item,
     return effect_row(action, !global_settings.vinyl, this_item, this_list);
 }
 
-MENUITEM_SETTING(vinyl, &global_settings.vinyl, lowlatency_callback);
+MENUITEM_SETTING_W_LABEL(vinyl, &global_settings.vinyl, ID2P(LANG_VINYL_SOUND),
+                         lowlatency_callback);
 MENUITEM_SETTING(vinyl_noise, &global_settings.vinyl_noise, vinyl_row);
 MENUITEM_SETTING(vinyl_wow, &global_settings.vinyl_wow, vinyl_row);
+MAKE_MENU(vinyl_menu, ID2P(LANG_VINYL), NULL, Icon_NOICON,
+          &vinyl, &vinyl_noise, &vinyl_wow);
+
+/* Valve Amp: Sag and Drive show only while it is on */
+static int valve_row(int action, const struct menu_item_ex *this_item,
+                     struct gui_synclist *this_list)
+{
+    return effect_row(action, global_settings.valve_amp == VALVE_OFF,
+                      this_item, this_list);
+}
+
+MENUITEM_SETTING_W_LABEL(valve_amp, &global_settings.valve_amp,
+                         ID2P(LANG_VALVE_STRENGTH), lowlatency_callback);
+MENUITEM_SETTING(valve_sag, &global_settings.valve_sag, valve_row);
+MENUITEM_SETTING(valve_drive, &global_settings.valve_drive, valve_row);
+MAKE_MENU(valve_menu, ID2P(LANG_VALVE_AMP), NULL, Icon_NOICON,
+          &valve_amp, &valve_sag, &valve_drive);
 
 MAKE_MENU(effects_menu, ID2P(LANG_EFFECTS), NULL, Icon_NOICON,
           &pbe, &pbe_precut, &afr_enabled, &channel_config, &stereo_width,
-          &spatial_menu, &vinyl, &vinyl_noise, &vinyl_wow,
+          &spatial_menu, &vinyl_menu,
+          &valve_menu,
           &compressor_menu, &compressor_standard);
 
 /* Every row here is advanced, so Standard hides the whole menu */
@@ -402,12 +422,14 @@ MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
  * listening rows, working on that set for as long as the menu is open */
 MAKE_MENU(edit_usb_dac_menu, ID2P(LANG_EDIT_USB_DAC_SOUND), NULL, Icon_Audio,
           &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
-          &stereo_width, &spatial_menu, &vinyl, &vinyl_noise, &vinyl_wow,
+          &stereo_width, &spatial_menu, &vinyl_menu,
+          &valve_menu,
           &compressor_menu,
           &compressor_standard);
 MAKE_MENU(edit_dock_menu, ID2P(LANG_EDIT_DOCK_CAR_SOUND), NULL, Icon_Audio,
           &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
-          &stereo_width, &spatial_menu, &vinyl, &vinyl_noise, &vinyl_wow,
+          &stereo_width, &spatial_menu, &vinyl_menu,
+          &valve_menu,
           &compressor_menu,
           &compressor_standard);
 

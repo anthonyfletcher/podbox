@@ -840,8 +840,11 @@ static int browser_get_file_position(char * filename)
  * Cleared when the outermost browse returns, or it would still be true over the
  * settings list and the chrome would dress that as an art list. A nested browse
  * returning must not clear it: the browse underneath is still on screen and
- * will not necessarily redraw. */
+ * will not necessarily redraw. It answers only while the activity that set it
+ * is on top: a context menu over an art list has no art, and a skin choosing
+ * by %Ld would lay it out as the art list's screen. */
 static bool db_showing_art;
+static enum current_activity db_art_activity;
 
 /* Each change below settles the bar, a whole render of it. update_dir()
  * changes several at once, so it holds them and settles once, before the
@@ -861,7 +864,7 @@ static void browser_settle(void)
 
 bool browser_showing_art(void)
 {
-    return db_showing_art;
+    return db_showing_art && get_current_activity() == db_art_activity;
 }
 
 /* A skin can pick its UI viewport by %?Ld, and the status bar only renders
@@ -870,6 +873,8 @@ bool browser_showing_art(void)
  * that follows takes the viewport it chose. */
 void browser_set_showing_art(bool on)
 {
+    if (on)
+        db_art_activity = get_current_activity();
     if (on != db_showing_art)
     {
         db_showing_art = on;

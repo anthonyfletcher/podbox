@@ -52,6 +52,7 @@ static struct eq_band_setting settings[EQ_DSP_SLOTS];
 static struct eq_state
 {
     uint32_t enabled;                        /* Mask of enabled bands */
+    uint32_t light;                          /* Of them, those run light */
     uint8_t bands[EQ_DSP_SLOTS+1];           /* Indexes of enabled bands */
     struct dsp_filter filters[EQ_NUM_BANDS]; /* Data for each filter */
 } eq_data IBSS_ATTR;
@@ -79,12 +80,25 @@ static void eq_flush(void)
         filter_flush(band_filter(*b));
 }
 
+/* Light Rounding: bands at fout/40 and above, about 1.1 kHz at 44.1 kHz,
+   where the bits a sample drops come out over 40 dB under 16 bits */
+static bool light_rounding;
+
+static void update_light(int band, unsigned int fout)
+{
+    if (light_rounding && settings[band].cutoff * 40 >= (int)fout)
+        eq_data.light |= BIT_N(band);
+    else
+        eq_data.light &= ~BIT_N(band);
+}
+
 static void update_band_filter(int band, unsigned int fout)
 {
     const struct eq_band_setting *setting = &settings[band];
 
     eq_filter_coefs(setting->type, fp_div(setting->cutoff, fout, 32),
                     setting->q ?: 1, setting->gain, band_filter(band));
+    update_light(band, fout);
 }
 
 /* Resync all bands to a new DSP output frequency */
@@ -153,6 +167,17 @@ void dsp_set_eq_coefs(int band, const struct eq_band_setting *setting)
     eq_data.bands[band] = EQ_DSP_SLOTS;
 }
 
+/* Drop the bits below each difference on the higher bands */
+void dsp_set_eq_light_rounding(bool light)
+{
+    unsigned int fout =
+        dsp_get_output_frequency(dsp_get_config(CODEC_IDX_AUDIO));
+
+    light_rounding = light;
+    for (int band = 0; band < EQ_DSP_SLOTS; band++)
+        update_light(band, fout);
+}
+
 /* Enable or disable the equalizer */
 void dsp_eq_enable(bool enable)
 {
@@ -177,8 +202,9 @@ static void eq_process(struct dsp_proc_entry *this,
     unsigned int channels = buf->format.num_channels;
 
     FOR_EACH_ENB_BAND(b)
-        eq_filter_process(band_filter(*b), settings[*b].type, buf->p32,
-                          count, channels);
+        eq_filter_process(band_filter(*b), settings[*b].type,
+                          eq_data.light & BIT_N(*b), buf->p32, count,
+                          channels);
 
     (void)this;
 }

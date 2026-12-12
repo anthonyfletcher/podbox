@@ -42,6 +42,7 @@
 #endif
 #include "lcd-e2-video.h"
 #include "lcd-slide.h"
+#include "lcd-colour.h"
 
 /* The BCM bus width is 16 bits. But since the low address bits aren't decoded
  * by the chip (the 3 BCM address bits are mapped to address bits 16..18 of the
@@ -421,11 +422,29 @@ void lcd_init_device(void)
 
 /*** update functions ***/
 
+/* Pixels to the BCM in the screen's colour mode, read once per rectangle.
+ * Not lcd_write_data() itself: it uploads the BCM's firmware too. */
+static inline void write_pixels(const fb_data *addr, int count,
+                                unsigned int colour)
+{
+#ifdef HAVE_LCD_COLOUR_MODE
+    if (colour)
+    {
+        lcd_colour_write(&BCM_DATA32, (const uint32_t *)addr, count / 2,
+                         colour);
+        return;
+    }
+#endif
+    (void)colour;
+    lcd_write_data(addr, count);
+}
+
 static void update_rect(int x, int y, int width, int height,
                         const struct frame_buffer_t *fb, bool locked)
 {
     const fb_data *addr;
     unsigned bcmaddr;
+    unsigned int colour = lcd_colour;
 
 #ifdef HAVE_LCD_SLEEP
     if (!lcd_state.display_on)
@@ -464,13 +483,13 @@ static void update_rect(int x, int y, int width, int height,
     if (width == LCD_WIDTH)
     {
         size_t bytes = width * height * 2;
-        size_t done = locked ? lcd_e2_push(bcmaddr, addr, bytes) : 0;
+        size_t done = locked ? lcd_e2_push(bcmaddr, addr, bytes, colour) : 0;
 
         /* What is left is always an even number of pixels */
         if (done < bytes)
         {
             bcm_write_addr(bcmaddr + done);
-            lcd_write_data(addr + done / 2, (bytes - done) / 2);
+            write_pixels(addr + done / 2, (bytes - done) / 2, colour);
         }
     }
     else
@@ -479,7 +498,7 @@ static void update_rect(int x, int y, int width, int height,
         {
             bcm_write_addr(bcmaddr);
             bcmaddr += (LCD_WIDTH*2);
-            lcd_write_data(addr, width);
+            write_pixels(addr, width, colour);
             addr += LCD_WIDTH;
         }
         while (--height > 0);
@@ -583,6 +602,7 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
     const fb_data *l = left + LCD_WIDTH * y + left_x;
     const fb_data *r = right + LCD_WIDTH * y + right_x;
     unsigned bcmaddr = BCMA_CMDPARAM + (LCD_WIDTH*2) * y + (x << 1);
+    unsigned int colour = lcd_colour;
 
     lcd_block_tick();
     /* A whole-width rectangle is one run on the BCM's side */
@@ -593,9 +613,9 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
         if (width != LCD_WIDTH)
             bcm_write_addr(bcmaddr);
         if (split > 0)
-            lcd_write_data(l, split);
+            write_pixels(l, split, colour);
         if (split < width)
-            lcd_write_data(r, width - split);
+            write_pixels(r, width - split, colour);
         bcmaddr += LCD_WIDTH*2;
         l += LCD_WIDTH;
         r += LCD_WIDTH;
@@ -624,7 +644,9 @@ void lcd_update_start(int y, int height)
         return;
     if (y + height > LCD_HEIGHT)
         height = LCD_HEIGHT - y;
-    if (y < 0 || height <= 0 || lcd_port_held_elsewhere()
+    /* A colour mode's pieces are converted on the way, which this cannot
+     * do while the caller works on */
+    if (y < 0 || height <= 0 || lcd_port_held_elsewhere() || lcd_colour
 #ifdef HAVE_LCD_SLEEP
         || !lcd_state.display_on
 #endif

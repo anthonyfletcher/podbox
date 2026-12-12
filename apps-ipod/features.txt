@@ -87,6 +87,10 @@ lcd_sleep
 lcd_shadow_grey
 #endif
 
+#if defined(HAVE_LCD_COLOUR_MODE)
+lcd_colour_mode
+#endif
+
 #if defined(HAVE_MORSE_INPUT)
 morse_input
 #endif

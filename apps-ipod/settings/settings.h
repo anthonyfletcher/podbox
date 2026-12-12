@@ -603,6 +603,8 @@ struct user_settings
     /* Headphone Correction's file in EQS_DIR/headphones, "" for Off */
     unsigned char eq_correction[80+1];
     int eq_correction_overflow; /* If Too Many Bands: 0 keep both */
+    bool eq_fewer_filters;      /* fit the owner's bands with no correction */
+    bool eq_light_rounding;     /* the higher bands drop the carry */
     int eq_editor_mode;         /* EQ_EDITOR_* in eq_editor.h */
     struct eq_band_setting eq_band_settings[EQ_NUM_BANDS]; /* for each band */
 
@@ -685,6 +687,12 @@ struct user_settings
     bool show_working;
     bool show_icons;   /* 0=hide 1=show */
     int screen_transitions; /* 0=off 1=slide */
+#ifdef HAVE_LCD_COLOUR_MODE
+    int screen_colour; /* LCD_COLOUR_*, lcd-colour.h */
+    int night_warmth;  /* Night's, 10 to 100 % in tens */
+    int night_from;    /* Auto Night's hours, minutes past midnight */
+    int night_until;
+#endif
 #ifdef HAVE_LCD_SHADOW_GREY
     int art_dithering; /* ART_DITHER_*, draw/grey_art.h */
 #endif
@@ -1196,6 +1204,9 @@ struct user_settings
     bool vinyl;
     int vinyl_noise;            /* VINYL_NOISE_* */
     bool vinyl_wow;
+    int valve_amp;              /* VALVE_OFF.. VALVE_HOT */
+    int valve_sag;              /* VALVE_SAG_* */
+    int valve_drive;            /* VALVE_DRIVE_* */
     bool loudness;              /* Loudness Compensation */
     int loudness_reference;     /* volume, dB */
     /* The sound profile last loaded or saved, its name without ".cfg" */

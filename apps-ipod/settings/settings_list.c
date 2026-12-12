@@ -74,8 +74,13 @@
 #include "audio/spoken_speed.h"         /* spoken_speed_set */
 #include "room.h"                       /* dsp_room_set_* */
 #include "vinyl.h"                      /* dsp_vinyl_* */
+#include "valve.h"                      /* dsp_valve_* */
 #include "vspeakers.h"                  /* VSPEAKERS_30 */
 #include "system/output_sound.h"
+#ifdef HAVE_LCD_COLOUR_MODE
+#include "lcd-colour.h"
+#include "system/screen_colour.h"
+#endif
 
 
 #define UNUSED {.RESERVED=NULL}
@@ -989,6 +994,51 @@ static void volume_limit_set_default(void* setting, void* defaultval)
 
 
 
+#ifdef HAVE_LCD_COLOUR_MODE
+/* Screen Colour, Night Warmth and the night hours, shown as they change */
+static void screen_colour_changed(int value)
+{
+    (void)value;
+    screen_colour_apply();
+}
+
+/* Night Warmth as its white's colour temperature */
+static const char *formatter_night_warmth(char *buffer, size_t buffer_size,
+                                          int val, const char *unit)
+{
+    (void)unit;
+    snprintf(buffer, buffer_size, "%d K", lcd_colour_night_kelvin(val));
+    return buffer;
+}
+
+static int32_t getlang_night_warmth(int value, int unit)
+{
+    (void)unit;
+    return TALK_ID(lcd_colour_night_kelvin(value), UNIT_INT);
+}
+
+/* Night From and Until, minutes past midnight, as the clock shows a time */
+static const char *formatter_night_hour(char *buffer, size_t buffer_size,
+                                        int val, const char *unit)
+{
+    int h = val / 60, m = val % 60;
+
+    (void)unit;
+    if (global_settings.timeformat == 0)
+        snprintf(buffer, buffer_size, "%02d:%02d", h, m);
+    else
+        snprintf(buffer, buffer_size, "%d:%02d %s", (h + 11) % 12 + 1, m,
+                 h > 11 ? "PM" : "AM");
+    return buffer;
+}
+
+static int32_t getlang_night_hour(int value, int unit)
+{
+    (void)unit;
+    return TALK_ID(value * 60, UNIT_TIME);
+}
+#endif
+
 /* Loads or frees the synthesiser's files */
 static void speech_setting_changed(bool on)
 {
@@ -1129,6 +1179,26 @@ const struct settings_list settings[] = {
                    LANG_SCREEN_TRANSITIONS, 0,
                    "screen transitions", "off,slide", NULL, 2,
                    ID2P(LANG_OFF), ID2P(LANG_TRANSITION_SLIDE)),
+#ifdef HAVE_LCD_COLOUR_MODE
+    CHOICE_SETTING(0, screen_colour, LANG_SCREEN_COLOUR, LCD_COLOUR_NORMAL,
+                   "screen colour", "off,night,auto,mono",
+                   screen_colour_changed, 4,
+                   ID2P(LANG_OFF), ID2P(LANG_SCREEN_COLOUR_NIGHT),
+                   ID2P(LANG_SCREEN_COLOUR_AUTO),
+                   ID2P(LANG_SCREEN_COLOUR_GREY)),
+    INT_SETTING(F_NO_WRAP, night_warmth, LANG_NIGHT_WARMTH, 30,
+                "night warmth", UNIT_INT, 10, 100, 10,
+                formatter_night_warmth, getlang_night_warmth,
+                screen_colour_changed),
+    INT_SETTING(0, night_from, LANG_NIGHT_FROM, 22 * 60,
+                "night from", UNIT_INT, 0, 24 * 60 - 15, 15,
+                formatter_night_hour, getlang_night_hour,
+                screen_colour_changed),
+    INT_SETTING(0, night_until, LANG_NIGHT_UNTIL, 7 * 60,
+                "night until", UNIT_INT, 0, 24 * 60 - 15, 15,
+                formatter_night_hour, getlang_night_hour,
+                screen_colour_changed),
+#endif
 #ifdef HAVE_LCD_SHADOW_GREY
     CHOICE_SETTING(F_THEMESETTING, art_dithering, LANG_ART_DITHERING, 0,
                    "art dithering", "smooth,pattern,classic", NULL, 3,
@@ -1747,6 +1817,21 @@ const struct settings_list settings[] = {
                    ID2P(LANG_VINYL_NOISE_HEAVY)),
     OFFON_SETTING(F_SOUNDSETTING, vinyl_wow, LANG_VINYL_WOW, false,
                   "vinyl wow", dsp_vinyl_set_wow),
+    CHOICE_SETTING(F_SOUNDSETTING, valve_amp, LANG_VALVE_AMP, VALVE_OFF,
+                   "valve amp", "off,subtle,warm,hot",
+                   dsp_valve_set_preset, 4,
+                   ID2P(LANG_OFF), ID2P(LANG_VALVE_SUBTLE),
+                   ID2P(LANG_VALVE_WARM), ID2P(LANG_VALVE_HOT)),
+    CHOICE_SETTING(F_SOUNDSETTING, valve_sag, LANG_VALVE_SAG,
+                   VALVE_SAG_LIGHT, "valve sag", "off,light,heavy",
+                   dsp_valve_set_sag, 3,
+                   ID2P(LANG_OFF), ID2P(LANG_VINYL_NOISE_LIGHT),
+                   ID2P(LANG_VINYL_NOISE_HEAVY)),
+    CHOICE_SETTING(F_SOUNDSETTING, valve_drive, LANG_VALVE_DRIVE,
+                   VALVE_DRIVE_FIXED, "valve drive", "fixed,with volume",
+                   valve_set_drive, 2,
+                   ID2P(LANG_VALVE_DRIVE_FIXED),
+                   ID2P(LANG_VALVE_DRIVE_VOLUME)),
     OFFON_SETTING(F_SOUNDSETTING, loudness, LANG_LOUDNESS, false,
                   "loudness", loudness_enable),
     /* Up to the codec's greatest volume: +6 dB on the WM8758 and WM8975,
@@ -1795,6 +1880,13 @@ const struct settings_list settings[] = {
                    "eq correction overflow", "keep both,correction only",
                    eq_correction_overflow_set, 2,
                    ID2P(LANG_EQ_KEEP_BOTH), ID2P(LANG_EQ_CORRECTION_ONLY)),
+    /* The player's battery too, so not F_EQSETTING */
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, eq_fewer_filters,
+                  LANG_EQ_FEWER_FILTERS, false, "eq fewer filters",
+                  eq_enabled_option_callback),
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, eq_light_rounding,
+                  LANG_EQ_LIGHT_ROUNDING, false, "eq light rounding",
+                  dsp_set_eq_light_rounding),
     /* Remembered: the mode the curve editor last showed. */
     INT_SETTING(F_BANFROMQS, eq_editor_mode, -1, 0, "eq editor mode",
                 UNIT_INT, 0, 2, 1, NULL, NULL, NULL),

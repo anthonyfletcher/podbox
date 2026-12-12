@@ -104,6 +104,8 @@
 #ifndef BOOTLOADER
 #define HAVE_LCD_SLEEP
 #define HAVE_LCD_SLEEP_SETTING
+/* Screen Colour: Night and Black and White (lcd-colour.h) */
+#define HAVE_LCD_COLOUR_MODE
 #endif
 
 #define CONFIG_KEYPAD IPOD_4G_PAD

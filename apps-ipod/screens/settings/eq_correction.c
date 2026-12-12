@@ -17,7 +17,7 @@
  *   - reading a file
  *   - the chosen correction, as the DSP plays it
  *   - fitting the correction, the owner's bands and Virtual Speakers'
- *     peaks together
+ *     peaks together, or with Fewer Filters the owner's bands alone
  *   - the list
  ****************************************************************************/
 
@@ -323,12 +323,12 @@ const char *eq_correction_name(char *buf, size_t len)
 /** fitting the correction, the owner's bands and Virtual Speakers' peaks
  ** together **/
 
-/* With a correction chosen, the background thread fits it and the owner's
- * bands, a second after the last change, in as few bands as stay within
- * the fit's tolerance, and again with Virtual Speakers' two peaks when it
- * is on, kept if that saves on the peaks' own pass. A fit close enough
- * plays in place of the exact set; else, past ten bands, If Too Many Bands
- * decides. The last FITS_KEPT fits are kept, in RAM and in FITS_FILE, so a
+/* With a correction chosen, or with Fewer Filters on, the background
+ * thread fits the correction and the owner's bands, a second after the last
+ * change, in as few bands as stay within the fit's tolerance, and again
+ * with Virtual Speakers' two peaks when it is on, kept if that saves on the
+ * peaks' own pass. A fit that saves a filter plays in place of the exact
+ * set; else, past ten bands, If Too Many Bands decides. The last FITS_KEPT fits are kept, in RAM and in FITS_FILE, so a
  * combination heard before plays its fit at once, boot included. A change
  * plays the exact set at once where the caller is auditioning
  * (eq_audition()); elsewhere the fit playing plays on, if there is one.
@@ -343,7 +343,7 @@ const char *eq_correction_name(char *buf, size_t len)
 #define FITS_KEPT 8
 #define FITS_FILE ROCKBOX_DIR "/eq_fits.dat"
 /* Change it when the layout below or what eq_fit() makes of a job changes */
-#define FITS_MAGIC 0x45514631   /* EQF1 */
+#define FITS_MAGIC 0x45514632   /* EQF2 */
 
 static void fit_event(const struct queue_event *ev);
 static struct bg_task fit_task = { .name = "EQ fit",
@@ -579,9 +579,10 @@ bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
     bool was_live = fit_live;
     struct kept_fit *f;
 
-    /* While a fit is made, the half that changed plays on */
-    standin_owner = memcmp(owner, last_owner, sizeof last_owner)
-                    && !strcmp(file, last_file);
+    /* While a fit is made, the half that changed plays on; with no
+     * correction, the owner's bands are the whole */
+    standin_owner = nc == 0 || (memcmp(owner, last_owner, sizeof last_owner)
+                                && !strcmp(file, last_file));
     memcpy(last_owner, owner, sizeof last_owner);
     strmemccpy(last_file, file, sizeof last_file);
 
@@ -590,7 +591,8 @@ bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
     fit_gen++;
     want.n = 0;
     want.nv = 0;
-    if (nc == 0 || !global_settings.eq_enabled)
+    if ((nc == 0 && !global_settings.eq_fewer_filters)
+        || !global_settings.eq_enabled)
         return false;           /* the owner's bands alone play exactly */
 
     want.fs = eq_dsp_frequency();
@@ -599,6 +601,11 @@ bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
             want.in[want.n++] = (struct eq_fit_band){
                 owner[i].type, owner[i].cutoff, owner[i].q * 10,
                 owner[i].gain };
+    if (nc == 0 && want.n < 2)
+    {
+        want.n = 0;             /* one band cannot be fewer */
+        return false;
+    }
     for (int i = 0; i < nc; i++)
         want.in[want.n++] = (struct eq_fit_band){
             chosen.f[i].type, chosen.f[i].fc, chosen.f[i].q100,
@@ -760,6 +767,9 @@ static void fit_event(const struct queue_event *ev)
         }
     }
     cpu_boost(false);
+    /* A fit with as many filters as the exact set only loses accuracy */
+    if (k >= ne && !vs_in)
+        k = EQ_FIT_NONE;
     status.phase = EQ_FIT_IDLE;
     status.last_in = job.n;
     status.last_out = k;

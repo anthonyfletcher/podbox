@@ -41,6 +41,7 @@
 #include "videoout.h"
 #endif
 #include "lcd-slide.h"
+#include "lcd-colour.h"
 
 
 // TODO TODO TODO: HAVE_LCD_ENABLE
@@ -604,6 +605,12 @@ void lcd_update_rect(int x, int y, int width, int height)
 #endif
 
         /* Copy display bitmap to hardware */
+#ifdef HAVE_LCD_COLOUR_MODE
+        unsigned int colour = lcd_colour;
+        if (colour)
+            lcd_colour_rect(out, p, width, height, LCD_WIDTH, colour);
+        else
+#endif
         if (LCD_WIDTH == width) {
             /* Write all lines at once */
             memcpy(out, p, pixels * 2);
@@ -653,10 +660,24 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
     {
         displaylcd_wait_dma();
         displaylcd_setup(x, y, width, height);
+#ifdef HAVE_LCD_COLOUR_MODE
+        unsigned int colour = lcd_colour;
+#endif
         for (int row = 0; row < height; row++)
         {
-            memcpy(out, l, split * 2);
-            memcpy(out + split, r, (width - split) * 2);
+#ifdef HAVE_LCD_COLOUR_MODE
+            if (colour)
+            {
+                lcd_colour_rect(out, l, split, 1, LCD_WIDTH, colour);
+                lcd_colour_rect(out + split, r, width - split, 1, LCD_WIDTH,
+                                colour);
+            }
+            else
+#endif
+            {
+                memcpy(out, l, split * 2);
+                memcpy(out + split, r, (width - split) * 2);
+            }
             out += width;
             l += LCD_WIDTH;
             r += LCD_WIDTH;

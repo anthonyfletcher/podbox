@@ -2058,12 +2058,14 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
     struct fat_filestr parentstr;
     fat_filestr_init(&parentstr, &parent);
 
-    for (unsigned int entries = file->e.entries,
-                      entry = file->e.entry - entries + 1;
-         entries; entries--, entry++)
+    /* The short entry first, then the long name's entries before it: cut
+       short, this leaves stray long-name entries, which no lookup matches
+       and chkdsk clears, rather than a short entry still naming the data */
+    for (unsigned int entries = file->e.entries, entry = file->e.entry;
+         entries; entries--, entry--)
     {
         DEBUGF("Clearing dir entry %d (%d/%d)\n",
-               entry, entries - file->e.entries + 1, file->e.entries);
+               entry, file->e.entries - entries + 1, file->e.entries);
 
 
         dc_lock_cache();
@@ -2076,9 +2078,7 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
             if (entries == file->e.entries)
                 return -1; /* nothing at all freed */
 
-            /* longname already destroyed; revert to shortname */
-            file->e.entries = 1;
-            return 0;
+            break; /* the file is gone; only part of its long name stays */
         }
 
         ent->data[0] = 0xe5;

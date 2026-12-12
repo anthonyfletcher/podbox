@@ -4,9 +4,9 @@
 #CC BY-SA 3.0
 #-----------------------------------------------#
 # Scrim's Now Playing for the iPod 4G: a strip down the left, the cover
-# beside it, the progress under the cover, and the title and artist in a
-# box across the strip and over the cover, the width of the cover, with the
-# track number above its left end.
+# beside it, and the title and artist in a box across the strip and over
+# the cover, the width of the cover, with the progress along its lower
+# edge and the track number above its left end.
 #
 #--- Fonts ---#
 #
@@ -20,12 +20,14 @@
 #
 #--- Background layer ---#
 #
-# The cover, the box over it and the progress track. The box is in the
-# cover's viewport because opacity only composites over what that viewport
-# has drawn.
-%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)%Cl(40,0,120,120,c,c,-,-,original)%Cd(original)
-%dr(0,44,120,32,ffffff,-,10)
-%dr(0,122,160,3,aaaaaa,-,15)
+# The cover, centred down the screen with white above and below, the box
+# over it and the progress track along the box's lower edge. The box and
+# track are in the cover's viewport because opacity only composites over
+# what that viewport has drawn; the track's 14 is the most that still
+# lands above the cover.
+%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)%Cl(40,4,120,120,c,c,-,-,original)%Cd(original)
+%dr(0,48,120,32,ffffff,-,10)
+%dr(0,80,120,3,aaaaaa,-,14)
 #
 #--- Foreground layer ---#
 #
@@ -38,23 +40,23 @@
 %Vd(Panel)%?mv(3)<%Vd(Volume)|%Vd(Strip)>
 #
 # Track number, two digits at least, on the strip above the box
-%Vl(Panel,3,33,14,11,3)%Vf(000000)
+%Vl(Panel,3,37,14,11,3)%Vf(000000)
 %?if(%pp,<,10)<0>%pp
 #
 # Title and artist
-%Vl(Panel,3,47,114,13,-)%Vf(000000)
+%Vl(Panel,3,51,114,13,-)%Vf(000000)
 %s%it
-%Vl(Panel,3,61,114,11,3)%Vf(000000)
+%Vl(Panel,3,65,114,11,3)%Vf(000000)
 %s%?ia<%ia|%id>
 #
 # Progress
-%Vl(Panel,0,122,160,3,-)%Vf(000000)%pb(0,0,-,-,noborder)
+%Vl(Panel,0,80,120,3,-)%Vf(000000)%pb(0,0,-,-,noborder)
 #
 # The strip: transport, shuffle and repeat along the top, the spectrum at
 # the foot, under the box
-%Vl(Strip,2,2,36,12,2)%Vf(000000)
+%Vl(Strip,2,6,36,12,2)%Vf(000000)
 %?mp<C|A|B|G|F>%?ps<H>%?mm<|J|J|J|J>
-%Vl(Strip,0,88,40,32,-)
+%Vl(Strip,0,92,40,32,-)
 %Sb(8,-,-,0)
 #
 # Volume overlay, along the top

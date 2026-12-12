@@ -107,6 +107,7 @@ static long lasttime = 0;
 #include "dsp_proc_settings.h"
 #include "room.h"
 #include "vinyl.h"
+#include "valve.h"
 #include "vspeakers.h"
 #include "audio/playback.h"
 #include "screens/browse/browser.h"    /* browser_albumart_invalidate */
@@ -118,6 +119,9 @@ static long lasttime = 0;
 #include "screens/settings/eq_settings.h"  /* eq_apply */
 #include "screens/settings/eq_correction.h" /* eq_correction_forget */
 #include "system/output_sound.h"
+#ifdef HAVE_LCD_COLOUR_MODE
+#include "system/screen_colour.h"
+#endif
 
 #ifdef LOGF_ENABLE
 static char *debug_get_flags(uint32_t flags);
@@ -1506,6 +1510,7 @@ void settings_apply_listening(void)
     dsp_room_set_preset(global_settings.room);
 
     /* Configure software equalizer, hardware eq is handled in audio_init() */
+    dsp_set_eq_light_rounding(global_settings.eq_light_rounding);
     eq_apply();
 
     dsp_surround_set_balance(global_settings.surround_balance);
@@ -1518,6 +1523,9 @@ void settings_apply_listening(void)
     dsp_pbe_enable(global_settings.pbe);
     compressor_strength_sync();
     dsp_set_compressor(&global_settings.compressor_settings);
+    dsp_valve_set_sag(global_settings.valve_sag);
+    dsp_valve_set_preset(global_settings.valve_amp);
+    valve_set_drive(global_settings.valve_drive);
     loudness_set_reference(global_settings.loudness_reference);
     loudness_enable(global_settings.loudness);
 }
@@ -1538,6 +1546,9 @@ void settings_apply(bool read_disk)
     backlight_set_brightness(global_settings.brightness);
 #ifdef HAVE_LCD_CONTRAST
     lcd_set_contrast(global_settings.contrast);
+#endif
+#ifdef HAVE_LCD_COLOUR_MODE
+    screen_colour_apply();
 #endif
     backlight_set_timeout(global_settings.backlight_timeout);
     backlight_set_timeout_plugged(global_settings.backlight_timeout_plugged);

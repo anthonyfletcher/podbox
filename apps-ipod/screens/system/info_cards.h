@@ -29,7 +29,7 @@ struct info_card
     unsigned char icon;         /* glyph from 0x21 */
     const char *name;
     char detail[2][INFO_DETAIL_LEN];
-    int gauge;                  /* the ring filled 0..256; -1 for a plain one */
+    int gauge;                  /* the bar filled 0..256; -1 for a plain one */
     int gauge_base;             /* 0..256 dim before the fill; 0 for none */
 };
 
@@ -56,7 +56,8 @@ struct info_cards
     unsigned (*colour)(int i);
     /* Each pass of the loop; the ticks it may wait (0: half a second) */
     int (*frame)(void);
-    /* Select on card i: true when it did something, false moves on */
+    /* Select on card i: true when it did something, false moves on.
+     * Right does neither. */
     bool (*select)(int i);
     /* Says card i; else its name and details are read out */
     void (*speak)(int i);

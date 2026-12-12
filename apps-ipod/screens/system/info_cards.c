@@ -9,9 +9,9 @@
  * overview's line and the line behind the nodes, each node's colour, work
  * each frame, Select, speech, and what to undo on leaving.
  *
- * A card's node can be a gauge: when it is the current card, a ring round
- * it, apart from it by a gap, filled clockwise from the top, optionally
- * after a base in a second colour.
+ * A card's node can be a gauge: when it is the current card, a bar under
+ * it, apart from it by a gap, filled from the left, optionally after a base
+ * in a second colour.
  *
  * The icons are a small RB12 file the screen names, read into a static
  * buffer and drawn through the alpha blitter, never through font_load():
@@ -55,8 +55,8 @@
 #define R_NEAR      27          /* the cards beside it */
 #define GAP         110         /* between nodes */
 #define RING        2
-#define GAUGE_W     4           /* a gauge's ring */
-#define GAUGE_GAP   3           /* between the ring and the node inside */
+#define GAUGE_W     4           /* a gauge's bar */
+#define GAUGE_GAP   3           /* between the bar and the node above */
 #define DOT_SEL     4
 #define DOT         2
 #elif LCD_HEIGHT >= 176
@@ -206,7 +206,7 @@ static int shown;               /* the card at the centre, drawn current */
 static int cam;                 /* the centred place, in 256ths of a card */
 static int bump;                /* the end-of-line nudge, in pixels */
 
-/* By bits: a gauge takes one a pixel */
+/* By bits, for the hooks */
 unsigned info_cards_isqrt(unsigned v)
 {
     unsigned r = 0, b = 1u << 30;
@@ -227,132 +227,26 @@ unsigned info_cards_isqrt(unsigned v)
     return r;
 }
 
-/* Filled, centred on a pixel. Anti-aliased in colour; on the 4G hard-edged,
- * since an edge blended between two greys is a grey the panel dithers. */
-static void fill_circle(int cx, int cy, int r, unsigned colour)
+/* Filled, h pixels each way from (cx, cy) */
+static void fill_square(int cx, int cy, int h, unsigned colour)
 {
     lcd_set_foreground(colour);
-#ifdef HAVE_LCD_SHADOW_GREY
-    /* Centred half a pixel up and left of (cx, cy), as the 20 px icons
-     * are, out to r + 1/2: in doubled units, (2dx + 1)^2 + (2dy + 1)^2
-     * within (2r + 1)^2 - 1 */
-    for (int dy = -r - 1; dy <= r; dy++)
-    {
-        int v = 2 * dy + 1, lim = 4 * (r * r + r) - v * v;
-        if (lim < 1)
-            continue;
-        int s = info_cards_isqrt(lim);
-        lcd_hline(cx - (s + 1) / 2, cx + (s - 1) / 2, cy + dy);
-    }
-#else
-    /* Coverage in sixteenths of a pixel, as the EQ editor's: r + 1/2 less
-     * the distance, without a square root */
-    int r16 = r * 16 + 8;
-    for (int dy = -r - 1; dy <= r + 1; dy++)
-    {
-        int run = 0;
-        for (int dx = -r - 1; dx <= r + 2; dx++)
-        {
-            int e = dx > r + 1 ? 0
-                  : r16 * r16 - dx * dx * 256 - dy * dy * 256;
-            int cov = e <= 0 ? 0
-                    : (e * LCD_BLEND_OPAQUE + 16 * r16) / (32 * r16);
-            if (cov >= LCD_BLEND_OPAQUE)
-            {
-                run++;
-                continue;
-            }
-            if (run)
-                lcd_hline(cx + dx - run, cx + dx - 1, cy + dy);
-            run = 0;
-            if (cov > 0)
-                lcd_blendrect(cx + dx, cy + dy, 1, 1, cov);
-        }
-    }
-#endif
+    lcd_fillrect(cx - h, cy - h, 2 * h + 1, 2 * h + 1);
 }
 
-/* How far round (dx, dy) is, clockwise from straight up, in 1024ths of a
- * turn: atan by t(pi/4) + 0.273 t(1 - t), within a quarter of a degree */
-static int turn(int dx, int dy)
+/* A gauge's bar, x to x + w - 1: the track in the faint colour, the card's
+ * base (of 256) in the dim one and its fill after that in colour */
+static void gauge_bar(int x, int y, int w, int base, int fill,
+                      unsigned colour)
 {
-    int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy, q;
+    int b = w * MIN(256, base) / 256, f = w * MIN(256, base + fill) / 256;
 
-    if (ax <= ay)
-    {
-        int t = ay ? ax * 1024 / ay : 0;
-        q = (128 * t + 44 * t * (1024 - t) / 1024) / 1024;
-    }
-    else
-    {
-        int t = ay * 1024 / ax;
-        q = 256 - (128 * t + 44 * t * (1024 - t) / 1024) / 1024;
-    }
-    if (dx >= 0)
-        return dy <= 0 ? q : 512 - q;
-    return dy > 0 ? 512 + q : (1024 - q) & 1023;
-}
-
-/* The ring's arc from the top clockwise to lim (of 1024), in colour */
-static void gauge_arc(int cx, int cy, int r, int lim, unsigned colour)
-{
-    int inner = r - GAUGE_W;
-
-    if (lim <= 0)
-        return;
+    lcd_set_foreground(info_colours.faint);
+    lcd_fillrect(x, y, w, GAUGE_W);
     lcd_set_foreground(colour);
-#ifdef HAVE_LCD_SHADOW_GREY
-    /* Centred as fill_circle() centres it here, in doubled units */
-    for (int dy = -r - 1; dy <= r; dy++)
-        for (int dx = -r - 1; dx <= r; dx++)
-        {
-            int u = 2 * dx + 1, v = 2 * dy + 1, d2 = u * u + v * v;
-            if (d2 > 4 * (r * r + r) || d2 < 4 * (inner - 1) * (inner - 1))
-                continue;
-            if (turn(u, v) < lim)
-                lcd_drawpixel(cx + dx, cy + dy);
-        }
-#else
-    /* Each pixel's coverage, of 256: the lesser of how much lies inside the
-     * outer edge, as fill_circle()'s, and how much inside the arc's ends,
-     * a pixel being 1024 / (2 pi d) of a turn wide at distance d */
-    for (int dy = -r - 1; dy <= r + 1; dy++)
-        for (int dx = -r - 1; dx <= r + 1; dx++)
-        {
-            int d2 = dx * dx + dy * dy, d16, cov, a, w;
-            if (d2 > (r + 1) * (r + 1) || d2 < (inner - 1) * (inner - 1))
-                continue;
-            d16 = info_cards_isqrt(d2 * 256);
-            cov = r * 16 + 8 - d16;
-            if (cov <= 0)
-                continue;
-            cov = MIN(cov, 16) * 16;
-            if (lim < 1024)
-            {
-                a = turn(dx, dy);
-                w = MAX(1, d16 ? 2608 / d16 : 1024);
-                cov = MIN(cov, (lim - a) * 256 / w + 128);
-                cov = MIN(cov, a * 256 / w + 128);
-            }
-            if (cov >= 256)
-                lcd_drawpixel(cx + dx, cy + dy);
-            else if (cov > 0)
-                lcd_blendrect(cx + dx, cy + dy, 1, 1,
-                              cov * LCD_BLEND_OPAQUE / 256);
-        }
-#endif
-}
-
-/* A gauge's ring: the track in the faint colour, the card's base (of 256)
- * in the dim one and its fill after that in colour. The inner edge is the
- * caller's: the circle it fills inside, over this. */
-static void gauge_ring(int cx, int cy, int r, int base, int fill,
-                       unsigned colour)
-{
-    fill_circle(cx, cy, r, info_colours.faint);
-    /* The base over the fill, so their join is not blended with the track */
-    gauge_arc(cx, cy, r, MIN(256, base + fill) * 4, colour);
-    gauge_arc(cx, cy, r, MIN(256, base) * 4, info_colours.dim);
+    lcd_fillrect(x, y, f, GAUGE_W);
+    lcd_set_foreground(info_colours.dim);
+    lcd_fillrect(x, y, b, GAUGE_W);
 }
 
 void info_cards_dashed(int x1, int x2, int y, int dash)
@@ -432,7 +326,7 @@ static void draw_overview(void)
     for (int i = 0; i < n; i++)
     {
         int x = n > 1 ? x0 + (x1 - x0) * i / (n - 1) : x0;
-        fill_circle(x, INFO_OV_Y, i == shown ? DOT_SEL : DOT,
+        fill_square(x, INFO_OV_Y, i == shown ? DOT_SEL : DOT,
                     i == shown ? info_colours.accent : colour_of(i));
     }
 }
@@ -466,23 +360,21 @@ static void draw_line(void)
         if (x < -r || x > LCD_WIDTH + r)
             continue;
         /* The current card is always the filled one, the same size with
-         * or without a gauge; a gauge is a ring round it. Only the current
-         * card's: at the others' size the arc does not read. */
+         * or without a gauge; a gauge is a bar under it. Only the current
+         * card's, so the bars of two cards never sit side by side. */
         if (current)
         {
+            int h = r - GAUGE_W - GAUGE_GAP;
             if (c->gauge >= 0)
-            {
-                gauge_ring(x, INFO_LINE_Y, r, c->gauge_base, c->gauge,
-                           info_colours.gauge);
-                fill_circle(x, INFO_LINE_Y, r - GAUGE_W, info_colours.bg);
-            }
-            fill_circle(x, INFO_LINE_Y, r - GAUGE_W - GAUGE_GAP,
-                        info_colours.accent);
+                gauge_bar(x - h, INFO_LINE_Y + h + GAUGE_GAP + 1, 2 * h + 1,
+                          c->gauge_base, c->gauge, info_colours.gauge);
+            fill_square(x, INFO_LINE_Y, h, info_colours.accent);
             draw_icon(c->icon, x, INFO_LINE_Y, info_colours.bg);
             continue;
         }
-        fill_circle(x, INFO_LINE_Y, r, side);
-        fill_circle(x, INFO_LINE_Y, r - RING, info_colours.surface);
+        /* Smaller than the current card */
+        fill_square(x, INFO_LINE_Y, r * 7 / 8, side);
+        fill_square(x, INFO_LINE_Y, r * 7 / 8 - RING, info_colours.surface);
         draw_icon(c->icon, x, INFO_LINE_Y, info_colours.fg);
     }
 }
@@ -661,7 +553,7 @@ bool info_cards_screen(struct info_cards *s)
 
     while (true)
     {
-        int action, wait;
+        int action, wait, button;
         bool moving;
 
         if (TIME_AFTER(current_tick, next_collect))
@@ -685,7 +577,10 @@ bool info_cards_screen(struct info_cards *s)
             shown = centre;
             whole = true;
         }
-        draw(whole);
+        /* Still, the line is as drawn: redrawing it costs what this screen
+         * measures */
+        if (whole || moving || wait)
+            draw(whole);
         whole = false;
         if (mo.speak_at && !moving &&
             TIME_AFTER(current_tick, mo.speak_at + TALK_SETTLE))
@@ -700,6 +595,10 @@ bool info_cards_screen(struct info_cards *s)
         switch (action)
         {
         case ACTION_STD_OK:
+            /* Right does nothing: only the wheel moves between cards */
+            get_action_statuscode(&button);
+            if (button & BUTTON_RIGHT)
+                break;
             if (s->select && s->select(sel))
             {
                 refresh();

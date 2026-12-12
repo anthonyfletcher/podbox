@@ -323,6 +323,23 @@ Off keeps the rest of Vinyl with no noise.
 Adds the slow pitch wander of a turntable. Most easily heard on piano and
 long held notes.
 
+[valve amp]
+Adds the warmth of a valve amplifier: even-harmonic colour that grows on
+loud passages, with the peaks rounded. Subtle is a light touch; Hot is
+plainly coloured. Warm plays about 1 dB quieter than Off and Hot about
+2.5 dB, so the loudest peaks still fit.
+
+[valve sag]
+Lets loud hits dip briefly, as a valve amplifier's power supply gives way
+under them, so drums soften a little. Light dips up to 1.5 dB, Heavy up to
+3 dB; Off keeps the level steady.
+
+[valve drive]
+What drives the amplifier. Fixed colours each track by its own loudness,
+whatever the volume. With Volume also follows the volume control, as a real
+amplifier does: turning up adds colour, turning down takes it away. On a
+dock, car or USB DAC it acts as Fixed.
+
 [eq enabled]
 Master switch for the ten-band equaliser. Changing a band in Edit EQ, or
 choosing a preset, switches it on.
@@ -1303,6 +1320,28 @@ the artwork has most of; Light and Dark always take the lighter or the darker.
 
 Light keeps a light theme light whatever is playing; the text is then the
 darker colour, which may be harder to read where a skin draws it over the art.
+
+[screen colour]
+Changes the whole screen on its way to the panel, whatever the theme draws.
+Night keeps the reds and takes out much of the blue and some of the green,
+for a warmer screen in the dark; Auto Night does that between Night From and
+Night Until, fading in and out. Black and White shows every colour as a grey.
+Videos are shown as they are. Not on the iPod 4G, whose screen is grey
+already.
+
+[night warmth]
+How warm Night makes the screen, as the colour temperature of its white:
+lower is warmer, with less blue. 4400 K is gentle; below 3000 K whites turn
+orange and blues lose their shading.
+
+[night from]
+When Auto Night starts warming the screen, by the player's clock. It fades
+in over up to a minute; with the screen off it is simply there when it
+wakes.
+
+[night until]
+When Auto Night ends, by the player's clock, fading back to the theme's own
+colours. Set it earlier than Night From for a night that runs past midnight.
 
 [dialog colours]
 How the confirmation and message boxes are coloured.
@@ -2388,12 +2427,13 @@ a phone.
 
 [action: System Info]
 The battery, CPU, memory, storage, running time and version, a card each:
-turn the wheel to move between them. The first four rings fill with the
-charge, the time the CPU ran fast, the music held in memory and the space
-used.
+turn the wheel to move between them. The first four bars fill with the
+charge, the CPU's load, the music held in memory and the space used. Load
+is a share of the CPU at full speed, so it stays low while the CPU runs
+unboosted.
 
-Select on Storage counts the free space again; on Running Time, clears the
-time of the current run (the longest run stays).
+Select on Running Time clears the time of the current run (the longest run
+stays).
 
 [action: Credits]
 The people who wrote Rockbox.

@@ -474,6 +474,18 @@ Mode says. Line Selector Colours needs a selector type that draws a coloured
 bar, and its Secondary Colour needs the gradient. Separator Colour needs Line
 Separator set above zero.
 
+### Appearance — Screen Colour
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Mode | Changes the whole screen on its way to the panel, whatever the theme draws. Night keeps the reds and takes out much of the blue and some of the green, for a warmer screen in the dark; Auto Night does that between Night From and Night Until, fading in and out. Black and White shows every colour as a grey. Videos are shown as they are. Not on the iPod 4G, whose screen is grey already. | Off |  |
+| Night Warmth | How warm Night makes the screen, as the colour temperature of its white: lower is warmer, with less blue. 4400 K is gentle; below 3000 K whites turn orange and blues lose their shading. | 4400 K |  |
+| Night From | When Auto Night starts warming the screen, by the player's clock. It fades in over up to a minute; with the screen off it is simply there when it wakes. | 22:00 |  |
+| Night Until | When Auto Night ends, by the player's clock, fading back to the theme's own colours. Set it earlier than Night From for a night that runs past midnight. | 07:00 |  |
+
+Night Warmth is listed only while Mode is Night or Auto Night, and Night From
+and Night Until only while it is Auto Night.
+
 ### Appearance — Interface Elements
 
 | Setting | What it does | Default | |
