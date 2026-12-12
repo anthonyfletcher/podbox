@@ -139,6 +139,9 @@
 #endif
 
 #include "iap.h"
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"
+#endif
 
 
 #define SCREEN_MAX_CHARS (LCD_WIDTH / SYSFONT_WIDTH)
@@ -2249,6 +2252,9 @@ static const struct {
 #endif
 #ifdef IPOD_ACCESSORY_PROTOCOL
         { "Serial iAP", dbg_iap, false, NULL },
+#endif
+#ifdef HAVE_BLUETOOTH
+        { "Bluetooth", bt_heap_info, false, NULL },
 #endif
 #ifdef HAVE_OUTPUT_SOUND
         { "Pretend output", dbg_pretend_output, false, NULL },

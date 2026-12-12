@@ -31418,3 +31418,190 @@
     card_as_main: "Put the card back to carry on"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_BLUETOOTH
+  desc: System > Bluetooth, and its on/off row
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_DEVICES
+  desc: System > Bluetooth: the list of headphones and speakers to connect
+  user: core
+  <source>
+    *: none
+    bluetooth: "Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ON_STARTUP
+  desc: System > Bluetooth: turn Bluetooth on at startup
+  user: core
+  <source>
+    *: none
+    bluetooth: "Enable on Startup"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Enable on Startup"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Enable on Startup"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_AUTO_OFF
+  desc: System > Bluetooth: turn off after this long with nothing connected
+  user: core
+  <source>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CODEC
+  desc: System > Bluetooth: the codec tried first
+  user: core
+  <source>
+    *: none
+    bluetooth: "Preferred Codec"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Preferred Codec"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Preferred Codec"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_LDAC_QUALITY
+  desc: System > Bluetooth: LDAC's bit rate
+  user: core
+  <source>
+    *: none
+    bluetooth: "LDAC Quality"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "LDAC Quality"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "LDAC Quality"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ADAPTIVE
+  desc: System > Bluetooth > LDAC Quality: follow the link
+  user: core
+  <source>
+    *: none
+    bluetooth: "Adaptive"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Adaptive"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Adaptive"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FORGET
+  desc: System > Bluetooth: remove paired devices
+  user: core
+  <source>
+    *: none
+    bluetooth: "Forget Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Forget Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Forget Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FORGET_CONFIRM
+  desc: System > Bluetooth > Forget Devices: asked before one goes
+  user: core
+  <source>
+    *: none
+    bluetooth: "Forget this device?"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Forget this device?"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Forget this device?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_NO_DEVICES
+  desc: System > Bluetooth > Forget Devices: there are none
+  user: core
+  <source>
+    *: none
+    bluetooth: "No paired devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "No paired devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "No paired devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_BLUETOOTH
+  desc: in Debug Logs: the Bluetooth log's switch
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </voice>
+</phrase>

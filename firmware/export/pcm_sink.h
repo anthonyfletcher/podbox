@@ -43,6 +43,9 @@ struct pcm_sink_ops {
     void (*unlock)(void);
     void (*play)(const void* addr, size_t size);
     void (*stop)(void);
+    /* Optional: the sink applies the volume itself, in centibels (Bluetooth
+     * absolute volume). NULL for the target's own volume. */
+    void (*set_volume)(int vol_l, int vol_r);
 };
 
 struct pcm_sink {
@@ -64,6 +67,9 @@ enum pcm_sink_ids {
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
     PCM_SINK_USB_HOST,
+#endif
+#ifdef HAVE_BLUETOOTH
+    PCM_SINK_BLUETOOTH,
 #endif
     PCM_SINK_NUM
 };

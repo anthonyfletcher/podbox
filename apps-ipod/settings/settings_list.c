@@ -81,6 +81,9 @@
 #include "lcd-colour.h"
 #include "system/screen_colour.h"
 #endif
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"           /* bt_power_setting_changed */
+#endif
 
 
 #define UNUSED {.RESERVED=NULL}
@@ -2921,6 +2924,29 @@ const struct settings_list settings[] = {
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_usb, LANG_DEBUG_LOG_USB, false,
                   "debug log usb", debug_log_callback),
+#endif
+#ifdef HAVE_BLUETOOTH
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
+                  debug_log_bluetooth, LANG_DEBUG_LOG_BLUETOOTH, false,
+                  "debug log bluetooth", debug_log_callback),
+    /* A setting rather than a menu action, so it can go on the Quick
+     * Screen and in Shortcuts */
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, bt_power,
+                  LANG_BLUETOOTH, false,
+                  "bluetooth", bt_power_setting_changed),
+    OFFON_SETTING(0, bt_on_startup, LANG_BLUETOOTH_ON_STARTUP, false,
+                  "bluetooth on startup", NULL),
+    INT_SETTING(F_TIME_SETTING, bt_auto_off, LANG_BLUETOOTH_AUTO_OFF, 10,
+                "bluetooth auto off", UNIT_MIN, 0, 60, 5,
+                formatter_time_unit_0_is_off, getlang_time_unit_0_is_off,
+                NULL),
+    CHOICE_SETTING(0, bt_codec, LANG_BLUETOOTH_CODEC, 0, "bluetooth codec",
+                   "auto,ldac,aptxhd,aptx,sbc", NULL, 5,
+                   ID2P(LANG_AUTO), "LDAC", "aptX HD", "aptX", "SBC"),
+    CHOICE_SETTING(0, bt_ldac_quality, LANG_BLUETOOTH_LDAC_QUALITY, 0,
+                   "bluetooth ldac quality", "adaptive,990,660,330", NULL, 4,
+                   ID2P(LANG_BLUETOOTH_ADAPTIVE), "990 kbps", "660 kbps",
+                   "330 kbps"),
 #endif
 
 

@@ -721,6 +721,10 @@ MENUITEM_SETTING(debug_log_artcache, &global_settings.debug_log_artcache, NULL);
 #ifdef HAVE_USBSTACK
 MENUITEM_SETTING(debug_log_usb, &global_settings.debug_log_usb, NULL);
 #endif
+#ifdef HAVE_BLUETOOTH
+MENUITEM_SETTING(debug_log_bluetooth, &global_settings.debug_log_bluetooth,
+                 NULL);
+#endif
 MENUITEM_SETTING(debug_log_battery, &global_settings.debug_log_battery, NULL);
 MENUITEM_SETTING(debug_log_playback, &global_settings.debug_log_playback,
                  NULL);
@@ -800,6 +804,9 @@ MAKE_MENU(debug_logs_menu, ID2P(LANG_DEBUG_LOG), debug_logs_menu_callback,
 #ifdef HAVE_USBSTACK
             &debug_log_usb,
 #endif
+#ifdef HAVE_BLUETOOTH
+            &debug_log_bluetooth,
+#endif
             &debug_log_battery,
             &debug_log_playback,
             &debug_log_skin,
@@ -808,6 +815,41 @@ MAKE_MENU(debug_logs_menu, ID2P(LANG_DEBUG_LOG), debug_logs_menu_callback,
             &debug_log_left,
             &debug_log_files,
             &debug_log_all_off_func);
+
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"
+
+static int bt_devices(void)
+{
+    bt_scan();
+    return 0;
+}
+
+/* LDAC Quality does nothing while another codec is chosen */
+static int bt_ldac_callback(int action, const struct menu_item_ex *this_item,
+                            struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && global_settings.bt_codec > 1)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_SETTING(bt_power, &global_settings.bt_power, NULL);
+MENUITEM_FUNCTION(bt_devices_item, 0, ID2P(LANG_BLUETOOTH_DEVICES),
+                  bt_devices, NULL, Icon_NOICON);
+MENUITEM_SETTING(bt_on_startup, &global_settings.bt_on_startup, NULL);
+MENUITEM_SETTING(bt_auto_off, &global_settings.bt_auto_off, NULL);
+MENUITEM_SETTING(bt_codec, &global_settings.bt_codec, NULL);
+MENUITEM_SETTING(bt_ldac_quality, &global_settings.bt_ldac_quality,
+                 bt_ldac_callback);
+MENUITEM_FUNCTION(bt_forget_item, 0, ID2P(LANG_BLUETOOTH_FORGET),
+                  bt_forget_devices, NULL, Icon_NOICON);
+MAKE_MENU(bluetooth_menu, ID2P(LANG_BLUETOOTH), 0, Icon_NOICON,
+          &bt_power, &bt_devices_item, &bt_on_startup, &bt_auto_off,
+          &bt_codec, &bt_ldac_quality, &bt_forget_item);
+#endif
 
 /* What the player does when something is plugged into it. */
 MAKE_MENU(usb_menu, ID2P(LANG_USB), 0, Icon_NOICON,
@@ -1420,6 +1462,9 @@ MAKE_MENU(library_menu, ID2P(LANG_LIBRARY), 0, Icon_Playlist,
 MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
           0, Icon_System_menu,
             &usb_menu,
+#ifdef HAVE_BLUETOOTH
+            &bluetooth_menu,
+#endif
 #ifdef HAVE_ACCESSORIES_MENU
             &accessories_menu,
 #endif

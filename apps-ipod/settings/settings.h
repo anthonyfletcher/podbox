@@ -1147,6 +1147,14 @@ struct user_settings
 #endif
 #ifdef HAVE_USBSTACK
     bool debug_log_usb;         /* keep the USB log's file current */
+#ifdef HAVE_BLUETOOTH
+    bool debug_log_bluetooth;   /* bluetooth.log, and bt_hci.pcap */
+    bool bt_power;              /* on; mirrors the radio, false at boot */
+    bool bt_on_startup;         /* turn on at boot */
+    int bt_auto_off;            /* minutes with no connection, 0 never */
+    int bt_codec;               /* 0 auto, 1 LDAC, 2 aptX HD, 3 aptX, 4 SBC */
+    int bt_ldac_quality;        /* 0 adaptive, 1 990, 2 660, 3 330 kbps */
+#endif
 #endif
 
     unsigned char ui_vp_config[64]; /* viewport string for the lists */

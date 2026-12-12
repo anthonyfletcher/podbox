@@ -8,25 +8,34 @@ STARTUP(target/mips/ingenic_x1000/crt0.o)
 INPUT(target/mips/exception-mips.o)
 INPUT(target/mips/system-mips.o)
 
+#ifndef BT_HEAP_SIZE
+# define BT_HEAP_SIZE 0
+#endif
+
 #ifdef BOOTLOADER
 # undef PLUGIN_BUFFER_SIZE
 # undef CODEC_SIZE
+# undef BT_HEAP_SIZE
 # define PLUGIN_BUFFER_SIZE 0
 # define CODEC_SIZE 0
+# define BT_HEAP_SIZE 0
 # if defined(HAVE_INIT_ATTR)
 /* This needs to be fixed for the bootloader */
 #  error "bootloader does not support INIT_ATTR"
 # endif
 #endif
 
-/* End of the audio buffer, where the codec buffer starts */
-#define ENDAUDIOADDR (X1000_DRAM_END - PLUGIN_BUFFER_SIZE - CODEC_SIZE)
+/* End of the audio buffer, where the Bluetooth heap starts */
+#define ENDAUDIOADDR (X1000_DRAM_END - PLUGIN_BUFFER_SIZE - CODEC_SIZE - BT_HEAP_SIZE)
+
+/* Where the Bluetooth heap ends, and the codec buffer starts */
+#define ENDBTADDR    (ENDAUDIOADDR + BT_HEAP_SIZE)
 
 /* Where the codec buffer ends, and the plugin buffer starts */
-#define ENDCODECADDR  (ENDAUDIOADDR + CODEC_SIZE)
+#define ENDCODECADDR  (ENDBTADDR + CODEC_SIZE)
 
 /* Place init code in the codec buffer */
-#define INIT_BASE   ENDAUDIOADDR
+#define INIT_BASE   ENDBTADDR
 #define INIT_SIZE   CODEC_SIZE
 
 MEMORY
@@ -145,7 +154,10 @@ SECTIONS
     } > DRAM
 
     audiobufend = ENDAUDIOADDR;
-    codecbuf = ENDAUDIOADDR;
+#ifdef HAVE_BLUETOOTH
+    btbuf = ENDAUDIOADDR;
+#endif
+    codecbuf = ENDBTADDR;
     pluginbuf = ENDCODECADDR;
 
     /DISCARD/ :

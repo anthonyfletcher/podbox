@@ -706,6 +706,20 @@ Shadow Colour only while there is a shadow to colour.
 |---|---|---|---|
 | Start Automatically | On, a USB DAC plugged into the dock connector takes over playback, and unplugging it hands playback back to the headphone socket, paused as Pause on Unplug says. It is looked for only when no computer answers within two seconds, and not while a dock is talking to the player. The check needs a charger's power, such as a USB-C splitter with a charger in it. A DAC on its own supply with nothing else on the cable goes unnoticed: use Turn On beside this. Off leaves every cable to the computer and charging. | On |  |
 
+### System — Bluetooth
+
+On the HiFi Walker H2.
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Bluetooth | Turns the Bluetooth radio on and connects the headphones or speaker last used. Playback moves to them once they connect, and back to the headphone socket, paused, when they go. The radio costs battery while it is on. It needs the radio's patch from the player's own firmware, copied to the .rockbox/bluetooth folder; without it Bluetooth stays off. For now it works on the newest hardware revision only. | Off |  |
+| Enable on Startup | Turns Bluetooth on at every startup and connects the headphones or speaker last used. It happens in the background, so startup does not wait for it. | Off |  |
+| Auto Off When Idle | Turns Bluetooth off after this long with nothing connected, to save the battery. Off keeps it on until it is turned off by hand. | 10 min |  |
+| Preferred Codec | The codec tried first when headphones connect. If they do not take it, the others are tried from the best down to SBC, which every pair takes; Auto starts from the best. LDAC and aptX cost more processing, and so more battery, than SBC. | Auto | **Adv** |
+| LDAC Quality | LDAC's bit rate. Adaptive lowers it when the link struggles and raises it again when it recovers. A fixed rate sounds the same throughout, but can drop out at a distance or through a pocket. | Adaptive | **Adv** |
+
+**Devices** turns Bluetooth on and searches for headphones and speakers nearby, listed below the ones already paired. Select one to connect to it, pairing first if it is new; hold Select on the one connected to disconnect it. **Forget Devices** lists the paired headphones and speakers. Select one to remove its pairing, so it has to pair again before it can connect.
+
 ### System — Accessories
 
 | Setting | What it does | Default | |
@@ -808,6 +822,7 @@ restart, which costs battery life: restart the player afterwards.
 | Database Log | Writes database scan progress to tagcache.log in the .rockbox/logs folder. For working out why a track is missing from the database. Lines wait in memory until the disk is about to sleep, so a crash can lose the last few. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Album Art Log | Writes thumbnail generation to art.log in the .rockbox/logs folder, with a line for each album or artist left without art and the reason. For working out why a particular album has no art. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | USB and Accessory Log | Writes every USB connection step to usb.log in the .rockbox/logs folder, without the USB Log debug screen open, and every message a dock or car exchanges, over USB or the dock connector's serial pins. For working out why a computer, dock or car will not connect. It writes to the disk whenever the log grows, and connection steps wait for the log to reach the disk, which can slow them. With a car, it also records every five seconds how much audio the car took. Switches itself off after the time set in Switch Off After. | No | **Adv** |
+| Bluetooth Log | Writes Bluetooth's steps, and the radio's own errors and warnings, to bluetooth.log in the .rockbox/logs folder, and each start's radio traffic to bt_hci.pcap in the .rockbox folder, for Wireshark. For working out why headphones will not pair, connect or play. Each line reaches the disk at once. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Battery Log | Writes a line a minute to battery.csv in the .rockbox/logs folder: the battery voltage and level, and how much of the minute was spent playing, boosted, with the backlight or screen on, and with the disk running. For working out what a fast drain was spent on. The log waits until the disk is about to sleep, so it never spins the disk up itself. It costs a little CPU every tick, and switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Playback Error Log | Writes a line to playback_errors.log in the .rockbox/logs folder for every track playback skips or cannot finish, saying why: the file would not open, had no codec, or the codec failed. For working out why tracks skip. Also each cover Now Playing loads, written before it is decoded, so a cover that never appears, or a freeze while one loads, is the last line. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Theme Log | Writes a line to theme.log in the .rockbox/logs folder for each skin file a theme loads: whether it loaded and how much memory it took, and any font or bitmap that would not load. For working out why a theme looks wrong or will not load. A skin that does not parse is logged without its line; CheckWPS gives that. Each line reaches the disk at once, so a theme change is a little slower. Switches itself off after the time set in Switch Off After. | No | **Adv** |

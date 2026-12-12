@@ -472,6 +472,15 @@ iap/iap-chapters.c
 iap/iap-library.c
 #endif
 
+#ifdef HAVE_BLUETOOTH
+bluetooth/bt.c
+bluetooth/hfp_at.c
+bluetooth/codecs/sbc.c
+bluetooth/codecs/ldac.c
+bluetooth/codecs/aptx.c
+bluetooth/codecs/aptx_hd.c
+#endif
+
 /* Simulator shims -- symbols a sim build has no hardware or firmware for.
  * See sim/README.md. Nothing here reaches a hardware build. */
 #ifdef SIMULATOR

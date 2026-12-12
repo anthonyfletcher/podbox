@@ -593,6 +593,9 @@ static void init_tagcache(void)
 
 
 #include "errno.h"
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"
+#endif
 
 #ifndef SIMULATOR
 /* The main stack sits directly above the thread table, so an overflow
@@ -876,6 +879,9 @@ static void init(void)
 #endif
 #if defined(CPU_PP502x) || CONFIG_CPU == S5L8702
     hang_catch_init();
+#endif
+#ifdef HAVE_BLUETOOTH
+    bt_init();  /* Enable on Startup runs in its own thread */
 #endif
 }
 

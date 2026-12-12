@@ -299,3 +299,7 @@ usbdac
 #if defined(HAVE_HOTSWAP_STORAGE_AS_MAIN)
 card_as_main
 #endif
+
+#if defined(HAVE_BLUETOOTH)
+bluetooth
+#endif
