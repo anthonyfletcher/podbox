@@ -122,6 +122,15 @@ static const struct button_mapping button_context_tree_scroll_lr[]  = {
 }; /* button_context_tree_scroll_lr */
 
 static const struct button_mapping button_context_wps[]  = {
+#if CONFIG_KEYPAD == EROSQ_PAD
+    /* The H2's centre is marked Play, and its Menu button opens the track's
+     * menu; Back leaves for the menus */
+    { ACTION_WPS_PLAY,          PAD_OK|BUTTON_REL,           PAD_OK },
+    { ACTION_WPS_STOP,          PAD_OK|BUTTON_REPEAT,        PAD_OK },
+    { ACTION_WPS_CONTEXT,       PAD_PLAY|BUTTON_REL,         PAD_PLAY },
+    { ACTION_WPS_QUICKSCREEN,   PAD_PLAY|BUTTON_REPEAT,      PAD_PLAY },
+    { ACTION_WPS_MENU,          PAD_BACK|BUTTON_REL,         PAD_BACK },
+#else
     { ACTION_WPS_PLAY,      PAD_PLAY|BUTTON_REL,         PAD_PLAY },
 #ifdef HAVE_IDLE_SLEEP
     /* Stop acts as Play is let go: held on into the sleep, its release is
@@ -133,6 +142,11 @@ static const struct button_mapping button_context_wps[]  = {
 #else
     { ACTION_WPS_STOP,      PAD_PLAY|BUTTON_REPEAT,      PAD_PLAY },
 #endif
+    { ACTION_WPS_BROWSE,    PAD_OK|BUTTON_REL,           PAD_OK },
+    { ACTION_WPS_CONTEXT,   PAD_OK|BUTTON_REPEAT,        PAD_OK },
+    { ACTION_WPS_MENU,          PAD_BACK|BUTTON_REL,         PAD_BACK },
+    { ACTION_WPS_QUICKSCREEN,   PAD_BACK|BUTTON_REPEAT,      PAD_BACK },
+#endif /* CONFIG_KEYPAD */
     { ACTION_WPS_SKIPPREV,  BUTTON_LEFT|BUTTON_REL,         BUTTON_LEFT },
     { ACTION_WPS_SEEKBACK,  BUTTON_LEFT|BUTTON_REPEAT,      BUTTON_NONE },
     { ACTION_WPS_STOPSEEK,  BUTTON_LEFT|BUTTON_REL,         BUTTON_LEFT|BUTTON_REPEAT },
@@ -149,11 +163,7 @@ static const struct button_mapping button_context_wps[]  = {
     { ACTION_WPS_VOLUP,     BUTTON_VOL_UP,                      BUTTON_NONE },
     { ACTION_WPS_VOLUP,     BUTTON_VOL_UP|BUTTON_REPEAT,        BUTTON_NONE },
 #endif
-    { ACTION_WPS_BROWSE,    PAD_OK|BUTTON_REL,           PAD_OK },
-    { ACTION_WPS_CONTEXT,   PAD_OK|BUTTON_REPEAT,        PAD_OK },
     { ACTION_WPS_HOTKEY,        PAD_OK|PAD_PLAY,      BUTTON_NONE },
-    { ACTION_WPS_MENU,          PAD_BACK|BUTTON_REL,         PAD_BACK },
-    { ACTION_WPS_QUICKSCREEN,   PAD_BACK|BUTTON_REPEAT,      PAD_BACK },
 
     LAST_ITEM_IN_LIST,
 }; /* button_context_wps */
@@ -515,9 +525,14 @@ const struct button_mapping* get_context_mapping(int context)
     switch (context)
     {
         case CONTEXT_STD:
+#if CONFIG_KEYPAD == EROSQ_PAD
+            /* The H2's Back button always goes back a level */
+            return button_context_menu_back;
+#else
             if (global_settings.menu_button)
                 return button_context_menu_back;
             return button_context_standard;
+#endif
         case CONTEXT_STD_TABLE:
             return button_context_standard;
         case CONTEXT_WPS:
