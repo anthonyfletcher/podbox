@@ -44,6 +44,10 @@ static const struct tag_info custom_tags[] =
     TAG(SKIN_TOKEN_QS_BUTTON_LEFT,     "Qkl", "",    SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_QS_BUTTON_RIGHT,    "Qkr", "",    SKIN_REFRESH_DYNAMIC),
     TAG(SKIN_TOKEN_QS_BUTTON_BOTTOM,   "Qkb", "",    SKIN_REFRESH_DYNAMIC),
+    /* Bluetooth's state, numbered as BlackIsBlack's port numbers it so its
+     * themes still work, with searching added after: 0 off, 1 on, 2
+     * connected, 3 streaming, 4 searching. 0 on a player without it. */
+    TAG(SKIN_TOKEN_BLUETOOTH_STATUS,   "Bt", "",     SKIN_REFRESH_DYNAMIC),
     /* The wrap argument is lowercase 's' for the same reason as the filter
      * chain after it: upstream's 'S' would make the arguments past it
      * reachable only by also writing wrap or nowrap.

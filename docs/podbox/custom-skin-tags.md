@@ -52,6 +52,7 @@ preceding group repeats.
 | [`%bsp`](#bsp--sleep-timer-remaining-as-a-percentage) | sleep timer remaining, as a percentage |
 | [`%prb`, `%pbp`](#prb--pbp--the-audiobooks-time-left-and-how-much-is-heard) | the audiobook's time left, and how much is heard |
 | [`%ms`](#ms--scrubbing) | the wheel is moving the play position |
+| [`%Bt`](#bt--bluetooth) | Bluetooth off, on, connected, streaming or searching |
 | [`%lb`](#lb--background-index-building) | background work running |
 | [`%lw`](#lw--foreground-work-in-progress) | foreground work running |
 | [`%la`](#la--animated-spinner-frame) | spinner frame |
@@ -516,6 +517,19 @@ firmware swaps the progress bar for a scrubber:
 
 ```
 %?ms<%xd(Scrubber)|%xd(Bar)>%pb(10,200,300,8)
+```
+
+### `%Bt` — Bluetooth
+
+Bluetooth's state as a number: `0` off, `1` on with nothing connected, `2`
+connected, `3` streaming to the device, `4` searching for devices. As a
+conditional it picks the branch one past the number, so `%?Bt<…|…|…|…|…>`
+takes five branches in that order. It is `0` on a player without Bluetooth,
+so a theme for several players can carry it. The first four numbers are the
+ones the earlier H2 Bluetooth builds used, so their themes still work.
+
+```
+%?Bt<|%xd(BtOn)|%xd(BtLinked)|%xd(BtLinked)|%xd(BtSearch)>
 ```
 
 ### `%lb` — background index building

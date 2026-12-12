@@ -212,6 +212,7 @@ const CUSTOM = {
   Qkl:["","The button for the quickscreen's left side, as %Qkt"],
   Qkr:["","The button for the quickscreen's right side, as %Qkt"],
   Qkb:["","The button for the quickscreen's bottom side, as %Qkt"],
+  Bt:["","Bluetooth: 0 off, 1 on, 2 connected, 3 streaming, 4 searching; always 0 on a player without it"],
   prb:["","Time left in the playing audiobook, at Spoken Word Speed; empty for anything else"],
   pbp:["","How much of the playing audiobook is heard, 0–100; empty for anything else"],
   bsp:["","Sleep timer left, 0–100 of the length it started from"],
@@ -1735,6 +1736,7 @@ const COND_INDEX = {
   cs: e => e.st.screen + 1,
   rr: e => e.st.rating + 1,
   Qkt: () => 1, Qkl: () => 1, Qkr: () => 1, Qkb: () => 1,
+  Bt: () => 1,
   /* Equal parts of 0-100, lowest first; no timer falls through to the
      empty-value rule and takes the last branch, as on the player. */
   bsp: (e, num) => { const p = sleepPercent(e.st);
@@ -1896,6 +1898,8 @@ function evalTag(n, env) {
     case "ms": return st.scrubbing ? "s" : "";
     /* The previewed iPod's sides are its wheel's edges */
     case "Qkt": case "Qkl": case "Qkr": case "Qkb": return "0";
+    /* The previewed iPod has no Bluetooth */
+    case "Bt": return "0";
     case "Tl": return (st.idle || 0) < (argNum(n, 0, env) || 0) ? "t" : "";
     case "cs": return String(st.screen);
     /* clock */

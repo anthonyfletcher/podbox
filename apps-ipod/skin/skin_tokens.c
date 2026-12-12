@@ -87,6 +87,9 @@
 #include "screens/playback/wps.h"
 #include "screens/browse/book_shelf.h"  /* %prb, %pbp */
 #include "screens/playback/quick_screen.h"  /* %Qkt, %Qkl, %Qkr, %Qkb */
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"            /* %Bt */
+#endif
 
 #define NOINLINE __attribute__ ((noinline))
 
@@ -2196,6 +2199,18 @@ const char *get_token_value(struct gui_wps *gwps,
                 QUICKSCREEN_BOTTOM);
             itoa_buf(buf, buf_size, b);
             numeric_ret = b + 1;
+            numeric_buf = buf;
+            goto gtv_ret_numeric_tag_info;
+        }
+        case SKIN_TOKEN_BLUETOOTH_STATUS:
+        {
+#ifdef HAVE_BLUETOOTH
+            int bt = bt_get_status_level();
+#else
+            int bt = 0;
+#endif
+            itoa_buf(buf, buf_size, bt);
+            numeric_ret = bt + 1;
             numeric_buf = buf;
             goto gtv_ret_numeric_tag_info;
         }

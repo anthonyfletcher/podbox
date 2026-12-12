@@ -56,6 +56,7 @@
 #define SKIN_TOKEN_QS_BUTTON_LEFT   (SKIN_TOKEN_CUSTOM_BASE + 36)
 #define SKIN_TOKEN_QS_BUTTON_RIGHT  (SKIN_TOKEN_CUSTOM_BASE + 37)
 #define SKIN_TOKEN_QS_BUTTON_BOTTOM (SKIN_TOKEN_CUSTOM_BASE + 38)
+#define SKIN_TOKEN_BLUETOOTH_STATUS (SKIN_TOKEN_CUSTOM_BASE + 34)
 
 /* %LH's fields: what its word names, held in the token's value */
 enum browser_header_field {

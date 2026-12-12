@@ -1026,10 +1026,13 @@ int bt_get_battery(void)
     return bt_batt_pct;
 }
 
+/* %Bt: 0 off, 1 on, 2 connected, 3 streaming, 4 searching */
 int bt_get_status_level(void)
 {
     if (!bt_is_enabled())
         return 0;
+    if (bt_discovering)
+        return 4;
     if (!bt_connected)
         return 1;
     return bt_current_state == ESP_A2D_AUDIO_STATE_STARTED ? 3 : 2;
