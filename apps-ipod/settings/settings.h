@@ -1164,6 +1164,9 @@ struct user_settings
     char theme_toggle[THEME_OPTION_KEY_MAX + 1 + MAX_PATHNAME + 1];
     /* Has the root been customized from the .cfg file? false = no, true = loaded from cfg */
     bool root_menu_customized;
+    /* The same, for each of the two reorderable menus */
+    bool settings_menu_order_customized;
+    bool wps_context_menu_order_customized;
     bool shortcuts_replaces_qs;
     bool remember_list_positions;   /* lists and menus open where left */
     bool menu_returns_to_top;       /* Menu lands on the main menu's top */
@@ -1208,6 +1211,126 @@ struct user_settings
     int usb_mode;
     int playback_log; /* 0=off, 1=generic (ROCKBOX_DIR/playback.log),
                          2=Audioscrobbler (/.scrobbler.log) */
+
+    /* One flag per menu of the m6 order tables: true when its cfg line was
+       loaded. Appended here, never reordered: config.cfg names each line. */
+    bool menu_order_settings_album_covers_filter_menu_customized;
+    bool menu_order_settings_album_covers_menu_customized;
+    bool menu_order_settings_album_covers_sort_menu_customized;
+    bool menu_order_settings_art_cache_menu_customized;
+    bool menu_order_settings_carousel_appearance_link_customized;
+    bool menu_order_settings_carousel_appearance_menu_customized;
+    bool menu_order_settings_backlight_menu_customized;
+    bool menu_order_settings_peak_meter_menu_customized;
+    bool menu_order_settings_scroll_settings_menu_customized;
+    bool menu_order_settings_sel_backlight_customized;
+    bool menu_order_settings_equalizer_menu_customized;
+    bool menu_order_settings_accessories_menu_customized;
+    bool menu_order_settings_album_sort_menu_customized;
+    bool menu_order_settings_autoresume_menu_customized;
+    bool menu_order_settings_car_adapter_mode_menu_customized;
+    bool menu_order_settings_debug_logs_menu_customized;
+    bool menu_order_settings_extra_rows_menu_customized;
+    bool menu_order_settings_file_menu_customized;
+    bool menu_order_settings_file_sort_menu_customized;
+    bool menu_order_settings_keyclick_menu_customized;
+    bool menu_order_settings_language_menu_customized;
+    bool menu_order_settings_library_menu_customized;
+    bool menu_order_settings_limits_menu_customized;
+    bool menu_order_settings_liner_notes_menu_customized;
+    bool menu_order_settings_maintenance_menu_customized;
+    bool menu_order_settings_music_menu_customized;
+    bool menu_order_settings_music_sort_menu_customized;
+    bool menu_order_settings_playlist_engine_menu_customized;
+    bool menu_order_settings_power_menu_customized;
+    bool menu_order_settings_search_menu_customized;
+    bool menu_order_settings_sleep_timer_menu_customized;
+    bool menu_order_settings_startup_shutdown_menu_customized;
+    bool menu_order_settings_storage_menu_customized;
+    bool menu_order_settings_system_menu_customized;
+    bool menu_order_settings_tagcache_menu_customized;
+    bool menu_order_settings_tv_out_menu_customized;
+    bool menu_order_settings_usb_dac_menu_customized;
+    bool menu_order_settings_usb_menu_customized;
+    bool menu_order_settings_viewers_menu_customized;
+    bool menu_order_settings_voice_settings_menu_customized;
+    bool menu_order_settings_wps_appearance_link_customized;
+    bool menu_order_settings_wps_appearance_menu_customized;
+    bool menu_order_settings_wps_settings_customized;
+    bool menu_order_settings_lyric_viewer_menu_customized;
+    bool menu_order_settings_manage_settings_customized;
+    bool menu_order_settings_crossfade_settings_menu_customized;
+    bool menu_order_settings_ff_rewind_settings_menu_customized;
+    bool menu_order_settings_playback_settings_customized;
+    bool menu_order_settings_replaygain_settings_menu_customized;
+    bool menu_order_settings_unplug_menu_customized;
+    bool menu_order_settings_currentplaylist_settings_menu_customized;
+    bool menu_order_settings_playlist_options_customized;
+    bool menu_order_settings_playlist_settings_customized;
+    bool menu_order_settings_viewer_settings_menu_customized;
+    bool menu_order_settings_lib_menu_customized;
+    bool menu_order_settings_compressor_menu_customized;
+    bool menu_order_settings_crossfeed_menu_customized;
+    bool menu_order_settings_dock_sound_menu_customized;
+    bool menu_order_settings_edit_dock_menu_customized;
+    bool menu_order_settings_edit_usb_dac_menu_customized;
+    bool menu_order_settings_effects_menu_customized;
+    bool menu_order_settings_output_quality_menu_customized;
+    bool menu_order_settings_outputs_menu_customized;
+    bool menu_order_settings_room_menu_customized;
+    bool menu_order_settings_sound_settings_customized;
+    bool menu_order_settings_spatial_menu_customized;
+    bool menu_order_settings_surround_menu_customized;
+    bool menu_order_settings_usb_dac_sound_menu_customized;
+    bool menu_order_settings_spun_menu_customized;
+    bool menu_order_settings_text_viewer_menu_customized;
+    bool menu_order_settings_activity_indicators_menu_customized;
+    bool menu_order_settings_appearance_menu_customized;
+    bool menu_order_settings_art_rows_menu_customized;
+    bool menu_order_settings_colours_menu_customized;
+    bool menu_order_settings_context_menus_menu_customized;
+    bool menu_order_settings_dialog_settings_customized;
+    bool menu_order_settings_elements_menu_customized;
+    bool menu_order_settings_lss_settings_customized;
+    bool menu_order_settings_menus_menu_customized;
+    bool menu_order_settings_music_appearance_menu_customized;
+    bool menu_order_settings_scrollbar_menu_customized;
+    bool menu_order_settings_skins_menu_customized;
+    bool menu_order_settings_time_menu_customized;
+    bool menu_order_context_wps_playlist_menu_customized;
+    bool menu_order_context_queue_menu_customized;
+    bool menu_order_context_browser_playlist_menu_customized;
+    bool menu_order_context_cat_playlist_menu_customized;
+    bool menu_order_context_book_cat_menu_customized;
+    bool menu_order_context_set_as_dir_menu_customized;
+    bool menu_order_context_more_menu_customized;
+    bool menu_order_context_manage_menu_customized;
+    bool menu_order_context_wps_more_menu_customized;
+    bool menu_order_context_browser_context_menu_customized;
+    bool menu_order_context_now_playing_rows_customized;
+    bool menu_order_context_track_rows_customized;
+    bool menu_order_context_album_rows_customized;
+    bool menu_order_context_artist_rows_customized;
+    bool menu_order_context_folder_rows_customized;
+    bool menu_order_context_audiobook_rows_customized;
+    bool menu_order_context_podcast_rows_customized;
+    bool menu_order_context_book_rows_customized;
+    /* The m8 hide/order lines: one stored flag per new cfg line, appended
+     * here in the order settings_list.c registers them. */
+    bool settings_hidden_rows_customized;
+    bool music_menu_order_customized;
+    bool menu_hidden_context_wps_playlist_menu_customized;
+    bool menu_hidden_context_queue_menu_customized;
+    bool menu_hidden_context_browser_playlist_menu_customized;
+    bool menu_hidden_context_cat_playlist_menu_customized;
+    bool menu_hidden_context_book_cat_menu_customized;
+    bool menu_hidden_context_set_as_dir_menu_customized;
+    bool menu_hidden_context_more_menu_customized;
+    bool menu_hidden_context_manage_menu_customized;
+    bool menu_hidden_context_wps_more_menu_customized;
+    bool menu_hidden_context_browser_context_menu_customized;
+    /* m9: the Edit Context Menus picker's own order, appended last. */
+    bool menu_order_settings_edit_context_menus_menu_customized;
 };
 
 /* global settings */

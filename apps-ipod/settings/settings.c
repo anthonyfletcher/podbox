@@ -44,6 +44,7 @@
 #include "crc32.h"
 #include "sound.h"
 #include "settings.h"
+#include "settings/menu_order_tables.h"
 #include "debug.h"
 #include "usb.h"
 #include "iap.h"
@@ -253,6 +254,13 @@ void settings_load(void)
     logf("\r\n%s()\r\n", __func__);
     debug_available_settings();
     mutex_init(&settings_line_mtx);
+
+    /* Bind every reorderable menu to its live rows before any saved order is
+     * parsed, so menu_order_cfg_load() applies to bound rows. A cold boot
+     * whose config has no `menu order ...` line yet has no loader to do it,
+     * and the Edit Context Menus picker's Move and Load Default would be
+     * missing until some other menu's line loaded. */
+    menu_order_bind_menus();
 
     /* make temp files current make current files .old */
     rename_temp_file(RESUMEFILE_TEMP, RESUMEFILE, RESUMEFILE".old");

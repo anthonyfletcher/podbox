@@ -61,10 +61,23 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
 - Your appearance changes are saved with the theme you made them in, so switch back to a theme
   and your changes come with it, and a theme never picks up changes made in another
   - Reset them with `Settings > Appearance > Forget My Changes`
-- Choose what is on the main menu and in what order, including items promoted from the Music menu
+- Choose what is on the main menu and in what order, including items promoted from the Music
+  menu
   - `Settings > Appearance > Menus > Edit Main Menu`
-- Choose what is in the Music menu and all the context menus
-  - `Settings > Appearance > Menus`
+- Choose what is on the Settings screen and in what order, turning rows off in both
+  Settings Modes; `Load Default Configuration` there puts the rows back and turns them on
+  - `Settings > Appearance > Menus > Edit Settings Menu`
+- Reorder the rows of any Settings submenu or context menu: hold `Select` on a row, choose
+  `Move`, turn the wheel and press `Select` to drop it; the order is kept across restarts. In a
+  Settings submenu or a context menu editor, `Load Default Configuration` on the same long
+  press puts that menu's rows back in their starting order
+- Choose what is in the Music menu and in every context menu, turning rows on and off and
+  reordering them in each menu's own editor
+  - `Settings > Appearance > Menus > Edit Context Menus`
+- Reorder the Now Playing screen's context menu: hold `Select` on a row and select `Move`, then
+  turn the wheel; the order is kept across restarts
+  - Hide a row the same way; `Settings > Appearance > Menus > Edit Context Menus > Now Playing Menu`
+    is where it comes back
 - Change a theme's configuration on the player
   - `Settings > Appearance > Theme Options`, when the theme offers them.
   - Put an option on a Now Playing button: hold `Select` on it, select `Assign to Button`, then

@@ -46,6 +46,7 @@
 #include "settings/settings.h"
 #include "settings/settings_list.h"
 #include "settings/settings_tags.h"
+#include "settings/menu_order.h"
 #include "option_select.h"
 #include "speech/talk.h"
 #include "lang.h"
@@ -70,6 +71,12 @@
 #include "skin/statusbar_skinned.h"
 
 #include "draw/icon_bitmaps.h"
+
+/* main_menu.c: the Settings tree and the live order behind it. The tree's
+ * rows are permuted in place, so a row's default index is order[position],
+ * never the position itself. */
+extern const struct menu_item_ex main_menu_;
+extern struct menu_order settings_menu_order;
 
 /* gui api */
 #include "list.h"
@@ -492,12 +499,34 @@ void menu_set_row_hiding(const struct menu_row_hiding *hiding)
 /* The root menu row being moved */
 static const struct menu_item_ex *carried;
 static void (*carry_dropped)(const struct menu_item_ex *item);
+/* The descriptor a generic select-hold carry moves rows for, or NULL for
+ * the root menu's and the WPS context menu's carries. carry_step swaps its
+ * order with the rows, so the descriptor is committed as the row goes. */
+static struct menu_order *carried_order;
+
+static void menu_order_carry_dropped(const struct menu_item_ex *item)
+{
+    (void)item;
+    if (carried_order)
+        menu_order_apply(carried_order);
+    settings_save();
+}
+
+/* Load Default Configuration on a bound menu: its default order back,
+ * applied to its rows and saved. */
+static void menu_order_load_default(struct menu_order *desc)
+{
+    menu_order_cfg_set_default(desc);
+    menu_order_apply(desc);
+    settings_save();
+}
 
 void menu_carry(const struct menu_item_ex *item,
                 void (*dropped)(const struct menu_item_ex *item))
 {
     carried = item;
     carry_dropped = dropped;
+    carried_order = NULL;
 }
 
 static bool is_carried(int selected_item, const struct menu_item_ex *menu)
@@ -511,6 +540,11 @@ static bool is_carried(int selected_item, const struct menu_item_ex *menu)
 static void carry_step(const struct menu_item_ex *menu, int from, int to)
 {
     const struct menu_item_ex **sub = menu->submenus;
+    /* A bound menu's descriptor swaps with its rows below; an unbound menu
+     * (the root menu, the WPS menu) has none and is left alone. */
+    struct menu_order *desc =
+        (menu->flags & MENU_TYPE_MASK) == MT_MENU
+            ? menu_order_of(menu->submenus) : NULL;
 
     while (from != to)
     {
@@ -519,6 +553,20 @@ static void carry_step(const struct menu_item_ex *menu, int from, int to)
 
         sub[current_subitems[from]] = sub[current_subitems[next]];
         sub[current_subitems[next]] = t;
+        if (desc && !desc->pending && desc->order && desc->applied
+            && current_subitems[from] < desc->count
+            && current_subitems[next] < desc->count)
+        {
+            unsigned char v = desc->order[current_subitems[from]];
+
+            desc->order[current_subitems[from]] =
+                desc->order[current_subitems[next]];
+            desc->order[current_subitems[next]] = v;
+            v = desc->applied[current_subitems[from]];
+            desc->applied[current_subitems[from]] =
+                desc->applied[current_subitems[next]];
+            desc->applied[current_subitems[next]] = v;
+        }
         from = next;
     }
 }
@@ -556,6 +604,16 @@ static int init_menu_lists(const struct menu_item_ex *menu,
                 continue;
             if (global_settings.settings_mode != SETTINGS_MODE_STANDARD
                 && (menu->submenus[i]->flags & MENU_STANDARD_ONLY))
+                continue;
+            /* A Settings-tree row shows only if it passes the mode filter
+             * above and is not switched off: the hide flag hides in both
+             * modes, keyed by the row's default index. No other menu
+             * consults it, and the Edit Settings Menu listing is its own
+             * list, never this one. */
+            if (menu == &main_menu_
+                && i < settings_menu_order.count
+                && settings_tree_row_hidden(
+                       settings_menu_order.order[i]))
                 continue;
             if (row_hiding && (menu->flags & MENU_EXITAFTERTHISMENU)
                 && row_hiding->hidden(menu->submenus[i]))
@@ -855,6 +913,7 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                     carried = NULL;
                     if (at != carry_from)
                         carry_dropped(item);
+                    carried_order = NULL;
                     /* Saving built the menu again, in this order */
                     for (i = 0; i < (int)MENU_GET_COUNT(menu->flags)
                                 && menu->submenus[i] != item; i++)
@@ -866,6 +925,7 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                 default:
                     carried = NULL;
                     carry_step(menu, at, carry_from);
+                    carried_order = NULL;
                     gui_synclist_select_item(&lists, carry_from);
                     title = init_title(menu, &icon, buf, sizeof buf);
                     gui_synclist_set_title(&lists, title, icon);
@@ -939,12 +999,82 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                         (type == MT_SETTING_W_TEXT || type == MT_SETTING) ?
                             find_setting(temp->variable) : NULL;
 
-                /* A context menu's own row offers only to be hidden */
+                /* A context menu's own row offers to be hidden, and on the
+                 * one menu that can be reordered, to be moved. */
                 bool hide_row = type != -1 && row_hiding
                                 && (menu->flags & MENU_EXITAFTERTHISMENU)
                                 && row_hiding->hideable(temp);
+                bool move_row = type != -1 && row_hiding
+                                && (menu->flags & MENU_EXITAFTERTHISMENU)
+                                && row_hiding->reorderable == menu;
+                /* A menu bound to an m6 order descriptor: its long press
+                 * offers Move beside whatever the row already offers. The
+                 * WPS menu's own path above stays the one that runs there. */
+                struct menu_order *bound_order = NULL;
+                if (type != -1
+                    && (menu->flags & MENU_TYPE_MASK) == MT_MENU)
+                    bound_order = menu_order_of(menu->submenus);
+                bool bound_default = bound_order
+                    && (bound_order->flags & MENU_ORDER_F_DEFAULT);
 
-                if (hide_row)
+                if (move_row)
+                {
+                    MENUITEM_STRINGLIST(row_op_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_HIDE_THIS_ROW),
+                                        ID2P(LANG_MOVE));
+                    MENUITEM_STRINGLIST(row_move_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_MOVE));
+                    const struct menu_item_ex *row_menu =
+                            hide_row ? &row_op_menu : &row_move_menu;
+                    int choice = do_menu(row_menu, NULL, NULL, false);
+
+                    if (hide_row && choice == 0)
+                        row_hiding->hide(temp);
+                    else if (choice == (hide_row ? 1 : 0))
+                    {
+                        menu_carry(temp, row_hiding->dropped);
+                        /* This menu is already up: its carry loop takes over
+                         * from the row that was picked up. */
+                        carry_from = gui_synclist_get_sel_pos(&lists);
+                    }
+                    /* Built again below, without a hidden row and with its
+                     * own row mapping back under the carry */
+                    current_submenus_menu = NULL;
+                    redraw_lists = true;
+                }
+                else if (hide_row && bound_order)
+                {
+                    /* A bound context menu: Hide as before, Move beside it. */
+                    MENUITEM_STRINGLIST(bound_row_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_HIDE_THIS_ROW),
+                                        ID2P(LANG_MOVE));
+                    MENUITEM_STRINGLIST(bound_default_row_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_HIDE_THIS_ROW),
+                                        ID2P(LANG_MOVE),
+                                        ID2P(LANG_LOAD_DEFAULT_CONFIGURATION));
+                    const struct menu_item_ex *row_menu =
+                            bound_default ? &bound_default_row_menu
+                                          : &bound_row_menu;
+                    int choice = do_menu(row_menu, NULL, NULL, false);
+
+                    if (choice == 0)
+                        row_hiding->hide(temp);
+                    else if (choice == 1)
+                    {
+                        menu_carry(temp, menu_order_carry_dropped);
+                        carried_order = bound_order;
+                        carry_from = gui_synclist_get_sel_pos(&lists);
+                    }
+                    else if (choice == 2 && bound_default)
+                        menu_order_load_default(bound_order);
+                    current_submenus_menu = NULL;
+                    redraw_lists = true;
+                }
+                else if (hide_row)
                 {
                     MENUITEM_STRINGLIST(row_op_menu,
                                         ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
@@ -977,19 +1107,89 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                                         ID2P(LANG_ADD_CURRENT_TO_FAVES),
                                         ID2P(LANG_ADD_TO_FAVES));
 
+                    /* A bound menu's row also offers Move, and Load Default
+                       Configuration where its descriptor carries it, between
+                       Reset and the quickscreen entries. Those entries keep
+                       their places; the bound lists spell the same entries
+                       out with Move and Load Default put in. */
+                    MENUITEM_STRINGLIST(bound_settings_op_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_EXPLAIN),
+                                        ID2P(LANG_RESET_SETTING),
+                                        ID2P(LANG_MOVE),
+                                        ID2P(LANG_LOAD_DEFAULT_CONFIGURATION),
+                                        ID2P(LANG_TOP_QS_ITEM),
+                                        ID2P(LANG_LEFT_QS_ITEM),
+                                        ID2P(LANG_BOTTOM_QS_ITEM),
+                                        ID2P(LANG_RIGHT_QS_ITEM),
+                                        ID2P(LANG_ADD_CURRENT_TO_FAVES),
+                                        ID2P(LANG_ADD_TO_FAVES));
+                    MENUITEM_STRINGLIST(bound_settings_op_menu_nodef,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_EXPLAIN),
+                                        ID2P(LANG_RESET_SETTING),
+                                        ID2P(LANG_MOVE),
+                                        ID2P(LANG_TOP_QS_ITEM),
+                                        ID2P(LANG_LEFT_QS_ITEM),
+                                        ID2P(LANG_BOTTOM_QS_ITEM),
+                                        ID2P(LANG_RIGHT_QS_ITEM),
+                                        ID2P(LANG_ADD_CURRENT_TO_FAVES),
+                                        ID2P(LANG_ADD_TO_FAVES));
+
                     /* re-use the strings and desc from the settings_op_menu */
                     static const struct menu_item_ex non_quickscreen_op_menu =
                     {MT_RETURN_ID|MENU_HAS_DESC|MENU_ITEM_COUNT(2),
                     { .strings = settings_op_menu_},
                     {.callback_and_desc = &settings_op_menu__}};
+                    /* The same reuse for a bound row's first entries:
+                     * Explain, Reset, Move and, where offered, Load Default. */
+                    static const struct menu_item_ex bound_non_qs_default_menu =
+                    {MT_RETURN_ID|MENU_HAS_DESC|MENU_ITEM_COUNT(4),
+                    { .strings = bound_settings_op_menu_},
+                    {.callback_and_desc = &bound_settings_op_menu__}};
+                    static const struct menu_item_ex bound_non_qs_menu =
+                    {MT_RETURN_ID|MENU_HAS_DESC|MENU_ITEM_COUNT(3),
+                    { .strings = bound_settings_op_menu_nodef_},
+                    {.callback_and_desc = &bound_settings_op_menu_nodef__}};
 
-                    if (is_setting_quickscreenable(setting))
+                    int move_sel = bound_order ? 2 : -1;
+                    int default_sel = bound_default ? 3 : -1;
+                    int qs_base = bound_default ? 4 : (bound_order ? 3 : 2);
+                    bool moving = false;
+
+                    if (bound_order)
+                    {
+                        if (is_setting_quickscreenable(setting))
+                            context_menu = bound_default
+                                ? &bound_settings_op_menu
+                                : &bound_settings_op_menu_nodef;
+                        else
+                            context_menu = bound_default
+                                ? &bound_non_qs_default_menu
+                                : &bound_non_qs_menu;
+                    }
+                    else if (is_setting_quickscreenable(setting))
                         context_menu = &settings_op_menu;
                     else
-                    {
                         context_menu = &non_quickscreen_op_menu;
-                    }
                     int msel = do_menu(context_menu, NULL, NULL, false);
+
+                    if (bound_order && msel == move_sel)
+                    {
+                        menu_carry(temp, menu_order_carry_dropped);
+                        carried_order = bound_order;
+                        carry_from = gui_synclist_get_sel_pos(&lists);
+                        moving = true;
+                        current_submenus_menu = NULL;
+                    }
+                    else if (bound_default && msel == default_sel)
+                    {
+                        menu_order_load_default(bound_order);
+                    }
+                    else
+                    {
+                        if (bound_order && msel >= qs_base)
+                            msel -= qs_base - 2;
 
                     switch (msel)
                     {
@@ -1031,8 +1231,63 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                             shortcuts_add(SHORTCUT_SETTING, (void*)setting);
                             break;
                     } /* switch(do_menu()) */
-                    if (menu->flags & MENU_EXITAFTERTHISMENU)
+                    }
+                    if (!moving && (menu->flags & MENU_EXITAFTERTHISMENU))
                         done = true; /* in case context_menu_show menu contains setting */
+                    redraw_lists = true;
+                }
+                else if (bound_order)
+                {
+                    /* Any other row of a bound menu: Move, beside Explain
+                       where this row had it, and Load Default Configuration
+                       where the descriptor carries it. */
+                    bool explain_row =
+                        (type == MT_FUNCTION_CALL
+                         || type == MT_FUNCTION_CALL_W_PARAM)
+                        && (temp->flags & MENU_HAS_DESC)
+                        && !(menu->flags & MENU_EXITAFTERTHISMENU);
+                    MENUITEM_STRINGLIST(bound_move_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_MOVE));
+                    MENUITEM_STRINGLIST(bound_move_default_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_MOVE),
+                                        ID2P(LANG_LOAD_DEFAULT_CONFIGURATION));
+                    MENUITEM_STRINGLIST(bound_explain_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_EXPLAIN),
+                                        ID2P(LANG_MOVE));
+                    MENUITEM_STRINGLIST(bound_explain_default_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_EXPLAIN),
+                                        ID2P(LANG_MOVE),
+                                        ID2P(LANG_LOAD_DEFAULT_CONFIGURATION));
+                    const struct menu_item_ex *row_menu = explain_row
+                        ? (bound_default ? &bound_explain_default_menu
+                                         : &bound_explain_menu)
+                        : (bound_default ? &bound_move_default_menu
+                                         : &bound_move_menu);
+                    int choice = do_menu(row_menu, NULL, NULL, false);
+                    int move_sel = explain_row ? 1 : 0;
+                    int default_sel = bound_default ? move_sel + 1 : -1;
+
+                    if (explain_row && choice == 0)
+                    {
+                        if (explain_action(temp->callback_and_desc->desc))
+                        {
+                            ret = GO_TO_ROOT;
+                            done = true;
+                        }
+                    }
+                    else if (choice == move_sel)
+                    {
+                        menu_carry(temp, menu_order_carry_dropped);
+                        carried_order = bound_order;
+                        carry_from = gui_synclist_get_sel_pos(&lists);
+                    }
+                    else if (choice == default_sel)
+                        menu_order_load_default(bound_order);
+                    current_submenus_menu = NULL;
                     redraw_lists = true;
                 }
                 else if ((type == MT_FUNCTION_CALL
@@ -1066,8 +1321,16 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                    an advanced row hidden by Standard comes back after a
                    context press and opens the wrong screen. */
                 if (current_submenus_menu != menu)
+                {
                     init_menu_lists(menu, &lists, selected, true, vps,
                                     buf, sizeof buf);
+                    /* A Move just started: show the carry's own cue */
+                    if (carried && ((row_hiding
+                                     && row_hiding->reorderable == menu)
+                                    || carried_order))
+                        gui_synclist_set_title(&lists,
+                                               str(LANG_MOVING_TITLE), icon);
+                }
             } /* else if (!in_stringlist) */
         }
         else if (action == ACTION_STD_MENU)

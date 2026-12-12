@@ -45,6 +45,8 @@
 #include "settings.h"
 #include "rbpaths.h"
 #include "settings_list.h"
+#include "settings/menu_order.h"
+#include "settings/menu_order_tables.h"
 #include "usb.h"
 #include "audio.h"
 #include "power.h"
@@ -990,6 +992,243 @@ static void speech_voice_changed(int voice)
     (void)voice;
     talk_speech_changed();
 }
+
+#define MENU_ORDER_CALLBACKS(desc)                                       \
+    static void desc##_load_from_cfg(void *setting, char *value)          \
+    {                                                                    \
+        menu_order_bind_menus();                                         \
+        menu_order_cfg_load(&desc, setting != NULL && *(bool *)setting,   \
+                            value);                                      \
+        if (setting)                                                     \
+            *(bool *)setting = true;                                      \
+    }                                                                    \
+    static char *desc##_write_to_cfg(void *setting, char *buf, int len)   \
+    {                                                                    \
+        (void)setting;                                                   \
+        menu_order_bind_menus();                                         \
+        return menu_order_cfg_write(&desc, buf, len);                     \
+    }                                                                    \
+    static bool desc##_is_changed(void *setting, void *defaultval)        \
+    {                                                                    \
+        (void)setting;                                                   \
+        (void)defaultval;                                                \
+        return menu_order_cfg_is_changed(&desc);                          \
+    }                                                                    \
+    static void desc##_set_default(void *setting, void *defaultval)       \
+    {                                                                    \
+        (void)defaultval;                                                \
+        menu_order_bind_menus();                                         \
+        menu_order_cfg_set_default(&desc);                                \
+        if (setting)                                                     \
+            *(bool *)setting = false;                                     \
+    }
+
+MENU_ORDER_CALLBACKS(menu_order_settings_album_covers_filter_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_album_covers_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_album_covers_sort_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_art_cache_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_carousel_appearance_link)
+MENU_ORDER_CALLBACKS(menu_order_settings_carousel_appearance_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_backlight_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_peak_meter_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_scroll_settings_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_sel_backlight)
+MENU_ORDER_CALLBACKS(menu_order_settings_equalizer_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_accessories_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_album_sort_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_autoresume_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_car_adapter_mode_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_debug_logs_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_extra_rows_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_file_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_file_sort_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_keyclick_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_language_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_library_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_limits_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_liner_notes_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_maintenance_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_music_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_music_sort_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_playlist_engine_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_power_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_search_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_sleep_timer_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_startup_shutdown_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_storage_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_system_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_tagcache_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_tv_out_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_usb_dac_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_usb_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_viewers_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_voice_settings_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_wps_appearance_link)
+MENU_ORDER_CALLBACKS(menu_order_settings_wps_appearance_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_wps_settings)
+MENU_ORDER_CALLBACKS(menu_order_settings_lyric_viewer_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_manage_settings)
+MENU_ORDER_CALLBACKS(menu_order_settings_crossfade_settings_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_ff_rewind_settings_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_playback_settings)
+MENU_ORDER_CALLBACKS(menu_order_settings_replaygain_settings_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_unplug_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_currentplaylist_settings_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_playlist_options)
+MENU_ORDER_CALLBACKS(menu_order_settings_playlist_settings)
+MENU_ORDER_CALLBACKS(menu_order_settings_viewer_settings_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_lib_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_compressor_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_crossfeed_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_dock_sound_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_edit_dock_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_edit_usb_dac_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_effects_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_output_quality_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_outputs_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_room_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_sound_settings)
+MENU_ORDER_CALLBACKS(menu_order_settings_spatial_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_surround_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_usb_dac_sound_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_spun_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_text_viewer_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_activity_indicators_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_appearance_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_art_rows_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_colours_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_context_menus_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_dialog_settings)
+MENU_ORDER_CALLBACKS(menu_order_settings_elements_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_lss_settings)
+MENU_ORDER_CALLBACKS(menu_order_settings_menus_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_music_appearance_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_scrollbar_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_skins_menu)
+MENU_ORDER_CALLBACKS(menu_order_settings_time_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_wps_playlist_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_queue_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_browser_playlist_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_cat_playlist_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_book_cat_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_set_as_dir_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_more_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_manage_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_wps_more_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_browser_context_menu)
+MENU_ORDER_CALLBACKS(menu_order_context_now_playing_rows)
+MENU_ORDER_CALLBACKS(menu_order_context_track_rows)
+MENU_ORDER_CALLBACKS(menu_order_context_album_rows)
+MENU_ORDER_CALLBACKS(menu_order_context_artist_rows)
+MENU_ORDER_CALLBACKS(menu_order_context_folder_rows)
+MENU_ORDER_CALLBACKS(menu_order_context_audiobook_rows)
+MENU_ORDER_CALLBACKS(menu_order_context_podcast_rows)
+MENU_ORDER_CALLBACKS(menu_order_context_book_rows)
+MENU_ORDER_CALLBACKS(menu_order_settings_edit_context_menus_menu)
+
+/* m8 (contract section 2): the twelve new cfg lines are registered in
+ * settings[] below. The Settings callbacks live in main_menu.c (declared
+ * in menu_order.h); these are defined by the lanes that own their menus --
+ * the Music order in music_menu_config.c (m8-p2), the fixed-context hides
+ * in context_menu.c (m8-p3). The declarations stay here when a definition
+ * moves to its own file. */
+extern void music_menu_order_load_from_cfg(void *setting, char *value);
+extern char *music_menu_order_write_to_cfg(void *setting, char *buf,
+                                           int buf_len);
+extern bool music_menu_order_is_changed(void *setting, void *defaultval);
+extern void music_menu_order_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_wps_playlist_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_wps_playlist_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_wps_playlist_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_wps_playlist_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_queue_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_queue_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_queue_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_queue_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_browser_playlist_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_browser_playlist_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_browser_playlist_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_browser_playlist_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_cat_playlist_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_cat_playlist_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_cat_playlist_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_cat_playlist_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_book_cat_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_book_cat_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_book_cat_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_book_cat_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_set_as_dir_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_set_as_dir_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_set_as_dir_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_set_as_dir_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_more_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_more_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_more_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_more_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_manage_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_manage_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_manage_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_manage_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_wps_more_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_wps_more_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_wps_more_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_wps_more_menu_set_default(void *setting, void *defaultval);
+extern void menu_hidden_context_browser_context_menu_load_from_cfg(void *setting, char *value);
+extern char *menu_hidden_context_browser_context_menu_write_to_cfg(void *setting, char *buf, int buf_len);
+extern bool menu_hidden_context_browser_context_menu_is_changed(void *setting, void *defaultval);
+extern void menu_hidden_context_browser_context_menu_set_default(void *setting, void *defaultval);
+
+/* Every m8 name fits a cfg line name (MENU_ORDER_NAME_MAX usable 47). */
+_Static_assert(sizeof("settings hidden rows") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("music menu order") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context wps-playlist-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context queue-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context browser-playlist-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context cat-playlist-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context book-cat-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context set-as-dir-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context more-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context manage-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context wps-more-menu") - 1 <= 47, "m8 cfg name too long");
+_Static_assert(sizeof("menu hidden context browser-context-menu") - 1 <= 47, "m8 cfg name too long");
+
+/* m8-p2: stub until music_menu_order_* is defined in music_menu_config.c.
+ * The owning lane removes this definition when its own lands; the extern
+ * declaration above stays. The stub keeps parse order / nothing hidden:
+ * a load is a no-op, nothing is ever changed, a write is "-". */
+#define M8_STUB_CALLBACKS(prefix)                                          \
+    void prefix##_load_from_cfg(void *setting, char *value)                \
+    {                                                                      \
+        (void)value;                                                       \
+        if (setting)                                                       \
+            *(bool *)setting = true;                                       \
+    }                                                                      \
+    char *prefix##_write_to_cfg(void *setting, char *buf, int buf_len)     \
+    {                                                                      \
+        (void)setting;                                                     \
+        if (buf && buf_len > 1)                                            \
+        {                                                                  \
+            buf[0] = '-';                                                  \
+            buf[1] = '\0';                                                 \
+        }                                                                  \
+        else if (buf && buf_len > 0)                                       \
+            buf[0] = '\0';                                                 \
+        return buf;                                                        \
+    }                                                                      \
+    bool prefix##_is_changed(void *setting, void *defaultval)              \
+    {                                                                      \
+        (void)setting;                                                     \
+        (void)defaultval;                                                  \
+        return false;                                                      \
+    }                                                                      \
+    void prefix##_set_default(void *setting, void *defaultval)             \
+    {                                                                      \
+        (void)defaultval;                                                  \
+        if (setting)                                                       \
+            *(bool *)setting = false;                                      \
+    }
+
+#undef M8_STUB_CALLBACKS
 
 const struct settings_list settings[] = {
 /* system_status settings .resume.cfg */
@@ -2821,6 +3060,400 @@ const struct settings_list settings[] = {
                   NULL, "root menu order",
                   root_menu_load_from_cfg, root_menu_write_to_cfg,
                   root_menu_is_changed, root_menu_set_default),
+    CUSTOM_SETTING(0, settings_menu_order_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "settings menu order",
+                   settings_menu_order_load_from_cfg, settings_menu_order_write_to_cfg,
+                   settings_menu_order_is_changed, settings_menu_order_set_default),
+    CUSTOM_SETTING(0, wps_context_menu_order_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "wps context menu order",
+                   wps_context_menu_order_load_from_cfg, wps_context_menu_order_write_to_cfg,
+                   wps_context_menu_order_is_changed, wps_context_menu_order_set_default),
+
+    /* One line per menu of the m6 order tables, in the table's own order.
+     * Each name is on-disk format from first release: append-only, never
+     * renamed or repurposed (docs/plans/m6/CONTRACT.md section 2). */
+#define MENU_ORDER_SETTING(desc, var, name)                             \
+    CUSTOM_SETTING(0, var, LANG_ROCKBOX_TITLE, /* never shown */       \
+                   NULL, name,                                     \
+                   desc##_load_from_cfg, desc##_write_to_cfg,         \
+                   desc##_is_changed, desc##_set_default)
+
+    MENU_ORDER_SETTING(menu_order_settings_album_covers_filter_menu,
+                       menu_order_settings_album_covers_filter_menu_customized,
+                       "menu order settings album-covers-filter-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_album_covers_menu,
+                       menu_order_settings_album_covers_menu_customized,
+                       "menu order settings album-covers-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_album_covers_sort_menu,
+                       menu_order_settings_album_covers_sort_menu_customized,
+                       "menu order settings album-covers-sort-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_art_cache_menu,
+                       menu_order_settings_art_cache_menu_customized,
+                       "menu order settings art-cache-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_carousel_appearance_link,
+                       menu_order_settings_carousel_appearance_link_customized,
+                       "menu order settings carousel-appearance-link"),
+    MENU_ORDER_SETTING(menu_order_settings_carousel_appearance_menu,
+                       menu_order_settings_carousel_appearance_menu_customized,
+                       "menu order settings carousel-appearance-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_backlight_menu,
+                       menu_order_settings_backlight_menu_customized,
+                       "menu order settings backlight-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_peak_meter_menu,
+                       menu_order_settings_peak_meter_menu_customized,
+                       "menu order settings peak-meter-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_scroll_settings_menu,
+                       menu_order_settings_scroll_settings_menu_customized,
+                       "menu order settings scroll-settings-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_sel_backlight,
+                       menu_order_settings_sel_backlight_customized,
+                       "menu order settings sel-backlight"),
+    MENU_ORDER_SETTING(menu_order_settings_equalizer_menu,
+                       menu_order_settings_equalizer_menu_customized,
+                       "menu order settings equalizer-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_accessories_menu,
+                       menu_order_settings_accessories_menu_customized,
+                       "menu order settings accessories-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_album_sort_menu,
+                       menu_order_settings_album_sort_menu_customized,
+                       "menu order settings album-sort-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_autoresume_menu,
+                       menu_order_settings_autoresume_menu_customized,
+                       "menu order settings autoresume-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_car_adapter_mode_menu,
+                       menu_order_settings_car_adapter_mode_menu_customized,
+                       "menu order settings car-adapter-mode-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_debug_logs_menu,
+                       menu_order_settings_debug_logs_menu_customized,
+                       "menu order settings debug-logs-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_extra_rows_menu,
+                       menu_order_settings_extra_rows_menu_customized,
+                       "menu order settings extra-rows-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_file_menu,
+                       menu_order_settings_file_menu_customized,
+                       "menu order settings file-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_file_sort_menu,
+                       menu_order_settings_file_sort_menu_customized,
+                       "menu order settings file-sort-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_keyclick_menu,
+                       menu_order_settings_keyclick_menu_customized,
+                       "menu order settings keyclick-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_language_menu,
+                       menu_order_settings_language_menu_customized,
+                       "menu order settings language-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_library_menu,
+                       menu_order_settings_library_menu_customized,
+                       "menu order settings library-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_limits_menu,
+                       menu_order_settings_limits_menu_customized,
+                       "menu order settings limits-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_liner_notes_menu,
+                       menu_order_settings_liner_notes_menu_customized,
+                       "menu order settings liner-notes-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_maintenance_menu,
+                       menu_order_settings_maintenance_menu_customized,
+                       "menu order settings maintenance-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_music_menu,
+                       menu_order_settings_music_menu_customized,
+                       "menu order settings music-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_music_sort_menu,
+                       menu_order_settings_music_sort_menu_customized,
+                       "menu order settings music-sort-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_playlist_engine_menu,
+                       menu_order_settings_playlist_engine_menu_customized,
+                       "menu order settings playlist-engine-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_power_menu,
+                       menu_order_settings_power_menu_customized,
+                       "menu order settings power-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_search_menu,
+                       menu_order_settings_search_menu_customized,
+                       "menu order settings search-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_sleep_timer_menu,
+                       menu_order_settings_sleep_timer_menu_customized,
+                       "menu order settings sleep-timer-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_startup_shutdown_menu,
+                       menu_order_settings_startup_shutdown_menu_customized,
+                       "menu order settings startup-shutdown-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_storage_menu,
+                       menu_order_settings_storage_menu_customized,
+                       "menu order settings storage-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_system_menu,
+                       menu_order_settings_system_menu_customized,
+                       "menu order settings system-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_tagcache_menu,
+                       menu_order_settings_tagcache_menu_customized,
+                       "menu order settings tagcache-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_tv_out_menu,
+                       menu_order_settings_tv_out_menu_customized,
+                       "menu order settings tv-out-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_usb_dac_menu,
+                       menu_order_settings_usb_dac_menu_customized,
+                       "menu order settings usb-dac-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_usb_menu,
+                       menu_order_settings_usb_menu_customized,
+                       "menu order settings usb-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_viewers_menu,
+                       menu_order_settings_viewers_menu_customized,
+                       "menu order settings viewers-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_voice_settings_menu,
+                       menu_order_settings_voice_settings_menu_customized,
+                       "menu order settings voice-settings-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_wps_appearance_link,
+                       menu_order_settings_wps_appearance_link_customized,
+                       "menu order settings wps-appearance-link"),
+    MENU_ORDER_SETTING(menu_order_settings_wps_appearance_menu,
+                       menu_order_settings_wps_appearance_menu_customized,
+                       "menu order settings wps-appearance-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_wps_settings,
+                       menu_order_settings_wps_settings_customized,
+                       "menu order settings wps-settings"),
+    MENU_ORDER_SETTING(menu_order_settings_lyric_viewer_menu,
+                       menu_order_settings_lyric_viewer_menu_customized,
+                       "menu order settings lyric-viewer-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_manage_settings,
+                       menu_order_settings_manage_settings_customized,
+                       "menu order settings manage-settings"),
+    MENU_ORDER_SETTING(menu_order_settings_crossfade_settings_menu,
+                       menu_order_settings_crossfade_settings_menu_customized,
+                       "menu order settings crossfade-settings-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_ff_rewind_settings_menu,
+                       menu_order_settings_ff_rewind_settings_menu_customized,
+                       "menu order settings ff-rewind-settings-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_playback_settings,
+                       menu_order_settings_playback_settings_customized,
+                       "menu order settings playback-settings"),
+    MENU_ORDER_SETTING(menu_order_settings_replaygain_settings_menu,
+                       menu_order_settings_replaygain_settings_menu_customized,
+                       "menu order settings replaygain-settings-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_unplug_menu,
+                       menu_order_settings_unplug_menu_customized,
+                       "menu order settings unplug-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_currentplaylist_settings_menu,
+                       menu_order_settings_currentplaylist_settings_menu_customized,
+                       "menu order settings currentplaylist-settings-me"),
+    MENU_ORDER_SETTING(menu_order_settings_playlist_options,
+                       menu_order_settings_playlist_options_customized,
+                       "menu order settings playlist-options"),
+    MENU_ORDER_SETTING(menu_order_settings_playlist_settings,
+                       menu_order_settings_playlist_settings_customized,
+                       "menu order settings playlist-settings"),
+    MENU_ORDER_SETTING(menu_order_settings_viewer_settings_menu,
+                       menu_order_settings_viewer_settings_menu_customized,
+                       "menu order settings viewer-settings-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_lib_menu,
+                       menu_order_settings_lib_menu_customized,
+                       "menu order settings lib-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_compressor_menu,
+                       menu_order_settings_compressor_menu_customized,
+                       "menu order settings compressor-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_crossfeed_menu,
+                       menu_order_settings_crossfeed_menu_customized,
+                       "menu order settings crossfeed-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_dock_sound_menu,
+                       menu_order_settings_dock_sound_menu_customized,
+                       "menu order settings dock-sound-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_edit_dock_menu,
+                       menu_order_settings_edit_dock_menu_customized,
+                       "menu order settings edit-dock-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_edit_usb_dac_menu,
+                       menu_order_settings_edit_usb_dac_menu_customized,
+                       "menu order settings edit-usb-dac-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_effects_menu,
+                       menu_order_settings_effects_menu_customized,
+                       "menu order settings effects-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_output_quality_menu,
+                       menu_order_settings_output_quality_menu_customized,
+                       "menu order settings output-quality-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_outputs_menu,
+                       menu_order_settings_outputs_menu_customized,
+                       "menu order settings outputs-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_room_menu,
+                       menu_order_settings_room_menu_customized,
+                       "menu order settings room-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_sound_settings,
+                       menu_order_settings_sound_settings_customized,
+                       "menu order settings sound-settings"),
+    MENU_ORDER_SETTING(menu_order_settings_spatial_menu,
+                       menu_order_settings_spatial_menu_customized,
+                       "menu order settings spatial-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_surround_menu,
+                       menu_order_settings_surround_menu_customized,
+                       "menu order settings surround-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_usb_dac_sound_menu,
+                       menu_order_settings_usb_dac_sound_menu_customized,
+                       "menu order settings usb-dac-sound-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_spun_menu,
+                       menu_order_settings_spun_menu_customized,
+                       "menu order settings spun-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_text_viewer_menu,
+                       menu_order_settings_text_viewer_menu_customized,
+                       "menu order settings text-viewer-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_activity_indicators_menu,
+                       menu_order_settings_activity_indicators_menu_customized,
+                       "menu order settings activity-indicators-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_appearance_menu,
+                       menu_order_settings_appearance_menu_customized,
+                       "menu order settings appearance-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_art_rows_menu,
+                       menu_order_settings_art_rows_menu_customized,
+                       "menu order settings art-rows-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_colours_menu,
+                       menu_order_settings_colours_menu_customized,
+                       "menu order settings colours-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_context_menus_menu,
+                       menu_order_settings_context_menus_menu_customized,
+                       "menu order settings context-menus-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_dialog_settings,
+                       menu_order_settings_dialog_settings_customized,
+                       "menu order settings dialog-settings"),
+    MENU_ORDER_SETTING(menu_order_settings_elements_menu,
+                       menu_order_settings_elements_menu_customized,
+                       "menu order settings elements-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_lss_settings,
+                       menu_order_settings_lss_settings_customized,
+                       "menu order settings lss-settings"),
+    MENU_ORDER_SETTING(menu_order_settings_menus_menu,
+                       menu_order_settings_menus_menu_customized,
+                       "menu order settings menus-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_music_appearance_menu,
+                       menu_order_settings_music_appearance_menu_customized,
+                       "menu order settings music-appearance-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_scrollbar_menu,
+                       menu_order_settings_scrollbar_menu_customized,
+                       "menu order settings scrollbar-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_skins_menu,
+                       menu_order_settings_skins_menu_customized,
+                       "menu order settings skins-menu"),
+    MENU_ORDER_SETTING(menu_order_settings_time_menu,
+                       menu_order_settings_time_menu_customized,
+                       "menu order settings time-menu"),
+    MENU_ORDER_SETTING(menu_order_context_wps_playlist_menu,
+                       menu_order_context_wps_playlist_menu_customized,
+                       "menu order context wps-playlist-menu"),
+    MENU_ORDER_SETTING(menu_order_context_queue_menu,
+                       menu_order_context_queue_menu_customized,
+                       "menu order context queue-menu"),
+    MENU_ORDER_SETTING(menu_order_context_browser_playlist_menu,
+                       menu_order_context_browser_playlist_menu_customized,
+                       "menu order context browser-playlist-menu"),
+    MENU_ORDER_SETTING(menu_order_context_cat_playlist_menu,
+                       menu_order_context_cat_playlist_menu_customized,
+                       "menu order context cat-playlist-menu"),
+    MENU_ORDER_SETTING(menu_order_context_book_cat_menu,
+                       menu_order_context_book_cat_menu_customized,
+                       "menu order context book-cat-menu"),
+    MENU_ORDER_SETTING(menu_order_context_set_as_dir_menu,
+                       menu_order_context_set_as_dir_menu_customized,
+                       "menu order context set-as-dir-menu"),
+    MENU_ORDER_SETTING(menu_order_context_more_menu,
+                       menu_order_context_more_menu_customized,
+                       "menu order context more-menu"),
+    MENU_ORDER_SETTING(menu_order_context_manage_menu,
+                       menu_order_context_manage_menu_customized,
+                       "menu order context manage-menu"),
+    MENU_ORDER_SETTING(menu_order_context_wps_more_menu,
+                       menu_order_context_wps_more_menu_customized,
+                       "menu order context wps-more-menu"),
+    MENU_ORDER_SETTING(menu_order_context_browser_context_menu,
+                       menu_order_context_browser_context_menu_customized,
+                       "menu order context browser-context-menu"),
+    MENU_ORDER_SETTING(menu_order_context_now_playing_rows,
+                       menu_order_context_now_playing_rows_customized,
+                       "menu order context now-playing-rows"),
+    MENU_ORDER_SETTING(menu_order_context_track_rows,
+                       menu_order_context_track_rows_customized,
+                       "menu order context track-rows"),
+    MENU_ORDER_SETTING(menu_order_context_album_rows,
+                       menu_order_context_album_rows_customized,
+                       "menu order context album-rows"),
+    MENU_ORDER_SETTING(menu_order_context_artist_rows,
+                       menu_order_context_artist_rows_customized,
+                       "menu order context artist-rows"),
+    MENU_ORDER_SETTING(menu_order_context_folder_rows,
+                       menu_order_context_folder_rows_customized,
+                       "menu order context folder-rows"),
+    MENU_ORDER_SETTING(menu_order_context_audiobook_rows,
+                       menu_order_context_audiobook_rows_customized,
+                       "menu order context audiobook-rows"),
+    MENU_ORDER_SETTING(menu_order_context_podcast_rows,
+                       menu_order_context_podcast_rows_customized,
+                       "menu order context podcast-rows"),
+    MENU_ORDER_SETTING(menu_order_context_book_rows,
+                       menu_order_context_book_rows_customized,
+                       "menu order context book-rows"),
+
+    /* m8: the Settings hide flag, the Music order and the ten fixed-context
+     * hide lines (contract section 2). Append-only: these names are on-disk
+     * format from first release, checked <=47 chars above and against the
+     * shipped set in tools/menu-order-test. */
+    CUSTOM_SETTING(0, settings_hidden_rows_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "settings hidden rows",
+                   settings_hidden_rows_load_from_cfg, settings_hidden_rows_write_to_cfg,
+                   settings_hidden_rows_is_changed, settings_hidden_rows_set_default),
+    CUSTOM_SETTING(0, music_menu_order_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "music menu order",
+                   music_menu_order_load_from_cfg, music_menu_order_write_to_cfg,
+                   music_menu_order_is_changed, music_menu_order_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_wps_playlist_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context wps-playlist-menu",
+                   menu_hidden_context_wps_playlist_menu_load_from_cfg, menu_hidden_context_wps_playlist_menu_write_to_cfg,
+                   menu_hidden_context_wps_playlist_menu_is_changed, menu_hidden_context_wps_playlist_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_queue_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context queue-menu",
+                   menu_hidden_context_queue_menu_load_from_cfg, menu_hidden_context_queue_menu_write_to_cfg,
+                   menu_hidden_context_queue_menu_is_changed, menu_hidden_context_queue_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_browser_playlist_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context browser-playlist-menu",
+                   menu_hidden_context_browser_playlist_menu_load_from_cfg, menu_hidden_context_browser_playlist_menu_write_to_cfg,
+                   menu_hidden_context_browser_playlist_menu_is_changed, menu_hidden_context_browser_playlist_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_cat_playlist_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context cat-playlist-menu",
+                   menu_hidden_context_cat_playlist_menu_load_from_cfg, menu_hidden_context_cat_playlist_menu_write_to_cfg,
+                   menu_hidden_context_cat_playlist_menu_is_changed, menu_hidden_context_cat_playlist_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_book_cat_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context book-cat-menu",
+                   menu_hidden_context_book_cat_menu_load_from_cfg, menu_hidden_context_book_cat_menu_write_to_cfg,
+                   menu_hidden_context_book_cat_menu_is_changed, menu_hidden_context_book_cat_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_set_as_dir_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context set-as-dir-menu",
+                   menu_hidden_context_set_as_dir_menu_load_from_cfg, menu_hidden_context_set_as_dir_menu_write_to_cfg,
+                   menu_hidden_context_set_as_dir_menu_is_changed, menu_hidden_context_set_as_dir_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_more_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context more-menu",
+                   menu_hidden_context_more_menu_load_from_cfg, menu_hidden_context_more_menu_write_to_cfg,
+                   menu_hidden_context_more_menu_is_changed, menu_hidden_context_more_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_manage_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context manage-menu",
+                   menu_hidden_context_manage_menu_load_from_cfg, menu_hidden_context_manage_menu_write_to_cfg,
+                   menu_hidden_context_manage_menu_is_changed, menu_hidden_context_manage_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_wps_more_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context wps-more-menu",
+                   menu_hidden_context_wps_more_menu_load_from_cfg, menu_hidden_context_wps_more_menu_write_to_cfg,
+                   menu_hidden_context_wps_more_menu_is_changed, menu_hidden_context_wps_more_menu_set_default),
+    CUSTOM_SETTING(0, menu_hidden_context_browser_context_menu_customized,
+                   LANG_ROCKBOX_TITLE, /* lang string here is never actually used */
+                   NULL, "menu hidden context browser-context-menu",
+                   menu_hidden_context_browser_context_menu_load_from_cfg, menu_hidden_context_browser_context_menu_write_to_cfg,
+                   menu_hidden_context_browser_context_menu_is_changed, menu_hidden_context_browser_context_menu_set_default),
+
+    /* m9: the Edit Context Menus picker's own order (contract section 2
+     * append-only). Appended after every existing order/hide line. */
+    MENU_ORDER_SETTING(menu_order_settings_edit_context_menus_menu,
+                       menu_order_settings_edit_context_menus_menu_customized,
+                       "menu order settings edit-context-menus-menu"),
 
     CHOICE_SETTING(0,
                    usb_mode,

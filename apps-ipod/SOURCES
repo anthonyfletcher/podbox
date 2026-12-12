@@ -389,6 +389,9 @@ skin/skin_albumart_color.c
 
 /* -- services --------------------------------------------------------- */
 
+settings/menu_order.c
+settings/menu_order_tables_context.c
+settings/menu_order_tables_settings.c
 settings/settings.c
 settings/settings_list.c
 settings/settings_tags.c

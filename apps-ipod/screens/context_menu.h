@@ -139,11 +139,43 @@ bool context_menu_row_hidden(int kind, int lang_id);
 int context_menu_kind_label(int kind);
 int context_menu_kind_rows(int kind, const short **rows);
 
+/* The ten fixed context menus (m6 contract section 1), in that order, for
+ * the generic editor in context_menu_config.c. struct menu_order is
+ * menu_order.h's, held incomplete here. */
+struct menu_order;
+
+enum context_fixed_menu {
+    CONTEXT_FIXED_WPS_PLAYLIST_MENU,
+    CONTEXT_FIXED_QUEUE_MENU,
+    CONTEXT_FIXED_BROWSER_PLAYLIST_MENU,
+    CONTEXT_FIXED_CAT_PLAYLIST_MENU,
+    CONTEXT_FIXED_BOOK_CAT_MENU,
+    CONTEXT_FIXED_SET_AS_DIR_MENU,
+    CONTEXT_FIXED_MORE_MENU,
+    CONTEXT_FIXED_MANAGE_MENU,
+    CONTEXT_FIXED_WPS_MORE_MENU,
+    CONTEXT_FIXED_BROWSER_CONTEXT_MENU,
+    CONTEXT_FIXED_MENUS
+};
+
+/* A kind's m6 order descriptor, bound to its display rows, and the same
+ * two commits for its live order. The caller saves. */
+struct menu_order *context_menu_kind_order(int kind);
+void context_menu_kind_order_move(int kind, int from, int to);
+void context_menu_kind_order_set_default(int kind);
+
 /* config.cfg handlers for global_settings.context_hidden[] */
 void context_hidden_load_from_cfg(void *setting, char *value);
 char *context_hidden_write_to_cfg(void *setting, char *buf, int buf_len);
 bool context_hidden_is_changed(void *setting, void *defaultval);
 void context_hidden_set_default(void *setting, void *defaultval);
+
+/* config.cfg handlers for the Now Playing context menu's row order */
+void wps_context_menu_order_load_from_cfg(void *setting, char *value);
+char *wps_context_menu_order_write_to_cfg(void *setting, char *buf,
+                                          int buf_len);
+bool wps_context_menu_order_is_changed(void *setting, void *defaultval);
+void wps_context_menu_order_set_default(void *setting, void *defaultval);
 
 /* Assign a hotkey's action, driven from the settings menu. */
 int wps_select_do_setting(void *param);

@@ -41,6 +41,7 @@
 #include <stdbool.h>
 
 #include "debug.h"
+#include "panic.h"
 #include "lcd.h"
 #include "audio.h"
 #include "widgets/menu.h"
@@ -61,6 +62,8 @@
 #include "powermgmt.h"
 #include "settings/settings.h"
 #include "settings/settings_list.h"
+#include "settings/menu_order.h"
+#include "settings/menu_order_tables.h"
 #include "widgets/rating_dialog.h"
 #include "playlist/viewer.h"
 #include "speech/talk.h"
@@ -920,8 +923,18 @@ static int sound_album_callback(int action,
 MENUITEM_FUNCTION(sound_album_item, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_SOUND_ALBUM),
                   sound_album_run, sound_album_callback, Icon_Audio);
+/* wps_playlist_menu's own callback: empty. */
+static int wps_playlist_menu_callback(int action,
+                                      const struct menu_item_ex *this_item,
+                                      struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    return action;
+}
+
 MAKE_ONPLAYMENU( wps_playlist_menu, ID2P(LANG_CURRENT_PLAYLIST),
-                 NULL, Icon_Playlist,
+                 wps_playlist_menu_callback, Icon_Playlist,
                  &wps_view_cur_playlist_item, &playlist_save_item,
                  &search_playlist_item, &reshuffle_item, &playing_time_item
                );
@@ -2828,6 +2841,159 @@ MAKE_ONPLAYMENU_TITLED( wps_context_menu,
            &wps_more_menu,
          );
 
+/** The Now Playing context menu's row order **/
+
+/* One stable key per row of wps_context_menu_, in its default order. The keys
+ * are persisted in config.cfg ("wps context menu order"): append-only, never
+ * renamed, never reused, never derived from a display position. */
+static const char *const wps_context_menu_keys[] = {
+    "shuffle", "repeat", "rating", "trackinfo", "album", "artist",
+    "podcast", "audiobook", "author", "lyrics", "notes", "sleeptimer",
+    "speed", "soundmix", "playlist", "catplaylist", "themeoptions", "more",
+    NULL,
+};
+
+#define WPS_CONTEXT_MENU_ROWS \
+    (sizeof(wps_context_menu_) / sizeof(wps_context_menu_[0]))
+
+_Static_assert(sizeof(wps_context_menu_keys)
+                   / sizeof(wps_context_menu_keys[0]) - 1
+               == WPS_CONTEXT_MENU_ROWS,
+               "one WPS context menu key per row");
+_Static_assert(WPS_CONTEXT_MENU_ROWS <= 255,
+               "menu_order counts rows in an unsigned char");
+
+/* The row order as it is and as it started: entry i holds the row shown at
+ * position i. One list feeds both tables, so a new wps_context_menu_ row is
+ * added once, and the assert refuses a table shorter than the menu. */
+#define WPS_CONTEXT_MENU_IDENTITY 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, \
+                                 13, 14, 15, 16, 17
+static const unsigned char wps_context_menu_default[] = {
+    WPS_CONTEXT_MENU_IDENTITY
+};
+static unsigned char wps_context_menu_live[] = {
+    WPS_CONTEXT_MENU_IDENTITY
+};
+
+_Static_assert(WPS_CONTEXT_MENU_ROWS == sizeof(wps_context_menu_default),
+               "extend WPS_CONTEXT_MENU_IDENTITY with the new row");
+
+/* The live order the setting loads, writes and compares. */
+static struct menu_order wps_context_menu_order = {
+    wps_context_menu_keys, wps_context_menu_default, wps_context_menu_live,
+    WPS_CONTEXT_MENU_ROWS, NULL, 0, NULL, 0, NULL, false
+};
+
+/* The rows as they started. The loaded order permutes the live array, and the
+ * drop handler maps the array back through this to keep the keys stable. */
+static const struct menu_item_ex *wps_context_menu_rows[WPS_CONTEXT_MENU_ROWS];
+static bool wps_context_menu_rows_kept;
+
+static void wps_context_menu_keep_rows(void)
+{
+    if (!wps_context_menu_rows_kept)
+    {
+        memcpy(wps_context_menu_rows, wps_context_menu_,
+               sizeof(wps_context_menu_rows));
+        wps_context_menu_rows_kept = true;
+    }
+}
+
+/* Put wps_context_menu_'s rows in the loaded order. The first arrangement is
+ * kept, so a load always rebuilds from it instead of permuting what a previous
+ * load left behind. */
+static void wps_context_menu_apply(void)
+{
+    unsigned i;
+
+    wps_context_menu_keep_rows();
+    for (i = 0; i < WPS_CONTEXT_MENU_ROWS; i++)
+        wps_context_menu_[i] =
+            wps_context_menu_rows[wps_context_menu_order.order[i]];
+}
+
+/* menu.c: a Move was dropped. The carry left the array in the order it was let
+ * go in; record that order and save it. */
+static void wps_context_menu_order_dropped(const struct menu_item_ex *row)
+{
+    unsigned i;
+
+    (void)row;
+    wps_context_menu_keep_rows();
+    for (i = 0; i < WPS_CONTEXT_MENU_ROWS; i++)
+    {
+        unsigned j;
+
+        for (j = 0; j < WPS_CONTEXT_MENU_ROWS; j++)
+            if (wps_context_menu_rows[j] == wps_context_menu_[i])
+                break;
+        if (j < WPS_CONTEXT_MENU_ROWS)
+            wps_context_menu_order.order[i] = j;
+    }
+    global_settings.wps_context_menu_order_customized = true;
+    settings_save();
+}
+
+void wps_context_menu_order_load_from_cfg(void *setting, char *value)
+{
+    menu_order_load(&wps_context_menu_order, value);
+    wps_context_menu_apply();
+    if (setting)
+        *(bool *)setting = true;
+}
+
+char *wps_context_menu_order_write_to_cfg(void *setting, char *buf, int buf_len)
+{
+    (void)setting;
+    return menu_order_write(&wps_context_menu_order, buf, buf_len);
+}
+
+bool wps_context_menu_order_is_changed(void *setting, void *defaultval)
+{
+    (void)setting;
+    (void)defaultval;
+    return menu_order_is_changed(&wps_context_menu_order);
+}
+
+void wps_context_menu_order_set_default(void *setting, void *defaultval)
+{
+    (void)defaultval;
+    menu_order_set_default(&wps_context_menu_order);
+    wps_context_menu_apply();
+    if (setting)
+        *(bool *)setting = false;
+}
+
+/* context_menu_config.c's Move: the row at 'from' goes to 'to', both positions
+ * in the live order, and the new order is saved the way a drop in the menu
+ * saves it. */
+void wps_context_menu_order_move(int from, int to)
+{
+    int count = (int)WPS_CONTEXT_MENU_ROWS;
+    unsigned char *order = wps_context_menu_order.order;
+    unsigned char moved;
+
+    if (from == to || from < 0 || to < 0 || from >= count || to >= count)
+        return;
+
+    moved = order[from];
+    while (from < to)
+    {
+        order[from] = order[from + 1];
+        from++;
+    }
+    while (from > to)
+    {
+        order[from] = order[from - 1];
+        from--;
+    }
+    order[to] = moved;
+
+    wps_context_menu_apply();
+    global_settings.wps_context_menu_order_customized = true;
+    settings_save();
+}
+
 /* used when context_menu_show() is not called in the CONTEXT_WPS context */
 MAKE_ONPLAYMENU_TITLED( browser_context_menu,
            context_menu_callback, Icon_file_view_menu,
@@ -2880,7 +3046,6 @@ static int context_menu_callback(int action,
             break;
         case ACTION_EXIT_MENUITEM:
             return ACTION_EXIT_AFTER_THIS_MENUITEM;
-            break;
         default:
             break;
     }
@@ -3788,6 +3953,18 @@ static int row_lang_id(const struct menu_item_ex *row)
     return -1;
 }
 
+/* context_menu_config.c: the Now Playing menu's rows in their live order, as
+ * lang ids, so its editor can move them. */
+int wps_context_menu_order_labels(const short **labels)
+{
+    static short rows[WPS_CONTEXT_MENU_ROWS];
+
+    for (unsigned i = 0; i < WPS_CONTEXT_MENU_ROWS; i++)
+        rows[i] = (short)row_lang_id(wps_context_menu_[i]);
+    *labels = rows;
+    return WPS_CONTEXT_MENU_ROWS;
+}
+
 /* The row's bit in its kind's mask, or -1 for a row that cannot be hidden */
 static int row_bit(int kind, const struct menu_item_ex *row)
 {
@@ -3827,7 +4004,9 @@ static bool row_hidden(const struct menu_item_ex *row)
         return false;
     bit = row_bit(ctx_kind, row);
 
-    return bit >= 0 && (global_settings.context_hidden[ctx_kind] & (1u << bit));
+    if (bit >= 0 && (global_settings.context_hidden[ctx_kind] & (1u << bit)))
+        return true;
+    return false;
 }
 
 static bool row_hideable(const struct menu_item_ex *row)
@@ -3850,11 +4029,162 @@ static const struct menu_row_hiding row_hiding = {
     .hide = row_hide,
 };
 
+/* Now Playing's menu adds Move beside Hide; the other kinds cannot have their
+ * rows reordered, so the same hooks leave that option out. */
+static const struct menu_row_hiding wps_row_hiding = {
+    .hidden = row_hidden,
+    .hideable = row_hideable,
+    .hide = row_hide,
+    .reorderable = &wps_context_menu,
+    .dropped = wps_context_menu_order_dropped,
+};
+
+/* The per-kind descriptors bind to their display arrays below, at the
+ * first bind_context -- before any settings loader parses a kind's order
+ * line, which needs the row count the bind sets. */
+static void menu_order_bind_kind_menus(void);
+
+void menu_order_bind_context_menus(void)
+{
+    static bool bound;
+
+    if (bound)
+        return;
+    bound = true;
+    menu_order_bind_kind_menus();
+}
+
+/* The per-kind item menus: a kind row with no top-level slot in this menu
+ * shows this row, which the list always leaves out, so its display
+ * position exists for the indirection and nothing is drawn for it. */
+static int item_placeholder_run(void)
+{
+    return 0;
+}
+
+static int item_placeholder_callback(int action,
+                                     const struct menu_item_ex *this_item,
+                                     struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_FUNCTION(item_placeholder_row, 0, ID2P(LANG_MORE),
+                  item_placeholder_run, item_placeholder_callback,
+                  Icon_NOICON);
+
+/* One descriptor per kind, in enum order. */
+static struct menu_order *const item_kind_orders[CONTEXT_KINDS] = {
+    [CONTEXT_KIND_NOW_PLAYING] = &menu_order_context_now_playing_rows,
+    [CONTEXT_KIND_TRACK]       = &menu_order_context_track_rows,
+    [CONTEXT_KIND_ALBUM]       = &menu_order_context_album_rows,
+    [CONTEXT_KIND_ARTIST]      = &menu_order_context_artist_rows,
+    [CONTEXT_KIND_FOLDER]      = &menu_order_context_folder_rows,
+    [CONTEXT_KIND_AUDIOBOOK]   = &menu_order_context_audiobook_rows,
+    [CONTEXT_KIND_PODCAST]     = &menu_order_context_podcast_rows,
+    [CONTEXT_KIND_BOOK]        = &menu_order_context_book_rows,
+};
+
+/* Each kind's display rows, kept between opens so applied[] tracks what
+ * they show. UI thread only; a menu is up alone. */
+static const struct menu_item_ex *item_display[CONTEXT_KINDS]
+                                              [MENU_ORDER_ROWS_MAX];
+static const struct menu_item_ex *item_default_rows[MENU_ORDER_ROWS_MAX];
+static struct menu_item_ex item_menu_live;
+
+/* Bind every kind's descriptor to its display array. item_menu_begin()
+ * re-binds before it builds the display, which keeps order[] as it is. */
+static void menu_order_bind_kind_menus(void)
+{
+    static bool bound;
+    int i;
+
+    if (bound)
+        return;
+    bound = true;
+    for (i = 0; i < CONTEXT_KINDS; i++)
+        menu_order_bind(item_kind_orders[i], item_display[i],
+                        sizeof(item_display[i][0]));
+}
+
+/* Whether 'row' is a caller's dynamic top-level slot */
+static bool item_slot_is_caller(const struct menu_item_ex *row)
+{
+    return (row->flags & MENU_DYNAMIC_DESC) && row->menu_get_name_and_icon
+        && row->menu_get_name_and_icon->list_get_name == item_row_name;
+}
+
+/* The menu to show for an item: item_menu carrying the active kind's
+ * display array. Positions inside the descriptor's count show the rows
+ * the kind's labels resolve to, in the saved order through order[]; the
+ * slots no label names follow in their slot order, outside the count,
+ * so every row the menu offered stays offered. A caller's own slot wins
+ * a label over a fixed slot with the same label. */
+static const struct menu_item_ex *item_menu_begin(void)
+{
+    struct menu_order *desc;
+    const struct menu_item_ex **display;
+    unsigned count, slots, len, i, s;
+    uint32_t taken = 0;
+
+    if (ctx_kind < 0 || ctx_kind >= CONTEXT_KINDS)
+        return &item_menu;
+
+    desc = item_kind_orders[ctx_kind];
+    display = item_display[ctx_kind];
+    menu_order_bind(desc, display, sizeof(display[0]));
+    count = desc->count;
+    if (count != (unsigned)kinds[ctx_kind].count)
+        return &item_menu; /* one key per label, in the same order */
+
+    slots = sizeof(item_menu_) / sizeof(item_menu_[0]);
+    for (i = 0; i < count; i++)
+    {
+        bool found = false;
+
+        item_default_rows[i] = &item_placeholder_row;
+        for (unsigned pass = 0; pass < 2 && !found; pass++)
+            for (s = 0; s < slots; s++)
+            {
+                if ((taken & (1u << s))
+                    || item_slot_is_caller(item_menu_[s]) != (pass == 0))
+                    continue;
+                if (row_lang_id(item_menu_[s]) == kinds[ctx_kind].rows[i])
+                {
+                    item_default_rows[i] = item_menu_[s];
+                    taken |= 1u << s;
+                    found = true;
+                    break;
+                }
+            }
+    }
+
+    len = count;
+    for (s = 0; s < slots && len < MENU_ORDER_ROWS_MAX; s++)
+        if (!(taken & (1u << s)))
+            display[len++] = item_menu_[s];
+
+    menu_order_build_display(desc, item_default_rows);
+
+    item_menu_live = item_menu;
+    item_menu_live.submenus = display;
+    item_menu_live.flags = (item_menu.flags
+                            & ~(MENU_COUNT_MASK << MENU_COUNT_SHIFT))
+                           | MENU_ITEM_COUNT(len);
+    return &item_menu_live;
+}
+
 /* Around every do_menu() of a context menu, once the selection is known */
 static void hiding_begin(void)
 {
+    menu_order_bind_menus();
     ctx_kind = selected_kind();
-    menu_set_row_hiding(&row_hiding);
+    menu_set_row_hiding(ctx_kind == CONTEXT_KIND_NOW_PLAYING
+                        ? &wps_row_hiding : &row_hiding);
 }
 
 static void hiding_end(void)
@@ -3930,6 +4260,237 @@ void context_hidden_set_default(void *setting, void *defaultval)
     *(uint32_t *)setting = default_mask(setting_kind(setting));
 }
 
+/** The ten fixed context menus' hidden rows (m8 contract section 2) **/
+
+/* No fixed menu persisted a hidden row before these lines: the shipped
+ * hide stores are the eight per-kind masks above, keyed by a row's label
+ * for the kind being shown, and no shipped line names a fixed menu. Each
+ * fixed menu therefore keeps its rows in its own byte array here, one byte
+ * per row by default index -- never a display position, so a reorder
+ * never moves a hide bit -- saved by row key through the hide codec. */
+#define MENU_HIDDEN_CONTEXT_ROWS(name)                                     \
+    static unsigned char name##_hidden[MENU_ORDER_ROWS_MAX]
+
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_wps_playlist_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_queue_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_browser_playlist_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_cat_playlist_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_book_cat_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_set_as_dir_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_more_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_manage_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_wps_more_menu);
+MENU_HIDDEN_CONTEXT_ROWS(menu_hidden_context_browser_context_menu);
+#undef MENU_HIDDEN_CONTEXT_ROWS
+
+struct context_fixed_menu_info {
+    int title;
+    struct menu_order *desc;
+    unsigned char *hidden;
+    bool *order_customized;
+    bool *hidden_customized;
+    const struct menu_item_ex *menu;
+};
+
+static struct context_fixed_menu_info fixed_menus[CONTEXT_FIXED_MENUS] = {
+    [CONTEXT_FIXED_WPS_PLAYLIST_MENU] = {
+        LANG_CURRENT_PLAYLIST, &menu_order_context_wps_playlist_menu,
+        menu_hidden_context_wps_playlist_menu_hidden,
+        &global_settings.menu_order_context_wps_playlist_menu_customized,
+        &global_settings.menu_hidden_context_wps_playlist_menu_customized,
+        &wps_playlist_menu },
+    [CONTEXT_FIXED_QUEUE_MENU] = {
+        LANG_QUEUE_MENU, &menu_order_context_queue_menu,
+        menu_hidden_context_queue_menu_hidden,
+        &global_settings.menu_order_context_queue_menu_customized,
+        &global_settings.menu_hidden_context_queue_menu_customized,
+        &queue_menu },
+    [CONTEXT_FIXED_BROWSER_PLAYLIST_MENU] = {
+        LANG_PLAYING_NEXT, &menu_order_context_browser_playlist_menu,
+        menu_hidden_context_browser_playlist_menu_hidden,
+        &global_settings.menu_order_context_browser_playlist_menu_customized,
+        &global_settings.menu_hidden_context_browser_playlist_menu_customized,
+        &browser_playlist_menu },
+    [CONTEXT_FIXED_CAT_PLAYLIST_MENU] = {
+        LANG_ADD_TO_PL, &menu_order_context_cat_playlist_menu,
+        menu_hidden_context_cat_playlist_menu_hidden,
+        &global_settings.menu_order_context_cat_playlist_menu_customized,
+        &global_settings.menu_hidden_context_cat_playlist_menu_customized,
+        &cat_playlist_menu },
+    [CONTEXT_FIXED_BOOK_CAT_MENU] = {
+        LANG_ADD_TO_PL, &menu_order_context_book_cat_menu,
+        menu_hidden_context_book_cat_menu_hidden,
+        &global_settings.menu_order_context_book_cat_menu_customized,
+        &global_settings.menu_hidden_context_book_cat_menu_customized,
+        &book_cat_menu },
+    [CONTEXT_FIXED_SET_AS_DIR_MENU] = {
+        LANG_SET_AS, &menu_order_context_set_as_dir_menu,
+        menu_hidden_context_set_as_dir_menu_hidden,
+        &global_settings.menu_order_context_set_as_dir_menu_customized,
+        &global_settings.menu_hidden_context_set_as_dir_menu_customized,
+        &set_as_dir_menu },
+    [CONTEXT_FIXED_MORE_MENU] = {
+        LANG_MORE, &menu_order_context_more_menu,
+        menu_hidden_context_more_menu_hidden,
+        &global_settings.menu_order_context_more_menu_customized,
+        &global_settings.menu_hidden_context_more_menu_customized,
+        &more_menu },
+    [CONTEXT_FIXED_MANAGE_MENU] = {
+        LANG_MANAGE, &menu_order_context_manage_menu,
+        menu_hidden_context_manage_menu_hidden,
+        &global_settings.menu_order_context_manage_menu_customized,
+        &global_settings.menu_hidden_context_manage_menu_customized,
+        &manage_menu },
+    [CONTEXT_FIXED_WPS_MORE_MENU] = {
+        LANG_MORE, &menu_order_context_wps_more_menu,
+        menu_hidden_context_wps_more_menu_hidden,
+        &global_settings.menu_order_context_wps_more_menu_customized,
+        &global_settings.menu_hidden_context_wps_more_menu_customized,
+        &wps_more_menu },
+    [CONTEXT_FIXED_BROWSER_CONTEXT_MENU] = {
+        LANG_ONPLAY_MENU_TITLE, &menu_order_context_browser_context_menu,
+        menu_hidden_context_browser_context_menu_hidden,
+        &global_settings.menu_order_context_browser_context_menu_customized,
+        &global_settings.menu_hidden_context_browser_context_menu_customized,
+        &browser_context_menu },
+};
+
+/* A fixed menu's descriptor, or NULL outside the enum. Registered for
+ * its cfg lines and no longer bound to any menu (m11-p3): apply and
+ * display stay no-ops while it parses inert. */
+static struct menu_order *fixed_desc(int fixed)
+{
+    if (fixed < 0 || fixed >= CONTEXT_FIXED_MENUS)
+        return NULL;
+    menu_order_bind_context_menus();
+    return fixed_menus[fixed].desc;
+}
+
+static void order_move(struct menu_order *desc, int from, int to)
+{
+    unsigned char moved;
+    int count;
+
+    if (!desc || !desc->order)
+        return;
+    count = (int)desc->count;
+    if (from == to || from < 0 || to < 0 || from >= count || to >= count)
+        return;
+    moved = desc->order[from];
+    while (from < to)
+    {
+        desc->order[from] = desc->order[from + 1];
+        from++;
+    }
+    while (from > to)
+    {
+        desc->order[from] = desc->order[from - 1];
+        from--;
+    }
+    desc->order[to] = moved;
+    menu_order_apply(desc);
+}
+
+/* config.cfg, one line per fixed menu ("menu hidden context <slug>"):
+ * the parameter lists are the root menu's four, as at context_hidden. */
+#define MENU_HIDDEN_CONTEXT_CALLBACKS(name, fixed)                           \
+    void name##_load_from_cfg(void *setting, char *value)                    \
+    {                                                                        \
+        struct menu_order *desc = fixed_desc(fixed);                         \
+        menu_order_hide_parse(desc->keys, desc->count, value,                \
+                              fixed_menus[fixed].hidden);                    \
+        if (setting)                                                         \
+            *(bool *)setting = true;                                         \
+    }                                                                        \
+    char *name##_write_to_cfg(void *setting, char *buf, int buf_len)         \
+    {                                                                        \
+        struct menu_order *desc = fixed_desc(fixed);                         \
+        (void)setting;                                                       \
+        return menu_order_hide_write(desc->keys, desc->count,                \
+                                     fixed_menus[fixed].hidden,              \
+                                     buf, buf_len);                          \
+    }                                                                        \
+    bool name##_is_changed(void *setting, void *defaultval)                  \
+    {                                                                        \
+        struct menu_order *desc = fixed_desc(fixed);                         \
+        (void)setting;                                                       \
+        (void)defaultval;                                                    \
+        return menu_order_hide_is_changed(desc->count,                       \
+                                          fixed_menus[fixed].hidden);        \
+    }                                                                        \
+    void name##_set_default(void *setting, void *defaultval)                 \
+    {                                                                        \
+        struct menu_order *desc = fixed_desc(fixed);                         \
+        (void)defaultval;                                                    \
+        menu_order_hide_clear(desc->count, fixed_menus[fixed].hidden);       \
+        if (setting)                                                         \
+            *(bool *)setting = false;                                        \
+    }
+
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_wps_playlist_menu,
+                              CONTEXT_FIXED_WPS_PLAYLIST_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_queue_menu,
+                              CONTEXT_FIXED_QUEUE_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_browser_playlist_menu,
+                              CONTEXT_FIXED_BROWSER_PLAYLIST_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_cat_playlist_menu,
+                              CONTEXT_FIXED_CAT_PLAYLIST_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_book_cat_menu,
+                              CONTEXT_FIXED_BOOK_CAT_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_set_as_dir_menu,
+                              CONTEXT_FIXED_SET_AS_DIR_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_more_menu,
+                              CONTEXT_FIXED_MORE_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_manage_menu,
+                              CONTEXT_FIXED_MANAGE_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_wps_more_menu,
+                              CONTEXT_FIXED_WPS_MORE_MENU)
+MENU_HIDDEN_CONTEXT_CALLBACKS(menu_hidden_context_browser_context_menu,
+                              CONTEXT_FIXED_BROWSER_CONTEXT_MENU)
+#undef MENU_HIDDEN_CONTEXT_CALLBACKS
+
+/* A kind's descriptor, bound. The Now Playing kind's editor keeps the
+ * wps_context_menu path above; this serves the other seven kinds. */
+struct menu_order *context_menu_kind_order(int kind)
+{
+    if (kind < 0 || kind >= CONTEXT_KINDS)
+        return NULL;
+    menu_order_bind_context_menus();
+    return item_kind_orders[kind];
+}
+
+static bool *kind_order_customized[CONTEXT_KINDS] = {
+    &global_settings.menu_order_context_now_playing_rows_customized,
+    &global_settings.menu_order_context_track_rows_customized,
+    &global_settings.menu_order_context_album_rows_customized,
+    &global_settings.menu_order_context_artist_rows_customized,
+    &global_settings.menu_order_context_folder_rows_customized,
+    &global_settings.menu_order_context_audiobook_rows_customized,
+    &global_settings.menu_order_context_podcast_rows_customized,
+    &global_settings.menu_order_context_book_rows_customized,
+};
+
+void context_menu_kind_order_move(int kind, int from, int to)
+{
+    struct menu_order *desc = context_menu_kind_order(kind);
+
+    if (!desc)
+        return;
+    order_move(desc, from, to);
+    if (kind_order_customized[kind])
+        *kind_order_customized[kind] = true;
+}
+
+void context_menu_kind_order_set_default(int kind)
+{
+    struct menu_order *desc = context_menu_kind_order(kind);
+
+    if (!desc)
+        return;
+    menu_order_cfg_set_default(desc);
+    if (kind_order_customized[kind])
+        *kind_order_customized[kind] = false;
+}
 
 int context_menu_show_item(const char *path, int attr, bool in_order,
                            bool go_to,
@@ -3950,7 +4511,8 @@ int context_menu_show_item(const char *path, int attr, bool in_order,
 
     push_current_activity(ACTIVITY_CONTEXTMENU);
     hiding_begin();
-    if (do_menu(&item_menu, NULL, NULL, false) == MENU_ATTACHED_USB)
+    const struct menu_item_ex *top = item_menu_begin();
+    if (do_menu(top, NULL, NULL, false) == MENU_ATTACHED_USB)
         context_menu_result = ONPLAY_MAINMENU;
     hiding_end();
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)

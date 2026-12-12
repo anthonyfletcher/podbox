@@ -16095,6 +16095,21 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_ADD_TO_BOOK_PL
+  desc: in Appearance > Menus > Edit Context Menus: the book catalog's
+        Add to Playlist editor, beside the track catalog's
+  user: core
+  <source>
+    *: "Add to Playlist (Book)..."
+  </source>
+  <dest>
+    *: "Add to Playlist (Book)..."
+  </dest>
+  <voice>
+    *: "Add to Playlist Book"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_ADD_TO_EXISTING_PL
   desc: used in the onplay menu
   user: core
@@ -25280,6 +25295,21 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_MORE_NOW_PLAYING
+  desc: in Appearance > Menus > Edit Context Menus: the Now Playing
+        context menu's More editor, beside the track More editor
+  user: core
+  <source>
+    *: "More (Now Playing)..."
+  </source>
+  <dest>
+    *: "More (Now Playing)..."
+  </dest>
+  <voice>
+    *: "More Now Playing"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_MANAGE
   desc: in the context menu: the submenu of file actions
   user: core
@@ -25375,6 +25405,20 @@
   </dest>
   <voice>
     *: "Context Menus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_CONTEXT_MENUS
+  desc: in Appearance > Menus: opens the editors for every context menu
+  user: core
+  <source>
+    *: "Edit Context Menus"
+  </source>
+  <dest>
+    *: "Edit Context Menus"
+  </dest>
+  <voice>
+    *: "Edit context menus"
   </voice>
 </phrase>
 <phrase>
@@ -30812,5 +30856,21 @@
   </dest>
   <voice>
     *: "longest"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_SETTINGS_MENU
+  desc: title of the Customize Settings Menu screen, the Settings tree's own
+        order editor -- distinct from LANG_MAIN_MENU_SETTINGS, which titles
+        the root menu's editor
+  user: core
+  <source>
+    *: "Edit Settings Menu"
+  </source>
+  <dest>
+    *: "Edit Settings Menu"
+  </dest>
+  <voice>
+    *: "Edit settings menu"
   </voice>
 </phrase>

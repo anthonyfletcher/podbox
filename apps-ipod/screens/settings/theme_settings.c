@@ -648,10 +648,11 @@ MAKE_MENU(elements_menu, ID2P(LANG_ELEMENTS), NULL, Icon_Display_menu,
             &screen_transitions);
 
 extern const struct menu_item_ex main_menu_config_item;   /* main_menu.c */
+extern const struct menu_item_ex settings_menu_config_item; /* main_menu.c */
 extern const struct menu_item_ex music_menu_config_item;  /* general_settings.c */
 
 /* Menus: what each one shows. The rows a context menu can hide are listed by
-   kind, a screen each. */
+   kind, a screen each, then one screen per fixed menu. */
 #define CONTEXT_MENU_ITEM(name, label, kind)                                \
     MENUITEM_FUNCTION_W_PARAM(name, MENU_FUNC_CHECK_RETVAL, ID2P(label),    \
                               context_menu_config, (void *)(kind),          \
@@ -669,6 +670,18 @@ CONTEXT_MENU_ITEM(ctxmenu_podcast_item, LANG_PODCAST_MENU,
 CONTEXT_MENU_ITEM(ctxmenu_book_item,   LANG_BOOK_MENU,   CONTEXT_KIND_BOOK)
 #undef CONTEXT_MENU_ITEM
 
+/* Edit Context Menus: the eight kind menus, in their existing order. */
+MAKE_MENU(edit_context_menus_menu, ID2P(LANG_EDIT_CONTEXT_MENUS), NULL,
+            Icon_NOICON,
+            &ctxmenu_now_playing_item, &ctxmenu_track_item,
+            &ctxmenu_album_item, &ctxmenu_artist_item,
+            &ctxmenu_folder_item, &ctxmenu_audiobook_item,
+            &ctxmenu_podcast_item, &ctxmenu_book_item);
+
+/* The eight-row Context Menus menu stays defined at eight rows: its m6
+ * descriptor in menu_order_tables_settings.c names eight rows and
+ * main_menu.c binds it by this name, so the picker above is a separate
+ * menu. No screen reaches this one. */
 MAKE_MENU(context_menus_menu, ID2P(LANG_CONTEXT_MENUS), NULL, Icon_NOICON,
             &ctxmenu_now_playing_item, &ctxmenu_track_item, &ctxmenu_album_item,
             &ctxmenu_artist_item, &ctxmenu_folder_item,
@@ -682,7 +695,8 @@ MENUITEM_SETTING(menu_returns_to_top,
 MAKE_MENU(menus_menu, ID2P(LANG_MENUS), NULL, Icon_NOICON,
             &main_menu_config_item,
             &music_menu_config_item,
-            &context_menus_menu,
+            &settings_menu_config_item,
+            &edit_context_menus_menu,
             &remember_list_positions,
             &menu_returns_to_top);
 
