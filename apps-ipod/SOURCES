@@ -268,6 +268,9 @@ games/arcade/cells_arm.S
 games/arcade/draw_arm.S
 games/arcade/links_arm.S
 #endif
+#if defined(CPU_ARM) && LCD_WIDTH == 220 && LCD_PIXELFORMAT == RGB565
+games/arcade/fit_arm.S
+#endif
 
 screens/settings/display_settings.c
 screens/settings/eq_settings.c
