@@ -31179,17 +31179,17 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_SYSINFO_BUSY
-  desc: System Info: how much of the last second a processor was working; %d is percent
+  id: LANG_SYSINFO_LOAD
+  desc: System Info: how much of a processor at full speed the last second used; %d is percent
   user: core
   <source>
-    *: "%d%% busy"
+    *: "%d%% load"
   </source>
   <dest>
-    *: "%d%% busy"
+    *: "%d%% load"
   </dest>
   <voice>
-    *: "busy"
+    *: "load"
   </voice>
 </phrase>
 <phrase>

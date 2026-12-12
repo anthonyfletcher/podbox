@@ -11,9 +11,11 @@
  * Select on Running Time offers to clear it.
  *
  * The CPU's share of time boosted is counted by a tick task while the
- * screen is open, over the last WINDOW seconds. How busy each core is
- * comes from the scheduler's own count of time asleep (cpu_load.h), over
- * the second between two collects.
+ * screen is open, over the last WINDOW seconds. Each core's load is its
+ * time awake, from the scheduler's own count of time asleep (cpu_load.h),
+ * scaled by the clock that tick task averaged, over the second between two
+ * collects: a share of the core at full speed, so a core that never sleeps
+ * unboosted shows CPUFREQ_NORMAL / CPUFREQ_MAX, not 100%.
  *
  * Parts, in order:
  *   - the cards
@@ -81,11 +83,14 @@ static struct
     int filled;
     int last;                   /* the share the card shows, for speech */
 } boost;
-static volatile unsigned long ticks_now, boosted_now;
+static volatile unsigned long ticks_now, boosted_now, mhz_now;
+
+#define MHZ(hz)     (((hz) + 500000) / 1000000)
 
 static void boost_tick(void)
 {
     ticks_now++;
+    mhz_now += MHZ(FREQ);
 #ifdef CPUFREQ_NORMAL
     if (FREQ > CPUFREQ_NORMAL)
         boosted_now++;
@@ -155,31 +160,47 @@ static void battery_card(struct info_card *c)
 static struct
 {
     unsigned long slept, at;    /* the last sample */
+    unsigned long ticks, mhz;   /* boost_tick()'s counts at it */
     bool sampled;
-    int busy;                   /* of 256 over the last span; -1 unknown */
+    int used;                   /* of 256 of the core at full speed over
+                                 * the last span; -1 unknown */
 } load[NUM_CORES];
 
-/* How busy a core has been since the last sample, of 256; -1 until a
- * span has passed */
-static int core_busy(unsigned int core)
+/* A core's load since the last sample, of 256; -1 until a span has
+ * passed */
+static int core_load(unsigned int core)
 {
-    unsigned long slept, now, span, idle;
+    unsigned long slept, now, span, idle, ticks, mhz;
 
     cpu_load_read(core, &slept, &now);
+    ticks = ticks_now;
+    mhz = mhz_now;
     span = now - load[core].at;
     if (load[core].sampled && span < LOAD_MIN_USEC)
-        return load[core].busy;
+        return load[core].used;
     if (load[core].sampled)
     {
         idle = slept - load[core].slept;
-        load[core].busy = idle >= span ? 0
-                        : (int)((unsigned long long)(span - idle) * 256
-                                / span);
+        unsigned long long awake = idle >= span ? 0 : span - idle;
+        unsigned long t = ticks - load[core].ticks;
+#ifdef CPUFREQ_MAX
+        /* Awake time at the span's average clock, against full speed */
+        if (t)
+            load[core].used = (int)(awake * 256 * (mhz - load[core].mhz)
+                                    / ((unsigned long long)span * t
+                                       * MHZ(CPUFREQ_MAX)));
+        else
+#endif
+            load[core].used = (int)(awake * 256 / span);
+        if (load[core].used > 256)
+            load[core].used = 256;
     }
     load[core].slept = slept;
     load[core].at = now;
+    load[core].ticks = ticks;
+    load[core].mhz = mhz;
     load[core].sampled = true;
-    return load[core].busy;
+    return load[core].used;
 }
 
 static int percent(int of256)
@@ -187,20 +208,20 @@ static int percent(int of256)
     return (of256 * 100 + 128) / 256;
 }
 
-/* The main core: how busy, at what clock, and how long boosted */
+/* The main core: its load, at what clock, and how long boosted */
 static void cpu_card(struct info_card *c)
 {
     int share = boost.last = boost_share();
-    int busy = core_busy(0);
-    long mhz = (long)((FREQ + 500000) / 1000000);
+    int used = core_load(0);
+    long mhz = (long)MHZ(FREQ);
 
     c->name = str(NUM_CORES > 1 ? LANG_SYSINFO_CPU_MAIN : LANG_SYSINFO_CPU);
     c->icon = IC_CPU;
-    c->gauge = busy;
-    if (busy >= 0)
+    c->gauge = used;
+    if (used >= 0)
     {
         char b[INFO_DETAIL_LEN];
-        snprintf(b, sizeof b, str(LANG_SYSINFO_BUSY), percent(busy));
+        snprintf(b, sizeof b, str(LANG_SYSINFO_LOAD), percent(used));
         snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %ld MHz", b, mhz);
     }
     else
@@ -214,14 +235,14 @@ static void cpu_card(struct info_card *c)
 /* The second core, which shares the first one's clock */
 static void cop_card(struct info_card *c)
 {
-    int busy = core_busy(1);
+    int used = core_load(1);
 
     c->name = str(LANG_SYSINFO_CPU_SECONDARY);
     c->icon = IC_CPU;
-    c->gauge = busy;
-    if (busy >= 0)
-        snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_BUSY),
-                 percent(busy));
+    c->gauge = used;
+    if (used >= 0)
+        snprintf(c->detail[0], INFO_DETAIL_LEN, str(LANG_SYSINFO_LOAD),
+                 percent(used));
     else
         strlcpy(c->detail[0], str(LANG_UNKNOWN), INFO_DETAIL_LEN);
 }
@@ -374,12 +395,12 @@ static void speak(int i)
     case C_CPU:
         talk_id(NUM_CORES > 1 ? LANG_SYSINFO_CPU_MAIN : LANG_SYSINFO_CPU,
                 false);
-        if (load[0].busy >= 0)
+        if (load[0].used >= 0)
         {
-            talk_value(percent(load[0].busy), UNIT_PERCENT, true);
-            talk_id(LANG_SYSINFO_BUSY, true);
+            talk_value(percent(load[0].used), UNIT_PERCENT, true);
+            talk_id(LANG_SYSINFO_LOAD, true);
         }
-        talk_number((FREQ + 500000) / 1000000, true);
+        talk_number(MHZ(FREQ), true);
         if (boost.last >= 0)
         {
             talk_id(LANG_SYSINFO_BOOSTED, true);
@@ -389,10 +410,10 @@ static void speak(int i)
 #if NUM_CORES > 1
     case C_COP:
         talk_id(LANG_SYSINFO_CPU_SECONDARY, false);
-        if (load[1].busy >= 0)
+        if (load[1].used >= 0)
         {
-            talk_value(percent(load[1].busy), UNIT_PERCENT, true);
-            talk_id(LANG_SYSINFO_BUSY, true);
+            talk_value(percent(load[1].used), UNIT_PERCENT, true);
+            talk_id(LANG_SYSINFO_LOAD, true);
         }
         break;
 #endif
@@ -446,9 +467,9 @@ bool system_info_screen(void)
 {
     memset(load, 0, sizeof load);
     for (int i = 0; i < NUM_CORES; i++)
-        load[i].busy = -1;
+        load[i].used = -1;
     memset(&boost, 0, sizeof boost);
-    ticks_now = boosted_now = 0;
+    ticks_now = boosted_now = mhz_now = 0;
     tick_add_task(boost_tick);
 
     screen = (struct info_cards){
