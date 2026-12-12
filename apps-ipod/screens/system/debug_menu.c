@@ -86,6 +86,13 @@
 #include "eeprom_24cxx.h"
 #include "ata.h"
 #include "power.h"
+#if defined(EROS_QN) && !defined(SIMULATOR)
+#include "devicedata.h"
+#include "power-erosqnative.h"
+#include "lcd-erosqnative.h"
+#include "eros_qn_codec.h"
+#include "x1000/gpio.h"
+#endif
 
 
 #include "audio/peak_meter.h"
@@ -2127,6 +2134,39 @@ static bool dbg_bootflash_dump(void) {
 #endif
 
 
+#if defined(EROS_QN) && !defined(SIMULATOR)
+/* What the firmware found at boot: the board's revision and which DAC, PMU
+ * and LCD it has, which tell the H2's revisions apart */
+static bool dbg_device_data(void)
+{
+    struct simplelist_info info;
+
+    simplelist_info_init(&info, "Device data", 0, NULL);
+    info.scroll_all = true;
+    simplelist_reset_lines();
+
+    simplelist_addline("Hardware Revision: %d", (int)device_data.hw_rev);
+    simplelist_addline("DAC type: %s",
+                       es9018k2m_present_flag ? "ES9018K2M" : "PCM5102A");
+    simplelist_addline("PMU Type: %s",
+                       eros_qn_pmu_type == EROS_QN_PMU_AXP192 ? "AXP192" :
+                       eros_qn_pmu_type == EROS_QN_PMU_AXP2101 ? "AXP2101" :
+                       "unknown!");
+    simplelist_addline("LCD autodetected: %s",
+                       eros_qn_lcd_autodetected ? "yes" : "no");
+    simplelist_addline("LCD ID: %06lx", (unsigned long)eros_qn_lcd_id);
+    simplelist_addline("LCD ID4: %06lx", (unsigned long)eros_qn_lcd_id4);
+    for (int i = 0; i < 4; ++i)
+        simplelist_addline("GPIO_%c: %08lx", "ABCD"[i],
+                           (unsigned long)(REG_GPIO_PIN(i) & REG_GPIO_PAT1(i) &
+                                           REG_GPIO_MSK(i) &
+                                           ~REG_GPIO_INT(i)));
+    simplelist_addline("Struct Ver: %d", (int)device_data.version);
+
+    return simplelist_show_list(&info);
+}
+#endif
+
 #ifdef HAVE_OUTPUT_SOUND
 /* The sound settings, their menus and Signal Path act as though a USB DAC
  * or a dock were playing, while the sound stays where it is: Off and Own
@@ -2240,6 +2280,9 @@ static const struct {
 #else
         { "Hardware info", dbg_hw_info, false, NULL },
 #endif
+#endif
+#if defined(EROS_QN) && !defined(SIMULATOR)
+        { "Device data", dbg_device_data, false, NULL },
 #endif
 #if defined(IPOD_6G) && !defined(SIMULATOR)
         { "SysCfg", dbg_syscfg, false, NULL },
