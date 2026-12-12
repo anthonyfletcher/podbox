@@ -332,6 +332,10 @@ enum {
     ACTION_LS_TOGGLE,
     ACTION_LS_MENU,
 
+    /* A list's track skip, for a player with Prev and Next buttons */
+    ACTION_LIST_SKIPPREV,
+    ACTION_LIST_SKIPNEXT,
+
     LAST_ACTION_PLACEHOLDER, /* custom actions should be this + something */
 };
 

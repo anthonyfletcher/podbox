@@ -39,6 +39,17 @@ static const struct button_mapping button_context_standard[]  = {
     { ACTION_STD_CANCEL,        BUTTON_LEFT,                        BUTTON_NONE },
     { ACTION_STD_OK,            BUTTON_RIGHT,                       BUTTON_NONE },
     { ACTION_STD_OK,            PAD_OK|BUTTON_REL,           PAD_OK },
+#if CONFIG_KEYPAD == EROSQ_PAD
+    /* The H2's Menu opens the options for what is highlighted on every
+     * screen, and held the Quick Screen. The centre held goes to Now
+     * Playing, and Back held to the main menu. Each acts once a hold: later
+     * repeats carry a REPEAT prebutton and match nothing. */
+    { ACTION_STD_MENU,          PAD_BACK|BUTTON_REL,         PAD_BACK },
+    { ACTION_STD_MENU,          PAD_BACK|BUTTON_REPEAT,      PAD_BACK },
+    { ACTION_TREE_WPS,          PAD_OK|BUTTON_REPEAT,        PAD_OK },
+    { ACTION_STD_CONTEXT,       PAD_PLAY|BUTTON_REL,         PAD_PLAY },
+    { ACTION_STD_QUICKSCREEN,   PAD_PLAY|BUTTON_REPEAT,      PAD_PLAY },
+#else
     { ACTION_STD_MENU,          PAD_BACK|BUTTON_REL,             PAD_BACK },
     { ACTION_STD_QUICKSCREEN,   PAD_BACK|BUTTON_REPEAT,          PAD_BACK },
     { ACTION_STD_CONTEXT,       PAD_OK|BUTTON_REPEAT,        PAD_OK },
@@ -52,6 +63,7 @@ static const struct button_mapping button_context_standard[]  = {
      * the release arrive as the jump above. Claiming it also moves last_button
      * on, so the release does not match the tap entry. */
     { ACTION_NONE,              PAD_PLAY|BUTTON_REPEAT,          BUTTON_NONE },
+#endif /* CONFIG_KEYPAD */
 
     LAST_ITEM_IN_LIST
 }; /* button_context_standard */
@@ -85,6 +97,7 @@ static const struct button_mapping button_context_list_select[]  = {
 }; /* button_context_list_select */
 
 static const struct button_mapping button_context_tree[]  = {
+#if CONFIG_KEYPAD != EROSQ_PAD
     { ACTION_TREE_WPS,          PAD_PLAY|BUTTON_REL,      PAD_PLAY },
     /* Held PLAY does nothing here either. This context serves the main menu as
      * well as the file browser, so stopping playback from it was reachable by
@@ -93,6 +106,7 @@ static const struct button_mapping button_context_tree[]  = {
      * meant, held PLAY in the playing screen. */
     { ACTION_NONE,              PAD_PLAY|BUTTON_REPEAT,   PAD_PLAY },
     { ACTION_TREE_HOTKEY,       PAD_OK|PAD_PLAY,   BUTTON_NONE },
+#endif
 
     LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_LIST)
 }; /* button_context_tree */
@@ -105,6 +119,16 @@ static const struct button_mapping button_context_list[]  = {
     { ACTION_LIST_VOLUP,     BUTTON_VOL_UP|BUTTON_REPEAT,   BUTTON_NONE },
     { ACTION_LIST_VOLDOWN,   BUTTON_VOL_DOWN,               BUTTON_NONE },
     { ACTION_LIST_VOLDOWN,   BUTTON_VOL_DOWN|BUTTON_REPEAT, BUTTON_NONE },
+#if CONFIG_KEYPAD == EROSQ_PAD
+    /* Prev and Next skip tracks, on the release. Pressed and held they are
+     * claimed, so the standard back and select below never see them. */
+    { ACTION_LIST_SKIPPREV,  BUTTON_LEFT|BUTTON_REL,        BUTTON_LEFT },
+    { ACTION_LIST_SKIPNEXT,  BUTTON_RIGHT|BUTTON_REL,       BUTTON_RIGHT },
+    { ACTION_NONE,           BUTTON_LEFT,                   BUTTON_NONE },
+    { ACTION_NONE,           BUTTON_LEFT|BUTTON_REPEAT,     BUTTON_NONE },
+    { ACTION_NONE,           BUTTON_RIGHT,                  BUTTON_NONE },
+    { ACTION_NONE,           BUTTON_RIGHT|BUTTON_REPEAT,    BUTTON_NONE },
+#endif
 
     LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD)
 }; /* button_context_list */
@@ -130,6 +154,8 @@ static const struct button_mapping button_context_wps[]  = {
     { ACTION_WPS_CONTEXT,       PAD_PLAY|BUTTON_REL,         PAD_PLAY },
     { ACTION_WPS_QUICKSCREEN,   PAD_PLAY|BUTTON_REPEAT,      PAD_PLAY },
     { ACTION_WPS_MENU,          PAD_BACK|BUTTON_REL,         PAD_BACK },
+    /* No two-button press on the H2: Back held is the Hotkey */
+    { ACTION_WPS_HOTKEY,        PAD_BACK|BUTTON_REPEAT,      PAD_BACK },
 #else
     { ACTION_WPS_PLAY,      PAD_PLAY|BUTTON_REL,         PAD_PLAY },
 #ifdef HAVE_IDLE_SLEEP
@@ -163,7 +189,9 @@ static const struct button_mapping button_context_wps[]  = {
     { ACTION_WPS_VOLUP,     BUTTON_VOL_UP,                      BUTTON_NONE },
     { ACTION_WPS_VOLUP,     BUTTON_VOL_UP|BUTTON_REPEAT,        BUTTON_NONE },
 #endif
+#if CONFIG_KEYPAD != EROSQ_PAD
     { ACTION_WPS_HOTKEY,        PAD_OK|PAD_PLAY,      BUTTON_NONE },
+#endif
 
     LAST_ITEM_IN_LIST,
 }; /* button_context_wps */
@@ -196,11 +224,18 @@ static const struct button_mapping button_context_settings_eq[]  = {
     { ACTION_STD_NEXT,              BUTTON_RIGHT,                     BUTTON_NONE },
     { ACTION_STD_NEXTREPEAT,        BUTTON_RIGHT|BUTTON_REPEAT,       BUTTON_NONE },
     { ACTION_STD_OK,                PAD_OK|BUTTON_REL,         PAD_OK },
+#if CONFIG_KEYPAD == EROSQ_PAD
+    /* The H2's Menu opens the editor's menu, and held compares */
+    { ACTION_STD_CONTEXT,           PAD_PLAY|BUTTON_REL,           PAD_PLAY },
+#else
     { ACTION_WPS_PLAY,              PAD_PLAY|BUTTON_REL,           PAD_PLAY },
+#endif
     { ACTION_EQ_COMPARE,            PAD_PLAY|BUTTON_REPEAT,        BUTTON_NONE },
     { ACTION_EQ_COMPARE_END,        PAD_PLAY|BUTTON_REL,           PAD_PLAY|BUTTON_REPEAT },
     { ACTION_STD_CANCEL,            PAD_BACK|BUTTON_REL,           PAD_BACK },
+#if CONFIG_KEYPAD != EROSQ_PAD
     { ACTION_STD_CONTEXT,           PAD_BACK|BUTTON_REPEAT,        BUTTON_NONE },
+#endif
 
     LAST_ITEM_IN_LIST
 }; /* button_context_settings_eq */
@@ -221,7 +256,9 @@ static const struct button_mapping button_context_settings_grid[]  = {
     { ACTION_SETTINGS_DECREPEAT,    BUTTON_SCROLL_BACK|BUTTON_REPEAT, BUTTON_NONE },
     { ACTION_STD_PREV,              BUTTON_LEFT,                      BUTTON_NONE },
     { ACTION_STD_NEXT,              BUTTON_RIGHT,                     BUTTON_NONE },
+#if CONFIG_KEYPAD != EROSQ_PAD
     { ACTION_TIME_DOWN,             PAD_PLAY,                      BUTTON_NONE },
+#endif
     { ACTION_TIME_UP,               PAD_BACK|BUTTON_REL,           PAD_BACK },
     { ACTION_STD_CANCEL,            PAD_BACK|BUTTON_REPEAT,        PAD_BACK },
     { ACTION_STD_OK,                PAD_OK|BUTTON_REL,         BUTTON_NONE },
@@ -236,7 +273,9 @@ static const struct button_mapping button_context_yesno[]  = {
      * CONTEXT_STD fallback (SCROLL_BACK/FWD -> STD_PREV/NEXT). */
     { ACTION_STD_PREV,              BUTTON_LEFT,                    BUTTON_NONE },
     { ACTION_STD_NEXT,              BUTTON_RIGHT,                   BUTTON_NONE },
+#if CONFIG_KEYPAD != EROSQ_PAD
     { ACTION_STD_CANCEL,            PAD_PLAY,                    BUTTON_NONE },
+#endif
     LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD)
 }; /* button_context_yesno */
 
@@ -250,8 +289,16 @@ static const struct button_mapping button_context_quickscreen[]  = {
     { ACTION_QS_TOP,        PAD_BACK|BUTTON_REPEAT,      BUTTON_NONE },
     /* Claimed, so Menu Button's Back does not close the screen on it */
     { ACTION_NONE,          PAD_BACK|BUTTON_REL,         BUTTON_NONE },
+#if CONFIG_KEYPAD == EROSQ_PAD
+    /* Held, the H2's Menu opens this screen: its repeats are claimed, or
+     * they would carry on down the moment it opens */
+    { ACTION_QS_DOWN,       PAD_PLAY|BUTTON_REL,         PAD_PLAY },
+    { ACTION_NONE,          PAD_PLAY|BUTTON_REPEAT,      BUTTON_NONE },
+    { ACTION_NONE,          PAD_PLAY|BUTTON_REL,         BUTTON_NONE },
+#else
     { ACTION_QS_DOWN,       PAD_PLAY,                    BUTTON_NONE },
     { ACTION_QS_DOWN,       PAD_PLAY|BUTTON_REPEAT,      BUTTON_NONE },
+#endif
     { ACTION_QS_LEFT,       BUTTON_LEFT,                    BUTTON_NONE },
     { ACTION_QS_LEFT,       BUTTON_LEFT|BUTTON_REPEAT,      BUTTON_NONE },
     { ACTION_QS_RIGHT,      BUTTON_RIGHT,                   BUTTON_NONE },
