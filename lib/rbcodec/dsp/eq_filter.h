@@ -33,8 +33,11 @@ void eq_shelf1_coefs(bool low, unsigned long cutoff, long db, long gain,
                      struct dsp_filter *f);
 void eq_filter_convert(struct dsp_filter *f, enum eq_filter_type from,
                        enum eq_filter_type to);
+/* With light, the bits below each difference are dropped rather than
+   carried to the next sample: two instructions a sample fewer, and an
+   error far below the output's lowest bit for a band above about 1 kHz */
 void eq_filter_process(struct dsp_filter *f, enum eq_filter_type type,
-                       int32_t * const buf[], int count,
+                       bool light, int32_t * const buf[], int count,
                        unsigned int channels);
 
 /* One per filter type, in eq_filter_arm.S on ARM */
@@ -44,6 +47,12 @@ void eq_low_shelf_process(struct dsp_filter *f, int32_t * const buf[],
                           int count, unsigned int channels);
 void eq_high_shelf_process(struct dsp_filter *f, int32_t * const buf[],
                            int count, unsigned int channels);
+void eq_peak_light_process(struct dsp_filter *f, int32_t * const buf[],
+                           int count, unsigned int channels);
+void eq_low_shelf_light_process(struct dsp_filter *f, int32_t * const buf[],
+                                int count, unsigned int channels);
+void eq_high_shelf_light_process(struct dsp_filter *f, int32_t * const buf[],
+                                 int count, unsigned int channels);
 void eq_low_shelf1_process(struct dsp_filter *f, int32_t * const buf[],
                            int count, unsigned int channels);
 void eq_high_shelf1_process(struct dsp_filter *f, int32_t * const buf[],

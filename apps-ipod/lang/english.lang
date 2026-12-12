@@ -31356,3 +31356,31 @@
     lcd_colour_mode: "Mode"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_EQ_FEWER_FILTERS
+  desc: in the equalizer menu: play the owner's bands through the fewest filters that stay close to the curve
+  user: core
+  <source>
+    *: "Fewer Filters"
+  </source>
+  <dest>
+    *: "Fewer Filters"
+  </dest>
+  <voice>
+    *: "Fewer Filters"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_LIGHT_ROUNDING
+  desc: in the equalizer menu: the higher bands drop the bits below each sample rather than carrying them, for less CPU
+  user: core
+  <source>
+    *: "Light Rounding"
+  </source>
+  <dest>
+    *: "Light Rounding"
+  </dest>
+  <voice>
+    *: "Light Rounding"
+  </voice>
+</phrase>

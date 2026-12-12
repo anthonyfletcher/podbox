@@ -1507,6 +1507,7 @@ void settings_apply_listening(void)
     dsp_room_set_preset(global_settings.room);
 
     /* Configure software equalizer, hardware eq is handled in audio_init() */
+    dsp_set_eq_light_rounding(global_settings.eq_light_rounding);
     eq_apply();
 
     dsp_surround_set_balance(global_settings.surround_balance);

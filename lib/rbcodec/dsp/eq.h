@@ -45,5 +45,8 @@ struct eq_band_setting
 void dsp_set_eq_precut(int precut);
 void dsp_set_eq_coefs(int band, const struct eq_band_setting *setting);
 void dsp_eq_enable(bool enable);
+/* Light Rounding: bands above about 1 kHz drop the bits below each sum
+   rather than carrying them to the next sample */
+void dsp_set_eq_light_rounding(bool light);
 
 #endif /* _EQ_H */

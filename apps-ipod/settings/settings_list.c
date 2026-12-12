@@ -1861,6 +1861,13 @@ const struct settings_list settings[] = {
                    "eq correction overflow", "keep both,correction only",
                    eq_correction_overflow_set, 2,
                    ID2P(LANG_EQ_KEEP_BOTH), ID2P(LANG_EQ_CORRECTION_ONLY)),
+    /* The player's battery too, so not F_EQSETTING */
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, eq_fewer_filters,
+                  LANG_EQ_FEWER_FILTERS, false, "eq fewer filters",
+                  eq_enabled_option_callback),
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, eq_light_rounding,
+                  LANG_EQ_LIGHT_ROUNDING, false, "eq light rounding",
+                  dsp_set_eq_light_rounding),
     /* Remembered: the mode the curve editor last showed. */
     INT_SETTING(F_BANFROMQS, eq_editor_mode, -1, 0, "eq editor mode",
                 UNIT_INT, 0, 2, 1, NULL, NULL, NULL),

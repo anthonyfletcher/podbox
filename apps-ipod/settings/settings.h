@@ -603,6 +603,8 @@ struct user_settings
     /* Headphone Correction's file in EQS_DIR/headphones, "" for Off */
     unsigned char eq_correction[80+1];
     int eq_correction_overflow; /* If Too Many Bands: 0 keep both */
+    bool eq_fewer_filters;      /* fit the owner's bands with no correction */
+    bool eq_light_rounding;     /* the higher bands drop the carry */
     int eq_editor_mode;         /* EQ_EDITOR_* in eq_editor.h */
     struct eq_band_setting eq_band_settings[EQ_NUM_BANDS]; /* for each band */
 
