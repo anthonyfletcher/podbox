@@ -32,6 +32,11 @@
 #include "speech/talk.h"
 #include "audio.h"
 #include "screens/shortcuts.h"
+#ifdef HAVE_HOTSWAP
+#include "storage.h"
+#include "mv.h"
+#include "pathfuncs.h"
+#endif
 
 /* gui api */
 #include "widgets/list.h"
@@ -339,6 +344,30 @@ static int browser(void* param)
             }
             else
             {
+#ifdef HAVE_HOTSWAP
+                /* A folder on a card that is out opens the root instead */
+                bool ejected = false;
+                for (int i = 0; i < NUM_VOLUMES; i++)
+                {
+                    char vol_string[VOL_MAX_LEN + 1];
+                    if (!volume_removable(i))
+                        continue;
+                    get_volume_name(i, vol_string);
+                    if (!volume_present(i) &&
+                        (strstr(last_folder, vol_string)
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+                         || i == 0
+#endif
+                        ))
+                    {
+                        ejected = true;
+                        break;
+                    }
+                }
+                if (ejected)
+                    strcpy(folder, "/");
+                else
+#endif /* HAVE_HOTSWAP */
                     strcpy(folder, last_folder);
             }
             push_current_activity(ACTIVITY_FILEBROWSER);

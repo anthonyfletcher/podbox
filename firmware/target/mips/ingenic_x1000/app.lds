@@ -117,12 +117,14 @@ SECTIONS
     .stack (NOLOAD) :
     {
          *(.stack);
-         stackbegin = ALIGN(4);
+         /* The MIPS ABI wants sp 8-aligned: code that aligns a local on the
+          * stack (the LCD's DMA descriptor) overruns its frame otherwise */
+         stackbegin = ALIGN(8);
          . += X1000_STACKSIZE;
-         stackend = ALIGN(4);
-         _irqstackbegin = ALIGN(4);
+         stackend = ALIGN(8);
+         _irqstackbegin = ALIGN(8);
          . += X1000_IRQSTACKSIZE;
-         _irqstackend = ALIGN(4);
+         _irqstackend = ALIGN(8);
     } > IRAM
 
     .bss _noloaddram (NOLOAD) :

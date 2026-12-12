@@ -457,7 +457,10 @@ MAKE_MENU(limits_menu, ID2P(LANG_LIMITS_MENU), 0, Icon_NOICON,
    appearance one, which is why it is here and not under Appearance. */
 MENUITEM_SETTING(shortcuts_replaces_quickscreen,
                  &global_settings.shortcuts_replaces_qs, NULL);
+/* The H2's Back button always goes back a level (keymap_ipod.c) */
+#if CONFIG_KEYPAD != EROSQ_PAD
 MENUITEM_SETTING(menu_button, &global_settings.menu_button, NULL);
+#endif
 
 /* Volume adjustment. The step count is what Perceptual divides the range into
    and Direct never reads, so it is listed only in that mode. */
@@ -520,6 +523,14 @@ MENUITEM_SETTING(car_adapter_mode_delay, &global_settings.car_adapter_mode_delay
                  car_adapter_delay_callback);
 MAKE_MENU(car_adapter_mode_menu, ID2P(LANG_CAR_ADAPTER_MODE), 0, Icon_NOICON,
            &car_adapter_mode, &car_adapter_mode_delay);
+/* The Accessory Protocol rows need something to speak it over: the dock
+ * connector's serial line or USB iAP. The iPod simulator has neither and
+ * keeps them to look at. Without them the Accessories menu is empty. */
+#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(USB_ENABLE_IAP) \
+    || (defined(SIMULATOR) && defined(IPOD_ARCH))
+#define HAVE_ACCESSORIES_MENU
+#endif
+#ifdef HAVE_ACCESSORIES_MENU
 MENUITEM_SETTING(iap_enabled, &global_settings.iap_enabled, NULL);
 /* Accessory Protocol off silences every accessory transport, iAP2 included,
  * so the rows that only shape what an accessory is told are hidden while it
@@ -537,6 +548,7 @@ static int iap_only_callback(int action,
 MENUITEM_SETTING(iap_browse_size, &global_settings.iap_browse_size,
                  iap_only_callback);
 MENUITEM_SETTING(car_artwork, &global_settings.car_artwork, iap_only_callback);
+#endif /* HAVE_ACCESSORIES_MENU */
 #ifdef USB_ENABLE_IAP
 MENUITEM_SETTING(iap2_mode, &global_settings.iap2_mode, iap_only_callback);
 MENUITEM_SETTING(iap_identity, &global_settings.iap_identity,
@@ -811,6 +823,7 @@ MAKE_MENU(usb_menu, ID2P(LANG_USB), 0, Icon_NOICON,
          );
 
 /* The dock connector's other pins, and the headphone jack's remote. */
+#ifdef HAVE_ACCESSORIES_MENU
 MAKE_MENU(accessories_menu, ID2P(LANG_ACCESSORIES), 0, Icon_NOICON,
 #ifdef HAVE_LINEOUT_POWEROFF
             &lineout_onoff,
@@ -833,6 +846,7 @@ MAKE_MENU(accessories_menu, ID2P(LANG_ACCESSORIES), 0, Icon_NOICON,
             , &remote_track_skip
 #endif
          );
+#endif /* HAVE_ACCESSORIES_MENU */
 
 /* system_menu itself is built at the foot of this file, once the menus it
    gathers -- Startup/Shutdown, Language & Text -- have been defined. */
@@ -1406,9 +1420,13 @@ MAKE_MENU(library_menu, ID2P(LANG_LIBRARY), 0, Icon_Playlist,
 MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
           0, Icon_System_menu,
             &usb_menu,
+#ifdef HAVE_ACCESSORIES_MENU
             &accessories_menu,
+#endif
             &shortcuts_replaces_quickscreen,
+#if CONFIG_KEYPAD != EROSQ_PAD
             &menu_button,
+#endif
             &keyclick_menu,
             &limits_menu,
             &volume_adjust_mode,

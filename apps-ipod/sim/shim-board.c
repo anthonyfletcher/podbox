@@ -21,7 +21,9 @@
 #include "power.h"
 #include "powermgmt.h"
 #include "serial.h"
+#ifdef HAVE_HARDWARE_CLICK
 #include "piezo.h"
+#endif
 #include "button.h"
 #include "iap.h"
 #include "audio.h"
@@ -50,9 +52,11 @@ void serial_setup(void)
 {
 }
 
+#ifdef HAVE_HARDWARE_CLICK
 void piezo_init(void)
 {
 }
+#endif
 
 #ifdef HAVE_MIKEY_REMOTE
 /* No headphone jack to read a remote from. settings_apply() sets this on
@@ -102,11 +106,13 @@ bool videoout_requested(void)
 
 /* The keyclick beep. misc.c calls this when keyclick_hardware is set; the
  * sim's own SOUND_KEYCLICK path covers the audible half. */
+#ifdef HAVE_HARDWARE_CLICK
 void piezo_button_beep(bool beep, bool force)
 {
     (void)beep;
     (void)force;
 }
+#endif
 
 /* main.c's storage-failure screen. Defined per target under firmware/target/,
  * none of which is built here. */

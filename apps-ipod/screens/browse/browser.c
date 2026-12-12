@@ -2070,6 +2070,14 @@ static int dirbrowse(void)
                 break;
             }
 
+#ifdef HAVE_HOTSWAP
+            /* A card went in or out. A folder that is gone fails to reload,
+             * and the reload below falls back to the root. */
+            case SYS_FS_CHANGED:
+                if (!id3db)
+                    reload_dir = true;
+                break;
+#endif
 
             default:
                 if (default_event_handler(button) == SYS_USB_CONNECTED)

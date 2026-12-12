@@ -121,16 +121,17 @@
 #define USB_PRODUCT_ID 0x0023
 #define HAVE_USB_HID_MOUSE
 #define USB_DEVBSS_ATTR __attribute__((aligned(32)))
-#define HAVE_USB_POWER
-#define HAVE_USB_CHARGING_ENABLE
 #define HAVE_USB_CHARGING_IN_THREAD
-#define TARGET_USB_CHARGING_DEFAULT USB_CHARGING_FORCE
 #define HAVE_BOOTLOADER_USB_MODE
 /* This appears to improve transfer performance (the default is 64 KiB).
  * Going any higher doesn't help but we're still slower than the OF. */
 #define USB_READ_BUFFER_SIZE    (128 * 1024)
 #define USB_WRITE_BUFFER_SIZE   (128 * 1024)
 #endif
+/* Outside the block above: the settings read them in the simulator too */
+#define HAVE_USB_POWER
+#define HAVE_USB_CHARGING_ENABLE
+#define TARGET_USB_CHARGING_DEFAULT USB_CHARGING_FORCE
 
 #ifdef BOOTLOADER
 /* Ignore on any key can cause surprising USB issues in the bootloader */

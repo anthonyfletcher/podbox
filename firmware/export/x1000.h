@@ -97,7 +97,13 @@
 #define X1000_DRAM_END          (X1000_DRAM_BASE + X1000_DRAM_SIZE)
 
 /* Stacks are placed in IRAM to avoid various annoying issues in boot code. */
+#ifdef BOOTLOADER
 #define X1000_STACKSIZE         0x1e00
+#else
+/* PodBox's deepest UI routes take about 7.4 KB on ARM, and MIPS frames are
+ * larger. 12 KB leaves about 1 KB of IRAM beside .iram and the IRQ stack. */
+#define X1000_STACKSIZE         0x3000
+#endif
 #define X1000_IRQSTACKSIZE      0x300
 
 /* Standard DRAM base address for backward compatibility */
