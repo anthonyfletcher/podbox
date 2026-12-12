@@ -31384,3 +31384,734 @@
     *: "Light Rounding"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_CARD_REMOVED
+  desc: shown while the card the player runs from is out
+  user: core
+  <source>
+    *: none
+    card_as_main: "Card removed"
+  </source>
+  <dest>
+    *: none
+    card_as_main: "Card removed"
+  </dest>
+  <voice>
+    *: none
+    card_as_main: "Card removed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARD_PUT_BACK
+  desc: under Card removed: what to do
+  user: core
+  <source>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </source>
+  <dest>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </dest>
+  <voice>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH
+  desc: System > Bluetooth, and its on/off row
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_DEVICES
+  desc: System > Bluetooth: the list of headphones and speakers to connect
+  user: core
+  <source>
+    *: none
+    bluetooth: "Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ON_STARTUP
+  desc: System > Bluetooth: turn Bluetooth on at startup
+  user: core
+  <source>
+    *: none
+    bluetooth: "Enable on Startup"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Enable on Startup"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Enable on Startup"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_AUTO_OFF
+  desc: System > Bluetooth: turn off after this long with nothing connected
+  user: core
+  <source>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CODEC
+  desc: System > Bluetooth: the codec tried first
+  user: core
+  <source>
+    *: none
+    bluetooth: "Preferred Codec"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Preferred Codec"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Preferred Codec"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_LDAC_QUALITY
+  desc: System > Bluetooth: LDAC's bit rate
+  user: core
+  <source>
+    *: none
+    bluetooth: "LDAC Quality"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "LDAC Quality"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "LDAC Quality"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ADAPTIVE
+  desc: System > Bluetooth > LDAC Quality: follow the link
+  user: core
+  <source>
+    *: none
+    bluetooth: "Adaptive"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Adaptive"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Adaptive"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FORGET
+  desc: System > Bluetooth: remove paired devices
+  user: core
+  <source>
+    *: none
+    bluetooth: "Forget Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Forget Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Forget Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FORGET_CONFIRM
+  desc: System > Bluetooth > Forget Devices: asked before one goes
+  user: core
+  <source>
+    *: none
+    bluetooth: "Forget this device?"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Forget this device?"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Forget this device?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_NO_DEVICES
+  desc: System > Bluetooth > Forget Devices: there are none
+  user: core
+  <source>
+    *: none
+    bluetooth: "No paired devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "No paired devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "No paired devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_BLUETOOTH
+  desc: in Debug Logs: the Bluetooth log's switch
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_STARTING
+  desc: System > Bluetooth: while the radio starts
+  user: core
+  <source>
+    *: none
+    bluetooth: "Starting Bluetooth..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Starting Bluetooth..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Starting Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_START_FAILED
+  desc: Bluetooth: the radio did not start; %s is the step, %d the code
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth failed to start (%s %d)"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth failed to start (%s %d)"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth failed to start"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_UNKNOWN_DEVICE
+  desc: Bluetooth > Devices: a paired device whose name is not known
+  user: core
+  <source>
+    *: none
+    bluetooth: "Unknown Paired Device"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Unknown Paired Device"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Unknown Paired Device"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FIND
+  desc: Bluetooth > Devices: the row that searches for devices
+  user: core
+  <source>
+    *: none
+    bluetooth: "Find Nearby Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Find Nearby Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Find Nearby Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SEARCHING
+  desc: Bluetooth > Devices: that row while it searches
+  user: core
+  <source>
+    *: none
+    bluetooth: "Searching..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Searching..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Searching"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SEARCH_FAILED
+  desc: Bluetooth > Devices: the search did not start; %d is the code
+  user: core
+  <source>
+    *: none
+    bluetooth: "Search failed (%d)"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Search failed (%d)"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Search failed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_OTHER_DEVICE
+  desc: Bluetooth pairing: a device with no name, in the prompts below
+  user: core
+  <source>
+    *: none
+    bluetooth: "the other device"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "the other device"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "the other device"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONFIRM_CODE
+  desc: Bluetooth pairing: %s is the device, %06lu the code both show
+  user: core
+  <source>
+    *: none
+    bluetooth: "Does %s show %06lu?"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Does %s show %06lu?"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Check the code"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_TYPE_CODE
+  desc: Bluetooth pairing: %06lu is the code, %s the device to type it on
+  user: core
+  <source>
+    *: none
+    bluetooth: "Type %06lu on %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Type %06lu on %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Type the code"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ENTER_PIN
+  desc: Bluetooth pairing: %s is the device asking for a PIN
+  user: core
+  <source>
+    *: none
+    bluetooth: "Enter the PIN for %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Enter the PIN for %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Enter the PIN"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTING
+  desc: Bluetooth: %s is the device
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connecting to %s..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connecting to %s..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connecting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTING_TRY
+  desc: Bluetooth: %s is the device, %d the try
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connecting to %s (try %d of 3)..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connecting to %s (try %d of 3)..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connecting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SWITCHING
+  desc: Bluetooth: moving to another device; %s is the new one
+  user: core
+  <source>
+    *: none
+    bluetooth: "Switching to %s..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Switching to %s..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Switching"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_DISCONNECTING
+  desc: Bluetooth: while a device disconnects
+  user: core
+  <source>
+    *: none
+    bluetooth: "Disconnecting..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Disconnecting..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Disconnecting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECT_FAILED
+  desc: Bluetooth: connecting did not start; %d is the code
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connect failed to start (%d)"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connect failed to start (%d)"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connect failed to start"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_PAIRED_CONNECTING
+  desc: Bluetooth: paired, now connecting
+  user: core
+  <source>
+    *: none
+    bluetooth: "Paired, connecting audio..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Paired, connecting audio..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Paired, connecting audio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_PAIRING_FAILED
+  desc: Bluetooth: pairing did not work
+  user: core
+  <source>
+    *: none
+    bluetooth: "Pairing failed, try again"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Pairing failed, try again"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Pairing failed, try again"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTED
+  desc: Bluetooth: %s is the device
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connected: %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connected: %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connected"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_HEADPHONES
+  desc: Bluetooth: a connected device with no name, in Connected: %s
+  user: core
+  <source>
+    *: none
+    bluetooth: "headphones"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "headphones"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "headphones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_DISCONNECTED
+  desc: Bluetooth: the device disconnected
+  user: core
+  <source>
+    *: none
+    bluetooth: "Disconnected"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Disconnected"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Disconnected"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTION_LOST
+  desc: Bluetooth: the device went out of range or off
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connection lost"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connection lost"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connection lost"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_COULD_NOT_CONNECT
+  desc: Bluetooth: three tries failed
+  user: core
+  <source>
+    *: none
+    bluetooth: "Could not connect"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Could not connect"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Could not connect"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_STREAMING
+  desc: Bluetooth: %s is the codec
+  user: core
+  <source>
+    *: none
+    bluetooth: "Streaming: %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Streaming: %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Streaming"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_NO_CODEC
+  desc: Bluetooth: the device takes none of the codecs the player sends
+  user: core
+  <source>
+    *: none
+    bluetooth: "No supported codec on headphones"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "No supported codec on headphones"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "No supported codec on headphones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SOUND
+  desc: Sound Settings > Outputs: which sound settings reach Bluetooth
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth Sound"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth Sound"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_BLUETOOTH_SOUND
+  desc: Sound Settings > Outputs > Bluetooth Sound: its own set
+  user: core
+  <source>
+    *: none
+    bluetooth: "Edit Bluetooth Sound"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Edit Bluetooth Sound"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Edit Bluetooth Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_BLUETOOTH
+  desc: Sound Settings: the top row while Bluetooth plays
+  user: core
+  <source>
+    *: none
+    bluetooth: "Playing to Bluetooth"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Playing to Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Playing to Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_BLUETOOTH
+  desc: Signal Path: the output, Bluetooth headphones or a speaker
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_CODEC_RATE
+  desc: Signal Path: Bluetooth's codec (%s first) and the rate (%s second)
+  user: core
+  <source>
+    *: none
+    bluetooth: "%s, %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "%s, %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_BLUETOOTH
+  desc: Signal Path: the connected device sets the volume
+  user: core
+  <source>
+    *: none
+    bluetooth: "Volume: on the device"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Volume: on the device"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Volume on the device"
+  </voice>
+</phrase>

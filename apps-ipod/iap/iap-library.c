@@ -79,7 +79,10 @@
 #include "rbpaths.h"
 #include "iap-library.h"
 #include "iap-core.h"
+#include "input/pad.h"
+#ifdef HAVE_ARCADE
 #include "games/arcade/shell_tracks.h"
+#endif
 
 /* iAP's database categories */
 enum {
@@ -1322,7 +1325,11 @@ bool iap_library_start(int index)
 
 bool iap_library_queue_lent(void)
 {
+#ifdef HAVE_ARCADE
     return shell_tracks_owned();
+#else
+    return false;
+#endif
 }
 
 static int claims;

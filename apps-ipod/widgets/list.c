@@ -48,6 +48,7 @@
 #include "audio/sound_feedback.h"
 #include "system/shutdown.h"
 #include "system/volume.h"
+#include "audio.h"                /* audio_next, audio_prev */
 #include "speech/talk.h"
 #include "speech/speech.h"
 #include "draw/viewport.h"
@@ -967,6 +968,16 @@ bool gui_synclist_do_button(struct gui_synclist * lists, int *actionptr)
             return true;
         case ACTION_LIST_VOLDOWN:
             adjust_volume(-1);
+            return true;
+        case ACTION_LIST_SKIPPREV:
+        case ACTION_LIST_SKIPNEXT:
+            if (audio_status() & AUDIO_STATUS_PLAY)
+            {
+                if (action == ACTION_LIST_SKIPNEXT)
+                    audio_next();
+                else
+                    audio_prev();
+            }
             return true;
 
         case ACTION_STD_PREVREPEAT:

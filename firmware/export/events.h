@@ -116,6 +116,7 @@ enum {
 enum output_kind {
     OUTPUT_DAC,         /* a USB DAC, the player as host */
     OUTPUT_ACCESSORY,   /* a dock or car, by its digital audio or line out */
+    OUTPUT_BLUETOOTH,   /* Bluetooth headphones or a speaker */
 };
 
 #endif

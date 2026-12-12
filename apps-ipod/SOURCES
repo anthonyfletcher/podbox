@@ -212,6 +212,9 @@ screens/playback/quick_screen.c
 #endif
 #ifndef USB_NONE
 screens/system/usb_screen.c
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+screens/system/card_screen.c
+#endif
 #endif
 
 /* Core-linked "Album covers" screen, ported from the pictureflow plugin.
@@ -223,6 +226,8 @@ screens/covers/artist_portraits.c
 screens/covers/carousel.c
 #endif
 
+/* HAVE_ARCADE in input/pad.h: the pad the carts are played on */
+#if CONFIG_KEYPAD == IPOD_4G_PAD
 games/arcade/music_bar.c
 games/arcade/music_clock.c
 games/arcade/music_mood.c
@@ -271,6 +276,7 @@ games/arcade/links_arm.S
 #if defined(CPU_ARM) && LCD_WIDTH == 220 && LCD_PIXELFORMAT == RGB565
 games/arcade/fit_arm.S
 #endif
+#endif /* the Arcade */
 
 screens/settings/display_settings.c
 screens/settings/eq_settings.c
@@ -408,10 +414,10 @@ input/core_keymap.c
 #ifdef USB_ENABLE_HID
 input/usb_keymaps.c
 #endif
-#if (CONFIG_KEYPAD == IPOD_4G_PAD)
+#if (CONFIG_KEYPAD == IPOD_4G_PAD) || (CONFIG_KEYPAD == EROSQ_PAD)
 input/keymap_ipod.c
 #else
-#error "Unsupported CONFIG_KEYPAD for this fork (expected IPOD_4G_PAD)"
+#error "Unsupported CONFIG_KEYPAD for this fork"
 #endif
 
 speech/announce.c
@@ -452,7 +458,7 @@ system/volume.c
 
 /* -- boundaries ------------------------------------------------------- */
 
-#ifdef IPOD_ACCESSORY_PROTOCOL
+#if defined(USB_ENABLE_IAP) || defined(IPOD_ACCESSORY_PROTOCOL)
 iap/iap-core.c
 iap/iap-artwork.c
 iap/iap-lingo0.c
@@ -464,6 +470,15 @@ iap/iap-lingo4.c
 #if defined(USB_ENABLE_IAP) || defined(IPOD_ACCESSORY_PROTOCOL)
 iap/iap-chapters.c
 iap/iap-library.c
+#endif
+
+#ifdef HAVE_BLUETOOTH
+bluetooth/bt.c
+bluetooth/hfp_at.c
+bluetooth/codecs/sbc.c
+bluetooth/codecs/ldac.c
+bluetooth/codecs/aptx.c
+bluetooth/codecs/aptx_hd.c
 #endif
 
 /* Simulator shims -- symbols a sim build has no hardware or firmware for.

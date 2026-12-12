@@ -285,6 +285,12 @@ static int crossfeed_custom_row(int action,
     MENUITEM_SETTING(hp_amp_supply, &global_settings.hp_amp_supply,
                      CODEC_ROW);
 #endif
+#ifdef AUDIOHW_HAVE_SHORT_ROLL_OFF
+    MENUITEM_SETTING(roll_off, &global_settings.roll_off, CODEC_ROW);
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+    MENUITEM_SETTING(hp_lo_select, &global_settings.hp_lo_select, NULL);
+#endif
     MENUITEM_SETTING(afr_enabled,
                      &global_settings.afr_enabled, lowlatency_callback);
     MENUITEM_SETTING(pbe,
@@ -403,6 +409,12 @@ MAKE_MENU(output_quality_menu, ID2P(LANG_OUTPUT_QUALITY), NULL, Icon_NOICON,
 #ifdef HAVE_CS42L55
           ,&hp_amp_supply
 #endif
+#ifdef AUDIOHW_HAVE_SHORT_ROLL_OFF
+          ,&roll_off
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+          ,&hp_lo_select
+#endif
          );
 
 #ifdef HAVE_OUTPUT_SOUND
@@ -420,6 +432,15 @@ MAKE_MENU(edit_dock_menu, ID2P(LANG_EDIT_DOCK_CAR_SOUND), NULL, Icon_Audio,
           &valve_menu,
           &compressor_menu,
           &compressor_standard);
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+MAKE_MENU(edit_bluetooth_menu, ID2P(LANG_EDIT_BLUETOOTH_SOUND), NULL,
+          Icon_Audio,
+          &equalizer_menu, &pbe, &pbe_precut, &afr_enabled, &channel_config,
+          &stereo_width, &spatial_menu, &vinyl_menu,
+          &valve_menu,
+          &compressor_menu,
+          &compressor_standard);
+#endif
 
 static int edit_sound(void *param)
 {
@@ -428,7 +449,10 @@ static int edit_sound(void *param)
 
     output_sound_edit_begin(to);
     ret = do_menu(to == OUTPUT_TO_USB_DAC ? &edit_usb_dac_menu
-                                          : &edit_dock_menu,
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+                  : to == OUTPUT_TO_BLUETOOTH ? &edit_bluetooth_menu
+#endif
+                  : &edit_dock_menu,
                   NULL, NULL, false);
     output_sound_edit_end();
     settings_save();
@@ -483,13 +507,37 @@ MAKE_MENU(dock_sound_menu, ID2P(LANG_DOCK_CAR_SOUND), output_menu_callback,
           &dock_sound, &edit_dock);
 #endif
 
-#if defined(HAVE_OUTPUT_SOUND_DAC) || defined(HAVE_OUTPUT_SOUND_DOCK)
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+static int edit_bluetooth_callback(int action,
+                                   const struct menu_item_ex *this_item,
+                                   struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    return hide_row(action,
+                    global_settings.bluetooth_sound != OUTPUT_SOUND_OWN);
+}
+
+MENUITEM_SETTING(bluetooth_sound, &global_settings.bluetooth_sound, NULL);
+MENUITEM_FUNCTION_W_PARAM(edit_bluetooth, MENU_FUNC_CHECK_RETVAL,
+                          ID2P(LANG_EDIT_BLUETOOTH_SOUND), edit_sound,
+                          (void *)OUTPUT_TO_BLUETOOTH, edit_bluetooth_callback,
+                          Icon_NOICON);
+MAKE_MENU(bluetooth_sound_menu, ID2P(LANG_BLUETOOTH_SOUND),
+          output_menu_callback, Icon_NOICON,
+          &bluetooth_sound, &edit_bluetooth);
+#endif
+
+#ifdef HAVE_OUTPUT_SOUND
 MAKE_MENU(outputs_menu, ID2P(LANG_OUTPUTS), NULL, Icon_NOICON
 #ifdef HAVE_OUTPUT_SOUND_DAC
           ,&usb_dac_sound_menu
 #endif
 #ifdef HAVE_OUTPUT_SOUND_DOCK
           ,&dock_sound_menu
+#endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+          ,&bluetooth_sound_menu
 #endif
          );
 #endif
@@ -507,6 +555,10 @@ static const struct menu_item_ex *playing_menu(void)
 #ifdef HAVE_OUTPUT_SOUND_DOCK
         case OUTPUT_TO_DOCK:
             return &dock_sound_menu;
+#endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+        case OUTPUT_TO_BLUETOOTH:
+            return &bluetooth_sound_menu;
 #endif
         default:
             return NULL;
@@ -545,8 +597,17 @@ static char *playing_to_name(int selected_item, void *data,
     (void)data;
     (void)buffer;
     (void)buffer_len;
-    return str(output_sound_playing() == OUTPUT_TO_USB_DAC ?
-               LANG_PLAYING_TO_USB_DAC : LANG_PLAYING_TO_DOCK_CAR);
+    switch (output_sound_playing())
+    {
+        case OUTPUT_TO_USB_DAC:
+            return str(LANG_PLAYING_TO_USB_DAC);
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+        case OUTPUT_TO_BLUETOOTH:
+            return str(LANG_PLAYING_TO_BLUETOOTH);
+#endif
+        default:
+            return str(LANG_PLAYING_TO_DOCK_CAR);
+    }
 }
 
 static int playing_to_callback(int action,
@@ -583,7 +644,7 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
           ,&loudness
           ,&loudness_reference
           ,&effects_menu
-#if defined(HAVE_OUTPUT_SOUND_DAC) || defined(HAVE_OUTPUT_SOUND_DOCK)
+#ifdef HAVE_OUTPUT_SOUND
           ,&outputs_menu
 #endif
           ,&output_quality_menu

@@ -45,7 +45,7 @@
 %V(0,0,-,-,-)
 #
 # Top bar
-%?mv(3)<%Vd(Volume)|%Vd(Chrome)%?St(battery display)<%Vd(ChromeG)|%Vd(ChromeN)>>
+%?mv(3)<%Vd(Volume)|%Vd(Chrome)%?Bt<%?St(battery display)<%Vd(ChromeG)|%Vd(ChromeN)>|%Vd(ChromeB)%?St(battery display)<%Vd(ChromeGB)|%Vd(ChromeNB)>>>
 #
 # Quick settings. Cover Flow's %VI rides this line because a conditional
 # that flips clears its line's rect, and so does the shorter list a podcast's
@@ -65,16 +65,29 @@
 %?if(%cs,=,10)<%Sx(Quick Settings)|%?if(%Lt,=,Rockbox)<PodBox|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt%?and(%if(%LH,=,album),%if(%ft(themes/scrim.preferences,album header:),=,off),%LH(year))< %(%LH(year)%)>>>>
 %Vl(ChromeN,10,8,152,20,3)%Vf(000000)
 %?if(%cs,=,10)<%Sx(Quick Settings)|%?if(%Lt,=,Rockbox)<PodBox|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt%?and(%if(%LH,=,album),%if(%ft(themes/scrim.preferences,album header:),=,off),%LH(year))< %(%LH(year)%)>>>>
+%Vl(ChromeGB,10,8,176,20,3)%Vf(000000)
+%?if(%cs,=,10)<%Sx(Quick Settings)|%?if(%Lt,=,Rockbox)<PodBox|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt%?and(%if(%LH,=,album),%if(%ft(themes/scrim.preferences,album header:),=,off),%LH(year))< %(%LH(year)%)>>>>
+%Vl(ChromeNB,10,8,128,20,3)%Vf(000000)
+%?if(%cs,=,10)<%Sx(Quick Settings)|%?if(%Lt,=,Rockbox)<PodBox|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%sel(%LH,book,%Sx(Audiobooks),show,%Sx(Podcasts),%Sx(Album))|%s%Lt%?and(%if(%LH,=,album),%if(%ft(themes/scrim.preferences,album header:),=,off),%LH(year))< %(%LH(year)%)>>>>
 #
 # - Status icons. The charging glyphs mirror the level glyphs band for
 #   band; one covers levels 2 to 5, so it stands in four places.
 %Vl(Chrome,289,5,24,24,2)%Vf(000000)
 %ar%?or(%lh,%lb,%lw)<%?la<á|â|ã|ä|å|æ|ç|è>|%?bc<%?bl<·|·|¸|¸|¸|¸|¹|º>|%?bl<1|1|2|3|4|5|6|7>>>
 #
+# - Bluetooth, left of the battery while it is on: on, connected,
+#   streaming, searching. The title and time move left to make room.
+%Vl(ChromeB,265,5,24,24,2)%Vf(000000)
+%ar%?Bt<|Ĩ|Ī|Ī|ĩ>
+#
 # - Time, and the battery percentage when the display is numeric
 %Vl(ChromeG,210,8,70,24,1)%Vf(000000)
 %ar%?cf<%cH:%cM|%cl:%cM %cP>
 %Vl(ChromeN,162,8,118,24,1)%Vf(000000)
+%ar%?cf<%cH:%cM|%cl:%cM %cP>  %bl%%
+%Vl(ChromeGB,186,8,70,24,1)%Vf(000000)
+%ar%?cf<%cH:%cM|%cl:%cM %cP>
+%Vl(ChromeNB,138,8,118,24,1)%Vf(000000)
 %ar%?cf<%cH:%cM|%cl:%cM %cP>  %bl%%
 #
 # List viewport
@@ -211,11 +224,12 @@
 %Vl(Rows,272,12,24,24,2)%Vf(vivid>60:ffffff)
 %?and(%La,%Lv)<%sel(%Lv,1,ę,2,Ě,3,ě,4,Ĝ,5,ĝ,6,Ğ,7,ğ,8,Ġ,9,ġ,Ģ)>
 #
-# Quick settings boxes
+# Quick settings boxes. Each shows its direction, or where the player's
+# sides are buttons (%Qkt, %Qkl, %Qkr, %Qkb) that button's icon.
 #
 # - Left
 %Vl(QuickL,20,72,24,24,2)%Vf(!ffffff)
-à
+%?Qkl<à|à|Û|D|E>
 %Vl(QuickL,50,75,98,20,3)%Vf(!ffffff)
 %s%QL
 %Vl(QuickL,20,100,24,24,2)%Vf(!ffffff)
@@ -225,7 +239,7 @@
 #
 # - Up
 %Vl(QuickT,172,72,24,24,2)%Vf(!ffffff)
-Ý
+%?Qkt<Ý|à|Û|D|E>
 %Vl(QuickT,202,75,98,20,3)%Vf(!ffffff)
 %s%QT
 %Vl(QuickT,172,100,24,24,2)%Vf(!ffffff)
@@ -235,7 +249,7 @@
 #
 # - Right
 %Vl(QuickR,20,152,24,24,2)%Vf(!ffffff)
-Þ
+%?Qkr<Þ|à|Û|D|E>
 %Vl(QuickR,50,155,98,20,3)%Vf(!ffffff)
 %s%QR
 %Vl(QuickR,20,180,24,24,2)%Vf(!ffffff)
@@ -245,7 +259,7 @@
 #
 # - Down
 %Vl(QuickB,172,152,24,24,2)%Vf(!ffffff)
-ß
+%?Qkb<ß|à|Û|D|E>
 %Vl(QuickB,202,155,98,20,3)%Vf(!ffffff)
 %s%QB
 %Vl(QuickB,172,180,24,24,2)%Vf(!ffffff)

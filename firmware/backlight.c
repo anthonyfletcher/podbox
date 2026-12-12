@@ -952,10 +952,8 @@ int backlight_get_current_timeout(void)
     if ((backlight_on_button_hold != 0)
 #if (defined(HAVE_REMOTE_LCD_AS_MAIN) && defined(HAS_REMOTE_BUTTON_HOLD))
         && remote_button_hold()
-#elif defined(HAS_BUTTON_HOLD)
-        && button_hold()
 #else
-        && is_keys_locked()
+        && button_hold()
 #endif
         )
         return (backlight_on_button_hold == 2) ? 0 : -1;

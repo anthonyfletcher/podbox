@@ -1203,6 +1203,10 @@ edit one beside the player.
 
 Rockbox, RockPod and additions by PodBox are licensed under the [GNU General Public License v2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
 
+The HiFi Walker H2's Bluetooth stack and codecs are Apache-2.0, which combines with
+the GPL only from version 3, so a build with Bluetooth is distributed under the
+[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).
+
 Imported code governed by a previous licence is listed in
 [`docs/LICENSES`](docs/LICENSES); the fonts and themes this fork adds are
 credited below, each with a link to its full licence text.
@@ -1224,6 +1228,9 @@ Built on the work of:
 - the [RockPod](https://github.com/nuxcodes/rockpod) project (Nux Li: aka [@nuxcodes](https://github.com/nuxcodes)),
   the starting point for the app layer, the iPod hardware work in `firmware/`, and much of
   the serial accessory protocol
+- the [rockbox-h2-bluetooth](https://github.com/BlackIsBlack/rockbox-h2-bluetooth) project
+  (Skye Green and Cameron), the HiFi Walker H2's Bluetooth: Espressif's Bluedroid stack
+  ported to Rockbox, the SBC, aptX, aptX HD and LDAC encoders, and the Bluetooth app
 
 ## Other credits
 

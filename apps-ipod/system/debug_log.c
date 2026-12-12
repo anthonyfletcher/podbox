@@ -127,6 +127,13 @@ static const struct debug_log_info {
     [DEBUG_LOG_TASKS]    = { LIB_TASKS_LOG, "background tasks", "==",
                              &global_settings.debug_log_tasks,
                              NULL, NULL, tasks_held },
+#ifdef HAVE_BLUETOOTH
+    /* Written through, by bt_log(): the line before a hang is the one
+     * wanted */
+    [DEBUG_LOG_BLUETOOTH] = { LIB_LOGS_DIR "/bluetooth.log", "Bluetooth", "==",
+                              &global_settings.debug_log_bluetooth,
+                              NULL, NULL, NULL },
+#endif
 };
 
 /* The lines left out as repeats (repeat_check()) */

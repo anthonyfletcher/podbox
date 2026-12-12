@@ -9,12 +9,14 @@ case "$TARGET" in
     ipodvideo|5g) TARGET=ipodvideo ;;
     ipod4g|4g)  TARGET=ipod4g ;;
     ipodcolor|photo) TARGET=ipodcolor ;;
+    erosqnative|h2) TARGET=erosqnative ;;
     *)
-        echo "Usage: $0 [ipod6g|6g|ipodvideo|5g|ipod4g|4g|ipodcolor|photo]"
+        echo "Usage: $0 [ipod6g|6g|ipodvideo|5g|ipod4g|4g|ipodcolor|photo|erosqnative|h2]"
         echo "  ipod6g / 6g      iPod Classic 6G/7G (default)"
         echo "  ipodvideo / 5g   iPod Video 5G/5.5G"
         echo "  ipod4g / 4g      iPod 4G, greyscale"
         echo "  ipodcolor / photo  iPod photo / colour"
+        echo "  erosqnative / h2   HiFi Walker H2"
         exit 1
         ;;
 esac

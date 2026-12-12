@@ -38,6 +38,32 @@
 #define BUTTON_LEFT BUTTON_PREV
 #define BUTTON_RIGHT BUTTON_NEXT
 
+/* A car's or dock's buttons over USB iAP, the iPods' remote codes */
+#ifdef USB_ENABLE_IAP
+#define BUTTON_RC_DOWN          0x01000000
+#define BUTTON_RC_UP            0x00800000
+#define BUTTON_RC_SELECT        0x00400000
+#define BUTTON_RC_MENU          0x00200000
+#define BUTTON_RC_PLAY          0x00100000
+#define BUTTON_RC_STOP          0x00080000
+#define BUTTON_RC_LEFT          0x00040000
+#define BUTTON_RC_RIGHT         0x00020000
+#define BUTTON_RC_VOL_UP        0x00010000
+#define BUTTON_RC_VOL_DOWN      0x00008000
+#define BUTTON_RC_NEXT_ALBUM    0x00004000
+#define BUTTON_RC_PREV_ALBUM    0x00002000
+#define BUTTON_RC_NEXT_PLAYLIST 0x00001000
+#define BUTTON_RC_PREV_PLAYLIST 0x00000800
+
+#define BUTTON_REMOTE (BUTTON_RC_UP|BUTTON_RC_DOWN \
+                |BUTTON_RC_SELECT|BUTTON_RC_MENU \
+                |BUTTON_RC_PLAY|BUTTON_RC_STOP \
+                |BUTTON_RC_LEFT|BUTTON_RC_RIGHT\
+                |BUTTON_RC_VOL_UP|BUTTON_RC_VOL_DOWN \
+                |BUTTON_RC_NEXT_ALBUM|BUTTON_RC_PREV_ALBUM \
+                |BUTTON_RC_NEXT_PLAYLIST|BUTTON_RC_PREV_PLAYLIST)
+#endif
+
 /* Software power-off */
 #define POWEROFF_BUTTON BUTTON_POWER
 #define POWEROFF_COUNT  25

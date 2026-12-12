@@ -25,6 +25,14 @@
 #include "usb.h"
 #include "usb_log.h"
 
+#ifdef CPU_ARM
+#define LOG_LOCK()      disable_interrupt_save(IRQ_FIQ_STATUS)
+#define LOG_UNLOCK(l)   restore_interrupt(l)
+#else
+#define LOG_LOCK()      disable_irq_save()
+#define LOG_UNLOCK(l)   restore_irq(l)
+#endif
+
 static struct usb_log_entry ring[USB_LOG_SIZE];
 static unsigned long head;          /* next sequence number to write */
 static volatile unsigned long written;
@@ -32,7 +40,7 @@ static volatile bool attached;
 
 void usb_log(int type, int a, int b, uint32_t c, uint32_t d)
 {
-    int oldlevel = disable_interrupt_save(IRQ_FIQ_STATUS);
+    int oldlevel = LOG_LOCK();
     struct usb_log_entry *e = &ring[head % USB_LOG_SIZE];
     e->us = (uint32_t)USEC_TIMER;
     e->type = type;
@@ -41,7 +49,7 @@ void usb_log(int type, int a, int b, uint32_t c, uint32_t d)
     e->c = c;
     e->d = d;
     head++;
-    restore_interrupt(oldlevel);
+    LOG_UNLOCK(oldlevel);
 }
 
 void usb_log_sync(void)
@@ -73,11 +81,11 @@ unsigned long usb_log_head(void)
 /* False when the entry has been overwritten, or is being. */
 bool usb_log_read(unsigned long seq, struct usb_log_entry *e)
 {
-    int oldlevel = disable_interrupt_save(IRQ_FIQ_STATUS);
+    int oldlevel = LOG_LOCK();
     bool ok = seq < head && head - seq <= USB_LOG_SIZE;
     if (ok)
         *e = ring[seq % USB_LOG_SIZE];
-    restore_interrupt(oldlevel);
+    LOG_UNLOCK(oldlevel);
     return ok;
 }
 

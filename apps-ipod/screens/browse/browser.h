@@ -124,6 +124,10 @@ struct browser_context* browser_get_context(void);
 bool browser_left_by_menu(void);
 void browser_flush(void);
 void browser_restore(void);
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+/* The card the player runs from is back after browser_flush() */
+void browser_card_returned(void);
+#endif
 
 /* Throw away the cached row thumbnails, for a caller that has changed what a
  * row's art should look like: they are treated as they are read, so the ones

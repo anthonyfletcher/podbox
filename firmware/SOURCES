@@ -1873,6 +1873,9 @@ target/mips/ingenic/gpio-ingenic.c
 target/mips/ingenic/i2c-ingenic.c
 target/mips/ingenic/kernel-ingenic.c
 target/mips/ingenic_x1000/lcd-x1000.c
+#if LCD_DEPTH == 16 && LCD_STRIDEFORMAT != VERTICAL_STRIDE
+target/mips/ingenic_x1000/lcd-slide-x1000.c
+#endif
 target/mips/ingenic/nand-ingenic.c
 target/mips/ingenic_x1000/pcm-x1000.c
 target/mips/ingenic_x1000/pwm-x1000.c
@@ -1882,6 +1885,9 @@ target/mips/ingenic_x1000/timer-x1000.c
 target/mips/ingenic_x1000/uart-x1000.c
 #ifndef USB_NONE
 target/mips/ingenic_x1000/usb-x1000.c
+#endif
+#if defined(HAVE_USB_HOST) && !defined(BOOTLOADER)
+target/mips/ingenic_x1000/usb-host-x1000.c
 #endif
 #if (CONFIG_STORAGE_HAS(SD) || CONFIG_STORAGE_HAS(MMC) || CONFIG_STORAGE_HAS(ATA))
 target/mips/ingenic/msc-ingenic.c
@@ -1983,6 +1989,11 @@ target/mips/ingenic_x1000/erosqnative/lcd-erosqnative.c
 target/mips/ingenic_x1000/erosqnative/power-erosqnative.c
 target/mips/ingenic_x1000/sdmmc-x1000-common.c
 target/mips/ingenic/spl-nand-ingenic.c
+#ifdef HAVE_BLUETOOTH
+target/mips/ingenic_x1000/erosqnative/hci-erosqnative.c
+target/mips/ingenic_x1000/erosqnative/csr-bcsp.c
+target/mips/ingenic_x1000/erosqnative/ubcsp.c
+#endif
 #endif /* EROS_QN */
 
 #if defined(AGPTEK_ROCKER_NATIVE)

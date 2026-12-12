@@ -2070,6 +2070,14 @@ static int dirbrowse(void)
                 break;
             }
 
+#ifdef HAVE_HOTSWAP
+            /* A card went in or out. A folder that is gone fails to reload,
+             * and the reload below falls back to the root. */
+            case SYS_FS_CHANGED:
+                if (!id3db)
+                    reload_dir = true;
+                break;
+#endif
 
             default:
                 if (default_event_handler(button) == SYS_USB_CONNECTED)
@@ -2456,6 +2464,21 @@ void browser_flush(void)
  * last time we looked. Survives any number of mid-connect blips and collapses
  * them into one scan. */
 static bool rescan_pending = false;
+
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+/* The card may have been changed in another device, so the directory cache
+ * is rebuilt and the library updated. */
+void browser_card_returned(void)
+{
+    if (dircache_suspended_for_usb)
+    {
+        dircache_resume();
+        dircache_suspended_for_usb = false;
+    }
+    tagcache_reinstate_ramcache();
+    tagcache_update();
+}
+#endif
 
 void browser_restore(void)
 {

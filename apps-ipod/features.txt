@@ -295,3 +295,11 @@ usb_host_audio
 #if defined(USB_ENABLE_AUDIO)
 usbdac
 #endif
+
+#if defined(HAVE_HOTSWAP_STORAGE_AS_MAIN)
+card_as_main
+#endif
+
+#if defined(HAVE_BLUETOOTH)
+bluetooth
+#endif

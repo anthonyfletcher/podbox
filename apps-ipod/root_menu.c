@@ -32,6 +32,11 @@
 #include "speech/talk.h"
 #include "audio.h"
 #include "screens/shortcuts.h"
+#ifdef HAVE_HOTSWAP
+#include "storage.h"
+#include "mv.h"
+#include "pathfuncs.h"
+#endif
 
 /* gui api */
 #include "widgets/list.h"
@@ -44,7 +49,10 @@
 #include "screens/browse/browser.h"
 #include "screens/browse/browser_db.h"
 #include "screens/browse/ebook_shelf.h"
+#include "input/pad.h"
+#ifdef HAVE_ARCADE
 #include "games/arcade/shelf.h"
+#endif
 #include "files/file_index.h"
 #include "screens/playback/wps.h"
 #include "playlist/playlist.h"
@@ -336,6 +344,30 @@ static int browser(void* param)
             }
             else
             {
+#ifdef HAVE_HOTSWAP
+                /* A folder on a card that is out opens the root instead */
+                bool ejected = false;
+                for (int i = 0; i < NUM_VOLUMES; i++)
+                {
+                    char vol_string[VOL_MAX_LEN + 1];
+                    if (!volume_removable(i))
+                        continue;
+                    get_volume_name(i, vol_string);
+                    if (!volume_present(i) &&
+                        (strstr(last_folder, vol_string)
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+                         || i == 0
+#endif
+                        ))
+                    {
+                        ejected = true;
+                        break;
+                    }
+                }
+                if (ejected)
+                    strcpy(folder, "/");
+                else
+#endif /* HAVE_HOTSWAP */
                     strcpy(folder, last_folder);
             }
             push_current_activity(ACTIVITY_FILEBROWSER);
@@ -931,7 +963,11 @@ static int books_scrn(void* param)
 static int arcade_scrn(void* param)
 {
     (void)param;
+#ifdef HAVE_ARCADE
     return arcade_shelf_run();
+#else
+    return GO_TO_PREVIOUS;
+#endif
 }
 
 /* Spun.
@@ -1921,8 +1957,11 @@ static int item_callback(int action,
             else if (this_item == &arcade_item)
             {
                 /* On from the start, and shown once the File Index has
-                 * found a game: one header read, on the same terms. */
+                 * found a game: one header read, on the same terms. A
+                 * player without the Arcade never shows it. */
+#ifdef HAVE_ARCADE
                 if (!file_index_has_games())
+#endif
                     return ACTION_EXIT_MENUITEM;
             }
         break;
@@ -2188,7 +2227,7 @@ static bool left_by_menu_button(void)
     int button;
 
     get_action_statuscode(&button);
-    return (button & ~(BUTTON_REL | BUTTON_REPEAT)) == BUTTON_MENU;
+    return (button & ~(BUTTON_REL | BUTTON_REPEAT)) == PAD_BACK;
 }
 
 static int browser_default(void)

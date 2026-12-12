@@ -86,6 +86,9 @@ extern struct pcm_sink iap_pcm_sink;
 #ifdef HAVE_USB_HOST_AUDIO
 extern struct pcm_sink usb_host_pcm_sink;
 #endif
+#ifdef HAVE_BLUETOOTH
+extern struct pcm_sink bt_pcm_sink;
+#endif
 
 static struct pcm_sink* sinks[PCM_SINK_NUM] = {
     [PCM_SINK_BUILTIN] = &builtin_pcm_sink,
@@ -94,6 +97,9 @@ static struct pcm_sink* sinks[PCM_SINK_NUM] = {
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
     [PCM_SINK_USB_HOST] = &usb_host_pcm_sink,
+#endif
+#ifdef HAVE_BLUETOOTH
+    [PCM_SINK_BLUETOOTH] = &bt_pcm_sink,
 #endif
 };
 static enum pcm_sink_ids cur_sink SHAREDBSS_ATTR = PCM_SINK_BUILTIN;

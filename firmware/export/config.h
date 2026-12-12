@@ -1477,7 +1477,8 @@ Lyre prototype 1 */
 #define USB_ENABLE_AUDIO
 #endif
 
-#if defined(USB_HAS_INTERRUPT) && defined(USB_HAS_ISOCHRONOUS) && USB_VENDOR_ID == 0x05ac
+#if defined(USB_HAS_INTERRUPT) && defined(USB_HAS_ISOCHRONOUS) && \
+    (USB_VENDOR_ID == 0x05ac || defined(USB_IAP_IDENTITY_ONLY))
 #define USB_ENABLE_IAP
 #endif
 
@@ -1492,10 +1493,11 @@ Lyre prototype 1 */
 
 #endif /* HAVE_USBSTACK */
 
-/* "this target can produce multimedia key codes". Two independent producers,
- * so this sits outside the USB block: a dock or head unit over USB iAP, and
- * the 6G's inline earphone remote. Both gates are non-bootloader only. */
-#if defined(USB_ENABLE_IAP) || defined(HAVE_MIKEY_REMOTE)
+/* "this target can produce multimedia key codes". Three independent
+ * producers, so this sits outside the USB block: a dock or head unit over USB
+ * iAP, the 6G's inline earphone remote, and Bluetooth headphones over AVRCP. */
+#if defined(USB_ENABLE_IAP) || defined(HAVE_MIKEY_REMOTE) \
+    || defined(HAVE_BLUETOOTH)
 #define HAVE_MULTIMEDIA_KEYS
 #endif
 

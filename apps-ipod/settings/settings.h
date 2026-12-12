@@ -432,6 +432,9 @@ bool settings_write_listening(const char *path);
 void settings_apply_skins(void);
 
 void settings_apply(bool read_disk);
+#ifdef USB_ENABLE_IAP
+void iap_identity_set(int choice);
+#endif
 void settings_apply_pm_range(void);
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 void settings_apply_tv_out(void);
@@ -1096,7 +1099,8 @@ struct user_settings
     int iap_browse_size; /* 0=off, else index into 5000,10000,20000,40000 */
     int car_artwork;     /* CAR_ARTWORK_*: the art an iAP2 car is sent */
     int iap2_mode;       /* 0 off, 1 auto, 2 on: answering iAP2 over USB */
-    int iap_identity;    /* USB_IDENTITY_*: the model accessories are told */
+    int iap_identity;    /* the model accessories are told: USB_IDENTITY_*
+                            less USB_IDENTITY_FIRST (iap_identity_set) */
     int serial_bitrate; /* 0=auto 1=9600 2=19200 3=38400 4=57600 */
     bool accessory_supply; /* 0=off 1=on, accessory power supply for iPod */
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
@@ -1107,6 +1111,12 @@ struct user_settings
 #endif
 #ifdef HAVE_CS42L55
     int hp_amp_supply;      /* 0 class H adaptive, 1 the full rail */
+#endif
+#ifdef AUDIOHW_HAVE_FILTER_ROLL_OFF
+    int roll_off;           /* the DAC's digital filter */
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+    int hp_lo_select;       /* 0 auto, 1 headphones only, 2 line out only */
 #endif
     bool lineout_active;
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
@@ -1137,6 +1147,14 @@ struct user_settings
 #endif
 #ifdef HAVE_USBSTACK
     bool debug_log_usb;         /* keep the USB log's file current */
+#ifdef HAVE_BLUETOOTH
+    bool debug_log_bluetooth;   /* bluetooth.log, and bt_hci.pcap */
+    bool bt_power;              /* on; mirrors the radio, false at boot */
+    bool bt_on_startup;         /* turn on at boot */
+    int bt_auto_off;            /* minutes with no connection, 0 never */
+    int bt_codec;               /* 0 auto, 1 LDAC, 2 aptX HD, 3 aptX, 4 SBC */
+    int bt_ldac_quality;        /* 0 adaptive, 1 990, 2 660, 3 330 kbps */
+#endif
 #endif
 
     unsigned char ui_vp_config[64]; /* viewport string for the lists */
@@ -1211,6 +1229,9 @@ struct user_settings
 #endif
 #ifdef HAVE_OUTPUT_SOUND_DOCK
     int dock_sound;
+#endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+    int bluetooth_sound;
 #endif
 
     int pbe;

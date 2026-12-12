@@ -433,10 +433,16 @@ MENUITEM_SETTING(usb_charging, &global_settings.usb_charging, usbcharging_callba
 MENUITEM_SETTING(usb_mode, &global_settings.usb_mode, NULL);
 /* Disk */
 MENUITEM_SETTING(disk_spindown, &global_settings.disk_spindown, NULL);
+#ifdef HAVE_DISK_STORAGE
 MENUITEM_SETTING_W_LABEL(storage_mode, &global_settings.storage_mode,
                          ID2P(LANG_STORAGE_MODE_SHORT), NULL);
+#endif
 MAKE_MENU(storage_menu, ID2P(LANG_STORAGE), 0, Icon_NOICON,
-          &disk_spindown, &storage_mode);
+          &disk_spindown
+#ifdef HAVE_DISK_STORAGE
+          , &storage_mode
+#endif
+         );
 
 /* Limits menu */
 MENUITEM_SETTING(max_files_in_dir, &global_settings.max_files_in_dir, NULL);
@@ -451,7 +457,10 @@ MAKE_MENU(limits_menu, ID2P(LANG_LIMITS_MENU), 0, Icon_NOICON,
    appearance one, which is why it is here and not under Appearance. */
 MENUITEM_SETTING(shortcuts_replaces_quickscreen,
                  &global_settings.shortcuts_replaces_qs, NULL);
+/* The H2's Back button always goes back a level (keymap_ipod.c) */
+#if CONFIG_KEYPAD != EROSQ_PAD
 MENUITEM_SETTING(menu_button, &global_settings.menu_button, NULL);
+#endif
 
 /* Volume adjustment. The step count is what Perceptual divides the range into
    and Direct never reads, so it is listed only in that mode. */
@@ -488,9 +497,15 @@ static int keyclick_repeats_callback(int action,
 MENUITEM_SETTING(keyclick, &global_settings.keyclick, NULL);
 MENUITEM_SETTING(keyclick_repeats, &global_settings.keyclick_repeats,
                  keyclick_repeats_callback);
+#ifdef HAVE_HARDWARE_CLICK
 MENUITEM_SETTING(keyclick_hardware, &global_settings.keyclick_hardware, NULL);
+#endif
 MAKE_MENU(keyclick_menu, ID2P(LANG_KEYCLICK), 0, Icon_NOICON,
-           &keyclick, &keyclick_hardware, &keyclick_repeats);
+           &keyclick,
+#ifdef HAVE_HARDWARE_CLICK
+           &keyclick_hardware,
+#endif
+           &keyclick_repeats);
 
 static int car_adapter_delay_callback(int action,
                                       const struct menu_item_ex *this_item,
@@ -508,6 +523,14 @@ MENUITEM_SETTING(car_adapter_mode_delay, &global_settings.car_adapter_mode_delay
                  car_adapter_delay_callback);
 MAKE_MENU(car_adapter_mode_menu, ID2P(LANG_CAR_ADAPTER_MODE), 0, Icon_NOICON,
            &car_adapter_mode, &car_adapter_mode_delay);
+/* The Accessory Protocol rows need something to speak it over: the dock
+ * connector's serial line or USB iAP. The iPod simulator has neither and
+ * keeps them to look at. Without them the Accessories menu is empty. */
+#if defined(IPOD_ACCESSORY_PROTOCOL) || defined(USB_ENABLE_IAP) \
+    || (defined(SIMULATOR) && defined(IPOD_ARCH))
+#define HAVE_ACCESSORIES_MENU
+#endif
+#ifdef HAVE_ACCESSORIES_MENU
 MENUITEM_SETTING(iap_enabled, &global_settings.iap_enabled, NULL);
 /* Accessory Protocol off silences every accessory transport, iAP2 included,
  * so the rows that only shape what an accessory is told are hidden while it
@@ -525,15 +548,22 @@ static int iap_only_callback(int action,
 MENUITEM_SETTING(iap_browse_size, &global_settings.iap_browse_size,
                  iap_only_callback);
 MENUITEM_SETTING(car_artwork, &global_settings.car_artwork, iap_only_callback);
+#endif /* HAVE_ACCESSORIES_MENU */
 #ifdef USB_ENABLE_IAP
 MENUITEM_SETTING(iap2_mode, &global_settings.iap2_mode, iap_only_callback);
 MENUITEM_SETTING(iap_identity, &global_settings.iap_identity,
                  iap_only_callback);
 #endif
+#ifdef IPOD_ACCESSORY_PROTOCOL
 MENUITEM_SETTING(serial_bitrate, &global_settings.serial_bitrate,
                  iap_only_callback);
+#endif
+#ifdef HAVE_ACCESSORY_SUPPLY
 MENUITEM_SETTING(accessory_supply, &global_settings.accessory_supply, NULL);
+#endif
+#ifdef HAVE_LINEOUT_POWEROFF
 MENUITEM_SETTING(lineout_onoff, &global_settings.lineout_active, NULL);
+#endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 /* Turn On starts the picture with the format set below it, and nothing
  * saves it: a restart always comes back with the TV off. */
@@ -691,6 +721,10 @@ MENUITEM_SETTING(debug_log_artcache, &global_settings.debug_log_artcache, NULL);
 #ifdef HAVE_USBSTACK
 MENUITEM_SETTING(debug_log_usb, &global_settings.debug_log_usb, NULL);
 #endif
+#ifdef HAVE_BLUETOOTH
+MENUITEM_SETTING(debug_log_bluetooth, &global_settings.debug_log_bluetooth,
+                 NULL);
+#endif
 MENUITEM_SETTING(debug_log_battery, &global_settings.debug_log_battery, NULL);
 MENUITEM_SETTING(debug_log_playback, &global_settings.debug_log_playback,
                  NULL);
@@ -770,6 +804,9 @@ MAKE_MENU(debug_logs_menu, ID2P(LANG_DEBUG_LOG), debug_logs_menu_callback,
 #ifdef HAVE_USBSTACK
             &debug_log_usb,
 #endif
+#ifdef HAVE_BLUETOOTH
+            &debug_log_bluetooth,
+#endif
             &debug_log_battery,
             &debug_log_playback,
             &debug_log_skin,
@@ -778,6 +815,41 @@ MAKE_MENU(debug_logs_menu, ID2P(LANG_DEBUG_LOG), debug_logs_menu_callback,
             &debug_log_left,
             &debug_log_files,
             &debug_log_all_off_func);
+
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"
+
+static int bt_devices(void)
+{
+    bt_scan();
+    return 0;
+}
+
+/* LDAC Quality does nothing while another codec is chosen */
+static int bt_ldac_callback(int action, const struct menu_item_ex *this_item,
+                            struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && global_settings.bt_codec > 1)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_SETTING(bt_power, &global_settings.bt_power, NULL);
+MENUITEM_FUNCTION(bt_devices_item, 0, ID2P(LANG_BLUETOOTH_DEVICES),
+                  bt_devices, NULL, Icon_NOICON);
+MENUITEM_SETTING(bt_on_startup, &global_settings.bt_on_startup, NULL);
+MENUITEM_SETTING(bt_auto_off, &global_settings.bt_auto_off, NULL);
+MENUITEM_SETTING(bt_codec, &global_settings.bt_codec, NULL);
+MENUITEM_SETTING(bt_ldac_quality, &global_settings.bt_ldac_quality,
+                 bt_ldac_callback);
+MENUITEM_FUNCTION(bt_forget_item, 0, ID2P(LANG_BLUETOOTH_FORGET),
+                  bt_forget_devices, NULL, Icon_NOICON);
+MAKE_MENU(bluetooth_menu, ID2P(LANG_BLUETOOTH), 0, Icon_NOICON,
+          &bt_power, &bt_devices_item, &bt_on_startup, &bt_auto_off,
+          &bt_codec, &bt_ldac_quality, &bt_forget_item);
+#endif
 
 /* What the player does when something is plugged into it. */
 MAKE_MENU(usb_menu, ID2P(LANG_USB), 0, Icon_NOICON,
@@ -793,8 +865,11 @@ MAKE_MENU(usb_menu, ID2P(LANG_USB), 0, Icon_NOICON,
          );
 
 /* The dock connector's other pins, and the headphone jack's remote. */
+#ifdef HAVE_ACCESSORIES_MENU
 MAKE_MENU(accessories_menu, ID2P(LANG_ACCESSORIES), 0, Icon_NOICON,
+#ifdef HAVE_LINEOUT_POWEROFF
             &lineout_onoff,
+#endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
             &tv_out_menu,
 #endif
@@ -802,12 +877,18 @@ MAKE_MENU(accessories_menu, ID2P(LANG_ACCESSORIES), 0, Icon_NOICON,
 #ifdef USB_ENABLE_IAP
             &iap2_mode, &iap_identity,
 #endif
+#ifdef HAVE_ACCESSORY_SUPPLY
             &accessory_supply,
-            &iap_browse_size, &car_artwork, &serial_bitrate
+#endif
+            &iap_browse_size, &car_artwork
+#ifdef IPOD_ACCESSORY_PROTOCOL
+            , &serial_bitrate
+#endif
 #ifdef HAVE_MIKEY_REMOTE
             , &remote_track_skip
 #endif
          );
+#endif /* HAVE_ACCESSORIES_MENU */
 
 /* system_menu itself is built at the foot of this file, once the menus it
    gathers -- Startup/Shutdown, Language & Text -- have been defined. */
@@ -1381,9 +1462,16 @@ MAKE_MENU(library_menu, ID2P(LANG_LIBRARY), 0, Icon_Playlist,
 MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
           0, Icon_System_menu,
             &usb_menu,
+#ifdef HAVE_BLUETOOTH
+            &bluetooth_menu,
+#endif
+#ifdef HAVE_ACCESSORIES_MENU
             &accessories_menu,
+#endif
             &shortcuts_replaces_quickscreen,
+#if CONFIG_KEYPAD != EROSQ_PAD
             &menu_button,
+#endif
             &keyclick_menu,
             &limits_menu,
             &volume_adjust_mode,

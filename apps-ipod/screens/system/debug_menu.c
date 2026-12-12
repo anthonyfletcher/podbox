@@ -86,6 +86,13 @@
 #include "eeprom_24cxx.h"
 #include "ata.h"
 #include "power.h"
+#if defined(EROS_QN) && !defined(SIMULATOR)
+#include "devicedata.h"
+#include "power-erosqnative.h"
+#include "lcd-erosqnative.h"
+#include "eros_qn_codec.h"
+#include "x1000/gpio.h"
+#endif
 
 
 #include "audio/peak_meter.h"
@@ -132,6 +139,9 @@
 #endif
 
 #include "iap.h"
+#ifdef HAVE_BLUETOOTH
+#include "bluetooth/bt.h"
+#endif
 
 
 #define SCREEN_MAX_CHARS (LCD_WIDTH / SYSFONT_WIDTH)
@@ -781,6 +791,7 @@ static bool view_battery(void)
  * storage is the host filesystem and has none of that. */
 #if (CONFIG_PLATFORM & PLATFORM_NATIVE)
 
+#if CONFIG_STORAGE_HAS(ATA)
 static int disk_callback(int btn, struct gui_synclist *lists)
 {
     static const char atanums[] = { " 0 1 2 3 4 5 6" };
@@ -1183,6 +1194,17 @@ static bool dbg_identify_info(void)
     return false;
 }
 
+static bool dbg_disk_info(void)
+{
+    struct simplelist_info info;
+    simplelist_info_init(&info, "Disk Info", 1, NULL);
+    info.action_callback = disk_callback;
+    info.scroll_all = true;
+    return simplelist_show_list(&info);
+}
+#endif /* CONFIG_STORAGE_HAS(ATA) */
+
+#ifdef CPU_ARM
 /* The firmware supplies the lines, so they stay beside the hardware they
  * read; refreshed twice a second for the ones that change. */
 static int hw_info_callback(int action, struct gui_synclist *lists)
@@ -1205,15 +1227,7 @@ static bool dbg_hw_info_list(void)
     dbg_hw_info_lines(simplelist_addline, true);
     return simplelist_show_list(&info);
 }
-
-static bool dbg_disk_info(void)
-{
-    struct simplelist_info info;
-    simplelist_info_init(&info, "Disk Info", 1, NULL);
-    info.action_callback = disk_callback;
-    info.scroll_all = true;
-    return simplelist_show_list(&info);
-}
+#endif /* CPU_ARM */
 
 #endif /* CONFIG_PLATFORM & PLATFORM_NATIVE -- the disk screens */
 
@@ -1805,7 +1819,7 @@ static bool dbg_metadatalog(void)
 
 /* The click wheel's own driver state. A simulator sends button events from a
  * keyboard and has no wheel to instrument. */
-#ifndef SIMULATOR
+#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD)
 extern bool wheel_is_touched;
 extern int old_wheel_value;
 extern int new_wheel_value;
@@ -2123,6 +2137,39 @@ static bool dbg_bootflash_dump(void) {
 #endif
 
 
+#if defined(EROS_QN) && !defined(SIMULATOR)
+/* What the firmware found at boot: the board's revision and which DAC, PMU
+ * and LCD it has, which tell the H2's revisions apart */
+static bool dbg_device_data(void)
+{
+    struct simplelist_info info;
+
+    simplelist_info_init(&info, "Device data", 0, NULL);
+    info.scroll_all = true;
+    simplelist_reset_lines();
+
+    simplelist_addline("Hardware Revision: %d", (int)device_data.hw_rev);
+    simplelist_addline("DAC type: %s",
+                       es9018k2m_present_flag ? "ES9018K2M" : "PCM5102A");
+    simplelist_addline("PMU Type: %s",
+                       eros_qn_pmu_type == EROS_QN_PMU_AXP192 ? "AXP192" :
+                       eros_qn_pmu_type == EROS_QN_PMU_AXP2101 ? "AXP2101" :
+                       "unknown!");
+    simplelist_addline("LCD autodetected: %s",
+                       eros_qn_lcd_autodetected ? "yes" : "no");
+    simplelist_addline("LCD ID: %06lx", (unsigned long)eros_qn_lcd_id);
+    simplelist_addline("LCD ID4: %06lx", (unsigned long)eros_qn_lcd_id4);
+    for (int i = 0; i < 4; ++i)
+        simplelist_addline("GPIO_%c: %08lx", "ABCD"[i],
+                           (unsigned long)(REG_GPIO_PIN(i) & REG_GPIO_PAT1(i) &
+                                           REG_GPIO_MSK(i) &
+                                           ~REG_GPIO_INT(i)));
+    simplelist_addline("Struct Ver: %d", (int)device_data.version);
+
+    return simplelist_show_list(&info);
+}
+#endif
+
 #ifdef HAVE_OUTPUT_SOUND
 /* The sound settings, their menus and Signal Path act as though a USB DAC
  * or a dock were playing, while the sound stays where it is: Off and Own
@@ -2130,14 +2177,22 @@ static bool dbg_bootflash_dump(void) {
 static bool dbg_pretend_output(void)
 {
     /* In enum output_sound_to's order */
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+    MENUITEM_STRINGLIST(menu, "Pretend output", NULL,
+                        "Nothing (real output)", "USB DAC", "Dock or car",
+                        "Bluetooth");
+    const int last = OUTPUT_TO_BLUETOOTH;
+#else
     MENUITEM_STRINGLIST(menu, "Pretend output", NULL,
                         "Nothing (real output)", "USB DAC", "Dock or car");
+    const int last = OUTPUT_TO_DOCK;
+#endif
     int sel = output_sound_pretending();
     int choice = do_menu(&menu, &sel, NULL, false);
 
     if (choice == MENU_ATTACHED_USB || choice == GO_TO_ROOT)
         return true;
-    if (choice >= OUTPUT_TO_HEADPHONES && choice <= OUTPUT_TO_DOCK)
+    if (choice >= OUTPUT_TO_HEADPHONES && choice <= last)
         output_sound_pretend(choice);
     return false;
 }
@@ -2206,6 +2261,9 @@ static const struct {
 #ifdef IPOD_ACCESSORY_PROTOCOL
         { "Serial iAP", dbg_iap, false, NULL },
 #endif
+#ifdef HAVE_BLUETOOTH
+        { "Bluetooth", bt_heap_info, false, NULL },
+#endif
 #ifdef HAVE_OUTPUT_SOUND
         { "Pretend output", dbg_pretend_output, false, NULL },
 #endif
@@ -2213,7 +2271,7 @@ static const struct {
 #if (CONFIG_BATTERY_MEASURE != 0) && !defined(SIMULATOR)
         { "Battery", view_battery, true, NULL },
 #endif
-#ifndef SIMULATOR   /* reads the wheel driver */
+#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD)
         { "Click wheel", dbg_scrollwheel, false, NULL },
 #endif
 #if defined(HAVE_MIKEY_REMOTE) && !defined(SIMULATOR)
@@ -2223,13 +2281,22 @@ static const struct {
  * the entries is enough -- the screens themselves are static and the compiler
  * drops them once nothing names them. */
 #if (CONFIG_PLATFORM & PLATFORM_NATIVE)
+#if CONFIG_STORAGE_HAS(ATA)
         { "Disk info", dbg_disk_info, false, NULL },
+#endif
         { "Partitions", dbg_partitions, false, NULL },
 #if CONFIG_STORAGE_HAS(ATA)
         { "S.M.A.R.T.", dbg_ata_smart, false, NULL },
         { "Dump ATA identify", dbg_identify_info, false, NULL },
 #endif
+#ifdef CPU_ARM
         { "Hardware info", dbg_hw_info_list, false, NULL },
+#else
+        { "Hardware info", dbg_hw_info, false, NULL },
+#endif
+#endif
+#if defined(EROS_QN) && !defined(SIMULATOR)
+        { "Device data", dbg_device_data, false, NULL },
 #endif
 #if defined(IPOD_6G) && !defined(SIMULATOR)
         { "SysCfg", dbg_syscfg, false, NULL },

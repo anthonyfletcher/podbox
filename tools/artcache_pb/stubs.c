@@ -582,3 +582,12 @@ time_t mktime(struct tm *tm)
     return _mkgmtime(tm);
 }
 #endif
+
+#ifdef HAVE_HOTSWAP
+/* A player with a card slot: the mounted player is the one volume there is,
+ * and it is present */
+bool volume_present(int volume)
+{
+    return volume == 0;
+}
+#endif

@@ -175,6 +175,7 @@ enum usb_log_type
                           * its switch saved, d = its first caller */
     USB_LOG_OUTPUT,      /* Pause on Unplug: a = USB_LOG_OUTPUT_*, b = the
                           * output, 0 the jack, 1 a DAC, 2 an accessory,
+                          * 3 Bluetooth,
                           * c = 1 if it paused or resumed, d = the setting |
                           * audio_status() << 8; for a serial reset, b = the
                           * line said it departed, c = lingoes, d = the

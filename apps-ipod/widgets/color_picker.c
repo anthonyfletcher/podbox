@@ -553,6 +553,16 @@ static int cd_on_action(struct dialog *d, int action, void *data)
         }
 
         case ACTION_STD_OK:
+#if CONFIG_KEYPAD == EROSQ_PAD
+            /* The H2's centre goes down a row, as Back comes up one, and
+             * presses a button once it is on them */
+            if (s->sel < CD_CANCEL)
+            {
+                cd_move_row(s, +1);
+                cd_speak(s);
+                break;
+            }
+#endif
             if (s->sel == CD_CANCEL)
             {
                 s->cancelled = true;

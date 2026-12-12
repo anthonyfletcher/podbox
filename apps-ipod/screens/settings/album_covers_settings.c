@@ -63,7 +63,10 @@ MENUITEM_SETTING(album_covers_parallel_slides, &global_settings.album_covers_par
 MENUITEM_SETTING(album_covers_reflection, &global_settings.album_covers_reflection, NULL);
 MENUITEM_SETTING(album_covers_scroll_speed, &global_settings.album_covers_scroll_speed, NULL);
 MENUITEM_SETTING(album_covers_random_spin, &global_settings.album_covers_random_spin, NULL);
+/* Glide reads where a finger is on a touch wheel */
+#ifdef HAVE_WHEEL_POSITION
 MENUITEM_SETTING(album_covers_wheel_glide, &global_settings.album_covers_wheel_glide, NULL);
+#endif
 MENUITEM_SETTING(album_covers_transition_speed, &global_settings.album_covers_transition_speed, tilt_only_callback);
 MENUITEM_SETTING(album_covers_show_album_name, &global_settings.album_covers_show_album_name, NULL);
 MENUITEM_SETTING(album_covers_on_select, &global_settings.album_covers_on_select, NULL);
@@ -280,6 +283,8 @@ MAKE_MENU(album_covers_menu, ID2P(LANG_CAROUSEL_SETTINGS), NULL, Icon_NOICON,
             &album_covers_sort_menu,
             &album_covers_on_select,
             &album_covers_scroll_speed,
+#ifdef HAVE_WHEEL_POSITION
             &album_covers_wheel_glide,
+#endif
             &album_covers_random_spin,
             &carousel_appearance_link);

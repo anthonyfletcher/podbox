@@ -94,12 +94,21 @@ static const struct tag_row tag_rows[] = {
 #ifdef HAVE_CS42L55
 { "headphone amp supply", TAG_ADVANCED|TAG_SOUND|TAG_BATTERY,    "class h rail distortion" },
 #endif
+#ifdef AUDIOHW_HAVE_SHORT_ROLL_OFF
+{ "roll_off",            TAG_ADVANCED|TAG_SOUND,                 "dac filter ringing" },
+#endif
+#ifdef HAVE_EROS_QN_CODEC
+{ "headphone lineout select", TAG_ADVANCED|TAG_SOUND,            "line out jack socket" },
+#endif
 { "afr enabled",         TAG_SOUND,                              "auditory fatigue harsh listening" },
 #ifdef HAVE_OUTPUT_SOUND_DAC
 { "usb dac sound",      TAG_SOUND|TAG_USB,                      "usb dac output eq equalizer flat" },
 #endif
 #ifdef HAVE_OUTPUT_SOUND_DOCK
 { "dock and car sound",  TAG_SOUND|TAG_USB,                      "dock car amplifier receiver output eq equalizer flat" },
+#endif
+#ifdef HAVE_OUTPUT_SOUND_BLUETOOTH
+{ "bluetooth sound",     TAG_SOUND,                              "bluetooth headphones speaker output eq equalizer flat" },
 #endif
 { "volume adjustment mode",     TAG_ADVANCED|TAG_SOUND|TAG_SYSTEM, "perceptual steps" },
 { "perceptual volume step count", TAG_ADVANCED|TAG_SOUND|TAG_SYSTEM, "steps" },
@@ -493,6 +502,12 @@ static const struct tag_row tag_rows[] = {
 { "usb-dac",             TAG_USB|TAG_SYSTEM|TAG_SOUND,              "usb dac audio sound card computer" },
 { "usb dac output",      TAG_USB|TAG_SYSTEM|TAG_PLAYBACK,        "usb dac audio dongle amp headphone output start automatically" },
 { "debug log usb",       TAG_ADVANCED|TAG_USB|TAG_SYSTEM,        "log debug usb car accessory" },
+{ "bluetooth",           TAG_SYSTEM|TAG_PLAYBACK,                "bluetooth wireless headphones speaker airpods on off" },
+{ "bluetooth on startup", TAG_SYSTEM,                             "bluetooth wireless startup boot automatically" },
+{ "bluetooth auto off",  TAG_SYSTEM|TAG_BATTERY,                 "bluetooth wireless idle off battery" },
+{ "bluetooth codec",     TAG_ADVANCED|TAG_SYSTEM|TAG_SOUND,      "bluetooth wireless codec sbc aptx ldac quality" },
+{ "bluetooth ldac quality", TAG_ADVANCED|TAG_SYSTEM|TAG_SOUND,   "bluetooth wireless ldac bit rate quality kbps" },
+{ "debug log bluetooth", TAG_ADVANCED|TAG_SYSTEM,                "log debug bluetooth wireless pair connect" },
 { "debug log expiry",    TAG_ADVANCED|TAG_SYSTEM,                "log debug switch off expire hours" },
 { "debug log playback",  TAG_ADVANCED|TAG_SYSTEM|TAG_PLAYBACK,   "log debug skip codec error track" },
 { "debug log theme",     TAG_ADVANCED|TAG_SYSTEM|TAG_APPEARANCE, "log debug theme skin font bitmap memory" },

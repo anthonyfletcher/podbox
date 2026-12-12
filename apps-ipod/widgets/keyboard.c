@@ -178,6 +178,17 @@ static int kbd_on_action(struct dialog *d, int action, void *data)
             edit_line_speak(&s->ed);
             break;
         case ACTION_KBD_SELECT:    /* accept, or confirm the chosen button */
+#if CONFIG_KEYPAD == EROSQ_PAD
+            /* The H2's centre goes down to the buttons first, as its Back
+             * comes up from them */
+            if (!s->on_buttons)
+            {
+                s->on_buttons = true;
+                s->btn_ok = true;
+                kbd_speak_button(s);
+                break;
+            }
+#endif
             if (s->on_buttons && !s->btn_ok)
                 return kbd_confirm_cancel(s);   /* Cancel button */
             return DIALOG_ACCEPT;               /* OK / input shortcut */

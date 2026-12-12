@@ -132,6 +132,9 @@
 #include "database/path_key.h"
 #include "widgets/yesno.h"
 #include "dir.h"
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+#include "storage.h"                /* storage_present */
+#endif
 
 /* playlist elapsed percent, implemented in skin/skin_tokens.c */
 extern void wps_playlist_percent_prepare(void);
@@ -243,11 +246,22 @@ static const char dc_thread_playlist_name[] = "playlist cachectrl";
 #define notify_control_access_error() (splashf(HZ*2, "%s %s", \
                             __func__, ID2P(LANG_PLAYLIST_CONTROL_ACCESS_ERROR)))
 #else
+/* Not while the card the player runs from is out: the card screen says so */
+static bool card_gone(void)
+{
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+    return !storage_present(0);
+#else
+    return false;
+#endif
+}
 static void notify_access_error(void) {
-    splash(HZ*2, ID2P(LANG_PLAYLIST_ACCESS_ERROR));
+    if (!card_gone())
+        splash(HZ*2, ID2P(LANG_PLAYLIST_ACCESS_ERROR));
 }
 static void notify_control_access_error(void) {
-    splash(HZ*2, ID2P(LANG_PLAYLIST_CONTROL_ACCESS_ERROR));
+    if (!card_gone())
+        splash(HZ*2, ID2P(LANG_PLAYLIST_CONTROL_ACCESS_ERROR));
 }
 #endif
 

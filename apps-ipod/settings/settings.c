@@ -1322,6 +1322,9 @@ void sound_settings_apply(void)
 #ifdef AUDIOHW_HAVE_TREBLE_CUTOFF
     sound_set(SOUND_TREBLE_CUTOFF, global_settings.treble_cutoff);
 #endif
+#ifdef AUDIOHW_HAVE_FILTER_ROLL_OFF
+    sound_set(SOUND_FILTER_ROLL_OFF, global_settings.roll_off);
+#endif
 }
 
 /* Shared bold UI font id (see font_get_ui_bold()); -1 when none is loaded. */
@@ -1527,6 +1530,14 @@ void settings_apply_listening(void)
     loudness_enable(global_settings.loudness);
 }
 
+#ifdef USB_ENABLE_IAP
+/* Identify As's choice, numbered from the first identity it offers */
+void iap_identity_set(int choice)
+{
+    usb_set_identity(choice + USB_IDENTITY_FIRST);
+}
+#endif
+
 void settings_apply(bool read_disk)
 {
     logf("%s", __func__);
@@ -1563,8 +1574,12 @@ void settings_apply(bool read_disk)
 #ifdef HAVE_MIKEY_REMOTE
     mikey_set_track_skip(global_settings.remote_track_skip);
 #endif
+#ifdef HAVE_ACCESSORY_SUPPLY
     accessory_supply_set(global_settings.accessory_supply);
+#endif
+#ifdef HAVE_LINEOUT_POWEROFF
     lineout_set(global_settings.lineout_active);
+#endif
 #ifdef HAVE_CODEC_SUPPLY_LEVEL
     /* The supply's step reaches the headphones: as its callback, not while
      * a track is playing or paused */
@@ -1573,12 +1588,14 @@ void settings_apply(bool read_disk)
 #endif
     /* Setting the rate restarts the serial line's rate detection, so it is
      * set only when it changes, not on every theme load with a dock talking */
+#ifdef IPOD_ACCESSORY_PROTOCOL
     static int applied_bitrate = -1;
     if (global_settings.serial_bitrate != applied_bitrate)
     {
         applied_bitrate = global_settings.serial_bitrate;
         iap_bitrate_set(applied_bitrate);
     }
+#endif
 
 #if BATTERY_CAPACITY_INC > 0
     /* only call if it's really exchangable */
@@ -1699,11 +1716,13 @@ void settings_apply(bool read_disk)
      * setting is changed -- while on, HID takes the endpoint a 5G's sound
      * card needs in mass-storage mode. */
     usb_set_hid(global_settings.usb_hid);
+#ifdef IPOD_ACCESSORY_PROTOCOL
     iap_enable(global_settings.iap_enabled);
+#endif
 #ifdef USB_ENABLE_IAP
     usb_set_iap(global_settings.iap_enabled);
     usb_set_iap2_mode(global_settings.iap2_mode);
-    usb_set_identity(global_settings.iap_identity);
+    iap_identity_set(global_settings.iap_identity);
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
     settings_apply_tv_out();

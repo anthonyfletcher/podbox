@@ -504,12 +504,17 @@ bool mixer_switch_sink_quiet(enum pcm_sink_ids sink)
     return true;
 }
 
-#if defined(USB_ENABLE_IAP) || defined(HAVE_USB_HOST_AUDIO)
+#if defined(USB_ENABLE_IAP) || defined(HAVE_USB_HOST_AUDIO) || \
+    defined(HAVE_BLUETOOTH)
 static intptr_t output_kind(enum pcm_sink_ids sink)
 {
 #ifdef HAVE_USB_HOST_AUDIO
     if(sink == PCM_SINK_USB_HOST)
         return OUTPUT_DAC;
+#endif
+#ifdef HAVE_BLUETOOTH
+    if(sink == PCM_SINK_BLUETOOTH)
+        return OUTPUT_BLUETOOTH;
 #endif
     (void)sink;
     return OUTPUT_ACCESSORY;
@@ -520,7 +525,8 @@ static intptr_t output_kind(enum pcm_sink_ids sink)
  * the player's own output */
 bool mixer_switch_sink(enum pcm_sink_ids sink)
 {
-#if defined(USB_ENABLE_IAP) || defined(HAVE_USB_HOST_AUDIO)
+#if defined(USB_ENABLE_IAP) || defined(HAVE_USB_HOST_AUDIO) || \
+    defined(HAVE_BLUETOOTH)
     enum pcm_sink_ids old = pcm_current_sink();
 
     if(old == sink)

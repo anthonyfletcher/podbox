@@ -29,6 +29,13 @@
 #define PLUGIN_BUFFER_SIZE 0x200000 /* 2 MiB */
 #define CODEC_SIZE         0x100000 /* 1 MiB */
 
+/* Bluetooth: Bluedroid over the radio on UART0. The simulator has no
+ * transport for it yet. */
+#ifndef SIMULATOR
+#define HAVE_BLUETOOTH
+#define BT_HEAP_SIZE       0xC0000 /* 768 KiB: ~1 s A2DP TX queue of 4 KiB buffers + HFP */
+#endif
+
 /* LCD defines */
 #define CONFIG_LCD   LCD_EROSQ
 #define LCD_WIDTH  320
@@ -119,17 +126,22 @@
 #define HAVE_USBSTACK
 #define USB_VENDOR_ID 0xc502
 #define USB_PRODUCT_ID 0x0023
+/* Its own vendor ID is not Apple's: a dock or car is spoken to only as an
+ * iPod or iPhone, through Identify As */
+#define USB_IAP_IDENTITY_ONLY
+#define HAVE_USB_HID_MOUSE
 #define USB_DEVBSS_ATTR __attribute__((aligned(32)))
-#define HAVE_USB_POWER
-#define HAVE_USB_CHARGING_ENABLE
 #define HAVE_USB_CHARGING_IN_THREAD
-#define TARGET_USB_CHARGING_DEFAULT USB_CHARGING_FORCE
 #define HAVE_BOOTLOADER_USB_MODE
 /* This appears to improve transfer performance (the default is 64 KiB).
  * Going any higher doesn't help but we're still slower than the OF. */
 #define USB_READ_BUFFER_SIZE    (128 * 1024)
 #define USB_WRITE_BUFFER_SIZE   (128 * 1024)
 #endif
+/* Outside the block above: the settings read them in the simulator too */
+#define HAVE_USB_POWER
+#define HAVE_USB_CHARGING_ENABLE
+#define TARGET_USB_CHARGING_DEFAULT USB_CHARGING_FORCE
 
 #ifdef BOOTLOADER
 /* Ignore on any key can cause surprising USB issues in the bootloader */

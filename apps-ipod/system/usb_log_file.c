@@ -594,7 +594,7 @@ static void format_entry(const struct usb_log_entry *e, uint64_t us,
                 snprintf(p, size, "output: %s %s, %s (setting %lu, "
                          "status %lu)",
                          e->b == 0 ? "headphones" : e->b == 1 ? "DAC" :
-                         "accessory",
+                         e->b == 2 ? "accessory" : "Bluetooth",
                          e->a == USB_LOG_OUTPUT_GONE ? "gone" :
                          e->a == USB_LOG_OUTPUT_BACK ? "back" : "resume",
                          e->c ? (e->a == USB_LOG_OUTPUT_GONE ? "paused" :

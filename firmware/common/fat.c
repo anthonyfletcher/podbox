@@ -405,6 +405,12 @@ void dc_writeback_callback(IF_MV(int volume,) sector_t sector, void *buf)
         int rc = storage_write_sectors(IF_MD(fat_bpb->drive,) sector, 1, buf);
         if (rc < 0)
         {
+#ifdef HAVE_HOTSWAP
+            /* The card was pulled with a file open for writing, and its
+             * unmount is closing it: there is nothing left to write to */
+            if (!storage_present(IF_MD_DRV(fat_bpb->drive)))
+                return;
+#endif
             panicf("%s() - Could not write sector %llu"
                    " (error %d)\n", __func__, (uint64_t)sector, rc);
         }

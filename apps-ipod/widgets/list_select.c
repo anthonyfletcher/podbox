@@ -30,6 +30,7 @@
 #include "input/action.h"
 #include "widgets/list.h"
 #include "widgets/list_select.h"
+#include "input/pad.h"
 
 static struct {
     struct gui_synclist *list;
@@ -130,7 +131,7 @@ static void extend_run(int end)
 static bool track_run(void)
 {
     int cursor = ls.list->selected_item;
-    bool held = (button_status() & BUTTON_SELECT) != 0;
+    bool held = (button_status() & PAD_OK) != 0;
     bool changed = false;
 
     if (!held)

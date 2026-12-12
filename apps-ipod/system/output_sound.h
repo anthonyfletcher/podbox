@@ -17,11 +17,15 @@
 #if defined(USB_ENABLE_IAP) || defined(SIMULATOR)
 #define HAVE_OUTPUT_SOUND_DOCK
 #endif
-#if defined(HAVE_OUTPUT_SOUND_DAC) || defined(HAVE_OUTPUT_SOUND_DOCK)
+#ifdef HAVE_BLUETOOTH
+#define HAVE_OUTPUT_SOUND_BLUETOOTH
+#endif
+#if defined(HAVE_OUTPUT_SOUND_DAC) || defined(HAVE_OUTPUT_SOUND_DOCK) || \
+    defined(HAVE_OUTPUT_SOUND_BLUETOOTH)
 #define HAVE_OUTPUT_SOUND
 #endif
 
-/* usb_dac_sound and dock_sound; the values are saved */
+/* usb_dac_sound, dock_sound and bluetooth_sound; the values are saved */
 enum output_sound_choice
 {
     OUTPUT_SOUND_SAME,      /* the headphones' listening settings */
@@ -34,6 +38,7 @@ enum output_sound_to
     OUTPUT_TO_HEADPHONES,
     OUTPUT_TO_USB_DAC,
     OUTPUT_TO_DOCK,         /* a dock or car taking the audio over USB */
+    OUTPUT_TO_BLUETOOTH,
 };
 
 void output_sound_init(void);

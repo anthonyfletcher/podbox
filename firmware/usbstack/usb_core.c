@@ -949,7 +949,11 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
             /* Identify As, only with Accessory Protocol on; the sound
              * card's own ID below still wins */
             if(drivers[USB_DRIVER_IAP]->enabled && usb_identity()->product_id)
+            {
+                /* Apple's, which the player's own may not be */
+                device_descriptor.idVendor = 0x05ac;
                 device_descriptor.idProduct = usb_identity()->product_id;
+            }
 #endif
 #if defined(USB_ENABLE_AUDIO) && defined(USB_PRODUCT_ID_AUDIO)
             if(drivers[USB_DRIVER_AUDIO]->enabled)

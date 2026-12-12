@@ -98,9 +98,12 @@ static void boost_tick(void)
 }
 
 /* The share of the last WINDOW seconds boosted, of 256; -1 until a second
- * has passed */
+ * has passed, and always on a player whose clock never changes */
 static int boost_share(void)
 {
+#ifndef CPUFREQ_NORMAL
+    return -1;
+#else
     memmove(&boost.ticks[1], &boost.ticks[0], WINDOW * sizeof boost.ticks[0]);
     memmove(&boost.boosted[1], &boost.boosted[0],
             WINDOW * sizeof boost.boosted[0]);
@@ -113,6 +116,7 @@ static int boost_share(void)
     if (!t)
         return -1;
     return (boost.boosted[0] - boost.boosted[boost.filled]) * 256 / t;
+#endif
 }
 
 /* Hours and minutes, or under an hour minutes and seconds */
@@ -182,8 +186,8 @@ static int core_load(unsigned int core)
     {
         idle = slept - load[core].slept;
         unsigned long long awake = idle >= span ? 0 : span - idle;
-        unsigned long t = ticks - load[core].ticks;
 #ifdef CPUFREQ_MAX
+        unsigned long t = ticks - load[core].ticks;
         /* Awake time at the span's average clock, against full speed */
         if (t)
             load[core].used = (int)(awake * 256 * (mhz - load[core].mhz)

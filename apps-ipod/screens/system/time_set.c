@@ -379,6 +379,15 @@ static int ts_on_action(struct dialog *d, int action, void *data)
             break;
 
         case ACTION_STD_OK:
+#if CONFIG_KEYPAD == EROSQ_PAD
+            /* The H2's centre goes down a row, as Back comes up one, and
+             * presses a button once it is on them */
+            if (s->sel <= s->last_field)
+            {
+                ts_move_row(s, +1);
+                break;
+            }
+#endif
             /* Selecting a field accepts too, so the buttons are a way to
              * confirm rather than the only one. */
             if (s->sel == TS_CANCEL(s))

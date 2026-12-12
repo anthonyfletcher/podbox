@@ -47,7 +47,10 @@
 #include "database/tagcache.h"
 #include "system/bg_task.h"    /* bg_task_halt */
 #include "screens/system/usb_screen.h"
+#include "input/pad.h"
+#ifdef HAVE_ARCADE
 #include "games/arcade/shell.h"   /* shell_power_off */
+#endif
 #include "metadata/book_resume.h"
 #include "screens/playback/wps.h"      /* pause_action, unpause_action */
 #include "screens/browse/browser.h"  /* browser_flush, browser_restore */
@@ -58,6 +61,10 @@
 #include "shutdown.h"
 #include "output_pause.h"
 #include "output_sound.h"
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+#include "storage.h"
+#include "screens/system/card_screen.h"
+#endif
 
 /* Long enough for a background pass to finish the file it is writing: the
  * slowest step between its checks is one cover decode. */
@@ -187,7 +194,9 @@ static bool clean_shutdown(enum shutdown_type sd_type,
         {
             output_sound_save();
             book_resume_save();
+#ifdef HAVE_ARCADE
             shell_power_off();
+#endif
 
             /* audio_stop_recording == audio_stop for HWCODEC */
             audio_stop();
@@ -432,6 +441,14 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
                 talk_force_enqueue_next();
             }
             break;
+#ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
+        /* The card the player runs from was taken out */
+        case SYS_HOTSWAP_EXTRACTED:
+        case SYS_FS_CHANGED:
+            if (!storage_present(0) && !card_screen_showing())
+                card_screen_run();
+            return event;
+#endif
         case SYS_USB_CONNECTED:
         {
             intptr_t seqnum = button_get_data();
@@ -567,6 +584,18 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
             }
             return event;
         }
+        /* Explicit, never a toggle: Bluetooth headphones' in-ear
+         * detection sends these */
+        case BUTTON_MULTIMEDIA_PLAY:
+            if ((audio_status() & (AUDIO_STATUS_PLAY|AUDIO_STATUS_PAUSE))
+                == (AUDIO_STATUS_PLAY|AUDIO_STATUS_PAUSE))
+                unpause_action(true);
+            return event;
+        case BUTTON_MULTIMEDIA_PAUSE:
+            if ((audio_status() & (AUDIO_STATUS_PLAY|AUDIO_STATUS_PAUSE))
+                == AUDIO_STATUS_PLAY)
+                pause_action(true);
+            return event;
         case BUTTON_MULTIMEDIA_NEXT:
             audio_next();
             return event;

@@ -146,7 +146,7 @@ static void load_layout(void)
 
 static struct
 {
-    unsigned char buf[12288];
+    unsigned char buf[13312];
     const unsigned char *glyph[ICONS_MAX];
     int size;                   /* every glyph is size by size */
 } icons;
