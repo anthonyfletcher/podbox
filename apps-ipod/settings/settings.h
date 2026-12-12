@@ -685,6 +685,12 @@ struct user_settings
     bool show_working;
     bool show_icons;   /* 0=hide 1=show */
     int screen_transitions; /* 0=off 1=slide */
+#ifdef HAVE_LCD_COLOUR_MODE
+    int screen_colour; /* LCD_COLOUR_*, lcd-colour.h */
+    int night_warmth;  /* Night's, 10 to 100 % in tens */
+    int night_from;    /* Auto Night's hours, minutes past midnight */
+    int night_until;
+#endif
 #ifdef HAVE_LCD_SHADOW_GREY
     int art_dithering; /* ART_DITHER_*, draw/grey_art.h */
 #endif

@@ -70,6 +70,8 @@
    (HAVE_IDLE_SLEEP_LCD) */
 #ifndef BOOTLOADER
 #define HAVE_LCD_ENABLE
+/* Screen Colour: Night and Black and White (lcd-colour.h) */
+#define HAVE_LCD_COLOUR_MODE
 #endif
 #if !defined(BOOTLOADER) && !defined(SIMULATOR)
 /* Debug > LCD lab: the byte swap timed, and the panel's registers flipped a

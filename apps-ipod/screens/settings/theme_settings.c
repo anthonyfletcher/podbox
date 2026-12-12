@@ -25,6 +25,10 @@
 #include "widgets/list.h"
 #include "widgets/color_picker.h"
 #include "lcd.h"
+#ifdef HAVE_LCD_COLOUR_MODE
+#include "lcd-colour.h"
+#include "system/screen_colour.h"
+#endif
 #include "skin/backdrop.h"
 #include "exported_settings.h"
 #include "system/appevents.h"
@@ -557,6 +561,48 @@ static int dynamic_background_callback(int action,
     return action;
 }
 MENUITEM_SETTING(dynamic_colors, &global_settings.dynamic_colors, NULL);
+#ifdef HAVE_LCD_COLOUR_MODE
+MENUITEM_SETTING_W_LABEL(screen_colour, &global_settings.screen_colour,
+                         ID2P(LANG_SCREEN_COLOUR_MODE), NULL);
+/* Warmth is Night's and Auto Night's; the hours, Auto Night's alone */
+static int night_warmth_callback(int action,
+                                 const struct menu_item_ex *this_item,
+                                 struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.screen_colour != LCD_COLOUR_NIGHT &&
+        global_settings.screen_colour != SCREEN_COLOUR_AUTO)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+static int night_hours_callback(int action,
+                                const struct menu_item_ex *this_item,
+                                struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM &&
+        global_settings.screen_colour != SCREEN_COLOUR_AUTO)
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MENUITEM_SETTING(night_warmth, &global_settings.night_warmth,
+                 night_warmth_callback);
+MENUITEM_SETTING(night_from, &global_settings.night_from,
+                 night_hours_callback);
+MENUITEM_SETTING(night_until, &global_settings.night_until,
+                 night_hours_callback);
+/* Over every theme and kept across them, so apart from Interface Colours,
+ * which a theme sets */
+MAKE_MENU(screen_colour_menu, ID2P(LANG_SCREEN_COLOUR), NULL,
+          Icon_Display_menu,
+            &screen_colour,
+            &night_warmth,
+            &night_from,
+            &night_until);
+#endif
 MENUITEM_SETTING(dynamic_colors_background,
                  &global_settings.dynamic_colors_background,
                  dynamic_background_callback);
@@ -697,6 +743,9 @@ MAKE_MENU(appearance_menu, ID2P(LANG_APPEARANCE),
             &skins_menu,
 #ifndef HAVE_LCD_SHADOW_GREY
             &colours_menu,
+#endif
+#ifdef HAVE_LCD_COLOUR_MODE
+            &screen_colour_menu,
 #endif
 #ifdef HAVE_LCD_CONTRAST
             &contrast_item,

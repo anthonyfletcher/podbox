@@ -133,6 +133,8 @@
 /* Support for LCD sleep/BCM shutdown */
 #define HAVE_LCD_SLEEP
 #define HAVE_LCD_SLEEP_SETTING
+/* Screen Colour: Night and Black and White (lcd-colour.h) */
+#define HAVE_LCD_COLOUR_MODE
 /* The same code may also be used when shutting down the iPod */
 #define HAVE_LCD_SHUTDOWN
 /* Composite TV output through the BCM, PAL or NTSC */

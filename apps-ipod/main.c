@@ -65,6 +65,7 @@
 #include "metadata/art_cache.h"
 #include "hang_catch.h"
 #include "system/output_pause.h"
+#include "system/screen_colour.h"
 #include "system/output_sound.h"
 #include "files/file_index.h"
 #include "metadata/name_index.h"
@@ -826,6 +827,9 @@ static void init(void)
     car_adapter_mode_init();
     announce_init();
     output_pause_init();
+#ifdef HAVE_LCD_COLOUR_MODE
+    screen_colour_init();
+#endif
     output_sound_init();
     iap_setup(global_settings.serial_bitrate);
 #ifdef HAVE_USBSTACK

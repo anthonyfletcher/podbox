@@ -77,6 +77,10 @@
 #include "valve.h"                      /* dsp_valve_* */
 #include "vspeakers.h"                  /* VSPEAKERS_30 */
 #include "system/output_sound.h"
+#ifdef HAVE_LCD_COLOUR_MODE
+#include "lcd-colour.h"
+#include "system/screen_colour.h"
+#endif
 
 
 #define UNUSED {.RESERVED=NULL}
@@ -979,6 +983,51 @@ static void volume_limit_set_default(void* setting, void* defaultval)
 
 
 
+#ifdef HAVE_LCD_COLOUR_MODE
+/* Screen Colour, Night Warmth and the night hours, shown as they change */
+static void screen_colour_changed(int value)
+{
+    (void)value;
+    screen_colour_apply();
+}
+
+/* Night Warmth as its white's colour temperature */
+static const char *formatter_night_warmth(char *buffer, size_t buffer_size,
+                                          int val, const char *unit)
+{
+    (void)unit;
+    snprintf(buffer, buffer_size, "%d K", lcd_colour_night_kelvin(val));
+    return buffer;
+}
+
+static int32_t getlang_night_warmth(int value, int unit)
+{
+    (void)unit;
+    return TALK_ID(lcd_colour_night_kelvin(value), UNIT_INT);
+}
+
+/* Night From and Until, minutes past midnight, as the clock shows a time */
+static const char *formatter_night_hour(char *buffer, size_t buffer_size,
+                                        int val, const char *unit)
+{
+    int h = val / 60, m = val % 60;
+
+    (void)unit;
+    if (global_settings.timeformat == 0)
+        snprintf(buffer, buffer_size, "%02d:%02d", h, m);
+    else
+        snprintf(buffer, buffer_size, "%d:%02d %s", (h + 11) % 12 + 1, m,
+                 h > 11 ? "PM" : "AM");
+    return buffer;
+}
+
+static int32_t getlang_night_hour(int value, int unit)
+{
+    (void)unit;
+    return TALK_ID(value * 60, UNIT_TIME);
+}
+#endif
+
 /* Loads or frees the synthesiser's files */
 static void speech_setting_changed(bool on)
 {
@@ -1119,6 +1168,26 @@ const struct settings_list settings[] = {
                    LANG_SCREEN_TRANSITIONS, 0,
                    "screen transitions", "off,slide", NULL, 2,
                    ID2P(LANG_OFF), ID2P(LANG_TRANSITION_SLIDE)),
+#ifdef HAVE_LCD_COLOUR_MODE
+    CHOICE_SETTING(0, screen_colour, LANG_SCREEN_COLOUR, LCD_COLOUR_NORMAL,
+                   "screen colour", "off,night,auto,mono",
+                   screen_colour_changed, 4,
+                   ID2P(LANG_OFF), ID2P(LANG_SCREEN_COLOUR_NIGHT),
+                   ID2P(LANG_SCREEN_COLOUR_AUTO),
+                   ID2P(LANG_SCREEN_COLOUR_GREY)),
+    INT_SETTING(F_NO_WRAP, night_warmth, LANG_NIGHT_WARMTH, 30,
+                "night warmth", UNIT_INT, 10, 100, 10,
+                formatter_night_warmth, getlang_night_warmth,
+                screen_colour_changed),
+    INT_SETTING(0, night_from, LANG_NIGHT_FROM, 22 * 60,
+                "night from", UNIT_INT, 0, 24 * 60 - 15, 15,
+                formatter_night_hour, getlang_night_hour,
+                screen_colour_changed),
+    INT_SETTING(0, night_until, LANG_NIGHT_UNTIL, 7 * 60,
+                "night until", UNIT_INT, 0, 24 * 60 - 15, 15,
+                formatter_night_hour, getlang_night_hour,
+                screen_colour_changed),
+#endif
 #ifdef HAVE_LCD_SHADOW_GREY
     CHOICE_SETTING(F_THEMESETTING, art_dithering, LANG_ART_DITHERING, 0,
                    "art dithering", "smooth,pattern,classic", NULL, 3,

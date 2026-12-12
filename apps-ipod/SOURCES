@@ -440,6 +440,9 @@ audio/sound_feedback.c
 system/format_time.c
 system/shutdown.c
 system/output_pause.c
+#ifdef HAVE_LCD_COLOUR_MODE
+system/screen_colour.c
+#endif
 system/output_sound.c
 system/strutil.c
 system/volume.c

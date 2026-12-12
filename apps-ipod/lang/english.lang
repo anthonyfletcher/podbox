@@ -31220,3 +31220,139 @@
     *: "Fill Screen"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR
+  desc: in Appearance: the whole screen warmed or turned grey on its way to the panel; the menu and its Mode setting
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Screen Colour"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Screen Colour"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Screen Colour"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_NIGHT
+  desc: Screen Colour: warmer, with less blue light
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_GREY
+  desc: Screen Colour: every colour shown as a grey
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_WARMTH
+  desc: in Appearance > Screen Colour: how warm Night makes the screen, as its white's colour temperature
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_AUTO
+  desc: Screen Colour: Night between Night From and Night Until by the clock, and off the rest of the day
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_FROM
+  desc: in Appearance > Screen Colour: the time of day Auto Night starts
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night From"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night From"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night From"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_UNTIL
+  desc: in Appearance > Screen Colour: the time of day Auto Night ends
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_MODE
+  desc: in Appearance > Screen Colour: the row choosing Off, Night, Black and White or Auto Night
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Mode"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Mode"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Mode"
+  </voice>
+</phrase>

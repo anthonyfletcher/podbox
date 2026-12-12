@@ -119,6 +119,9 @@ static long lasttime = 0;
 #include "screens/settings/eq_settings.h"  /* eq_apply */
 #include "screens/settings/eq_correction.h" /* eq_correction_forget */
 #include "system/output_sound.h"
+#ifdef HAVE_LCD_COLOUR_MODE
+#include "system/screen_colour.h"
+#endif
 
 #ifdef LOGF_ENABLE
 static char *debug_get_flags(uint32_t flags);
@@ -1539,6 +1542,9 @@ void settings_apply(bool read_disk)
     backlight_set_brightness(global_settings.brightness);
 #ifdef HAVE_LCD_CONTRAST
     lcd_set_contrast(global_settings.contrast);
+#endif
+#ifdef HAVE_LCD_COLOUR_MODE
+    screen_colour_apply();
 #endif
     backlight_set_timeout(global_settings.backlight_timeout);
     backlight_set_timeout_plugged(global_settings.backlight_timeout_plugged);

@@ -22,6 +22,7 @@
 #include "config.h"
 #include "lcd.h"
 #include "lcd-slide.h"
+#include "lcd-colour.h"
 #include "lcd-sdl.h"
 #include "sim-ui-defines.h"
 #include "system.h"
@@ -51,6 +52,9 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
         return true;
     blit(left, left_x, x, y, split, height);
     blit(right, right_x, x + split, y, width - split, height);
+#ifdef HAVE_LCD_COLOUR_MODE
+    sim_lcd_colour_rect(x, y, width, height);
+#endif
     sdl_gui_update(lcd_surface, x, y, width, height + LCD_SPLIT_LINES,
                    SIM_LCD_WIDTH, SIM_LCD_HEIGHT,
                    background ? UI_LCD_POSX : 0, background ? UI_LCD_POSY : 0);

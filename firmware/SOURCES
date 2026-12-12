@@ -416,6 +416,12 @@ drivers/lcd-24bit.c
 drivers/lcd-shadow-grey.c
 drivers/lcd-shadow-grey-tables.c
 #endif
+#ifdef HAVE_LCD_COLOUR_MODE
+drivers/lcd-colour.c
+#if (CONFIG_PLATFORM & PLATFORM_NATIVE)
+target/arm/lcd-colour-arm.S
+#endif
+#endif
 common/diacritic.c
 
 #ifdef HAVE_REMOTE_LCD

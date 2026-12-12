@@ -34,6 +34,7 @@
 #include "backlight.h"
 #include "lcd-ipodcolor-swap.h"
 #include "lcd-slide.h"
+#include "lcd-colour.h"
 
 /* LCD command codes for HD66789R */
 #define LCD_CNTL_RAM_ADDR_SET           0x21
@@ -302,6 +303,19 @@ static void lcd_write_line(int count, unsigned long *src)
         return;
     }
 #endif
+#ifdef HAVE_LCD_COLOUR_MODE
+    unsigned int colour = lcd_colour;
+    if (colour)
+    {
+        do {
+            unsigned long p = lcd_panel_pair(lcd_colour_pair(*src++, colour));
+            while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_TXOK)); /* FIFO wait */
+            LCD2_BLOCK_DATA = p;                          /* output 2 pixels */
+            count -= 2;
+        } while (count > 0);
+        return;
+    }
+#endif
     do {
         while (!(LCD2_BLOCK_CTRL & LCD2_BLOCK_TXOK)); /* FIFO wait */
         LCD2_BLOCK_DATA = lcd_panel_pair(*src++);     /* output 2 pixels */
@@ -493,9 +507,16 @@ static bool clip_rect(int *x, int *y, int *width, int *height)
 static NO_INLINE void lcd_write_column(const fb_data *src, int stride,
                                        int pairs)
 {
+#ifdef HAVE_LCD_COLOUR_MODE
+    unsigned int colour = lcd_colour;
+#endif
     do {
         unsigned long p = src[0] | ((unsigned long)src[stride] << 16);
         src += 2*stride;
+#ifdef HAVE_LCD_COLOUR_MODE
+        if (colour)
+            p = lcd_colour_pair(p, colour);
+#endif
 #ifdef HAVE_LCD_PHOTO_LAB
         if (!lcd_lab_raw)
 #endif

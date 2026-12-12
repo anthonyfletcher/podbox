@@ -47,8 +47,10 @@ bool lcd_port_outermost(bool locked);
  * caller sends the rest by CPU. Sends nothing unless playback is playing and
  * the caller is the thread that ran lcd_port_init(), the UI thread: no other
  * thread's LCD update may yield. The port lock is held and the tick
- * blocked. */
-size_t lcd_e2_push(unsigned bcmaddr, const fb_data *src, size_t bytes);
+ * blocked. A colour mode (lcd-colour.h) sends each piece converted into a
+ * buffer of its own, the next converted while the last one moves. */
+size_t lcd_e2_push(unsigned bcmaddr, const fb_data *src, size_t bytes,
+                   unsigned int colour);
 
 /* The same push without the wait, whether or not playback plays: begin
  * starts it, false and nothing sent when the engine cannot take it; poll
@@ -64,7 +66,7 @@ size_t lcd_e2_end(void);
 #define lcd_port_unlock(l)      ((void)(l))
 #define lcd_port_held_elsewhere() false
 #define lcd_port_outermost(l)   ((void)(l), false)
-#define lcd_e2_push(a, s, n)    ((void)(a), (void)(s), (size_t)0)
+#define lcd_e2_push(a, s, n, c) ((void)(a), (void)(s), (void)(c), (size_t)0)
 #endif
 
 #endif /* LCD_E2_VIDEO_H */
