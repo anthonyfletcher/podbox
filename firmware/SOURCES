@@ -1991,6 +1991,8 @@ target/mips/ingenic_x1000/sdmmc-x1000-common.c
 target/mips/ingenic/spl-nand-ingenic.c
 #ifdef HAVE_BLUETOOTH
 target/mips/ingenic_x1000/erosqnative/hci-erosqnative.c
+target/mips/ingenic_x1000/erosqnative/csr-bcsp.c
+target/mips/ingenic_x1000/erosqnative/ubcsp.c
 #endif
 #endif /* EROS_QN */
 

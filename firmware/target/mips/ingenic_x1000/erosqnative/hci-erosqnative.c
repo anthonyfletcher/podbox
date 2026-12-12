@@ -31,10 +31,19 @@
 #include "uart-x1000.h"
 #include "semaphore.h"
 #include "file.h"
+#include "csr-bcsp.h"
 
 /* The radio's patch is Broadcom's and is not shipped. The owner copies it
  * to the card from the stock firmware; without it Bluetooth stays off. */
 #define BT_PATCH_FILE ROCKBOX_DIR "/bluetooth/BCM4343A1_001.002.009.0122.0538.hcd"
+/* Hardware revisions 1 to 3 have a CSR8811 instead, started from the stock
+ * firmware's /etc/csr8811.psr, which also carries the unit's address */
+#define BT_CSR_PSR_FILE ROCKBOX_DIR "/bluetooth/csr8811.psr"
+
+static bool hci_is_csr(void)
+{
+    return device_data.hw_rev >= 1 && device_data.hw_rev <= 3;
+}
 
 /* HCI capture to /.rockbox/bt_hci.pcap (open in Wireshark). It runs from
  * BT enable until audio starts streaming, which covers pairing/connecting. */
@@ -246,15 +255,42 @@ static bool hci_go_fast(uint8_t *buf)
     return true;
 }
 
+/* Revisions 1 to 3: the CSR8811 as the stock bt_init starts it. Power on
+ * as its kernel does (the rtc32k sleep clock on PB26, then BT_REG_ON), the
+ * .psr loaded over BCSP, then H4 at the 3 Mbaud the file sets. Untested:
+ * no such unit has been to hand. */
+static bool hci_csr_start(int psr_fd)
+{
+    uart_init(PORT_UART0, 115200);
+    uart_set_flow_control(PORT_UART0, false);
+    uart_set_parity(PORT_UART0, UART_PARITY_EVEN);
+    gpio_set_function(GPIO_PB(26), GPIOF_DEVICE(0));
+    sleep(HZ / 100 + 1);
+    gpio_set_level(GPIO_BT_REG_ON_HW1, 1);
+    sleep(HZ / 10);
+
+    if (!csr_bcsp_psload(psr_fd))
+        return false;
+
+    /* The warm reset has no reply: give the chip time to come back */
+    sleep(HZ / 2);
+    uart_set_parity(PORT_UART0, UART_PARITY_NONE);
+    uart_set_baud(PORT_UART0, 3000000);
+    uart_set_flow_control(PORT_UART0, true);
+    sleep(HZ / 100 + 1);
+    return true;
+}
+
 bool bt_hci_enable(bool capture)
 {
     uint8_t buf[HCI_RECV_BUF_SIZE];
     int patch_fd;
     bool patched;
+    bool csr = hci_is_csr();
 
-    if (device_data.hw_rev != 4)
-        return false; /* pins/PMU only known for hw4 */
-    patch_fd = open(BT_PATCH_FILE, O_RDONLY);
+    if (device_data.hw_rev != 4 && !csr)
+        return false; /* a revision whose radio is not known */
+    patch_fd = open(csr ? BT_CSR_PSR_FILE : BT_PATCH_FILE, O_RDONLY);
     if (patch_fd < 0)
         return false;
 
@@ -273,6 +309,16 @@ bool bt_hci_enable(bool capture)
     hci_stopping = false;
     hci_lpm = false;
     hci_awake = true;
+
+    if (csr) {
+        patched = hci_csr_start(patch_fd);
+        close(patch_fd);
+        patch_fd = -1;
+        if (!patched)
+            goto fail;
+        goto attach;
+    }
+
     gpio_set_level(GPIO_HOST_WAKE_BT, 1); /* awake (ignored until sleep mode is on) */
     uart_init(PORT_UART0, 115200);
 
@@ -317,6 +363,7 @@ bool bt_hci_enable(bool capture)
         tick_add_task(hci_lpm_tick);
     }
 
+attach:
     hci_callbacks = NULL;
     semaphore_init(&hci_callbacks_sem, 1, 0);
 
@@ -369,8 +416,14 @@ void bt_hci_disable(void)
     } else {
         uart_deinit(PORT_UART0);
     }
-    gpio_set_level(GPIO_HOST_WAKE_BT, 0);
-    gpio_set_level(GPIO_BT_REG_ON_HW4, 0);
+    /* Each revision's own pins: PC19 is BT_REG_ON on 1 to 3 and
+     * HOST_WAKE_BT on 4 */
+    if (hci_is_csr()) {
+        gpio_set_level(GPIO_BT_REG_ON_HW1, 0);
+    } else {
+        gpio_set_level(GPIO_HOST_WAKE_BT, 0);
+        gpio_set_level(GPIO_BT_REG_ON_HW4, 0);
+    }
     gpio_set_function(GPIO_PB(26), GPIOF_INPUT);
     bt_hci_log_stop_after(0);
 }
