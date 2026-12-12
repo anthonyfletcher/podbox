@@ -2,14 +2,13 @@
  * GNU General Public License (version 2+)
  *
  * System Info: the player's state as info_cards.c's cards. Battery, CPU,
- * memory and storage are gauges, their rings filled by charge, how busy
+ * memory and storage are gauges, their bars filled by charge, how busy
  * the processor is, RAM (the player's own, then music buffered) and space
  * used; then running time with
  * the clock, and the version. A player with two processors has a card for
  * each, Main and Secondary.
  *
- * Select on Storage counts the free space again (seconds, walking the
- * whole FAT); on Running Time it offers to clear it.
+ * Select on Running Time offers to clear it.
  *
  * The CPU's share of time boosted is counted by a tick task while the
  * screen is open, over the last WINDOW seconds. How busy each core is
@@ -45,7 +44,6 @@
 #include "core_alloc.h"
 #include "audio/playback.h"
 #include "widgets/yesno.h"
-#include "widgets/splash.h"
 #include "info_cards.h"
 #include "system_info.h"
 
@@ -240,7 +238,7 @@ static long ram_kib(void)
     return MEMORYSIZE * 1024L;
 }
 
-/* The ring is the whole RAM: the player's own share (firmware, theme,
+/* The bar is the whole RAM: the player's own share (firmware, theme,
  * fonts, the database in RAM, art), then the music buffered, then the
  * buffer still empty as the track */
 static void memory_card(struct info_card *c)
@@ -343,20 +341,11 @@ static bool card_select(int i)
                                    ID2P(LANG_CLEAR_TIME) };
     static const struct text_message message = { lines, 2 };
 
-    switch (i)
-    {
-    case C_STORAGE:
-        splash(0, ID2P(LANG_SCANNING_DISK));
-        for (int v = 0; v < NUM_VOLUMES; v++)
-            volume_recalc_free(IF_MV(v));
-        return true;
-    case C_RUNTIME:
-        if (gui_syncyesno_run(&message, NULL, NULL) == YESNO_YES)
-            global_status.runtime = 0;
-        return true;
-    default:
+    if (i != C_RUNTIME)
         return false;
-    }
+    if (gui_syncyesno_run(&message, NULL, NULL) == YESNO_YES)
+        global_status.runtime = 0;
+    return true;
 }
 
 /** speech **/

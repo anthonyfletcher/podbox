@@ -2395,12 +2395,11 @@ a phone.
 
 [action: System Info]
 The battery, CPU, memory, storage, running time and version, a card each:
-turn the wheel to move between them. The first four rings fill with the
-charge, the time the CPU ran fast, the music held in memory and the space
-used.
+turn the wheel to move between them. The first four bars fill with the
+charge, how busy the CPU is, the music held in memory and the space used.
 
-Select on Storage counts the free space again; on Running Time, clears the
-time of the current run (the longest run stays).
+Select on Running Time clears the time of the current run (the longest run
+stays).
 
 [action: Credits]
 The people who wrote Rockbox.
