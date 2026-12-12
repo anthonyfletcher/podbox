@@ -81,7 +81,7 @@ enum icon
     IC_FILE, IC_USB, IC_REPLAYGAIN, IC_LOWER, IC_RATE, IC_CROSSFEED,
     IC_ROOM, IC_EQ, IC_LOUDNESS, IC_PBE, IC_AFR, IC_SURROUND, IC_CHANNELS,
     IC_COMPRESSOR, IC_DITHER, IC_TONE, IC_HEADPHONES, IC_LINE_OUT,
-    IC_SILENT, IC_VINYL, IC_VALVE, IC_COUNT
+    IC_SILENT, IC_VINYL, IC_VALVE, IC_BLUETOOTH, IC_COUNT
 };
 
 #define MAX_STAGES 20
@@ -408,7 +408,7 @@ static void add_output(struct path *p)
 #endif
 #ifdef HAVE_BLUETOOTH
     case PCM_SINK_BLUETOOTH:
-        s = add(p, IC_HEADPHONES, false, str(LANG_SIGNAL_PATH_BLUETOOTH));
+        s = add(p, IC_BLUETOOTH, false, str(LANG_SIGNAL_PATH_BLUETOOTH));
         snprintf(s->detail[0], DETAIL_LEN, str(LANG_SIGNAL_PATH_CODEC_RATE),
                  bt_codec_name(), hz);
         strlcpy(s->detail[1], str(bt_volume_on_device() ?

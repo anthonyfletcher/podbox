@@ -125,12 +125,19 @@ static void bt_set_status(bool popup, const char *fmt, ...)
 
 typedef struct {
     bool valid;
+    bool paired;
+    bool here;      /* found by a scan, or answered a page, since the list
+                       opened: there to connect to */
     esp_bd_addr_t addr;
     int8_t rssi;
     char name[BT_MAX_NAME_LEN];
 } bt_list_entry_t;
 
 static bt_list_entry_t bt_entries[BT_MAX_ENTRIES + 1];
+/* The probe of paired devices, bt_probe_paired() */
+static volatile bool bt_list_open;
+static int bt_probe_next = BT_MAX_ENTRIES;
+static int bt_probing = -1;
 
 static struct a2dp_codec *current_codec = NULL;
 static esp_a2d_audio_state_t bt_current_state = ESP_A2D_AUDIO_STATE_SUSPEND;
@@ -384,6 +391,8 @@ static bool bt_enable(bool quiet)
         if (!bt_lookup_name(bt_entries[i].addr, bt_entries[i].name, BT_MAX_NAME_LEN))
             strlcpy(bt_entries[i].name, str(LANG_BLUETOOTH_UNKNOWN_DEVICE), BT_MAX_NAME_LEN);
         bt_entries[i].rssi = -128;
+        bt_entries[i].paired = true;
+        bt_entries[i].here = false;
         bt_entries[i].valid = true;
     }
     bt_entries[num_bonded_addrs].valid = false;
@@ -636,6 +645,7 @@ int bt_action_callback(int action, struct gui_synclist *lists)
             }
             /* paging while an inquiry runs is unreliable; ESP-IDF's own
              * A2DP source example stops discovery first too */
+            bt_probe_next = BT_MAX_ENTRIES;
             esp_bt_gap_cancel_discovery();
             memcpy(bt_target_addr, entry->addr, ESP_BD_ADDR_LEN);
             strlcpy(bt_target_name, entry->name, sizeof(bt_target_name));
@@ -702,11 +712,18 @@ const char * bt_getname(int selected_item, void * data, char * buffer, size_t bu
     return buffer;
 }
 
+/* A paired device there to connect to, or connected: a switch */
+static bool bt_entry_switch(const bt_list_entry_t *entry)
+{
+    return entry && entry->paired
+        && (entry->here || bt_entry_connected(entry));
+}
+
 static enum list_row_kind bt_get_kind(int selected_item, void *data)
 {
     (void)data;
-    bt_list_entry_t *entry = bt_entry_for_row(selected_item);
-    return entry && entry->rssi == -128 ? LIST_ROW_TOGGLE : LIST_ROW_ACTION;
+    return bt_entry_switch(bt_entry_for_row(selected_item))
+           ? LIST_ROW_TOGGLE : LIST_ROW_ACTION;
 }
 
 static const char *bt_get_value(int selected_item, void *data,
@@ -714,7 +731,7 @@ static const char *bt_get_value(int selected_item, void *data,
 {
     (void)data; (void)buffer; (void)buffer_len;
     bt_list_entry_t *entry = bt_entry_for_row(selected_item);
-    if (!entry || entry->rssi != -128)
+    if (!bt_entry_switch(entry))
         return NULL;
     return str(bt_entry_connected(entry) ? LANG_SET_BOOL_YES : LANG_SET_BOOL_NO);
 }
@@ -728,6 +745,13 @@ bool bt_scan(void)
         return false;
     bt_idle_since = current_tick; /* don't auto-off while picking a device */
 
+    /* Which paired devices are there is found again each time: the scan
+     * started above, then a page of each */
+    for (int i = 0; i < BT_MAX_ENTRIES && bt_entries[i].valid; i++)
+        bt_entries[i].here = false;
+    bt_probe_next = BT_MAX_ENTRIES;
+    bt_list_open = true;
+
     bt_status_changed = false;
     simplelist_info_init(&info, bt_status, bt_entry_count() + 1, NULL); /* items, not lines */
     info.scroll_all = false;
@@ -735,7 +759,30 @@ bool bt_scan(void)
     info.get_name = bt_getname;
     info.get_kind = bt_get_kind;
     info.get_value = bt_get_value;
-    return simplelist_show_list(&info);
+    bool ret = simplelist_show_list(&info);
+    bt_list_open = false;
+    return ret;
+}
+
+/* Paired devices are only found by a scan in pairing mode; one that is
+ * switched on answers a page for its name instead. Run from the GAP
+ * callback once a scan ends, one device at a time, while the list is open:
+ * paging during a scan is unreliable. */
+
+static void bt_probe_paired(void)
+{
+    if (!bt_list_open || bt_discovering || bt_probing >= 0)
+        return;
+    for (; bt_probe_next < BT_MAX_ENTRIES && bt_entries[bt_probe_next].valid;
+         bt_probe_next++) {
+        bt_list_entry_t *e = &bt_entries[bt_probe_next];
+        if (!e->paired || e->here || bt_entry_connected(e))
+            continue;
+        if (esp_bt_gap_read_remote_name(e->addr) == ESP_OK) {
+            bt_probing = bt_probe_next++;
+            return;
+        }
+    }
 }
 
 static void process_inquiry_scan_result(esp_bt_gap_cb_param_t *param)
@@ -790,12 +837,15 @@ static void process_inquiry_scan_result(esp_bt_gap_cb_param_t *param)
         i++;
     }
     if (i < BT_MAX_ENTRIES) {
-        if (!bt_entries[i].valid)
+        if (!bt_entries[i].valid) {
             bt_entries[i + 1].valid = false; /* new last entry: end the list */
+            bt_entries[i].paired = false;
+        }
         memcpy(bt_entries[i].addr, param->disc_res.bda, ESP_BD_ADDR_LEN);
         memcpy(bt_entries[i].name, rmt_bdname, bdname_len);
         bt_entries[i].name[bdname_len] = '\0';
         bt_entries[i].rssi = rssi;
+        bt_entries[i].here = true;
         bt_entries[i].valid = true;
         button_queue_post(BUTTON_REDRAW, 0);
     }
@@ -811,6 +861,10 @@ static void bt_app_gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *pa
         case ESP_BT_GAP_DISC_STATE_CHANGED_EVT:
             logf("gap %d %d", event, param->disc_st_chg.state);
             bt_discovering = param->disc_st_chg.state == ESP_BT_GAP_DISCOVERY_STARTED;
+            if (!bt_discovering) {
+                bt_probe_next = 0;
+                bt_probe_paired();
+            }
             button_queue_post(BUTTON_REDRAW, 0);
             return;
         case ESP_BT_GAP_AUTH_CMPL_EVT:
@@ -856,6 +910,17 @@ static void bt_app_gap_cb(esp_bt_gap_cb_event_t event, esp_bt_gap_cb_param_t *pa
                 param->read_rmt_name.rmt_name[BT_MAX_NAME_LEN - 1] = 0;
                 esp_bt_gap_set_bond_device_property(param->read_rmt_name.bda, "RbDeviceName", param->read_rmt_name.rmt_name, strlen(param->read_rmt_name.rmt_name));
             }
+            for (int i = 0; i < BT_MAX_ENTRIES && bt_entries[i].valid; i++) {
+                if (memcmp(bt_entries[i].addr, param->read_rmt_name.bda,
+                           ESP_BD_ADDR_LEN) == 0) {
+                    bt_entries[i].here =
+                        param->read_rmt_name.stat == ESP_BT_STATUS_SUCCESS;
+                    if (i == bt_probing)
+                        bt_probing = -1;
+                }
+            }
+            button_queue_post(BUTTON_REDRAW, 0);
+            bt_probe_paired();
             break;
         }
         default:
@@ -909,6 +974,8 @@ int bt_forget_devices(void)
         if (!bt_lookup_name(bonded[i], bt_entries[i].name, BT_MAX_NAME_LEN))
             strlcpy(bt_entries[i].name, str(LANG_BLUETOOTH_UNKNOWN_DEVICE), BT_MAX_NAME_LEN);
         bt_entries[i].rssi = -128;
+        bt_entries[i].paired = true;
+        bt_entries[i].here = false;
         bt_entries[i].valid = true;
     }
     bt_entries[n].valid = false;
