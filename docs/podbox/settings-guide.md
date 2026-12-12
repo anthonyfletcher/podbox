@@ -438,7 +438,7 @@ after new music, run it after `database_pb.exe`.
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Theme Options | The loaded theme's own choices, such as what its playing screen shows. Here only when the theme offers them. Each change is saved at once and shows as soon as you leave. It can also go on the Now Playing screen's context menu: turn it on in Context Menus > Now Playing Menu. It is not offered there for a theme that has to reload to show a change, since reloading stops the music. To change an option from a button, choose Assign to Button in its context menu, then set a button to Theme Toggle in Playback > Now Playing Screen. Each press moves the option to its next choice. A theme can name one for you; assigning your own replaces it. | — |  |
+| Theme Options | The loaded theme's own choices, such as what its playing screen shows. Here only when the theme offers them. Each change is saved at once and shows as soon as you leave. It can also go on the Now Playing screen's context menu: turn it on in Edit Context Menus > Now Playing Menu. It is not offered there for a theme that has to reload to show a change, since reloading stops the music. To change an option from a button, choose Assign to Button in its context menu, then set a button to Theme Toggle in Playback > Now Playing Screen. Each press moves the option to its next choice. A theme can name one for you; assigning your own replaces it. | — |  |
 | Font | The typeface used throughout the interface. A larger font is easier to read and fits fewer rows on screen. | — |  |
 
 ### Appearance — Skins
@@ -631,6 +631,8 @@ Shadow Colour only while there is a shadow to colour.
 |---|---|---|---|
 | Remember List Positions | Opens the settings menus and the Music lists on the row you last left them on, rather than at the top. The places are kept until the player is turned off. | Off |  |
 | Menu Returns to Top | Opens the main menu on its first row whenever you press Menu to reach it, rather than on the row you went in from. Left still goes back to that row. | Off |  |
+| Edit Context Menus | Lists the eight kind context menus. Choosing one opens its editor, where rows turn On or Off, move with a long press of Select, and Load Default Configuration puts a menu back as it started and turns its rows back on. | — |  |
+| Move | Holding Select on a row in a Settings submenu or a context menu offers Move. Turn the wheel to carry the row, then press Select to drop it; pressing Menu puts it back. The order is kept when the player restarts, and each menu keeps its own. In a Settings submenu the same long press also offers Load Default Configuration, which puts that menu's rows back in their starting order. In a context menu's editor the same long press offers Move and Load Default Configuration too. A context menu row can still be hidden the same way, beside Move. | — |  |
 
 ### Battery & Power
 

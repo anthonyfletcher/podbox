@@ -2072,8 +2072,8 @@ The loaded theme's own choices, such as what its playing screen shows. Here
 only when the theme offers them. Each change is saved at once and shows as
 soon as you leave.
 
-It can also go on the Now Playing screen's context menu: turn it on in Context
-Menus > Now Playing Menu. It is not offered there for a theme that has to
+It can also go on the Now Playing screen's context menu: turn it on in Edit
+Context Menus > Now Playing Menu. It is not offered there for a theme that has to
 reload to show a change, since reloading stops the music.
 
 To change an option from a button, choose Assign to Button in its context
@@ -2179,49 +2179,93 @@ reaches wider than the Appearance screen: the carousel geometry, the playlist
 viewer chrome and the scrolling settings are all included.
 
 [action: Edit Main Menu]
-Chooses which rows appear on the main menu and what order they are in.
+Chooses which rows appear on the main menu and what order they are in. The
+Settings screen's own rows are in Edit Settings Menu, below.
 
 Views from the Music browser can be promoted here, so an album list can sit on
 the first screen you see. Holding Select on a main menu row moves or hides it
 from there.
 
+[action: Edit Settings Menu]
+Chooses which rows appear on the Settings screen and what order they are in.
+
+A row turned Off stays out in both Settings Modes. Load Default
+Configuration puts the rows back in their starting order and turns every
+row back on.
+
+[action: Edit Context Menus]
+Lists the eight kind context menus. Choosing one opens its editor, where
+rows turn On or Off, move with a long press of Select, and Load Default
+Configuration puts a menu back as it started and turns its rows back on.
+
 [action: Now Playing Menu]
-Chooses which rows the Now Playing screen's context menu shows. A row can also
-be hidden by holding Select on it in the menu; this is where it comes back.
+Chooses which rows the Now Playing screen's context menu shows, and what order
+they are in. Holding Select on a row in the menu offers to move or hide it;
+this is where a hidden row comes back. Holding Select on a row here offers
+Move, and Load Default Configuration, which puts the rows back in their
+starting order and turns every row back on.
 
 Theme Options starts off. Turned on, it shows only while the theme has options
 that change without reloading it.
 
+[action: Move]
+Holding Select on a row in a Settings submenu or a context menu offers
+Move. Turn the wheel to carry the row, then press Select to drop it;
+pressing Menu puts it back. The order is kept when the player restarts,
+and each menu keeps its own.
+
+In a Settings submenu the same long press also offers Load Default
+Configuration, which puts that menu's rows back in their starting order.
+In a context menu's editor the same long press offers Move and Load
+Default Configuration too. A context menu row can still be hidden the
+same way, beside Move.
+
 [action: Track Menu]
 Chooses which rows a track's context menu shows, in the browsers and the queue.
 A row can also be hidden by holding Select on it; this is where it comes back.
+Holding Select on a row here offers Move, and Load Default Configuration,
+which puts the rows back in their starting order and turns every row back on.
 
 [action: Album Menu]
 Chooses which rows an album's context menu shows, in Music and on a cover. A
 row can also be hidden by holding Select on it; this is where it comes back.
+Holding Select on a row here offers Move, and Load Default Configuration,
+which puts the rows back in their starting order and turns every row back on.
 
 [action: Artist Menu]
 Chooses which rows the context menu of an artist, genre or other Music list
-shows. A row hidden by holding Select on it comes back here.
+shows. A row hidden by holding Select on it comes back here. Holding Select
+on a row here offers Move, and Load Default Configuration, which puts the
+rows back in their starting order and turns every row back on.
 
 [action: Folder Menu]
 Chooses which rows the context menu of a folder or file in Files shows. A row
-hidden by holding Select on it comes back here.
+hidden by holding Select on it comes back here. Holding Select on a row here
+offers Move, and Load Default Configuration, which puts the rows back in
+their starting order and turns every row back on.
 
 [action: Audiobook Menu]
 Chooses which rows an audiobook's context menu shows, in Audiobooks and on the
-book shelf. A row hidden by holding Select on it comes back here.
+book shelf. A row hidden by holding Select on it comes back here. Holding
+Select on a row here offers Move, and Load Default Configuration, which puts
+the rows back in their starting order and turns every row back on.
 
 [action: Podcast Menu]
 Chooses which rows the context menu of a show or an episode in Podcasts shows.
-A row hidden by holding Select on it comes back here.
+A row hidden by holding Select on it comes back here. Holding Select on a
+row here offers Move, and Load Default Configuration, which puts the rows
+back in their starting order and turns every row back on.
 
 [action: Book Menu]
 Chooses which rows a book's context menu shows in Books. Book Info is always
-there.
+there. Holding Select on a row here offers Move, and Load Default
+Configuration, which puts the rows back in their starting order and turns
+every row back on.
 
 [action: Edit Music Menu]
-Chooses which views appear inside Music and in what order.
+Chooses which views appear inside Music and in what order. Holding Select
+on a row offers Move, and Load Default Configuration puts the rows back in
+their starting order; it does not turn rows back on.
 
 Turning off the ones you never open makes the list shorter without losing the
 database entries behind them.

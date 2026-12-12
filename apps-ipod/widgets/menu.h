@@ -146,10 +146,18 @@ struct menu_row_hiding {
     bool (*hidden)(const struct menu_item_ex *row);
     bool (*hideable)(const struct menu_item_ex *row);
     void (*hide)(const struct menu_item_ex *row);
+    /* The one menu whose rows the owner may reorder, and the handler that
+     * keeps the order a carry left. A long press on one of its rows offers
+     * Move; NULL when no menu being shown can be reordered. */
+    const struct menu_item_ex *reorderable;
+    void (*dropped)(const struct menu_item_ex *row);
 };
 void menu_set_row_hiding(const struct menu_row_hiding *hiding);
-/* The root menu, next shown, carries 'item': scrolling moves it, OK drops it
- * and calls dropped(item) to keep the order, and BACK puts it back */
+/* Carries 'item': scrolling moves it, OK drops it and calls dropped(item) to
+ * keep the order, and BACK puts it back. Set before the menu is shown (the
+ * root menu) or from the menu's own long press (a context menu's Move, or a
+ * row of a menu bound to a menu_order descriptor, whose order menu.c keeps
+ * in step with the rows while they are carried). */
 void menu_carry(const struct menu_item_ex *item,
                 void (*dropped)(const struct menu_item_ex *item));
 void do_setting_screen(const struct settings_list *setting, const char * title,

@@ -4,8 +4,8 @@
  * Copyright (C) 2014 Jonathan Gordon
  * GNU General Public License (version 2+)
  *
- * Lets the user reorder and hide main menu entries, persisting the
- * arrangement.
+ * Lets the user reorder and hide the root menu's entries, and reorder the
+ * Settings tree's, each persisting under its own cfg key.
  ****************************************************************************/
 
 
@@ -26,6 +26,11 @@
 #include "widgets/list.h"
 #include "root_menu.h"
 #include "screens/settings/exported_settings.h"
+#include "settings/menu_order.h"
+
+/* main_menu.c: the Settings tree's rows, and the live order behind them. */
+extern const struct menu_item_ex main_menu_;
+extern struct menu_order settings_menu_order;
 
 static struct menu_table *menu_table;
 static int menu_item_count;
@@ -36,18 +41,26 @@ static int menu_item_count;
  * tagnavi.config root-menu row (see root_menu.h). Its fixed part is 19 entries
  * and grows whenever a root entry is added, so the constant carries headroom;
  * load_from_cfg() stops at MAX_ITEMS rather than overrun menu_items[]. */
-#define MAX_ITEMS (24 + TAGNAVI_MAIN_MENU_SLOTS)
+#define ROOT_MAX_ITEMS (24 + TAGNAVI_MAIN_MENU_SLOTS)
+/* The Settings tree's rows are listed after the root's, with headroom: the
+ * tree has 9 rows today. */
+#define SETTINGS_MAX_ITEMS 12
+#define MAX_ITEMS (ROOT_MAX_ITEMS + SETTINGS_MAX_ITEMS)
 
 /* The "key, !key, key, ..." config string, an item that is turned off written
  * where it stands with a '!' before it. 14 bytes an item is an average, not a
  * bound: keys run to 15 characters ("artistportraits", "currentplaylist"),
  * and every item turned off takes 433 bytes of the 616. A string that does
  * not fit is cut short, here and in root_menu_write_to_cfg() alike, and the
- * items past the cut load as turned off. */
-#define CFG_STR_SIZE (MAX_ITEMS * 14)
+ * items past the cut load as turned off. The Settings tree's order line is
+ * written with the same budget. */
+#define CFG_STR_SIZE (ROOT_MAX_ITEMS * 14)
 
 _Static_assert(CFG_STR_SIZE + sizeof("root menu order: ") <= SETTINGS_MAX_LINE,
                "the main menu's order line must fit a config.cfg line");
+_Static_assert(CFG_STR_SIZE + sizeof("settings menu order: ")
+               <= SETTINGS_MAX_LINE,
+               "the Settings tree's order line must fit a config.cfg line");
 
 struct items
 {
@@ -60,9 +73,24 @@ struct items
     char dyn_name[MAX_ITEM_NAME];
     char string[MAX_ITEM_NAME];
     bool enabled;
+    /* A row of the Settings tree, listed after the root's: it toggles and
+     * moves like a root row, under its own order and hide keys. */
+    bool settings_row;
 };
 
 static struct items menu_items[MAX_ITEMS];
+/* Rows in the list, and the slot the Settings tree's rows start at. */
+static int list_item_count;
+static int settings_start;
+static int settings_item_count;
+
+/* Which order the screen edits: the root menu's rows, or the Settings tree's.
+ * Each scope lists only its own rows and writes only its own cfg key. */
+enum config_scope
+{
+    CONFIG_ROOT,
+    CONFIG_SETTINGS,
+};
 
 /* Move mode, modelled on the playlist viewer's: an item is picked up from the
  * context menu, carried by scrolling, and dropped with OK or put back with
@@ -135,7 +163,34 @@ static unsigned char *item_name(int n, struct items *dest)
     return (unsigned char *)menu_table[n].string;
 }
 
-static void load_from_cfg(void)
+/* The name of one Settings-tree row, resolved as menu.c resolves a row: a
+ * dynamic row renders into 'dest', a setting asks its settings entry, and a
+ * plain row carries its description. */
+static unsigned char *settings_row_name(const struct menu_item_ex *item,
+                                        struct items *dest)
+{
+    int type = item->flags & MENU_TYPE_MASK;
+
+    if (item->flags & MENU_DYNAMIC_DESC)
+    {
+        const struct menu_get_name_and_icon *dyn = item->menu_get_name_and_icon;
+
+        return (unsigned char *)dyn->list_get_name(0, dyn->list_get_name_data,
+                                  dest->dyn_name, sizeof(dest->dyn_name));
+    }
+    if (type == MT_SETTING || type == MT_SETTING_W_TEXT)
+    {
+        const struct settings_list *setting = find_setting(item->variable);
+
+        if (setting)
+            return (unsigned char *)str(setting->lang_id);
+    }
+    if (item->flags & MENU_HAS_DESC)
+        return item->callback_and_desc->desc;
+    return (unsigned char *)"";
+}
+
+static void load_from_cfg(enum config_scope scope)
 {
     char config_str[CFG_STR_SIZE];
     char *token, *save;
@@ -143,54 +198,86 @@ static void load_from_cfg(void)
     int i = 0;
     bool found = false;
 
-    config_str[0] = '\0';
-    root_menu_write_to_cfg(NULL, config_str, sizeof(config_str));
-
-    token = strtok_r(config_str, ", ", &save);
-
-    while (token)
+    if (scope == CONFIG_ROOT)
     {
-        /* Turned off, but kept in its place */
-        bool off = token[0] == '!';
+        config_str[0] = '\0';
+        root_menu_write_to_cfg(NULL, config_str, sizeof(config_str));
 
-        if (off)
-            token++;
-        for (i = 0, found = false; i < menu_item_count; i++)
-        {
-            found = strcmp(token, menu_table[i].string) == 0;
-            if (found) break;
-        }
-        for (int j = 0; found && j < done; j++)
-            found = strcmp(token, menu_items[j].string) != 0;
-        if (found && done < MAX_ITEMS)
-        {
-            menu_items[done].name = item_name(i, &menu_items[done]);
-            strcpy(menu_items[done].string, token);
-            menu_items[done].enabled = !off;
-            done++;
-        }
-        token = strtok_r(NULL, ", ", &save);
-    }
+        token = strtok_r(config_str, ", ", &save);
 
-    if (done < menu_item_count)
-    {
-        for (i = 0; i < menu_item_count && done < MAX_ITEMS; i++)
+        while (token)
         {
-            found = false;
-            for (int j = 0; !found && j < done; j++)
+            /* Turned off, but kept in its place */
+            bool off = token[0] == '!';
+
+            if (off)
+                token++;
+            for (i = 0, found = false; i < menu_item_count; i++)
             {
-                found = strcmp(menu_table[i].string, menu_items[j].string) == 0;
+                found = strcmp(token, menu_table[i].string) == 0;
+                if (found) break;
             }
-
-            if (!found)
+            for (int j = 0; found && j < done; j++)
+                found = strcmp(token, menu_items[j].string) != 0;
+            if (found && done < MAX_ITEMS)
             {
                 menu_items[done].name = item_name(i, &menu_items[done]);
-                strcpy(menu_items[done].string, menu_table[i].string);
-                menu_items[done].enabled = false;
+                strcpy(menu_items[done].string, token);
+                menu_items[done].enabled = !off;
+                menu_items[done].settings_row = false;
                 done++;
+            }
+            token = strtok_r(NULL, ", ", &save);
+        }
+
+        if (done < menu_item_count)
+        {
+            for (i = 0; i < menu_item_count && done < MAX_ITEMS; i++)
+            {
+                found = false;
+                for (int j = 0; !found && j < done; j++)
+                {
+                    found = strcmp(menu_table[i].string,
+                                   menu_items[j].string) == 0;
+                }
+
+                if (!found)
+                {
+                    menu_items[done].name = item_name(i, &menu_items[done]);
+                    strcpy(menu_items[done].string, menu_table[i].string);
+                    menu_items[done].enabled = false;
+                    menu_items[done].settings_row = false;
+                    done++;
+                }
             }
         }
     }
+
+    /* The Settings tree's rows, in their live order, and only in the Settings
+     * scope: the root editor lists the root menu's rows alone. The source is
+     * the settings-key table through main_menu__ itself -- never the
+     * mode-filtered do_menu list -- so every row is listed whatever the
+     * Settings Mode, with its hide flag as its On/Off state. */
+    settings_start = done;
+    settings_item_count = 0;
+    if (scope == CONFIG_SETTINGS)
+    {
+        for (i = 0; i < settings_menu_order.count && done < MAX_ITEMS; i++)
+        {
+            unsigned char dflt_idx = settings_menu_order.order[i];
+
+            menu_items[done].name = settings_row_name(main_menu_.submenus[i],
+                                                      &menu_items[done]);
+            strlcpy(menu_items[done].string,
+                    settings_menu_order.keys[dflt_idx],
+                    MAX_ITEM_NAME);
+            menu_items[done].enabled = !settings_tree_row_hidden(dflt_idx);
+            menu_items[done].settings_row = true;
+            settings_item_count++;
+            done++;
+        }
+    }
+    list_item_count = done;
 }
 
 static void save_to_cfg(void)
@@ -208,6 +295,50 @@ static void save_to_cfg(void)
     }
 
     root_menu_load_from_cfg(&global_settings.root_menu_customized, out);
+}
+
+/* Persist the Settings tree's edited order the way main_menu_place_item()
+ * does: apply it through the seam, mark the setting, save. */
+static void save_settings_to_cfg(void)
+{
+    const struct settings_list *setting =
+        find_setting_by_cfgname("settings menu order");
+    char out[CFG_STR_SIZE];
+    int i, j = 0;
+
+    out[0] = '\0';
+    /* snprintf() returns what it would have written, so j passes the end
+     * on truncation, and sizeof(out) - j would then wrap */
+    for (i = 0; i < settings_item_count && j < (int)sizeof(out); i++)
+    {
+        j += snprintf(&out[j], sizeof(out) - j, "%s%s",
+                      i ? ", " : "", menu_items[settings_start + i].string);
+    }
+
+    settings_menu_order_load_from_cfg(setting ? setting->setting : NULL, out);
+
+    /* The hide set, in the same buffer: the load above consumed the order
+     * string. A row switched off is named by its key; none hidden writes
+     * the empty value, which parses back to no row hidden. */
+    {
+        const struct settings_list *hidden_setting =
+            find_setting_by_cfgname("settings hidden rows");
+        int n = 0;
+
+        out[0] = '\0';
+        j = 0;
+        for (i = 0; i < settings_item_count && j < (int)sizeof(out); i++)
+        {
+            if (menu_items[settings_start + i].enabled)
+                continue;
+            j += snprintf(&out[j], sizeof(out) - j, "%s%s", n ? ", " : "",
+                          menu_items[settings_start + i].string);
+            n++;
+        }
+
+        settings_hidden_rows_load_from_cfg(
+            hidden_setting ? hidden_setting->setting : NULL, out);
+    }
 }
 
 static void swap_items(int a, int b)
@@ -264,7 +395,8 @@ static int menu_speak_item(int selected_item, void *data)
     {
         talk_number(selected_item + 1, false);
         talk_id(id, true);
-        talk_id(menu_items[selected_item].enabled ? LANG_ON : LANG_OFF, true);
+        talk_id(menu_items[selected_item].enabled ? LANG_ON : LANG_OFF,
+                true);
     }
 
     if (selected_item == moving_item)
@@ -293,7 +425,7 @@ bool main_menu_item_hideable(const struct menu_item_ex *item)
     int n;
 
     menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    load_from_cfg(CONFIG_ROOT);
     n = find_item(item);
     return n >= 0 && !item_is_locked(n);
 }
@@ -303,7 +435,7 @@ void main_menu_hide_item(const struct menu_item_ex *item)
     int n;
 
     menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    load_from_cfg(CONFIG_ROOT);
     n = find_item(item);
     if (n < 0 || item_is_locked(n))
         return;
@@ -320,7 +452,7 @@ void main_menu_place_item(const struct menu_item_ex *item,
     int n, to = 0;
 
     menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    load_from_cfg(CONFIG_ROOT);
     n = find_item(item);
     if (n < 0)
         return;
@@ -338,16 +470,41 @@ void main_menu_place_item(const struct menu_item_ex *item,
     settings_save();
 }
 
-int main_menu_config(void)
+/* The editor's context menu: Move, or restore this screen's own defaults. */
+MENUITEM_STRINGLIST(root_config_menu, ID2P(LANG_MAIN_MENU_SETTINGS), NULL,
+                    ID2P(LANG_MOVE),
+                    ID2P(LANG_LOAD_DEFAULT_CONFIGURATION));
+MENUITEM_STRINGLIST(settings_config_menu, ID2P(LANG_EDIT_SETTINGS_MENU), NULL,
+                    ID2P(LANG_MOVE),
+                    ID2P(LANG_LOAD_DEFAULT_CONFIGURATION));
+
+/* One editor screen, in one scope. Both scopes' rows toggle On/Off and
+ * move, each under its own keys. */
+static int menu_config(enum config_scope scope)
 {
     struct gui_synclist list;
+    const struct menu_item_ex *context_menu;
+    int title;
     bool done = false;
     bool changed = false;
+    bool settings_changed = false;
     int action, cur_sel;
     int ret = 0;
 
-    menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    if (scope == CONFIG_SETTINGS)
+    {
+        menu_table = NULL;
+        menu_item_count = 0;
+        context_menu = &settings_config_menu;
+        title = LANG_EDIT_SETTINGS_MENU;
+    }
+    else
+    {
+        menu_table = root_menu_get_options(&menu_item_count);
+        context_menu = &root_config_menu;
+        title = LANG_MAIN_MENU_SETTINGS;
+    }
+    load_from_cfg(scope);
     moving_item = moving_from = -1;
 
     /* This screen builds its own gui_synclist directly instead of going
@@ -366,8 +523,8 @@ int main_menu_config(void)
     if (global_settings.talk_menu)
         gui_synclist_set_voice_callback(&list, menu_speak_item);
     gui_synclist_set_icon_callback(&list, menu_get_icon);
-    gui_synclist_set_nb_items(&list, menu_item_count);
-    gui_synclist_set_title(&list, str(LANG_MAIN_MENU_SETTINGS), Icon_Menu_setting);
+    gui_synclist_set_nb_items(&list, list_item_count);
+    gui_synclist_set_title(&list, str(title), Icon_Menu_setting);
     gui_synclist_draw_settled(&list);
     gui_synclist_speak_item(&list);
 
@@ -390,7 +547,11 @@ int main_menu_config(void)
             if (moving_item >= 0)
             {
                 int sel = gui_synclist_get_sel_pos(&list);
-                if (sel != moving_item)
+                /* A carried row moves inside its own group only: the root
+                 * menu's order and the Settings tree's are two orders. */
+                if (sel != moving_item
+                    && menu_items[sel].settings_row
+                       == menu_items[moving_item].settings_row)
                 {
                     move_item(moving_item, sel);
                     moving_item = sel;
@@ -407,11 +568,20 @@ int main_menu_config(void)
                 {
                     /* Drop it here */
                     if (moving_item != moving_from)
-                        changed = true;
+                    {
+                        if (menu_items[moving_item].settings_row)
+                            settings_changed = true;
+                        else
+                            changed = true;
+                    }
                     moving_item = moving_from = -1;
                     gui_synclist_speak_item(&list);
                     break;
                 }
+                /* A Settings-tree row toggles like a root row: its On/Off
+                 * is the hide flag. Move stays in the context menu, as it
+                 * is for the root rows. No tree row is locked: hiding
+                 * "settingsmode" never hides this screen. */
                 if (item_is_locked(cur_sel))
                 {
                     splash(HZ, ID2P(LANG_FAILED));
@@ -421,7 +591,10 @@ int main_menu_config(void)
                 if (global_settings.talk_menu)
                     talk_id(menu_items[cur_sel].enabled ? LANG_ON : LANG_OFF,
                             false);
-                changed = true;
+                if (menu_items[cur_sel].settings_row)
+                    settings_changed = true;
+                else
+                    changed = true;
                 break;
             case ACTION_STD_CONTEXT:
             {
@@ -430,10 +603,7 @@ int main_menu_config(void)
                 if (moving_item >= 0) /* OK drops, CANCEL puts back */
                     break;
 
-                MENUITEM_STRINGLIST(menu, ID2P(LANG_MAIN_MENU_SETTINGS), NULL,
-                                    ID2P(LANG_MOVE),
-                                    ID2P(LANG_LOAD_DEFAULT_CONFIGURATION));
-                choice = do_menu(&menu, NULL, NULL, false);
+                choice = do_menu(context_menu, NULL, NULL, false);
                 if (choice == MENU_ATTACHED_USB)
                 {
                     ret = SYS_USB_CONNECTED;
@@ -449,8 +619,34 @@ int main_menu_config(void)
                     case 1:
                         if (yesno_pop_confirm(ID2P(LANG_LOAD_DEFAULT_CONFIGURATION)))
                         {
-                            root_menu_set_default(&global_settings.root_menu_customized, NULL);
-                            load_from_cfg();
+                            if (scope == CONFIG_SETTINGS)
+                            {
+                                const struct settings_list *setting =
+                                    find_setting_by_cfgname(
+                                        "settings menu order");
+                                const struct settings_list *hidden_setting =
+                                    find_setting_by_cfgname(
+                                        "settings hidden rows");
+
+                                settings_menu_order_set_default(
+                                    setting ? setting->setting : NULL, NULL);
+                                /* Load Default restores the default order
+                                 * and clears the hide flags. */
+                                settings_hidden_rows_set_default(
+                                    hidden_setting ? hidden_setting->setting
+                                                   : NULL, NULL);
+                                settings_changed = true;
+                            }
+                            else
+                            {
+                                root_menu_set_default(
+                                    &global_settings.root_menu_customized,
+                                    NULL);
+                                changed = true;
+                            }
+                            /* Saved on the way out, so the old order line
+                             * does not come back on the next boot */
+                            load_from_cfg(scope);
                         }
                         /* fall-through */
                     default:
@@ -485,8 +681,7 @@ int main_menu_config(void)
         {
             /* The carried row is the selected one; the title says so */
             gui_synclist_set_title(&list, moving_item >= 0 ?
-                                   str(LANG_MOVING_TITLE) :
-                                   str(LANG_MAIN_MENU_SETTINGS),
+                                   str(LANG_MOVING_TITLE) : str(title),
                                    Icon_Menu_setting);
             gui_synclist_draw(&list);
         }
@@ -496,11 +691,27 @@ int main_menu_config(void)
     {
         save_to_cfg();
         global_settings.root_menu_customized = true;
-        settings_save();
     }
+    if (settings_changed)
+        save_settings_to_cfg();
+    if (changed || settings_changed)
+        settings_save();
 
     FOR_NB_SCREENS(i)
         viewportmanager_theme_undo(i, false);
 
     return ret;
+}
+
+int main_menu_config(void)
+{
+    return menu_config(CONFIG_ROOT);
+}
+
+/* Settings -> Appearance -> Menus -> Edit Settings Menu: the Settings tree's
+ * own order and hide flags, written under "settings menu order" and
+ * "settings hidden rows". */
+int settings_menu_config(void)
+{
+    return menu_config(CONFIG_SETTINGS);
 }

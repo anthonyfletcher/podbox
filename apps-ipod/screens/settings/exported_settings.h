@@ -66,6 +66,10 @@ struct browse_folder_info {
 };
 int browse_folder(void *param); /* in theme_menu.c as it is mostly used there */
 int main_menu_config(void); /* in main_menu_config.c */
+/* The Settings tree's own editor: its nine rows, reorder only, written under
+ * "settings menu order" (the root rows stay in main_menu_config). In
+ * main_menu_config.c */
+int settings_menu_config(void);
 /* Theme Options from a Now Playing button: says Unavailable, rather than
  * opening, while the theme has no options or one that reloads the theme.
  * Returns MENU_ATTACHED_USB to leave for the root. In theme_options_menu.c */

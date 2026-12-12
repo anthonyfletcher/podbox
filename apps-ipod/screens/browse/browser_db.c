@@ -58,6 +58,7 @@
 #include "book_shelf.h"
 #include "input/action.h"
 #include "settings/settings.h"
+#include "settings/menu_order.h"
 #include "database/tagcache.h"
 #include "database/db_summary.h"
 #include "database/db_featured.h"  /* the guest table the rows are drawn from */
@@ -2040,6 +2041,10 @@ static bool add_builtin_menus(void)
     return true;
 }
 
+/* The Music menu's row keys and display order, rebuilt after every parse
+ * (definition beside the root-row API below). */
+static void rebuild_root_row_keys(void);
+
 static bool initialize_browser_db(void) /* also used when user selects 'Reload' in 'custom menu'*/
 {
     menu_parses++;
@@ -2077,6 +2082,7 @@ static bool initialize_browser_db(void) /* also used when user selects 'Reload' 
     }
     if (!ok)
     {
+        rebuild_root_row_keys();
         browser_db_unload(NULL);
         return false;
     }
@@ -2093,6 +2099,10 @@ static bool initialize_browser_db(void) /* also used when user selects 'Reload' 
 
     if (!add_builtin_menus())
         logf("built-in menus failed");
+
+    /* The rows' keys, and the saved display order over them: the parse runs
+     * before settings_load(), so its loader applies over these. */
+    rebuild_root_row_keys();
 
     add_event(PLAYBACK_EVENT_TRACK_BUFFER, browser_db_buffer_event);
     add_event(PLAYBACK_EVENT_TRACK_FINISH, browser_db_track_finish_event);
@@ -4000,6 +4010,144 @@ static struct menu_root *parsed_root_menu(void)
     return menus[rootmenu];
 }
 
+/* The Music menu's row keys and saved display order (m8 contract section
+ * 4). One key per parsed root row, in parse order: a built-in row's is the
+ * slug of its reserved tagnavi id, any other row's is its label's slug.
+ * The descriptor's order[] holds parse indices in display order -- a
+ * permutation beside the parsed rows, never a permutation of them, so the
+ * positional hide mask and the main-menu slot numbers keep meaning what
+ * they meant. load_root() draws through it; the "music menu order"
+ * callbacks in music_menu_config.c load, write, compare and default it. */
+#define ROOT_ROW_KEY_COUNT TAGMENU_MAX_ITEMS
+
+static char root_row_key_text[ROOT_ROW_KEY_COUNT][MENU_ORDER_KEY_MAX];
+static const char *root_row_key_ptrs[ROOT_ROW_KEY_COUNT + 1];
+static unsigned char root_row_order[ROOT_ROW_KEY_COUNT];
+
+static struct menu_order music_menu_desc = {
+    .keys = root_row_key_ptrs,
+    .order = root_row_order,
+};
+
+/* The previous parse's order, serialised by key across a re-parse so the
+ * rows keep their saved places. A 31-row order at 12-char keys fits a
+ * config line; a longer user menu's line is cut at the buffer instead, and
+ * the rows past the cut take their parse placement. */
+static char root_row_order_snapshot[TAGMENU_MAX_ITEMS * 12
+                                    + (TAGMENU_MAX_ITEMS - 1) * 2 + 1];
+
+_Static_assert(31 * 12 + 30 * 2 + 1 <= MENU_ORDER_LINE_MAX,
+               "the Music menu order line must fit a config.cfg line");
+
+struct menu_order *browser_db_music_menu_order(void)
+{
+    return &music_menu_desc;
+}
+
+/* The parse index drawn at display position 'pos' of the root menu, or
+ * 'pos' itself before the descriptor describes this parse. */
+static int root_row_at_display_pos(int pos)
+{
+    struct menu_root *root = parsed_root_menu();
+
+    if (root && pos >= 0 && pos < root->itemcount
+        && (unsigned)music_menu_desc.count == (unsigned)root->itemcount
+        && pos < music_menu_desc.count)
+        return music_menu_desc.order[pos];
+    return pos;
+}
+
+static void root_row_derive_key(const struct menu_entry *item, char *out)
+{
+    if (item->type == menu_builtin && item->link >= 0
+        && item->link < (int)ARRAYLEN(builtin_rows))
+        menu_order_key_from_label(builtin_rows[item->link].id, out,
+                                  MENU_ORDER_KEY_MAX);
+    else
+        menu_order_key_from_label((const char *)P2STR(item->name), out,
+                                  MENU_ORDER_KEY_MAX);
+}
+
+/* 'key' against the 'count' keys already taken: a duplicate gains "-2",
+ * "-3", ..., the base shortened so the suffixed key still fits 12 chars. */
+static void root_row_key_make_unique(char *key, int count)
+{
+    char base[MENU_ORDER_KEY_MAX];
+    int j, n;
+
+    snprintf(base, sizeof(base), "%s", key);
+    for (n = 1; ; n++)
+    {
+        bool taken = false;
+
+        for (j = 0; j < count; j++)
+            if (strcmp(root_row_key_text[j], key) == 0)
+            {
+                taken = true;
+                break;
+            }
+        if (!taken)
+            return;
+
+        {
+            char suffix[8];
+            char candidate[MENU_ORDER_KEY_MAX];
+            int base_len, keep;
+
+            snprintf(suffix, sizeof(suffix), "-%d", n + 1);
+            keep = 12 - (int)strlen(suffix);
+            if (keep < 1)
+                keep = 1;
+            base_len = (int)strlen(base);
+            if (base_len > keep)
+                base_len = keep;
+            while (base_len > 0 && base[base_len - 1] == '-')
+                base_len--;
+            snprintf(candidate, sizeof(candidate), "%.*s%s", base_len, base,
+                     suffix);
+            strcpy(key, candidate);
+        }
+    }
+}
+
+static void rebuild_root_row_keys(void)
+{
+    struct menu_root *root = parsed_root_menu();
+    int i, count = 0;
+
+    /* The order as it stands, by key, before the table it indexes is
+     * rebuilt under it. Empty on the first parse: parse order below. */
+    root_row_order_snapshot[0] = '\0';
+    if (music_menu_desc.count)
+        menu_order_write(&music_menu_desc, root_row_order_snapshot,
+                         sizeof(root_row_order_snapshot));
+
+    root_row_key_ptrs[0] = NULL;
+    music_menu_desc.count = 0;
+    music_menu_desc.dflt = NULL;
+
+    if (root)
+    {
+        for (i = 0; i < root->itemcount && count < ROOT_ROW_KEY_COUNT; i++)
+        {
+            char key[MENU_ORDER_KEY_MAX];
+
+            root_row_derive_key(root->items[i], key);
+            root_row_key_make_unique(key, count);
+            strcpy(root_row_key_text[count], key);
+            root_row_key_ptrs[count] = root_row_key_text[count];
+            count++;
+        }
+    }
+
+    root_row_key_ptrs[count] = NULL;
+    music_menu_desc.count = (unsigned char)count;
+
+    /* Rows the snapshot does not name -- every row of a first parse, a new
+     * row of a later one -- follow in parse order. */
+    menu_order_load(&music_menu_desc, root_row_order_snapshot);
+}
+
 int browser_db_root_row_signature(void)
 {
     struct menu_root *root = parsed_root_menu();
@@ -4054,13 +4202,17 @@ bool browser_db_get_root_row(int n, int *out_index,
                              const unsigned char **out_name)
 {
     struct menu_root *root = parsed_root_menu();
-    int i, count = 0;
+    int pos, count = 0;
 
     if (root == NULL)
         return false;
 
-    for (i = 0; i < root->itemcount; i++)
+    /* In display order, so the editor lists the rows as the menu draws
+     * them; 'index' stays the parse position the hide mask is keyed on. */
+    for (pos = 0; pos < root->itemcount; pos++)
     {
+        int i = root_row_at_display_pos(pos);
+
         if (!root_row_drawable(root->items[i]))
             continue;
         if (count++ != n)
@@ -4098,7 +4250,7 @@ static int load_root(struct browser_context *c)
 {
     struct tagentry *dptr = core_get_data(c->cache.entries_handle);
     uint32_t hide_mask = 0;
-    int i, rows = 0;
+    int i, pos, rows = 0;
 
     tc = c;
     c->currtable = TABLE_ROOT;
@@ -4142,8 +4294,13 @@ static int load_root(struct browser_context *c)
     if (c->currextra == rootmenu && !loading_for_shortcut)
         hide_mask = root_hide_mask();
 
-    for (i = 0; i < menu->itemcount; i++)
+    /* The root menu is drawn in the saved display order; every other menu
+     * in parse order. The checks below keep keying on the parse position
+     * 'i', so the order never changes which rows they hide or skip. */
+    for (pos = 0; pos < menu->itemcount; pos++)
     {
+        i = (c->currextra == rootmenu) ? root_row_at_display_pos(pos) : pos;
+
         if (!root_row_drawable(menu->items[i]))
             continue;
 
