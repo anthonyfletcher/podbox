@@ -180,7 +180,7 @@ int output_sound_choice(enum output_sound_to to)
      BIT_N(DSP_PROC_CROSSFEED) | BIT_N(DSP_PROC_ROOM) | \
      BIT_N(DSP_PROC_EQUALIZER) | BIT_N(DSP_PROC_PBE) | BIT_N(DSP_PROC_AFR) | \
      BIT_N(DSP_PROC_SURROUND) | BIT_N(DSP_PROC_CHANNEL_MODE) |      BIT_N(DSP_PROC_VALVE) | \
-     BIT_N(DSP_PROC_COMPRESSOR))
+     BIT_N(DSP_PROC_HEARING) | BIT_N(DSP_PROC_COMPRESSOR))
 
 static void bypass(bool off)
 {

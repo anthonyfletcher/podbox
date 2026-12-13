@@ -73,6 +73,14 @@ Settings
 | Fewer Filters | Plays your EQ through the fewest filters that stay within half a decibel of the curve you set, worked out in the background a second after each change. Each filter dropped saves about 3% of the iPod Video's processor; a smooth curve over many bands gains most, a few sharp bands little or nothing. | No | **Adv** |
 | Light Rounding | Bands above about 1 kHz drop the fraction left over from each sample rather than carrying it to the next, which saves about 7% of what each of those bands costs, 10% on the iPod Classic. The error stays over 40 dB below the quietest sound 16-bit audio can carry; bands below 1 kHz always keep the fraction. | No | **Adv** |
 
+### Sound Settings — Hearing
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Take Hearing Test | Plays quiet tones to one ear at a time, and you turn each until it is only just there. Take it somewhere quiet, wearing the headphones you listen with; it takes about three minutes. A headphone correction, if set, is folded into the tones, so the result describes your ears rather than your headphones. It compares your ears and frequencies with each other; it is not a medical test. | — |  |
+| Hearing Result | The kept test as a chart, lower meaning a tone had to be louder to be heard. The wheel changes Hearing Correction's strength as you look, and the footer shows the largest boost it makes and where. | — |  |
+| Hearing Correction | Boosts what each ear hears less well, from the kept hearing test: Light makes up a quarter of the shortfall, Medium a third and Strong half, never more than 8 dB. The music is turned down by the largest boost and the volume raised to match, so it stays as loud as it was. | Off |  |
+
 ### Sound Settings — Effects
 
 | Setting | What it does | Default | |

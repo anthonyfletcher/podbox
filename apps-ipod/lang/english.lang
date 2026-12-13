@@ -32115,3 +32115,381 @@
     bluetooth: "Volume on the device"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_HEARING
+  desc: in the sound menu: the hearing test and its correction
+  user: core
+  <source>
+    *: "Hearing"
+  </source>
+  <dest>
+    *: "Hearing"
+  </dest>
+  <voice>
+    *: "Hearing"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TAKE_TEST
+  desc: in the Hearing menu: play tones to each ear to find what it needs
+  user: core
+  <source>
+    *: "Take Hearing Test"
+  </source>
+  <dest>
+    *: "Take Hearing Test"
+  </dest>
+  <voice>
+    *: "Take Hearing Test"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_RESULT
+  desc: in the Hearing menu: show the kept hearing test
+  user: core
+  <source>
+    *: "Hearing Result"
+  </source>
+  <dest>
+    *: "Hearing Result"
+  </dest>
+  <voice>
+    *: "Hearing Result"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_CORRECTION
+  desc: in the Hearing menu: how much of what each ear lacks is made up
+  user: core
+  <source>
+    *: "Hearing Correction"
+  </source>
+  <dest>
+    *: "Hearing Correction"
+  </dest>
+  <voice>
+    *: "Hearing Correction"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_LIGHT
+  desc: Hearing Correction's strength: a quarter of what an ear lacks
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Light"
+  </dest>
+  <voice>
+    *: "Light"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_MEDIUM
+  desc: Hearing Correction's strength: a third of what an ear lacks
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Medium"
+  </dest>
+  <voice>
+    *: "Medium"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_STRONG
+  desc: Hearing Correction's strength: half of what an ear lacks
+  user: core
+  <source>
+    *: "Strong"
+  </source>
+  <dest>
+    *: "Strong"
+  </dest>
+  <voice>
+    *: "Strong"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TEST
+  desc: the hearing test screen's title
+  user: core
+  <source>
+    *: "Hearing Test"
+  </source>
+  <dest>
+    *: "Hearing Test"
+  </dest>
+  <voice>
+    *: "Hearing Test"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_INTRO
+  desc: hearing test start dialog: what to wear and where
+  user: core
+  <source>
+    *: "Wear the headphones you listen with, somewhere quiet. It takes about 3 minutes."
+  </source>
+  <dest>
+    *: "Wear the headphones you listen with, somewhere quiet. It takes about 3 minutes."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_HOW
+  desc: hearing test start dialog: what to do
+  user: core
+  <source>
+    *: "Each ear hears seven tones. Turn each until it is only just there, then press Select."
+  </source>
+  <dest>
+    *: "Each ear hears seven tones. Turn each until it is only just there, then press Select."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_NO_CORRECTION
+  desc: hearing test start dialog: no Headphone Correction is set
+  user: core
+  <source>
+    *: "With no headphone correction set, the result includes your headphones' own sound."
+  </source>
+  <dest>
+    *: "With no headphone correction set, the result includes your headphones' own sound."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_SELECT
+  desc: hearing test footer: the key named over what it does
+  user: core
+  <source>
+    *: "Select"
+  </source>
+  <dest>
+    *: "Select"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_LEFT_EAR
+  desc: hearing test title: the ear being tested
+  user: core
+  <source>
+    *: "Left Ear"
+  </source>
+  <dest>
+    *: "Left Ear"
+  </dest>
+  <voice>
+    *: "Left Ear"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_RIGHT_EAR
+  desc: hearing test title: the ear being tested
+  user: core
+  <source>
+    *: "Right Ear"
+  </source>
+  <dest>
+    *: "Right Ear"
+  </dest>
+  <voice>
+    *: "Right Ear"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_STEP_OF
+  desc: hearing test title: tone %d of %d
+  user: core
+  <source>
+    *: "%d of %d"
+  </source>
+  <dest>
+    *: "%d of %d"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TURN
+  desc: hearing test: what to do with the wheel
+  user: core
+  <source>
+    *: "Turn until the beeps are only just there"
+  </source>
+  <dest>
+    *: "Turn until the beeps are only just there"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TONE_LEVEL
+  desc: hearing test footer: the tone's level
+  user: core
+  <source>
+    *: "Tone level"
+  </source>
+  <dest>
+    *: "Tone level"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_I_HEAR_IT
+  desc: hearing test footer: Select records the tone as just heard
+  user: core
+  <source>
+    *: "I hear it"
+  </source>
+  <dest>
+    *: "I hear it"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_YOUR_HEARING
+  desc: hearing test result title
+  user: core
+  <source>
+    *: "Your Hearing"
+  </source>
+  <dest>
+    *: "Your Hearing"
+  </dest>
+  <voice>
+    *: "Your Hearing"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_RELATIVE
+  desc: hearing test result: what the chart is and is not
+  user: core
+  <source>
+    *: "Relative, not medical"
+  </source>
+  <dest>
+    *: "Relative, not medical"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_VARIES
+  desc: hearing test result: the 1 kHz retest disagreed with the first
+  user: core
+  <source>
+    *: "Results vary"
+  </source>
+  <dest>
+    *: "Results vary"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_INCLUDES_HEADPHONES
+  desc: hearing test result: taken with no Headphone Correction
+  user: core
+  <source>
+    *: "Includes headphones"
+  </source>
+  <dest>
+    *: "Includes headphones"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_MOST_BOOST
+  desc: hearing test result: the largest boost the correction makes
+  user: core
+  <source>
+    *: "Most boost"
+  </source>
+  <dest>
+    *: "Most boost"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_NONE_NEEDED
+  desc: hearing test result: the correction boosts nothing
+  user: core
+  <source>
+    *: "None needed"
+  </source>
+  <dest>
+    *: "None needed"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_DISCARD
+  desc: hearing test result: Menu asks before the test is thrown away
+  user: core
+  <source>
+    *: "Discard this test?"
+  </source>
+  <dest>
+    *: "Discard this test?"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_UNPLUGGED
+  desc: hearing test: the headphones came out, so the test stopped
+  user: core
+  <source>
+    *: "Headphones unplugged"
+  </source>
+  <dest>
+    *: "Headphones unplugged"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_NO_RESULT
+  desc: Hearing Result with no test kept
+  user: core
+  <source>
+    *: "No hearing test kept"
+  </source>
+  <dest>
+    *: "No hearing test kept"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>

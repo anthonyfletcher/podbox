@@ -24,6 +24,7 @@
 #include "dsp_sample_io.h"
 #include "dsp_proc_entry.h"
 #include "fixedpoint.h"
+#include "hearing.h"
 
 /* increment the format version counter */
 static void format_change_set(struct sample_io_data *this)
@@ -80,7 +81,10 @@ bool dsp_sample_io_configure(struct sample_io_data *this,
 
     case DSP_SET_STEREO_MODE:
         format_change_set(this);
-        this->format.num_channels = value == STEREO_MONO ? 1 : 2;
+        /* Mono is two channels while each ear is corrected apart */
+        this->format.num_channels = value == STEREO_MONO &&
+            !(this->sample_buf_p[0] != this->sample_buf_p[1] &&
+              dsp_hearing_widens_mono()) ? 1 : 2;
         this->stereo_mode = value;
         break;
 

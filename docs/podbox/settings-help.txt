@@ -216,6 +216,25 @@ load it;
 its context menu saves over it, renames or deletes it. Set Select Action to
 Next Sound Profile to switch between them while listening.
 
+[action: Take Hearing Test]
+Plays quiet tones to one ear at a time, and you turn each until it is only
+just there. Take it somewhere quiet, wearing the headphones you listen with;
+it takes about three minutes. A headphone correction, if set, is folded into
+the tones, so the result describes your ears rather than your headphones. It
+compares your ears and frequencies with each other; it is not a medical
+test.
+
+[action: Hearing Result]
+The kept test as a chart, lower meaning a tone had to be louder to be heard.
+The wheel changes Hearing Correction's strength as you look, and the footer
+shows the largest boost it makes and where.
+
+[hearing correction]
+Boosts what each ear hears less well, from the kept hearing test: Light
+makes up a quarter of the shortfall, Medium a third and Strong half, never
+more than 8 dB. The music is turned down by the largest boost and the volume
+raised to match, so it stays as loud as it was.
+
 [bass]
 Lifts or cuts the low end. Bass Cutoff decides how far up it reaches.
 

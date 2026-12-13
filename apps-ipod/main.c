@@ -71,6 +71,7 @@
 #include "metadata/name_index.h"
 #include "system/bg_task.h"
 #include "screens/settings/eq_correction.h"
+#include "screens/settings/hearing_correction.h"
 #include "screens/browse/browser_db.h"
 #include "lang.h"
 #include "string.h"
@@ -563,6 +564,7 @@ static void init_tagcache(void)
     book_resume_idle_init();
     bg_task_start();
     eq_correction_start();  /* a fit asked for while settings loaded */
+    hearing_start();        /* likewise, Hearing Correction's */
 
     while (!tagcache_is_initialized())
     {

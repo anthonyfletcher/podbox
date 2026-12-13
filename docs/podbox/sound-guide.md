@@ -33,6 +33,7 @@ This guide describes the iPods. On the HiFi Walker H2, its
 | Headphones sound like the music is *inside your head* | **Crossfeed**, set to Virtual Speakers, then add **Room** |
 | Earbuds have no bass | the **Bass Boost** EQ preset, or **Bass Enhancement** |
 | Your headphones have a sound of their own you'd rather not hear | **Headphone Correction** |
+| One ear, or the treble, sounds duller to you than it should | **Hearing Correction** |
 | Music sounds thin when you listen quietly | **Loudness Compensation** |
 | You can't hear the quiet parts on a train or bus | **Compressor**, Light or Medium |
 | Some albums are much louder than others | **Replaygain** |
@@ -140,6 +141,36 @@ set to Everything). Almost every combination can be made into one curve.
 When one can't, **Correction Only** drops your own bands, and **Keep Both**
 plays them as they are. On the iPod Video and iPod 4G, Keep Both with other
 effects on can overload the player, and the menus crawl.
+
+### Hearing Correction
+
+Headphone Correction fixes the headphones; this fixes for you. Hardly anyone
+hears both ears alike, and most of us lose the treble first. The player
+measures that with a short test and then boosts, for each ear, the part it
+hears less well.
+
+**Taking the test.** Open **Sound Settings > Hearing > Take Hearing Test**,
+somewhere quiet, wearing the headphones you listen with. Each ear hears seven
+tones; turn each until it is only just there and press Select. It takes about
+three minutes. Choose a headphone correction first if you have one: it is
+folded into the tones, so the result describes your ears rather than the
+headphones, and holds for any pair you wear.
+
+**Reading the result.** The chart shows each ear, lower meaning a tone had
+to be louder for you to hear it. It compares your ears and frequencies with
+each other, not with anyone else's, so it is not a medical test. If the
+1 kHz tone heard at the end of an ear disagreed with the first, the chart
+says the results vary, and taking it again somewhere quieter is worth it.
+
+**Strength.** **Hearing Correction** makes up part of what each ear lacks:
+Light a quarter, Medium a third, Strong half, and never more than 8 dB. The
+wheel changes it on the result screen, so you can listen as you choose. The
+music is turned down by the largest boost and the volume raised to match,
+so switching it on does not make everything quieter.
+
+**Mono tracks too.** A mono recording, as many audiobooks are, is played as
+two channels so that each ear gets its own correction. A mono track already
+playing when you switch it on is corrected from the next track.
 
 ### Bass Enhancement
 
@@ -325,7 +356,7 @@ every effect is a smaller share of its work.
 | Load | Effects |
 |---|---|
 | **None** | Volume, Bass, Treble and Balance: the audio chip does these itself |
-| **Very little** | Loudness Compensation, Replaygain, Dithering, Channels, Stereo Width, Crossfeed's types other than Virtual Speakers, and each EQ band moved away from 0 dB |
+| **Very little** | Loudness Compensation, Replaygain, Dithering, Channels, Stereo Width, Crossfeed's types other than Virtual Speakers, Hearing Correction, and each EQ band moved away from 0 dB |
 | **Moderate** | Virtual Speakers, Room, Reduce Harshness, Surround, Compressor, Valve Amp |
 | **Heavy** | an EQ curve that moves all ten bands, Headphone Correction (with or without your own EQ, once fitted together), Bass Enhancement, Room with Room Tail, Vinyl |
 

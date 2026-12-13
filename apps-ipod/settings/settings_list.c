@@ -75,6 +75,7 @@
 #include "room.h"                       /* dsp_room_set_* */
 #include "vinyl.h"                      /* dsp_vinyl_* */
 #include "valve.h"                      /* dsp_valve_* */
+#include "screens/settings/hearing_correction.h"
 #include "vspeakers.h"                  /* VSPEAKERS_30 */
 #include "system/output_sound.h"
 #ifdef HAVE_LCD_COLOUR_MODE
@@ -1834,6 +1835,11 @@ const struct settings_list settings[] = {
                    ID2P(LANG_VINYL_NOISE_HEAVY)),
     OFFON_SETTING(F_SOUNDSETTING, vinyl_wow, LANG_VINYL_WOW, false,
                   "vinyl wow", dsp_vinyl_set_wow),
+    CHOICE_SETTING(F_SOUNDSETTING, hearing_correction, LANG_HEARING_CORRECTION,
+                   HEARING_OFF, "hearing correction", "off,light,medium,strong",
+                   hearing_correction_set, 4,
+                   ID2P(LANG_OFF), ID2P(LANG_HEARING_LIGHT),
+                   ID2P(LANG_HEARING_MEDIUM), ID2P(LANG_HEARING_STRONG)),
     CHOICE_SETTING(F_SOUNDSETTING, valve_amp, LANG_VALVE_AMP, VALVE_OFF,
                    "valve amp", "off,subtle,warm,hot",
                    dsp_valve_set_preset, 4,

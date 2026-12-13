@@ -26,6 +26,7 @@ audio/rbcodec_helpers.c
 audio/voice_thread.c
 #ifndef HAVE_HARDWARE_BEEP
 audio/beep.c
+audio/hearing_tone.c
 #endif
 #if INPUT_SRC_CAPS != 0
 audio/audio_path.c
@@ -284,6 +285,9 @@ screens/settings/eq_editor.c
 screens/settings/eq_curve.c
 screens/settings/eq_correction.c
 screens/settings/eq_fit.c
+screens/settings/hearing_fit.c
+screens/settings/hearing_correction.c
+screens/settings/hearing_test.c
 #ifdef CPU_ARM
 screens/settings/eq_fit_arm.S
 #endif

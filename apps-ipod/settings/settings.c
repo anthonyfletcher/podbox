@@ -118,6 +118,7 @@ static long lasttime = 0;
 #include "pcm_sampr.h"
 #include "screens/settings/eq_settings.h"  /* eq_apply */
 #include "screens/settings/eq_correction.h" /* eq_correction_forget */
+#include "screens/settings/hearing_correction.h" /* hearing_apply */
 #include "system/output_sound.h"
 #ifdef HAVE_LCD_COLOUR_MODE
 #include "system/screen_colour.h"
@@ -1528,6 +1529,7 @@ void settings_apply_listening(void)
     valve_set_drive(global_settings.valve_drive);
     loudness_set_reference(global_settings.loudness_reference);
     loudness_enable(global_settings.loudness);
+    hearing_apply();
 }
 
 #ifdef USB_ENABLE_IAP

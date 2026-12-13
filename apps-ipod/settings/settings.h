@@ -1217,6 +1217,7 @@ struct user_settings
     int vinyl_noise;            /* VINYL_NOISE_* */
     bool vinyl_wow;
     int valve_amp;              /* VALVE_OFF.. VALVE_HOT */
+    int hearing_correction;     /* HEARING_OFF.. HEARING_STRONG */
     int valve_sag;              /* VALVE_SAG_* */
     int valve_drive;            /* VALVE_DRIVE_* */
     bool loudness;              /* Loudness Compensation */

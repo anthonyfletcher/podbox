@@ -171,6 +171,58 @@ static void sample_input_mono32(struct sample_io_data *this,
 }
 
 
+/* convert count 16-bit mono to 32-bit stereo, the same in both channels:
+ * the format while Hearing Correction corrects each ear */
+static void sample_input_mono16_wide(struct sample_io_data *this,
+                                     struct dsp_buffer **buf_p)
+{
+    struct dsp_buffer *src, *dst;
+    int count = sample_input_setup(this, buf_p, 2, &src, &dst);
+
+    if (count <= 0)
+        return;
+
+    const int16_t *s = src->pin[0];
+    int32_t *dl = dst->p32[0];
+    int32_t *dr = dst->p32[1];
+    const int scale = WORD_SHIFT;
+
+    dsp_advance_buffer_input(src, count, sizeof (int16_t));
+
+    do
+    {
+        int32_t x = *s++ << scale;
+        *dl++ = x;
+        *dr++ = x;
+    }
+    while (--count > 0);
+}
+
+/* convert count 32-bit mono to 32-bit stereo, as above */
+static void sample_input_mono32_wide(struct sample_io_data *this,
+                                     struct dsp_buffer **buf_p)
+{
+    struct dsp_buffer *src, *dst;
+    int count = sample_input_setup(this, buf_p, 2, &src, &dst);
+
+    if (count <= 0)
+        return;
+
+    const int32_t *s = src->pin[0];
+    int32_t *dl = dst->p32[0];
+    int32_t *dr = dst->p32[1];
+
+    dsp_advance_buffer_input(src, count, sizeof (int32_t));
+
+    do
+    {
+        int32_t x = *s++;
+        *dl++ = x;
+        *dr++ = x;
+    }
+    while (--count > 0);
+}
+
 /* convert count 32-bit interleaved stereo to 32-bit noninterleaved stereo */
 static void sample_input_i_stereo32(struct sample_io_data *this,
                                     struct dsp_buffer **buf_p)
@@ -233,6 +285,9 @@ void dsp_sample_input_format_change(struct sample_io_data *this,
     this->sample_buf.format = *format;
     this->input_samples = fns[this->stereo_mode]
                              [this->sample_depth > NATIVE_DEPTH ? 1 : 0];
+    if (this->stereo_mode == STEREO_MONO && format->num_channels == 2)
+        this->input_samples = this->sample_depth > NATIVE_DEPTH ?
+            sample_input_mono32_wide : sample_input_mono16_wide;
 }
 
 /* discard the sample buffer */

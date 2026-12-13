@@ -31,6 +31,8 @@
 #include "room.h"                       /* ROOM_OFF */
 #include "valve.h"                      /* VALVE_OFF */
 #include "sound_profiles.h"
+#include "hearing_correction.h"
+#include "hearing_test.h"
 #include "system/output_sound.h"
 #include "root_menu.h"              /* GO_TO_PREVIOUS */
 
@@ -391,6 +393,28 @@ MENUITEM_SETTING(valve_drive, &global_settings.valve_drive, valve_row);
 MAKE_MENU(valve_menu, ID2P(LANG_VALVE_AMP), NULL, Icon_NOICON,
           &valve_amp, &valve_sag, &valve_drive);
 
+/* Hearing: the result and the strength show once a test is kept */
+static int hearing_kept_row(int action, const struct menu_item_ex *this_item,
+                            struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !hearing_result())
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_FUNCTION(hearing_take_test, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_HEARING_TAKE_TEST), hearing_test_screen,
+                  NULL, Icon_NOICON);
+MENUITEM_FUNCTION(hearing_view_result, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_HEARING_RESULT), hearing_result_screen,
+                  hearing_kept_row, Icon_NOICON);
+MENUITEM_SETTING(hearing_strength, &global_settings.hearing_correction,
+                 hearing_kept_row);
+MAKE_MENU(hearing_menu, ID2P(LANG_HEARING), NULL, Icon_NOICON,
+          &hearing_take_test, &hearing_view_result, &hearing_strength);
+
 MAKE_MENU(effects_menu, ID2P(LANG_EFFECTS), NULL, Icon_NOICON,
           &pbe, &pbe_precut, &afr_enabled, &channel_config, &stereo_width,
           &spatial_menu, &vinyl_menu,
@@ -632,6 +656,7 @@ MAKE_MENU(sound_settings, ID2P(LANG_SOUND_SETTINGS), NULL, Icon_Audio,
           ,&volume_limit
           ,&sound_profiles
           ,&equalizer_menu
+          ,&hearing_menu
           ,&bass
 #ifdef AUDIOHW_HAVE_BASS_CUTOFF
           ,&bass_cutoff

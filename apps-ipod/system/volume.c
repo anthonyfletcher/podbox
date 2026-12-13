@@ -31,6 +31,7 @@
 #include "valve.h"
 #include "output_sound.h"
 #include "volume.h"
+#include "screens/settings/hearing_correction.h"
 
 int volume_limit_default(void)
 {
@@ -105,11 +106,27 @@ static void valve_follow(int volume)
     dsp_valve_set_drive(g);
 }
 
-/* Both stages that follow the volume, through sound.c's one hook */
+/* Hearing Correction's precut, made up by the analog volume as far as the
+ * ceiling leaves room after Loudness's, so that switching it on leaves the
+ * music where it was and only the boosts above it. As for Loudness, only on
+ * the headphones. */
+static int hearing_follow(int volume, int cut)
+{
+#ifdef HAVE_OUTPUT_SOUND
+    if (output_sound_playing() != OUTPUT_TO_HEADPHONES)
+        return 0;
+#endif
+    return MAX(0, MIN(hearing_precut(), (volume_ceiling() - volume) * 10 - cut));
+}
+
+/* The stages that follow the volume, through sound.c's one hook */
 static int volume_follow(int volume)
 {
+    int cut;
+
     valve_follow(volume);
-    return loudness_follow(volume);
+    cut = loudness_follow(volume);
+    return cut + hearing_follow(volume, cut);
 }
 
 void loudness_update(void)

@@ -129,6 +129,7 @@ static const struct tag_row tag_rows[] = {
 { "vinyl",               TAG_SOUND,                              "record turntable lp analogue crackle" },
 { "vinyl noise",         TAG_SOUND,                              "vinyl record crackle hiss surface" },
 { "vinyl wow",           TAG_SOUND,                              "vinyl record turntable pitch flutter" },
+{ "hearing correction",  TAG_SOUND,                              "hearing test ear ears loss boost audiogram" },
 { "valve amp",           TAG_SOUND,                              "valve tube amplifier warm warmth harmonic distortion" },
 { "valve sag",           TAG_SOUND,                              "valve tube amplifier power supply dynamics" },
 { "valve drive",         TAG_SOUND,                              "valve tube amplifier volume overdrive" },

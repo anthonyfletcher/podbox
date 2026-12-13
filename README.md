@@ -631,6 +631,10 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
     `ParametricEQ.txt`, into `.rockbox/eqs/headphones`, then choose it in
     `Settings > Sound > Equalizer > Headphone Correction`
   - A Sound Profile per pair of headphones carries its correction
+- Correct for your own ears: a three-minute hearing test plays quiet tones to each ear, and
+  Hearing Correction then boosts, ear by ear, what each hears less well
+  - `Settings > Sound > Hearing > Take Hearing Test`, then choose Light, Medium or Strong on
+    the result. It compares your ears with each other; it is not a medical test
 - Pause when headphones, a USB DAC, a dock or a car is unplugged, and carry on when it is
   plugged back in
   - `Settings > Playback > Pause on Unplug`
