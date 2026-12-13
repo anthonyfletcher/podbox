@@ -74,7 +74,7 @@ SERVER=${PODBOX_BUILD_SERVER:-}
 # no username is written down here either.
 REMOTE_ROOT=${PODBOX_BUILD_ROOT:-podbox-release}
 
-TARGETS="ipod6g ipodvideo ipod4g ipodcolor"
+TARGETS="ipod6g ipodvideo ipod4g ipodcolor erosqnative"
 
 # The four releases, reused forever. Their tags are moved to each commit built.
 RELEASE=latest
@@ -92,6 +92,7 @@ player_name() {
         ipodvideo) echo "iPod Video 5G/5.5G" ;;
         ipod4g)    echo "iPod 4G (greyscale)" ;;
         ipodcolor) echo "iPod photo / iPod with colour display" ;;
+        erosqnative) echo "HiFi Walker H2" ;;
     esac
 }
 
@@ -103,6 +104,7 @@ asset_name() {
         ipodvideo) echo "rockbox-ipodvideo-5g.zip" ;;
         ipod4g)    echo "rockbox-ipod4g.zip" ;;
         ipodcolor) echo "rockbox-ipodcolor.zip" ;;
+        erosqnative) echo "rockbox-h2.zip" ;;
     esac
 }
 
@@ -114,6 +116,7 @@ notools_asset_name() {
         ipodvideo) echo "rockbox-ipodvideo-5g-no-tools.zip" ;;
         ipod4g)    echo "rockbox-ipod4g-no-tools.zip" ;;
         ipodcolor) echo "rockbox-ipodcolor-no-tools.zip" ;;
+        erosqnative) echo "rockbox-h2-no-tools.zip" ;;
     esac
 }
 
@@ -127,6 +130,7 @@ map_name() {
         ipodvideo) echo "symbols-ipodvideo-5g.map" ;;
         ipod4g)    echo "symbols-ipod4g.map" ;;
         ipodcolor) echo "symbols-ipodcolor.map" ;;
+        erosqnative) echo "symbols-h2.map" ;;
     esac
 }
 
@@ -136,6 +140,7 @@ sim_asset_name() {
         ipodvideo) echo "simulator-ipodvideo-5g.zip" ;;
         ipod4g)    echo "simulator-ipod4g.zip" ;;
         ipodcolor) echo "simulator-ipodcolor.zip" ;;
+        erosqnative) echo "simulator-h2.zip" ;;
     esac
 }
 
@@ -146,6 +151,26 @@ voices_asset_name() {
         ipodvideo) echo "voices-ipodvideo-5g.zip" ;;
         ipod4g)    echo "voices-ipod4g.zip" ;;
         ipodcolor) echo "voices-ipodcolor.zip" ;;
+        erosqnative) echo "voices-h2.zip" ;;
+    esac
+}
+
+# The firmware binary in each zip
+firmware_file() {
+    case "$1" in
+        erosqnative) echo .rockbox/rockbox.erosq ;;
+        *)      echo .rockbox/rockbox.ipod ;;
+    esac
+}
+
+# What bundle-font.sh and bundle-games.sh add: the Arcade's text font and
+# carts. The H2 has no Arcade, and its zip none of them.
+games_want() {
+    case "$1" in
+        erosqnative) ;;
+        *)      echo .rockbox/games/font.bin .rockbox/games/spike.pbg \
+                     .rockbox/games/musicquiz.pbg \
+                     .rockbox/games/brickmania.pbg ;;
     esac
 }
 
@@ -287,6 +312,8 @@ ssh -o BatchMode=yes -o ConnectTimeout=10 "$SERVER" true 2>/dev/null ||
 
 ssh -o BatchMode=yes "$SERVER" 'command -v arm-elf-eabi-gcc >/dev/null' ||
     die "no arm-elf-eabi-gcc on $SERVER"
+ssh -o BatchMode=yes "$SERVER" 'command -v mipsel-elf-gcc >/dev/null' ||
+    die "no mipsel-elf-gcc on $SERVER -- the H2 needs it (tools/rockboxdev.sh --target=i)"
 
 # build-sim.sh checks this too, but only after configure has wiped and
 # recreated the build directory -- and finding out here costs two firmware
@@ -393,6 +420,10 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'the Windows desktop tools in `.rockbox/tools/`.\n\n'
     printf 'Scrim and iClassic come inside the firmware zip, made for your\n'
     printf 'player'"'"'s screen; pick one under Settings > Appearance > Load Theme.\n\n'
+    printf '**HiFi Walker H2:** follow the [H2 install guide](https://github.com/%s/blob/master/docs/podbox/h2-install-guide.md).\n' "$SLUG"
+    printf 'Tested on hardware revision 4 (firmware V1.9 to V2.4) only. Revisions\n'
+    printf '1 to 3 should run, but PodBox has not been tried on one, and their\n'
+    printf 'Bluetooth start-up has never met the real chip.\n\n'
     # What an owner should know before updating, written by hand and emptied
     # once it has gone out
     if grep -q '[^[:space:]]' "$UPGRADE_NOTES" 2>/dev/null; then
@@ -455,6 +486,8 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'updating PodBox does not replace it.\n\n'
     printf 'The iPod 4G and the iPod photo start PodBox with Rockbox'"'"'s own\n'
     printf 'bootloader, which Rockbox Utility installs; this one is not for them.\n'
+    printf 'Nor is it for the HiFi Walker H2, which uses Rockbox'"'"'s bootloader\n'
+    printf 'as its install guide describes.\n'
 } > "$BOOT_NOTES"
 
 # ------------------------------------------------------------------- plan ---
@@ -577,6 +610,10 @@ for target in $TARGETS; do
         ipodcolor) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim160|iclassic160)\.cfg' ;;
         *)      wrong='\.rockbox/themes/(scrim160|iclassic160|scrim220|iclassic220)\.cfg' ;;
     esac
+    # The H2's Bluetooth file comes from the owner's flash, by this tool
+    btfile=
+    [ "$target" != erosqnative ] || [ -z "$TOOL_WANT" ] ||
+        btfile=.rockbox/tools/h2_btfile.exe
     ssh "$SERVER" "
         set -e
         [ -f '$zip' ] || { echo 'missing: $zip' >&2; exit 1; }
@@ -589,14 +626,11 @@ for target in $TARGETS; do
                     .rockbox/docs/settings-help.txt \
                     .rockbox/trim.config \
                     .rockbox/speech/cmudict.bin \
-                    .rockbox/games/font.bin \
-                    .rockbox/games/spike.pbg \
-                    .rockbox/games/musicquiz.pbg \
-                    .rockbox/games/brickmania.pbg \
+                    $(games_want "$target") \
                     .rockbox/langs/english.vstrings \
                     .rockbox/fonts/LICENSE-Noto.txt \
-                    $TOOL_WANT \
-                    .rockbox/rockbox.ipod; do
+                    $TOOL_WANT $btfile \
+                    $(firmware_file "$target"); do
             unzip -l '$zip' | grep -q \"\$want\" ||
                 { echo \"$target zip is missing \$want\" >&2; exit 1; }
         done
@@ -628,8 +662,8 @@ for target in $TARGETS; do
         if unzip -Z1 '$asset' | grep -qiE '\.(exe|dll)\$|^\.rockbox/tools/'; then
             echo '$asset still carries the desktop tools' >&2; exit 1
         fi
-        unzip -l '$asset' | grep -q .rockbox/rockbox.ipod ||
-            { echo '$asset is missing .rockbox/rockbox.ipod' >&2; exit 1; }
+        unzip -l '$asset' | grep -q $(firmware_file "$target") ||
+            { echo '$asset is missing $(firmware_file "$target")' >&2; exit 1; }
         printf '  %-10s ok  (%s)\n' '$target' \"\$(du -h '$asset' | cut -f1)\"
     "
 done
