@@ -473,6 +473,8 @@ void dsp_process(struct dsp_config *dsp, struct dsp_buffer *src,
 
     DSP_PROCESS_START(thread_yield);
 
+    dsp_sample_io_follow_widen(&dsp->io_data);
+
     /* Tag input with codec-specified sample format */
     src->format = dsp->io_data.format;
 
@@ -535,6 +537,11 @@ struct dsp_config *dsp_get_config(unsigned int dsp_id)
 unsigned int dsp_get_id(const struct dsp_config *dsp)
 {
     return dsp - dsp_conf;
+}
+
+int dsp_get_stereo_mode(const struct dsp_config *dsp)
+{
+    return dsp->io_data.stereo_mode;
 }
 
 /* Do what needs initializing before enable/disable calls can be made.

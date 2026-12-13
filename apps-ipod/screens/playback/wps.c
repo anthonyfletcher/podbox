@@ -978,7 +978,7 @@ long gui_wps_show(void)
          * changed. */
         button = skin_wait_for_action(WPS, CONTEXT_WPS|ALLOW_SOFTLOCK,
                                       sb_skin_prefilter() ? HZ/20 :
-                                      is_backlight_on(false) ? HZ/5 : HZ);
+                                      skin_screen_seen() ? HZ/5 : HZ);
 
         /* Exit if audio has stopped playing. This happens e.g. at end of
            playlist or if using the sleep timer. */

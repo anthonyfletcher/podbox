@@ -1,5 +1,7 @@
 #define CONFIG_BT_BLUEDROID_ENABLED TRUE
-#define CONFIG_BT_BTC_TASK_STACK_SIZE 3072
+/* The A2DP callbacks run here and reach the mixer, the playback thread's
+ * pause and the file system (bt_log, bt_save_last, status_save) */
+#define CONFIG_BT_BTC_TASK_STACK_SIZE 8192
 #define CONFIG_BT_CLASSIC_ENABLED TRUE
 #define CONFIG_BT_ENC_KEY_SIZE_CTRL_STD TRUE
 #define CONFIG_BT_A2DP_ENABLE TRUE

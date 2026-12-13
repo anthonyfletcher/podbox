@@ -220,6 +220,7 @@ static size_t peb_size;
 
 struct leb {
     const uint8_t *data;    /* NULL if never written */
+    size_t size;            /* its block's data, from its own header */
     uint64_t sqnum;
 };
 
@@ -242,7 +243,7 @@ static int find_peb_size(void)
 /* The logical blocks of volume vol_id in the UBI image image_seq, newest
  * copy of each; their count, or 0 */
 static int volume_lebs(uint32_t image_seq, uint32_t vol_id,
-                       struct leb *lebs, size_t *leb_size)
+                       struct leb *lebs)
 {
     int count = 0;
 
@@ -252,7 +253,7 @@ static int volume_lebs(uint32_t image_seq, uint32_t vol_id,
         if (be32(ec) != UBI_EC_MAGIC || be32(ec + 24) != image_seq)
             continue;
         uint32_t vid_off = be32(ec + 16), data_off = be32(ec + 20);
-        if (vid_off + 64 > peb_size || data_off >= peb_size)
+        if (vid_off > peb_size - 64 || data_off >= peb_size)
             continue;
         const uint8_t *vid = ec + vid_off;
         if (be32(vid) != UBI_VID_MAGIC || be32(vid + 8) != vol_id)
@@ -263,11 +264,11 @@ static int volume_lebs(uint32_t image_seq, uint32_t vol_id,
             continue;
         if (!lebs[lnum].data || sqnum > lebs[lnum].sqnum) {
             lebs[lnum].data = ec + data_off;
+            lebs[lnum].size = peb_size - data_off;
             lebs[lnum].sqnum = sqnum;
         }
         if ((int)lnum + 1 > count)
             count = lnum + 1;
-        *leb_size = peb_size - data_off;
     }
     return count;
 }
@@ -277,12 +278,10 @@ static int volume_lebs(uint32_t image_seq, uint32_t vol_id,
 static long find_volume(uint32_t image_seq, const char *name)
 {
     static struct leb lebs[MAX_LEBS];
-    size_t leb_size = 0;
 
-    if (!volume_lebs(image_seq, UBI_LAYOUT_VOL, lebs, &leb_size) ||
-        !lebs[0].data)
+    if (!volume_lebs(image_seq, UBI_LAYOUT_VOL, lebs) || !lebs[0].data)
         return -1;
-    for (long i = 0; (size_t)(i + 1) * 172 <= leb_size && i < 128; i++) {
+    for (long i = 0; (size_t)(i + 1) * 172 <= lebs[0].size && i < 128; i++) {
         const uint8_t *r = lebs[0].data + i * 172;
         uint16_t nlen = (uint16_t)(r[14] << 8 | r[15]);
         if (nlen == strlen(name) && !memcmp(r + 16, name, nlen))
@@ -309,12 +308,13 @@ struct found {
 };
 
 /* Call fn on each node in the volume's logical blocks */
-static void each_node(const struct leb *lebs, int count, size_t leb_size,
+static void each_node(const struct leb *lebs, int count,
                       void (*fn)(const uint8_t *node, uint32_t len,
                                  void *ctx), void *ctx)
 {
     for (int l = 0; l < count; l++) {
         const uint8_t *b = lebs[l].data;
+        size_t leb_size = lebs[l].size;
         if (!b)
             continue;
         for (size_t off = 0; off + 24 <= leb_size; ) {
@@ -518,15 +518,14 @@ int main(int argc, char **argv)
         seen[nseen++] = seq;
 
         long vol = find_volume(seq, "rootfs");
-        size_t leb_size = 0;
         if (vol < 0)
             continue;
-        int count = volume_lebs(seq, (uint32_t)vol, lebs, &leb_size);
+        int count = volume_lebs(seq, (uint32_t)vol, lebs);
         if (!count)
             continue;
 
-        each_node(lebs, count, leb_size, find_dents, files);
-        each_node(lebs, count, leb_size, find_data, files);
+        each_node(lebs, count, find_dents, files);
+        each_node(lebs, count, find_data, files);
 
         mkdir_p(outdir);
         for (struct found *f = files; f->name; f++) {

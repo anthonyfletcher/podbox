@@ -2,9 +2,12 @@
  * GNU General Public License (version 2+)
  *
  * How busy each core is: the time it spends asleep in the scheduler's idle
- * loop, counted there, and everything else in a window is the core at work
- * -- its threads and the interrupts that woke it. The counting is two timer
- * reads a sleep, so it always runs; a reader differences two samples.
+ * loop, counted there, and everything else in a window is the core at work.
+ * core_sleep() returns with the waking interrupt, and any FIQ such as the
+ * PCM refill, already handled, so their time counts as asleep: the load
+ * reads somewhat low while interrupts are busy, as during playback. The
+ * counting is two timer reads a sleep, so it always runs; a reader
+ * differences two samples.
  ****************************************************************************/
 #ifndef CPU_LOAD_H
 #define CPU_LOAD_H

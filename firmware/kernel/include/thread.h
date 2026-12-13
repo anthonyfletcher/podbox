@@ -77,7 +77,8 @@
 #endif
 
 #ifdef HAVE_BLUETOOTH
-#define BT_EXTRA_THREADS 5
+/* bt_mgr, bt_codec, bt_hci, bt_alarm, and Bluedroid's BTC, BTU and HCI host */
+#define BT_EXTRA_THREADS 7
 #else
 #define BT_EXTRA_THREADS 0
 #endif

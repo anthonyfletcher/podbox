@@ -1005,8 +1005,9 @@ static void scratch_mem_init(void *mem)
 }
 
 /* The audio buffer holding the scratch memory is about to be freed: stop
-   handing out pointers into it (get_temp_mp3entry() then falls back to the
-   static NEXTTRACK_ID3) */
+   handing out pointers into it. UNBUFFERED_ID3, CODEC_ID3 and the cuesheet
+   live there, so nothing reads them again until scratch_mem_init() has run;
+   the codec-failure log asks for NULL first. */
 static void scratch_mem_release(void)
 {
     id3_mutex_lock();

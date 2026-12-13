@@ -21,6 +21,9 @@
 #include "sound.h"
 #include "powermgmt.h"
 #include "backlight.h"
+#ifdef HAVE_COMPOSITE_VIDEO_OUT
+#include "videoout.h"
+#endif
 #ifdef DEBUG
 #include "debug.h"
 #endif
@@ -1207,6 +1210,15 @@ bool skin_has_sbs(struct gui_wps *gwps)
 /* do the button loop as often as required for the peak meters to update
  * with a good refresh rate.
  */
+bool skin_screen_seen(void)
+{
+#ifdef HAVE_COMPOSITE_VIDEO_OUT
+    if (videoout_active())
+        return true;
+#endif
+    return lcd_active() && is_backlight_on(false);
+}
+
 int skin_wait_for_action(enum skinnable_screens skin, int context, int timeout)
 {
     int button = ACTION_NONE;
@@ -1238,7 +1250,7 @@ int skin_wait_for_action(enum skinnable_screens skin, int context, int timeout)
      * that reads unlit (the photo, the 4G) stays awake with its light off, so
      * they stop then too and the screen holds its last frame; a backlight set
      * always off counts as lit. */
-    if (!lcd_active() || !is_backlight_on(false))
+    if (!skin_screen_seen())
         pm = sb = tb = recolouring = pending = false;
 
     if (pm || sb || tb || recolouring || pending) {

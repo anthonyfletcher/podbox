@@ -6,13 +6,16 @@
  * The tones bypass the DSP (hearing_tone.c), so whatever would colour them
  * on the way out is set aside for the test and put back on every way out:
  * playback pauses, the balance centres, the codec's own bass and treble go
- * flat, and Loudness's volume make-up stops. The volume is the codec's
- * alone, never the owner's: global_status.volume keeps the owner's
- * throughout, so a power-off mid-test saves nothing of the test's.
+ * flat, Loudness's and Hearing Correction's volume make-up stops, and
+ * Keyclick is quiet, as its click would take the tone's mixer channel. The
+ * volume is the codec's alone, never the owner's: global_status.volume
+ * keeps the owner's throughout, so a power-off mid-test saves nothing of
+ * the test's, and volume_hold() keeps anything else from setting it.
  * A level is in tenths of a dB against full scale at 0 dB volume, split
  * between the codec's volume and the sine's own amplitude, which stays
  * between -40 and -6 dBFS so that it is clean in 16 bits. The test never
- * plays louder than 6 dB under a full-scale sine at the owner's volume.
+ * plays louder than 6 dB under a full-scale sine at the owner's volume, so
+ * it does not start with the volume muted.
  * With a headphone correction set, each tone is moved by the correction's
  * response at its frequency, so the test hears the ears through corrected
  * headphones and the result is the listener's own.
@@ -56,6 +59,10 @@
 #include "widgets/yesno.h"
 #include "widgets/dialog_prose.h"
 #include "audio/hearing_tone.h"
+#include "audio/sound_feedback.h"
+#ifdef HAVE_IDLE_SLEEP
+#include "idle_sleep.h"
+#endif
 #include "root_menu.h"
 #include "eq_settings.h"
 #include "eq_curve.h"
@@ -162,6 +169,21 @@ static void load_correction(void)
 
 /** setting the sound aside and back **/
 
+/* The volume's make-up while the test plays: none. A NULL function would
+ * leave the last make-up standing in sound.c. */
+static int no_gain(int volume)
+{
+    (void)volume;
+    return 0;
+}
+
+static bool no_click(int action, void *data)
+{
+    (void)action;
+    (void)data;
+    return false;
+}
+
 static void set_aside(void)
 {
     if (t.set_aside)
@@ -173,7 +195,8 @@ static void set_aside(void)
                     == AUDIO_STATUS_PLAY;
     if (t.was_playing)
         audio_pause();
-    sound_set_dsp_gain_fn(NULL);
+    volume_hold(true);
+    sound_set_dsp_gain_fn(no_gain);
     sound_set_balance(0);
 #ifdef AUDIOHW_HAVE_BASS
     sound_set_bass(0);
@@ -198,6 +221,7 @@ static void put_back(void)
         return;
     t.set_aside = false;
     wait_silent();
+    volume_hold(false);
     global_status.volume = t.owner_volume;
     sound_set_balance(global_settings.balance);
 #ifdef AUDIOHW_HAVE_BASS
@@ -631,6 +655,17 @@ static int result_screen(const struct hearing_result *r, bool fresh)
     }
 }
 
+/* Events that neither leave the screen nor touch the sound: handled with
+ * the test's sound left as it is */
+static bool event_quiet(long action)
+{
+    return action == SYS_BATTERY_UPDATE
+#ifdef HAVE_IDLE_SLEEP
+        || action == SYS_SLEEP_FLUSH
+#endif
+        || action == SYS_ACCESSORY_CONNECTED;
+}
+
 /* Returns 0 when left or done, MENU_ATTACHED_USB */
 static int run_test(void)
 {
@@ -640,6 +675,7 @@ static int run_test(void)
     while (true)
     {
         draw_testing();
+        keyclick_set_callback(no_click, NULL);
         int action = get_action(CONTEXT_SETTINGS, HZ / 10);
 
 #ifdef HAVE_HEADPHONE_DETECTION
@@ -691,6 +727,11 @@ static int run_test(void)
         default:
             if (action & SYS_EVENT)
             {
+                if (event_quiet(action))
+                {
+                    default_event_handler(action);
+                    break;
+                }
                 put_back();
                 if (default_event_handler(action) == SYS_USB_CONNECTED)
                     return MENU_ATTACHED_USB;
@@ -750,6 +791,11 @@ int hearing_test_screen(void)
     /* Menu during the test comes back here */
     while (ask())
     {
+        if (global_status.volume <= sound_min(SOUND_VOLUME))
+        {
+            splash(HZ * 3, str(LANG_HEARING_VOLUME_UP));
+            break;
+        }
         begin_screen(&vp);
         int got = run_test();
         if (got < 0)

@@ -418,16 +418,30 @@ fail:
     return false;
 }
 
+/* From Bluetooth back to the player's own output, and nothing when
+ * another output (a car, a dock) has the sound. The shared software volume
+ * comes back first: while the headphones set the volume it sits at full
+ * scale, and the wired output would play its first buffer so. */
+static void bt_to_builtin(bool quiet)
+{
+    if (pcm_current_sink() != PCM_SINK_BLUETOOTH)
+        return;
+    bt_abs_vol = false;
+    setvol();
+    if (quiet)
+        mixer_switch_sink_quiet(PCM_SINK_BUILTIN);
+    else
+        mixer_switch_sink(PCM_SINK_BUILTIN);
+    setvol();
+}
+
 void bt_disable(void)
 {
     mutex_lock(&bt_power_mutex);
     if (bt_is_enabled()) {
         /* Back to the player's own output first: Pause on Unplug acts on
          * the going, as it does for any output */
-        if (pcm_current_sink() == PCM_SINK_BLUETOOTH) {
-            mixer_switch_sink(PCM_SINK_BUILTIN);
-            setvol();
-        }
+        bt_to_builtin(false);
         /* no AVRCP notifications once the stack is going away */
         bt_avrc_play_status_registered = false;
         bt_avrc_track_registered = false;
@@ -446,10 +460,7 @@ void bt_disable(void)
             current_codec->deinit();
             current_codec = NULL;
         }
-        if (pcm_get_current_sink() != &builtin_pcm_sink) {
-            mixer_switch_sink_quiet(PCM_SINK_BUILTIN);
-            setvol();
-        }
+        bt_to_builtin(true);
         bt_log("--- bluetooth off ---");
     }
     global_settings.bt_power = false;
@@ -1067,6 +1078,7 @@ bool bt_heap_info(void)
  * DEFAULT_STACK_SIZE overflowed after a while. */
 #define BT_CODEC_STACK_SIZE (32 * 1024)
 uint32_t bt_codec_stack[BT_CODEC_STACK_SIZE / sizeof(uint32_t)];
+static unsigned int bt_codec_thread;
 
 
 static void bt_codec_task(void)
@@ -1262,8 +1274,7 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
                     current_codec->deinit();
                     current_codec = NULL;
                     /* Pause on Unplug acts on the going */
-                    mixer_switch_sink(PCM_SINK_BUILTIN);
-                    setvol(); /* back to DAC volume */
+                    bt_to_builtin(false);
                 }
             }
             return;
@@ -1284,11 +1295,19 @@ static void bt_app_a2d_cb(esp_a2d_cb_event_t event, esp_a2d_cb_param_t *param) {
             if (param->media_ctrl_stat.cmd == ESP_A2D_MEDIA_CTRL_SUSPEND && param->media_ctrl_stat.status == ESP_A2D_MEDIA_CTRL_ACK_SUCCESS) {
                 bt_current_state = ESP_A2D_AUDIO_STATE_SUSPEND;
             } else if (param->media_ctrl_stat.cmd == ESP_A2D_MEDIA_CTRL_START && param->media_ctrl_stat.status == ESP_A2D_MEDIA_CTRL_ACK_SUCCESS) {
+                /* The last start's thread is gone before this one takes
+                 * its stack: it ends within a codec period once it sees
+                 * the stream suspended */
+                if (bt_codec_thread) {
+                    bt_current_state = ESP_A2D_AUDIO_STATE_SUSPEND;
+                    thread_wait(bt_codec_thread);
+                    bt_codec_thread = 0;
+                }
                 bt_current_state = ESP_A2D_AUDIO_STATE_STARTED;
                 bt_hci_log_stop_after(1500); /* setup + first ~10 s of audio */
                 bt_set_status(false, str(LANG_BLUETOOTH_STREAMING), bt_codec_name());
                 current_codec->feeding_reset();
-                create_thread(bt_codec_task, bt_codec_stack, BT_CODEC_STACK_SIZE, 0, "bt_codec" IF_PRIO(, PRIORITY_BLUETOOTH));
+                bt_codec_thread = create_thread(bt_codec_task, bt_codec_stack, BT_CODEC_STACK_SIZE, 0, "bt_codec" IF_PRIO(, PRIORITY_BLUETOOTH));
             }
             struct queue_event ev;
             queue_wait_w_tmo(&sink_control_queue, &ev, TIMEOUT_NOBLOCK);

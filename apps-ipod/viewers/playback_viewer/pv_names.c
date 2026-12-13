@@ -97,8 +97,9 @@ unsigned long pv_names_identity(void)
     key[2] = tagcache_is_in_ram();
     /* And which plays it leaves out: see pv_names_kept_apart() */
     key[3] = (unsigned long)db_spoken_apart();
-    /* And whether titles and albums are trimmed: see entry_trimmed() */
-    key[4] = global_settings.trim_titles;
+    /* And whether titles and albums are trimmed, and by which patterns
+     * (never 0 while on): see entry_trimmed() */
+    key[4] = global_settings.trim_titles ? tag_trim_identity() | 1 : 0;
     return fnv1a_bytes(key, sizeof(key));
 }
 

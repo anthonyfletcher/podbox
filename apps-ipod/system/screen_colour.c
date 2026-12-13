@@ -3,7 +3,8 @@
  *
  * Screen Colour as the settings ask (lcd-colour.h does the converting).
  * Auto Night is Night between Night From and Night Until by the clock: a
- * timeout checks once a minute and wakes the UI thread, which moves the
+ * timeout, registered only while the setting is Auto, checks once a minute
+ * and wakes the UI thread, which moves the
  * warmth a step at a time, one whole screen sent each, so Night fades in
  * and out over up to a minute. With the screen off it changes at once, and
  * the panel takes it as it wakes.
@@ -50,11 +51,14 @@ static bool in_night_hours(void)
 
 /*** showing it ***/
 /* The framebuffer is as drawn: sent again, it goes out in the new mode.
- * From the main framebuffer, whatever viewport the screen has set. */
+ * From the main framebuffer, whatever viewport the screen has set; only
+ * when the mode changed, as every settings_apply() comes through here. */
 static void show(int mode, int warmth, bool send)
 {
+    unsigned int was = lcd_colour;
+
     lcd_set_colour_mode(mode, warmth);
-    if (send && lcd_active())
+    if (send && lcd_colour != was && lcd_active())
     {
         struct viewport *vp = lcd_set_viewport(NULL);
         lcd_update();
@@ -67,16 +71,22 @@ static void show_auto(bool send)
     show(shown ? LCD_COLOUR_NIGHT : LCD_COLOUR_NORMAL, shown, send);
 }
 
+static int tick_cb(struct timeout *t);
+
 void screen_colour_apply(void)
 {
     if (global_settings.screen_colour == SCREEN_COLOUR_AUTO)
     {
         shown = in_night_hours() ? global_settings.night_warmth : 0;
         show_auto(true);
+        timeout_register(&tmo, tick_cb, CHECK_TICKS, 0);
     }
     else
+    {
+        timeout_cancel(&tmo);
         show(global_settings.screen_colour, global_settings.night_warmth,
              true);
+    }
 }
 
 /*** the minute check ***/
@@ -117,5 +127,4 @@ static void action_cb(unsigned short id, void *data)
 void screen_colour_init(void)
 {
     add_event(GUI_EVENT_ACTIONUPDATE, action_cb);
-    timeout_register(&tmo, tick_cb, CHECK_TICKS, 0);
 }

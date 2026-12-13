@@ -352,6 +352,11 @@ void dsp_set_crossfeed_cross_params(long lf_gain, long hf_gain, long cutoff)
 void dsp_set_crossfeed_direct_gain(int gain) { (void)gain; }
 void dsp_set_crossfeed_type(int type) { (void)type; }
 void dsp_set_eq_precut(int precut) { (void)precut; }
+void dsp_set_eq_light_rounding(bool light) { (void)light; }
+void dsp_valve_set_preset(int preset) { (void)preset; }
+void dsp_valve_set_sag(int sag) { (void)sag; }
+void valve_set_drive(int mode) { (void)mode; }
+void hearing_correction_set(int strength) { (void)strength; }
 void dsp_room_set_preset(int preset) { (void)preset; }
 void dsp_room_set_level(int percent) { (void)percent; }
 void dsp_room_set_reflections(int choice) { (void)choice; }
@@ -382,6 +387,7 @@ const char *eq_precut_format(char *buffer, size_t buffer_size, int value,
 
 void iap_bitrate_set(int ratenum) { (void)ratenum; }
 void iap_enable(bool enable) { (void)enable; }
+void iap_identity_set(int choice) { (void)choice; }
 #ifdef USB_ENABLE_IAP
 void iap_on_repeat_state(int state) { (void)state; }
 void iap_on_shuffle_state(bool state) { (void)state; }
@@ -394,6 +400,11 @@ void lcd_scroll_step(int pixels) { (void)pixels; }
 void lcd_set_contrast(int val) { (void)val; }   /* the 4G's Contrast */
 #endif
 void lcd_set_sleep_after_backlight_off(int seconds) { (void)seconds; }
+#ifdef HAVE_LCD_COLOUR_MODE
+void screen_colour_apply(void) { }
+/* Night Warmth's formatter, which only the menu calls */
+int lcd_colour_night_kelvin(int warmth) { (void)warmth; return 0; }
+#endif
 void lineout_set(bool on) { (void)on; }
 void notes_chose_dim(int value) { (void)value; }
 void notes_chose_heads(int value) { (void)value; }

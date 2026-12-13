@@ -104,6 +104,10 @@ unsigned skin_backdrop_generation(void);
  */
 int skin_wait_for_action(enum skinnable_screens skin, int context, int timeout);
 
+/* Whether anyone sees the screen's moving parts: the LCD awake with its
+ * light on, or TV out showing it whatever the player's own light does */
+bool skin_screen_seen(void);
+
 struct gui_wps *skin_get_gwps(enum skinnable_screens skin, enum screen_type screen);
 struct gui_wps *skin_get_gwps_loaded(enum skinnable_screens skin,
                                      enum screen_type screen);

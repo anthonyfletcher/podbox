@@ -32,6 +32,7 @@
 #include "settings/settings.h"
 #include "system/strutil.h"          /* read_line, BOM_UTF_8 */
 #include "system/library_files.h"     /* LIB_TRIM_FILE */
+#include "system/hash.h"
 #include "tag_trim.h"
 
 #define TRIM_FILE      ROCKBOX_DIR "/trim.config"
@@ -47,6 +48,7 @@
 static char pattern_text[TRIM_TEXT];
 static const char *patterns[TRIM_PATTERNS];
 static int pattern_count;
+static uint32_t pattern_hash;   /* of the text the list was read into */
 
 /* Fold one byte, ASCII only. Tags are UTF-8 and every byte of an accented
  * letter is >= 0x80, so leaving those alone is what keeps a multi-byte
@@ -130,7 +132,13 @@ void tag_trim_init(void)
     pattern_count = 0;
     read_patterns(TRIM_FILE, &n, &used);
     read_patterns(LIB_TRIM_FILE, &n, &used);
+    pattern_hash = fnv1a_bytes(pattern_text, used);
     pattern_count = n;
+}
+
+uint32_t tag_trim_identity(void)
+{
+    return pattern_hash;
 }
 
 /* ------------------------------------------------------------------ *

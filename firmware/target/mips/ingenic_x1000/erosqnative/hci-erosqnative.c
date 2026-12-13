@@ -26,7 +26,7 @@
 #include "esp_bt_main.h"
 #include "gpio-ingenic.h"
 #include "kernel.h"
-#include "panic.h"
+#include "logf.h"
 #include "thread.h"
 #include "uart-x1000.h"
 #include "semaphore.h"
@@ -141,31 +141,51 @@ static bool hci_rx_exact(uint8_t *data, size_t n, int tmo)
     return true;
 }
 
-/* Receive one H4 packet; returns its length, 0 on timeout/shutdown */
+/* Whatever the chip sent before a speed or parity change, read and
+ * dropped: read at the new setting it is noise, not H4 */
+static void hci_drain(void)
+{
+    uint8_t junk[32];
+    while (uart_rx_timeout(PORT_UART0, junk, sizeof junk, 1) != 0)
+        ;
+}
+
+/* Receive one H4 packet; returns its length, 0 on timeout/shutdown. A byte
+ * that starts no packet, and a packet longer than data, are dropped and
+ * the next one read: a corrupted byte costs that packet, not the player. */
 static size_t hci_recv_uart_tmo(uint8_t *data, size_t len, int tmo) {
     size_t hdr, expected;
-    if (!hci_rx_exact(data, 1, tmo))
-        return 0;
-    switch (data[0]) {
-        case 0x01: hdr = 4; break; /* command */
-        case 0x02: hdr = 5; break; /* ACL */
-        case 0x03: hdr = 4; break; /* SCO */
-        case 0x04: hdr = 3; break; /* event */
-        case 0x05: hdr = 5; break; /* ISO */
-        default:
-            /* the stream is out of sync and can't be recovered */
-            panicf("hci got unknown frame type %d", data[0]);
+    for (;;) {
+        if (!hci_rx_exact(data, 1, tmo))
+            return 0;
+        switch (data[0]) {
+            case 0x01: hdr = 4; break; /* command */
+            case 0x02: hdr = 5; break; /* ACL */
+            case 0x03: hdr = 4; break; /* SCO */
+            case 0x04: hdr = 3; break; /* event */
+            case 0x05: hdr = 5; break; /* ISO */
+            default:
+                logf("hci: dropped stray byte %02x", data[0]);
+                continue;
+        }
+        if (!hci_rx_exact(data + 1, hdr - 1, tmo))
+            return 0;
+        if (data[0] == 0x04)
+            expected = data[2] + 3;
+        else if (data[0] == 0x02 || data[0] == 0x05)
+            expected = (data[3] | (((size_t) data[4]) << 8)) + 5;
+        else
+            expected = data[3] + 4;
+        if (len >= expected)
+            break;
+        logf("hci: dropped a %u byte packet", (unsigned)expected);
+        for (size_t left = expected - hdr; left > 0; ) {
+            size_t n = MIN(left, len);
+            if (!hci_rx_exact(data, n, tmo))
+                return 0;
+            left -= n;
+        }
     }
-    if (!hci_rx_exact(data + 1, hdr - 1, tmo))
-        return 0;
-    if (data[0] == 0x04)
-        expected = data[2] + 3;
-    else if (data[0] == 0x02 || data[0] == 0x05)
-        expected = (data[3] | (((size_t) data[4]) << 8)) + 5;
-    else
-        expected = data[3] + 4;
-    if (len < expected)
-        panicf("hci recv buffer too small, got %u but wanted at least %u", len, expected);
     if (!hci_rx_exact(data + hdr, expected - hdr, tmo))
         return 0;
     hci_last_activity = current_tick;
@@ -252,6 +272,7 @@ static bool hci_go_fast(uint8_t *buf)
         return false;
     uart_set_baud(PORT_UART0, 3000000);
     sleep(HZ / 100 + 1);
+    hci_drain();
     return true;
 }
 
@@ -278,6 +299,7 @@ static bool hci_csr_start(int psr_fd)
     uart_set_baud(PORT_UART0, 3000000);
     uart_set_flow_control(PORT_UART0, true);
     sleep(HZ / 100 + 1);
+    hci_drain();
     return true;
 }
 
@@ -349,6 +371,7 @@ bool bt_hci_enable(bool capture)
      * 250 ms here too */
     sleep(HZ / 4);
     uart_set_baud(PORT_UART0, 115200);
+    hci_drain();
 
     if (!hci_init_cmd(hci_reset, sizeof(hci_reset), buf) || !hci_go_fast(buf))
         goto fail;

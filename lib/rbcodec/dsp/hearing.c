@@ -49,7 +49,7 @@ struct hearing_set
 static struct hearing_set bank[2];
 static volatile int posted;         /* the bank last written */
 static volatile unsigned int posted_count;
-static bool widen;
+static volatile bool widen;
 
 /* The codec thread's */
 static struct hearing_set set;
@@ -92,7 +92,7 @@ static void hearing_process(struct dsp_proc_entry *this,
 
     load();
     if (buf->format.num_channels < 2)
-        return;     /* mono not yet widened: from the next track */
+        return;     /* mono still being widened, for a buffer or so */
 
     for (int ch = 0; ch < 2; ch++)
     {
@@ -118,16 +118,25 @@ void dsp_hearing_set(const struct eq_band_setting *left, int nleft,
 {
     int b = posted ^ 1;
     struct hearing_set *s = &bank[b];
+    const struct hearing_set *was = &bank[posted];
 
     nleft = MAX(0, MIN(nleft, HEARING_DSP_FILTERS));
     nright = MAX(0, MIN(nright, HEARING_DSP_FILTERS));
-    memcpy(s->band[0], left, nleft * sizeof *left);
-    memcpy(s->band[1], right, nright * sizeof *right);
-    s->n[0] = nleft;
-    s->n[1] = nright;
-    s->precut = MAX(0, precut);
-    posted = b;
-    posted_count++;
+    precut = MAX(0, precut);
+    /* The same set again (every settings apply comes here) posts nothing:
+     * a post clears the filters' histories, which can click */
+    if (was->n[0] != nleft || was->n[1] != nright || was->precut != precut
+        || memcmp(was->band[0], left, nleft * sizeof *left)
+        || memcmp(was->band[1], right, nright * sizeof *right))
+    {
+        memcpy(s->band[0], left, nleft * sizeof *left);
+        memcpy(s->band[1], right, nright * sizeof *right);
+        s->n[0] = nleft;
+        s->n[1] = nright;
+        s->precut = precut;
+        posted = b;
+        posted_count++;
+    }
 
     widen = nleft + nright > 0;
     dsp_proc_enable(dsp_get_config(CODEC_IDX_AUDIO), DSP_PROC_HEARING,

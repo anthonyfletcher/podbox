@@ -275,6 +275,12 @@ osi_thread_t *osi_thread_create(const char *name, size_t stack_size, int priorit
     hack_thread_start_arg = &start_arg;
 
     thread->thread_handle = create_thread(osi_thread_run, thread->stack, stack_size, 0, name IF_PRIO(, priority) IF_COP(, core));
+    if (thread->thread_handle == 0) {
+        /* no thread slot: nothing will ever give start_sem */
+        osi_sem_free(&start_arg.start_sem);
+        osi_mutex_unlock(&hack_thread_start_arg_mutex);
+        goto _err;
+    }
 
     osi_sem_take(&start_arg.start_sem, OSI_SEM_MAX_TIMEOUT);
     osi_sem_free(&start_arg.start_sem);

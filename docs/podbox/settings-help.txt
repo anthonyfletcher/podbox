@@ -1660,8 +1660,8 @@ charging. On the 4G the screen is blank while it sleeps.
 [sleep poweroff]
 How long the player may sleep on battery before it switches itself off.
 Auto switches off once a sleep has used 5 % of the battery, as the battery
-reads, or after the time Battery Capacity says that should take, whichever
-comes first. On a charger it never switches off, and below 20 % it does
+reads from its first half hour on, or after the time Battery Capacity says
+that should take, whichever comes first. On a charger it never switches off, and below 20 % it does
 after 10 minutes, whatever this says.
 
 [sleeptimer duration]

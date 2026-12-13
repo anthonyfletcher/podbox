@@ -131,6 +131,10 @@ struct dsp_config *dsp_get_config(unsigned int dsp_id);
 /* Get DSP id */
 unsigned int dsp_get_id(const struct dsp_config *dsp);
 
+/* The codec's stereo mode: STEREO_MONO for a mono source even while
+ * Hearing Correction carries it in two channels */
+int dsp_get_stereo_mode(const struct dsp_config *dsp);
+
 /** General DSP processing **/
 
 /* Process the given buffer - see implementation in dsp.c for more */

@@ -26,10 +26,12 @@
  *   frames()   a run of at most RUN frames
  *   steer()    the 20 ms fades on and off
  *
- * Samples are s3.28. The music path's gain never passes 0 dB: each preset
- * carries the precut for its curve's largest lift at any drive. h is held
- * to full scale, so the curve rises for any louder input. The settings
- * write only the want_ values; everything else belongs to the codec thread.
+ * The curve and Sag work in s3.28; each codec's own depth (the buffer's
+ * frac_bits) is shifted to it on the way in and back on the way out. The
+ * music path's gain never passes 0 dB: each preset carries the precut for
+ * its curve's largest lift at any drive. h is held to full scale, so the
+ * curve rises for any louder input. The settings write only the want_
+ * values; everything else belongs to the codec thread.
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -110,6 +112,23 @@ static int32_t env;                 /* Sag's envelope, s3.28 */
 /* the fade: the share of the valve sound, s0.31 */
 static int32_t cur, from, to;
 static int fade_pos, fade_len;
+
+/* the buffer's frac_bits less 28, for the run being processed */
+static int fshift;
+
+/* x, in the buffer's frac_bits, in s3.28: saturated, as a deeper format
+ * holds more headroom than s3.28 does */
+static inline int32_t to_s328(int32_t x)
+{
+    if (fshift >= 0)
+        return x >> fshift;
+    int up = -fshift;
+    if (x > (INT32_MAX >> up))
+        return INT32_MAX;
+    if (x < (INT32_MIN >> up))
+        return INT32_MIN;
+    return x << up;
+}
 
 /** Loading **/
 
@@ -205,23 +224,25 @@ static void arrive(void)
 
 /* One channel through the curve, its DC blocked, precut. The curve runs in
  * 32-bit multiplies: h in s0.15, the coefficients, precut folded in, in
- * s0.16, so d's rounding is near -90 dBFS, under the 16-bit output. */
+ * s0.16, so d's rounding is near -90 dBFS, under the 16-bit output. d
+ * comes out in the buffer's own frac_bits. */
 static void shape(int32_t *x, const int32_t *hc, int n, int ch)
 {
     const int32_t cut = precut, b = a_dc;
     const int32_t k2 = FRACMUL(a2, cut) >> 15, k3 = FRACMUL(a3, cut) >> 15;
+    const int vin = 13 + fshift, dout = 3 - fshift;
     int32_t z = dc[ch];
 
     for (int i = 0; i < n; i++)
     {
-        int32_t v = hc[i] >> 13;
+        int32_t v = hc[i] >> vin;
         if (v > 32768)
             v = 32768;
         else if (v < -32768)
             v = -32768;
         int32_t v2 = (v * v) >> 15;
         int32_t v3 = (v2 * v) >> 15;
-        int32_t d = (k2 * v2 - k3 * v3) >> 3;               /* s3.28 */
+        int32_t d = (k2 * v2 - k3 * v3) >> dout;
         z += FRACMUL(b, d - z);
         x[i] = FRACMUL(cut, x[i]) + d - z;
     }
@@ -239,15 +260,17 @@ static void sag(int32_t *l, int32_t *r, const int32_t *hl,
 
     for (int i = 0; i < n; i++)
     {
-        int32_t m = (hl[i] < 0 ? -hl[i] : hl[i]) >> 1;
-        m += (hr[i] < 0 ? -hr[i] : hr[i]) >> 1;
+        int32_t m = to_s328(hl[i] < 0 ? -hl[i] : hl[i]) >> 1;
+        m += to_s328(hr[i] < 0 ? -hr[i] : hr[i]) >> 1;
         e += FRACMUL(m > e ? att : rel, m - e);
         if (e <= SAG_FROM)
             continue;
         int32_t over = (int32_t)(((int64_t)(e - SAG_FROM) * SAG_SPAN) >> 28);
         if (over > ONE28)
             over = ONE28;
-        int32_t g = ONE31 - FRACMUL(deep, over << 3);
+        /* deep times over, s0.31 by s3.28: over at full scale is 2^28, and
+         * shifted into s0.31 it would not fit */
+        int32_t g = ONE31 - (int32_t)(((int64_t)deep * over) >> 28);
         l[i] = FRACMUL(g, l[i]);
         if (r != l)
             r[i] = FRACMUL(g, r[i]);
@@ -364,6 +387,7 @@ static void valve_process(struct dsp_proc_entry *this,
     int32_t *x[2] = { buf->p32[0], buf->p32[nch - 1] };
     int count = buf->remcount;
 
+    fshift = buf->format.frac_bits - 28;
     while (count > 0)
     {
         steer();

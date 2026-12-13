@@ -1328,12 +1328,12 @@ size_t pcmbuf_get_bufsize(void)
     return pcmbuf_size;
 }
 
-/* Number of committed descriptors */
 unsigned int pcmbuf_chunks_played(void)
 {
     return chunks_played;
 }
 
+/* Number of committed descriptors */
 int pcmbuf_used_descs(void)
 {
     return pcmbuf_unplayed_bytes() / PCMBUF_CHUNK_SIZE;

@@ -26,8 +26,12 @@
    takes at the player's SLEEP_CURRENT_UA, within these bounds, or until the
    level has read that much below the highest it read in the sleep for
    SLEEP_DROP_TICKS, whichever comes first. The highest, not the first: the
-   level climbs back for a while once the player has stopped working. */
+   level climbs back for a while once the player has stopped working. The
+   level is read only once the sleep has run SLEEP_SETTLE_TICKS on battery:
+   off a charger the voltage reads high and sinks for a while with nothing
+   used. */
 #define SLEEP_AUTO_PERCENT     5
+#define SLEEP_SETTLE_TICKS     (30 * 60 * HZ)
 #define SLEEP_AUTO_MIN_HOURS   2
 #define SLEEP_AUTO_MAX_HOURS   24
 #define SLEEP_DROP_TICKS       (5 * 60 * HZ)
@@ -88,9 +92,9 @@ static long poweroff_ticks(void)
 }
 
 /* Auto's measured limit: true once the sleep has taken its share */
-static bool auto_share_spent(int level, long tick)
+static bool auto_share_spent(int level, long tick, long slept)
 {
-    if (poweroff_choice != 0 || level < 0)
+    if (poweroff_choice != 0 || level < 0 || slept < SLEEP_SETTLE_TICKS)
         return false;
     if (level > level_top)
         level_top = level;
@@ -260,7 +264,7 @@ static void asleep_step(long last_event, long tick)
     const long slept = tick - sleep_since;
     const long most = poweroff_ticks();
     const int level = battery_level();
-    const bool spent = auto_share_spent(level, tick);
+    const bool spent = auto_share_spent(level, tick, slept);
 
     if ((sleep_off_requested
          || (most >= 0 && slept >= most) || spent

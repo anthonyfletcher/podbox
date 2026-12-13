@@ -129,8 +129,20 @@ static int volume_follow(int volume)
     return cut + hearing_follow(volume, cut);
 }
 
+/* While the hearing test holds the codec's volume, the stages that follow
+ * the volume wait: the test sets its own and calls loudness_update() as it
+ * lets go */
+static bool volume_held;
+
+void volume_hold(bool held)
+{
+    volume_held = held;
+}
+
 void loudness_update(void)
 {
+    if (volume_held)
+        return;
     sound_set_dsp_gain_fn(volume_follow);
     sound_set_volume(volume_in_range());
 }

@@ -70,5 +70,9 @@ void dsp_sample_io_init(struct sample_io_data *this, unsigned int dsp_id) INIT_A
 bool dsp_sample_io_configure(struct sample_io_data *this,
                              unsigned int setting,
                              intptr_t *value_p);
+/* A mono source widened or narrowed as Hearing Correction comes on or off,
+ * mid-track: on the codec thread, before the input is tagged, so it takes
+ * the path a codec's own format change takes */
+void dsp_sample_io_follow_widen(struct sample_io_data *this);
 
 #endif /* DSP_SAMPLE_IO_H */

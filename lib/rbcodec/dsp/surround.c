@@ -175,7 +175,8 @@ static intptr_t surround_new_format(struct dsp_proc_entry *this,
 
     /* Stereo mode only */
     bool was_active = dsp_proc_active(dsp, DSP_PROC_SURROUND);
-    bool now_active = format->num_channels > 1;
+    bool now_active = format->num_channels > 1
+                      && dsp_get_stereo_mode(dsp) != STEREO_MONO;
     dsp_proc_activate(dsp, DSP_PROC_SURROUND, now_active);
 
     if (now_active)

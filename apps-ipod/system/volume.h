@@ -43,6 +43,9 @@ int volume_stepped(int vol, int steps);
 void loudness_enable(bool on);
 void loudness_set_reference(int reference);
 void loudness_update(void);
+/* The hearing test's hold on the codec's volume: loudness_update() does
+ * nothing while held */
+void volume_hold(bool held);
 
 /* Valve Drive: VALVE_DRIVE_FIXED, or VALVE_DRIVE_VOLUME to drive the Valve
  * Amp's curve by the volume as well */
