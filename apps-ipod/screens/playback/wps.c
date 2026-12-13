@@ -972,9 +972,13 @@ long gui_wps_show(void)
             storage_spin();
 
         /* The bar's blurred cover, a band per pass with a short wait between,
-         * so that leaving finds it done */
+         * so that leaving finds it done. With the light off, a panel that
+         * reads unlit needs only the clock and position, once a second: each
+         * partial update redraws the spectrum and bars whether or not they
+         * changed. */
         button = skin_wait_for_action(WPS, CONTEXT_WPS|ALLOW_SOFTLOCK,
-                                      sb_skin_prefilter() ? HZ/20 : HZ/5);
+                                      sb_skin_prefilter() ? HZ/20 :
+                                      is_backlight_on(false) ? HZ/5 : HZ);
 
         /* Exit if audio has stopped playing. This happens e.g. at end of
            playlist or if using the sleep timer. */
