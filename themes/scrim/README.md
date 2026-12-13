@@ -18,14 +18,6 @@ player, each with its full licence text beside it.
   - Noto Sans built from MicroNotoSans - a fork of Noto Sans by Evan Kenny aka [Dook](https://d00k.net/)
   - Copyright 2026 Micro Noto Sans Authors (https://github.com/D0-0K/MicroNotoSans)
   - SIL Open Font License, Version 1.1 — `LICENSE-Noto.txt`
-- Seven Fifteen (`24-seven-fifteen`)
-  - Copyright Douglas Vautour (https://burpyfresh.itch.io/seven-fifteen-font)
-  - Bundled with UnifontEX, a fork of GNU Unifont maintained by stgiga
-    (https://github.com/stgiga/UnifontEX), which draws the scripts Seven
-    Fifteen does not cover
-  - CC BY-SA 4.0; UnifontEX under the GPL v2 or later with the GNU font
-    embedding exception, or the SIL Open Font License 1.1 —
-    `LICENSE-Seven-Fifteen.txt`
 
 ## Screenshots
 
