@@ -60,6 +60,9 @@ enum
     Q_AUDIO_REMAKE_AUDIO_BUFFER, /* buffer needs to be reinitialized */
     /* -> audio */
     Q_AUDIO_LINE_IN_ART,        /* Now Playing's sound card picture */
+
+    /* stall watchdog -> audio */
+    Q_AUDIO_STALLED,            /* playing, but no sound has gone out */
 };
 
 /* (*) If you change these, you must check audio_clear_track_notifications

@@ -49,6 +49,9 @@ size_t pcmbuf_free(void);
 size_t pcmbuf_get_bufsize(void);
 int pcmbuf_used_descs(void);
 int pcmbuf_descs(void);
+/* Chunks handed to the output so far; it stands still while no sound goes
+ * out */
+unsigned int pcmbuf_chunks_played(void);
 
 /* Fading and channel volume control */
 void pcmbuf_fade(bool fade, bool in);

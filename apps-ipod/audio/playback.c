@@ -4590,6 +4590,56 @@ static void audio_on_audio_flush(void)
     }
 }
 
+/** Stall watchdog **/
+
+/* Playing with no sound gone out for this long is a stall: a link between
+ * the file and the output stopped without an error, and the player would
+ * stay Playing, and awake, until its battery ran out. A slow storage wake
+ * and a refill take seconds, not this. */
+#define STALL_SECONDS 60
+
+static struct timeout stall_tmo;
+static unsigned int stall_chunks;
+static int stall_quiet;
+
+/* Once a second, from the tick */
+static int stall_tick(struct timeout *tmo)
+{
+    unsigned int chunks = pcmbuf_chunks_played();
+
+    if (play_status != PLAY_PLAYING || ff_rw_mode || chunks != stall_chunks)
+    {
+        stall_chunks = chunks;
+        stall_quiet = 0;
+    }
+    else if (++stall_quiet == STALL_SECONDS)
+        audio_queue_post(Q_AUDIO_STALLED, 0);
+
+    (void)tmo;
+    return HZ;
+}
+
+/* Paused, so the screen says so and the player can sleep, with what each
+   link of the chain was doing in the playback log */
+static void audio_on_stalled(void)
+{
+    if (play_status != PLAY_PLAYING || ff_rw_mode)
+        return;     /* it moved on meanwhile */
+
+    struct mp3entry *id3 = id3_get(PLAYING_ID3);
+
+    debug_log(DEBUG_LOG_PLAYBACK, "stalled: no sound for %d s at %lu ms, "
+              "filling %d, output %d, pcm chunks %d, file left %ld, "
+              "buffered %lu, skip %d/%d: %s", STALL_SECONDS,
+              id3->elapsed, (int)filling,
+              (int)mixer_channel_status(PCM_MIXER_CHAN_PLAYBACK),
+              pcmbuf_used_descs(),
+              (long)buf_handle_remaining(ci.audio_hid),
+              (unsigned long)buf_used(), (int)skip_pending,
+              (int)codec_skip_pending, id3->path);
+    audio_on_pause(true);
+}
+
 /* Called by audio thread when playback is started */
 void audio_playback_handler(struct queue_event *ev)
 {
@@ -4645,6 +4695,11 @@ void audio_playback_handler(struct queue_event *ev)
         case Q_AUDIO_PAUSE:
             LOGFQUEUE("playback < Q_AUDIO_PAUSE");
             audio_on_pause(ev->data);
+            break;
+
+        case Q_AUDIO_STALLED:
+            LOGFQUEUE("playback < Q_AUDIO_STALLED");
+            audio_on_stalled();
             break;
 
         case Q_AUDIO_SKIP:
@@ -5554,4 +5609,5 @@ void INIT_ATTR playback_init(void)
     /* Set crossfade setting for next buffer init which should be about... */
     pcmbuf_request_crossfade_enable(global_settings.crossfade);
     audio_set_buffer_margin(global_settings.buffer_margin);
+    timeout_register(&stall_tmo, stall_tick, HZ, 0);
 }

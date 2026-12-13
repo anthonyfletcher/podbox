@@ -119,6 +119,8 @@ static unsigned int position_key = 1;
 static unsigned int pcmbuf_sampr = 0;
 
 static size_t chunk_ridx;
+/* pcmbuf_chunks_played(), counted by the PCM interrupt */
+static volatile unsigned int chunks_played;
 static size_t chunk_widx;
 
 static size_t pcmbuf_bytes_waiting;
@@ -830,6 +832,7 @@ static void pcmbuf_pcm_callback(const void **start, size_t *size)
     /*- Process the new one -*/
     if (index != chunk_widx && !fade_out_complete)
     {
+        chunks_played++;
         current_desc = desc = index_chunkdesc(index);
 
         *start = index_buffer(index);
@@ -1326,6 +1329,11 @@ size_t pcmbuf_get_bufsize(void)
 }
 
 /* Number of committed descriptors */
+unsigned int pcmbuf_chunks_played(void)
+{
+    return chunks_played;
+}
+
 int pcmbuf_used_descs(void)
 {
     return pcmbuf_unplayed_bytes() / PCMBUF_CHUNK_SIZE;
