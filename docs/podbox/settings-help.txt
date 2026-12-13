@@ -2473,8 +2473,9 @@ An action enabled here does its job without lighting the screen; one that is not
 lights the screen instead, and needs a second press.
 
 [action: Background Tasks]
-Shows what the player is doing in the background -- scanning, indexing, building
-thumbnails -- and how far along it is.
+The database, the art cache, the file index and the EQ fit, a card each: turn
+the wheel to move between them. A task at work is bright, with bars running
+across under its icon; an idle one is faint.
 
 The place to look when the disk is busy and nothing on screen says why.
 

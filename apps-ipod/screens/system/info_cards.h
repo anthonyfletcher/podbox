@@ -11,6 +11,7 @@
 #include "config.h"
 
 #define INFO_DETAIL_LEN     40
+#define INFO_GAUGE_RUNS     (-2)    /* dashes run along the bar */
 
 /* Where the overview and the nodes' line run, for the hooks */
 #if LCD_HEIGHT >= 240
@@ -29,7 +30,9 @@ struct info_card
     unsigned char icon;         /* glyph from 0x21 */
     const char *name;
     char detail[2][INFO_DETAIL_LEN];
-    int gauge;                  /* the bar filled 0..256; -1 for a plain one */
+    int gauge;                  /* the bar filled 0..256; -1 for a plain one;
+                                 * INFO_GAUGE_RUNS for work under way with
+                                 * no measure of how far */
     int gauge_base;             /* 0..256 dim before the fill; 0 for none */
 };
 

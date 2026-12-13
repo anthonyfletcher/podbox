@@ -74,6 +74,12 @@ Path's: `.build/fonts/mksysinfo.py <png-folder>`, in the order of `enum icon`
 in `screens/system/system_info.c`. The battery's two downloads are told
 apart by a suffix after the size: `_in` is the charging one.
 
+## `33-` and `20-bg-tasks.fnt`
+
+The card icons on the Background Tasks screen, made the same way:
+`.build/fonts/mkbgtasks.py <png-folder>`, in the order of `enum icon` in
+`screens/system/bg_task_info.c`.
+
 ## Licences
 
 Both faces are drawn from someone else's work, so the full licence text of
@@ -81,7 +87,8 @@ each sits beside them here and `bundle-theme.sh` puts it on the player with
 the fonts. Scrim carries the same two texts, but a theme is not a dependency:
 these have to stand on their own.
 
-- Material Design Icons (`NN-spun-badges`, `NN-signal-path`, `NN-system-info`)
+- Material Design Icons (`NN-spun-badges`, `NN-signal-path`, `NN-system-info`,
+  `NN-bg-tasks`)
   - Created by Google (https://fonts.google.com/icons)
   - Apache License Version 2.0 — `LICENSE-Material-Design-Icons.txt`
 - Noto Serif (`NN-noto-serif-figures`, `NN-noto-serif`)

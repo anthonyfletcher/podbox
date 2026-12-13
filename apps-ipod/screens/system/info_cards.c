@@ -11,7 +11,9 @@
  *
  * A card's node can be a gauge: when it is the current card, a bar under
  * it, apart from it by a gap, filled from the left, optionally after a base
- * in a second colour.
+ * in a second colour. A running gauge has dashes moving along it instead,
+ * and while it is the current card only that bar is redrawn, RUN_TICKS
+ * apart.
  *
  * The icons are a small RB12 file the screen names, read into a static
  * buffer and drawn through the alpha blitter, never through font_load():
@@ -57,6 +59,7 @@
 #define RING        2
 #define GAUGE_W     4           /* a gauge's bar */
 #define GAUGE_GAP   3           /* between the bar and the node above */
+#define RUN_DASH    8           /* a running gauge's dashes, and the gaps */
 #define DOT_SEL     4
 #define DOT         2
 #elif LCD_HEIGHT >= 176
@@ -67,6 +70,7 @@
 #define RING        2
 #define GAUGE_W     3
 #define GAUGE_GAP   2
+#define RUN_DASH    6
 #define DOT_SEL     3
 #define DOT         2
 #else
@@ -76,6 +80,7 @@
 #define RING        1
 #define GAUGE_W     2
 #define GAUGE_GAP   2
+#define RUN_DASH    4
 #define DOT_SEL     2
 #define DOT         1
 #endif
@@ -86,6 +91,8 @@
 #define SLIDE_TICKS (HZ * 24 / 100)     /* 240 ms */
 #define BUMP_TICKS  (HZ * 24 / 100)
 #define BUMP_PX     6
+#define RUN_SWEEP   (HZ * 2 / 5)        /* a dash moves on one dash and gap */
+#define RUN_TICKS   (HZ / 25)           /* between running-bar frames */
 
 struct info_cards_colours info_colours;
 
@@ -249,6 +256,24 @@ static void gauge_bar(int x, int y, int w, int base, int fill,
     lcd_fillrect(x, y, b, GAUGE_W);
 }
 
+/* A running gauge's bar: the track in the faint colour, dashes in colour
+ * moving left to right along it with the clock */
+static void run_bar(int x, int y, int w, unsigned colour)
+{
+    int period = 2 * RUN_DASH;
+    int d = x - period + current_tick % RUN_SWEEP * period / RUN_SWEEP;
+
+    lcd_set_foreground(info_colours.faint);
+    lcd_fillrect(x, y, w, GAUGE_W);
+    lcd_set_foreground(colour);
+    for (; d < x + w; d += period)
+    {
+        int a = MAX(d, x), b = MIN(d + RUN_DASH, x + w);
+        if (b > a)
+            lcd_fillrect(a, y, b - a, GAUGE_W);
+    }
+}
+
 void info_cards_dashed(int x1, int x2, int y, int dash)
 {
     for (int x = x1; x <= x2; x += 2 * dash)
@@ -365,7 +390,10 @@ static void draw_line(void)
         if (current)
         {
             int h = r - GAUGE_W - GAUGE_GAP;
-            if (c->gauge >= 0)
+            if (c->gauge == INFO_GAUGE_RUNS)
+                run_bar(x - h, INFO_LINE_Y + h + GAUGE_GAP + 1, 2 * h + 1,
+                        info_colours.gauge);
+            else if (c->gauge >= 0)
                 gauge_bar(x - h, INFO_LINE_Y + h + GAUGE_GAP + 1, 2 * h + 1,
                           c->gauge_base, c->gauge, info_colours.gauge);
             fill_square(x, INFO_LINE_Y, h, info_colours.accent);
@@ -416,6 +444,18 @@ static void draw(bool whole)
         lcd_update();
     else
         lcd_update_rect(0, BAND_TOP, LCD_WIDTH, BAND_H);
+}
+
+/* The current card's running bar alone, with the line at rest */
+static void draw_run(void)
+{
+    int x = info_cards_x(shown), h = R_SEL - GAUGE_W - GAUGE_GAP;
+    int y = INFO_LINE_Y + h + GAUGE_GAP + 1;
+
+    lcd_set_viewport(NULL);
+    lcd_set_drawmode(DRMODE_SOLID);
+    run_bar(x - h, y, 2 * h + 1, info_colours.gauge);
+    lcd_update_rect(x - h, y, 2 * h + 1, GAUGE_W);
 }
 
 /** motion **/
@@ -579,9 +619,14 @@ bool info_cards_screen(struct info_cards *s)
         }
         /* Still, the line is as drawn: redrawing it costs what this screen
          * measures */
+        bool runs = s->card[shown].gauge == INFO_GAUGE_RUNS;
         if (whole || moving || wait)
             draw(whole);
+        else if (runs)
+            draw_run();
         whole = false;
+        if (runs && (!wait || wait > RUN_TICKS))
+            wait = RUN_TICKS;
         if (mo.speak_at && !moving &&
             TIME_AFTER(current_tick, mo.speak_at + TALK_SETTLE))
             speak();

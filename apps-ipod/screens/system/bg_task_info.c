@@ -1,40 +1,66 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * A live view of the background work: the tag database, the artwork
- * thumbnail cache, the document and image index and the EQ fit.
+ * Background Tasks: the background work as info_cards.c's cards, one each
+ * for the tag database, the artwork thumbnail cache, the document and image
+ * index and the EQ fit. A task at work has dashes running along its bar,
+ * and its node and dot in the accent; an idle one's are faint. The
+ * database's commit is the one with a measure of how far, and fills its
+ * bar step by step instead.
  *
- * Everything shown is read from state the tasks keep anyway -- the EQ
- * fit's for the Background Task Log as much as for here -- and nothing here
- * runs when the screen is closed. The one thing deliberately *not* shown is
- * the database's current file: tc_stat.curentry is only held still long enough
- * to read if tagcache_screensync_enable() is on, and that makes the scanning
- * thread yield in a loop waiting for this screen to acknowledge every entry --
- * it would slow the scan down to the refresh rate to display it. The Debug
- * menu's Database Info screen does that; this one stays out of the way.
+ * Everything shown is read from state the tasks keep anyway, and nothing
+ * here runs when the screen is closed. Trap: the database's current file is
+ * not shown. tc_stat.curentry holds still to be read only under
+ * tagcache_screensync_enable(), which slows the scan to this screen's
+ * refresh; Debug > Database Info pays that, this screen does not.
+ *
+ * Parts, in order:
+ *   - the cards
+ *   - the screen
  ****************************************************************************/
 
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
+#include "string-extra.h"
 #include "config.h"
 #include "kernel.h"
-#include "lang.h"
-#include "widgets/list.h"
-#include "input/action.h"
+#include "rbpaths.h"
 #include "database/tagcache.h"
 #include "metadata/art_cache.h"
 #include "files/file_index.h"
 #include "system/bg_task.h"
 #include "screens/settings/eq_fit.h"
 #include "screens/settings/eq_correction.h"
+#include "info_cards.h"
 #include "bg_task_info.h"
 
-/* The database drives itself and is not ticked as a bg_task, so its state has
- * to be read from its own stat block rather than from bg_task_state(). */
+/** the cards **/
+
+/* Glyph order in the icon files, from 0x21 */
+enum icon
+{
+    IC_DATABASE, IC_ART, IC_FILES, IC_EQ_FIT, IC_COUNT
+};
+
+enum card
+{
+    C_DATABASE, C_ART, C_FILES, C_EQ_FIT, C_COUNT
+};
+
+#if LCD_HEIGHT >= 176
+#define ICON_PATH   ROCKBOX_DIR "/fonts/33-bg-tasks.fnt"
+#else
+#define ICON_PATH   ROCKBOX_DIR "/fonts/20-bg-tasks.fnt"
+#endif
+
+static struct info_card card[C_COUNT];
+static bool running[C_COUNT];
+
+/* The database drives itself and is not ticked as a bg_task, so its state
+ * is read from its own stat block rather than from bg_task_state() */
 static const char *tagcache_state(const struct tagcache_stat *stat)
 {
-    if (stat->commit_step > 0)
-        return "Committing";
     if (stat->scanning)
         return "Scanning";
     if (stat->loading)
@@ -46,148 +72,160 @@ static const char *tagcache_state(const struct tagcache_stat *stat)
     return "Idle";
 }
 
-static void add_tagcache_lines(void)
+static void database_card(struct info_card *c)
 {
     struct tagcache_stat *stat = tagcache_get_stat();
+    struct tagcache_marks marks;
+    int tracks = stat->total_entries;
 
-    simplelist_addline("Database: %s", tagcache_state(stat));
-
+    c->name = "Database";
+    c->icon = IC_DATABASE;
+    running[C_DATABASE] = stat->commit_step > 0 || stat->scanning ||
+                          stat->loading || !stat->initialized;
+    c->gauge = running[C_DATABASE] ? INFO_GAUGE_RUNS : -1;
     if (stat->commit_step > 0)
-        simplelist_addline("  Step %d of %d", stat->commit_step,
-                           tagcache_get_max_commit_step());
+    {
+        int max = tagcache_get_max_commit_step();
+        if (max > 0)
+            c->gauge = stat->commit_step * 256 / max;
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "Committing, step %d of %d",
+                 stat->commit_step, max);
+    }
+    /* processed_entries counts every file and directory walked, against a
+     * total that is the track count: the two make no percentage */
+    else if (tagcache_is_busy())
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %d processed",
+                 tagcache_state(stat), stat->processed_entries);
+    else
+        strlcpy(c->detail[0], tagcache_state(stat), INFO_DETAIL_LEN);
 
     /* The entry count keeps every track that has left the player, flagged
-     * deleted so its plays come back with it: a file retagged and synced
-     * again is a new entry beside its old one. Only the RAM copy can count
-     * them. */
+     * deleted so its plays come back with it; only the RAM copy can count
+     * them. Anything but in RAM means searches have fallen back to the
+     * disk, slowly and without saying so. */
+    tagcache_get_marks(&marks);
+    if (marks.deleted_ct > 0 && marks.deleted_ct <= tracks)
+        tracks -= marks.deleted_ct;
+    snprintf(c->detail[1], INFO_DETAIL_LEN, "%d tracks, %s", tracks,
+             tagcache_is_in_ram() ? "in RAM" : "on disk");
+    if (marks.deleted_ct > 0)
     {
-        struct tagcache_marks marks;
-        int tracks = stat->total_entries;
-
-        tagcache_get_marks(&marks);
-        if (marks.deleted_ct > 0 && marks.deleted_ct <= tracks)
-            tracks -= marks.deleted_ct;
-        simplelist_addline("  Tracks found: %d", tracks);
-        if (marks.deleted_ct > 0)
-            simplelist_addline("  Deleted entries: %d", (int)marks.deleted_ct);
+        size_t n = strlen(c->detail[1]);
+        snprintf(c->detail[1] + n, INFO_DETAIL_LEN - n, ", %d deleted",
+                 (int)marks.deleted_ct);
     }
-
-    /* Whether searches are answered from memory or the disk. It falls back
-     * silently and everything merely gets slow, which is a bad way to find
-     * out -- the database is under a megabyte for a normal library, so on
-     * this player anything but "in RAM" means something is wrong. */
-    simplelist_addline("  Storage: %s",
-                       tagcache_is_in_ram() ? "in RAM" : "on disk");
-
-    /* Only meaningful mid-scan; processed_entries is left over otherwise. No
-     * percentage: it is a count of every file and directory walked, against a
-     * total that is the track count, so the two do not divide into anything. */
-    if (tagcache_is_busy())
-        simplelist_addline("  Processed: %d", stat->processed_entries);
 }
 
-static void add_art_cache_lines(void)
+static void art_card(struct info_card *c)
 {
-    struct art_cache_counts c;
+    struct art_cache_counts n;
     const char *dir = art_cache_activity();
 
-    art_cache_get_counts(&c);
+    c->name = "Art Cache";
+    c->icon = IC_ART;
+    running[C_ART] = art_cache_task.running;
+    c->gauge = running[C_ART] ? INFO_GAUGE_RUNS : -1;
+    snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %d entries covered",
+             bg_task_state(&art_cache_task), art_cache_task.done_marks.entries);
 
-    simplelist_addline("Art cache: %s", bg_task_state(&art_cache_task));
-    simplelist_addline("  Covered: %d entries", art_cache_task.done_marks.entries);
-
+    /* The counts are zero until a pass has run this boot, and describe
+     * that pass */
+    art_cache_get_counts(&n);
     if (dir[0])
-        simplelist_addline("  Now: %s", dir);
-
-    /* Zero until a pass has run this boot; the counts describe that pass. */
-    if (c.albums || c.artists)
-    {
-        simplelist_addline("  Albums: %d seen, %d art", c.albums, c.album_art);
-        simplelist_addline("  Artists: %d seen, %d art", c.artists,
-                           c.artist_art);
-    }
+        strlcpy(c->detail[1], dir, INFO_DETAIL_LEN);
+    else if (n.albums || n.artists)
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "Art: %d/%d albums, %d/%d "
+                 "artists", n.album_art, n.albums, n.artist_art, n.artists);
 }
 
-/* A .request task on the shared thread, with triggers of its own and none of
- * the ranked tasks' state, so its state comes from the walk rather than from
- * bg_task_state(). */
-static void add_file_index_lines(void)
+/* A whole-disk walk has no total to count against: where it has got to is
+ * the whole of its progress */
+static void files_card(struct info_card *c)
 {
-    const char *dir = file_index_activity();
     int docs, images, games;
 
     file_index_counts(&docs, &images, &games);
-
-    simplelist_addline("File Index: %s", file_index_state());
-
-    /* Zero until a pass has run this boot; the lists on disk may be older. */
+    c->name = "File Index";
+    c->icon = IC_FILES;
+    running[C_FILES] = file_index_is_busy();
+    c->gauge = running[C_FILES] ? INFO_GAUGE_RUNS : -1;
+    if (running[C_FILES])
+    {
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %d found",
+                 file_index_state(), docs + images + games);
+        strlcpy(c->detail[1], file_index_activity(), INFO_DETAIL_LEN);
+        return;
+    }
+    strlcpy(c->detail[0], file_index_state(), INFO_DETAIL_LEN);
+    /* Zero until a pass has run this boot; the lists on disk may be older */
     if (docs || images || games)
-        simplelist_addline("  Found: %d documents, %d images, %d games",
-                           docs, images, games);
-
-    /* A whole-disk walk has no total to count against, so where it has got to
-     * is the whole of the progress there is. */
-    if (dir[0])
-        simplelist_addline("  Now: %s", dir);
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "%d documents, %d images, "
+                 "%d games", docs, images, games);
 }
 
 /* Headphone Correction's fit, which runs on the shared thread too and
  * holds the CPU boosted while it does */
-static void add_eq_fit_lines(void)
+static void eq_fit_card(struct info_card *c)
 {
     struct eq_fit_status s;
 
     eq_correction_status(&s);
+    c->name = "EQ Fit";
+    c->icon = IC_EQ_FIT;
+    running[C_EQ_FIT] = s.phase == EQ_FIT_FITTING;
+    c->gauge = running[C_EQ_FIT] ? INFO_GAUGE_RUNS : -1;
     if (s.phase == EQ_FIT_FITTING)
-        simplelist_addline("EQ Fit: Fitting %d bands, %ld s", s.bands,
-                           (current_tick - s.since) / HZ);
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "Fitting %d bands, %ld s",
+                 s.bands, (current_tick - s.since) / HZ);
+    else if (s.phase == EQ_FIT_SETTLING)
+        strlcpy(c->detail[0], "Waiting for changes to settle",
+                INFO_DETAIL_LEN);
     else
-        simplelist_addline("EQ Fit: %s", s.phase == EQ_FIT_SETTLING ?
-                           "Waiting for changes to settle" : "Idle");
-    if (s.last_in)
-    {
-        if (s.last_out > 0)
-            simplelist_addline("  Last: %d bands to %d%s in %ld.%ld s",
-                               s.last_in, s.last_out,
-                               s.last_vs ? " with Virtual Speakers" : "",
-                               s.last_ms / 1000, s.last_ms % 1000 / 100);
-        else
-            simplelist_addline("  Last: %d bands, %s after %ld.%ld s",
-                               s.last_in, s.last_overtime ? "given up" :
-                               s.last_out == EQ_FIT_ABORTED ? "stopped" :
-                               "no close fit",
-                               s.last_ms / 1000, s.last_ms % 1000 / 100);
-    }
-    simplelist_addline("  Fits kept: %d", s.kept);
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "Idle, %d fits kept", s.kept);
+
+    if (!s.last_in)
+        return;
+    if (s.last_out > 0)
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "Last: %d to %d bands, "
+                 "%ld.%ld s", s.last_in, s.last_out, s.last_ms / 1000,
+                 s.last_ms % 1000 / 100);
+    else
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "Last: %d bands, %s, %ld.%ld s",
+                 s.last_in, s.last_overtime ? "given up" :
+                 s.last_out == EQ_FIT_ABORTED ? "stopped" : "no close fit",
+                 s.last_ms / 1000, s.last_ms % 1000 / 100);
 }
 
-static int bg_task_info_callback(int action, struct gui_synclist *lists)
+/** the screen **/
+
+static struct info_cards screen;
+
+static void collect(void)
 {
-    (void)lists;
+    static void (*const make[C_COUNT])(struct info_card *) = {
+        database_card, art_card, files_card, eq_fit_card,
+    };
 
-    simplelist_reset_lines();
+    for (int i = 0; i < C_COUNT; i++)
+    {
+        card[i].detail[0][0] = card[i].detail[1][0] = '\0';
+        card[i].gauge_base = 0;
+        make[i](&card[i]);
+    }
+    screen.count = C_COUNT;
+}
 
-    add_tagcache_lines();
-    add_art_cache_lines();
-    add_file_index_lines();
-    add_eq_fit_lines();
-
-    if (action == ACTION_NONE)
-        return ACTION_REDRAW;
-
-    return action;
+static unsigned task_colour(int i)
+{
+    return running[i] ? info_colours.accent : info_colours.faint;
 }
 
 bool bg_task_info_screen(void)
 {
-    struct simplelist_info info;
-
-    simplelist_info_init(&info, "Background Tasks", 0, NULL);
-    info.action_callback = bg_task_info_callback;
-    info.scroll_all = true;
-    /* Twice a second. The tasks tick every five, so nothing here changes
-     * faster than that, and a status screen is not worth a redraw per tick. */
-    info.timeout = HZ / 2;
-
-    return simplelist_show_list(&info);
+    screen = (struct info_cards){
+        .icon_file = ICON_PATH, .icon_count = IC_COUNT,
+        .card = card,
+        .collect = collect, .colour = task_colour,
+    };
+    return info_cards_screen(&screen);
 }
