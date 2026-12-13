@@ -6,7 +6,7 @@
 </h1>
 
 **PodBox is Rockbox, reworked for the iPod Classic and iPod Video, and for the iPod 4G's
-greyscale screen.** Album covers and artist
+greyscale screen. It runs on the HiFi Walker H2 too.** Album covers and artist
 photos sit beside every list, and the whole interface takes its colours from whatever is
 playing.
 
@@ -23,15 +23,18 @@ audiobook, read eBooks, and play games made for the click wheel - all on the pla
 # Quick start
 
 1. Check you have an iPod Classic (6th or 7th generation), an iPod Video (5th or 5.5th
-   generation) or an iPod 4G with a greyscale screen, with the Rockbox bootloader installed
+   generation), an iPod photo or color, or an iPod 4G with a greyscale screen, with the
+   Rockbox bootloader installed
 2. Coming from Rockbox or RockPod? Read [what changes](#coming-from-rockbox-or-rockpod) first
-3. Download `rockbox-ipod6g.zip` (Classic), `rockbox-ipodvideo-5g.zip` (Video) or
-   `rockbox-ipod4g.zip` (4G) from the
-   [latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest)
+3. Download your iPod's zip from the
+   [latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest): see the
+   [iPod install guide](docs/podbox/ipod-install-guide.md) for which
 4. Unzip it into the root of the iPod's disk, so that the `.rockbox` folder sits alongside your
    music, and eject
 
-The full steps are under [Installation](#installation).
+On a HiFi Walker H2, follow the [H2 guide](docs/podbox/h2-guide.md) instead.
+
+---
 
 # Features
 
@@ -75,7 +78,7 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
   - In Auto, the art follows how you got to the track: through `Music > Artist` shows the
     artist, through `Music > Album` shows the album
 - Trim noise such as "(feat. ...)", "[Live]" or "- 2021 Remaster" from names on the Now Playing
-  screen
+  screen and in the Playback Report
   - Off by default. `Settings > Appearance > Now Playing Screen > Trim Titles`
   - Add your own patterns in `.rockbox/library/user/trim.txt`, which an update leaves alone
 - Choose what Select, Menu, a long press of Play, and Select and Play together do on the Now
@@ -96,6 +99,9 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
 - Slide from screen to screen, as an iPod does: into menus, lists and Now Playing, and back
   - `Settings > Appearance > Interface Elements > Screen Transitions`. Off by default; a theme
     can turn it on, as iClassic Square does, and a change you make is kept with the theme
+- Warm the screen at night, or show it in black and white, whatever the theme draws
+  - `Settings > Appearance > Screen Colour`: `Night`, `Auto Night` between the times you set,
+    or `Black and White`. Not on the iPod 4G, whose screen is grey already
 - Hold `Select` on a track, folder or file and select `Select...`
   - Click `Select` to tick or untick a row; hold `Select` and turn the wheel to tick a run of
     rows, and turn back to untick them
@@ -104,6 +110,8 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
     them out; in `Files`, `Cut`, `Copy` and `Delete`
   - `Menu` leaves without doing anything
 - `Back` and `Menu` behave the same way in every menu
+  - To have `Menu` go back one level, as a stock iPod's does, set
+    `Settings > System > Menu Button` to `Back`
 - Open the settings menus and Music lists on the row you last left, and the main menu on its
   first row
   - Off by default. `Settings > Appearance > Menus > Remember List Positions` and
@@ -155,6 +163,8 @@ random and shuffled albums, playback history, and listening progress**
 - See an album's cover, artist, year, track count and length above its tracks
   - Theme dependent. Scrim shows it, and `Album Header` in its Theme Options turns it off
   - An album on several discs numbers each disc from 1: 1-1, 1-2, then 2-1
+- Adding a track to a saved playlist that already holds it asks first; adding an album, folder or
+  selection leaves out the tracks already there and says how many
 - Rate a track, or every track of an album, from 0 to 10
   - Hold `Select` on it and select `Set Song Rating` or `Set Album Rating`
 - Choose a track while the queue plays and pick `Play Now`: it plays at once, and the rest of
@@ -498,6 +508,11 @@ albums, the songs you skip, and earned achievements**
   - **Skips** - the share of plays you skipped, the songs you skip most, and your most-played
     songs that you have never skipped. A play counts as skipped if you stopped it after
     5 seconds but before half the song (or 4 minutes) had played
+  - **Year vs Year** - with a year on screen, your minutes, plays and different tracks against
+    the year before, both years' top artist, album and song side by side, and the song you
+    skipped most in each. While the year is still running, the year before is counted only
+    up to the same date. It appears once your history has plays in the year
+    before
   - **Achievements** - over 300 badges for milestones in minutes, plays, skips, the number of
     different songs, artists and albums, night listening, streaks and record days. Each shows
     the date you earned it, and the next badge in each series shows how close you are.
@@ -511,6 +526,8 @@ albums, the songs you skip, and earned achievements**
 - `Play` on an artist, album or song plays it: all of an artist's tracks, an album in order, or
   the one song
 - Hold `Menu` to choose a year or All Time, and for the settings
+  - `Save Top 100 as Playlist` saves the 100 songs you played most in the year on screen as a
+    playlist, `Top 100 2026` or `Top 100 All time`, replacing the one saved before
 
 </details>
 
@@ -583,6 +600,9 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
 - Keep the bass when you turn the volume down: Loudness Compensation lifts it by as much as
   your ears lose below the volume you usually play loud at
   - Off by default. `Settings > Sound > Loudness Compensation` and `Reference Volume`
+- Give the music the warmth of a valve amplifier, or the sound of a record with its surface
+  noise
+  - `Settings > Sound > Effects > Valve Amp` and `Effects > Vinyl`, both off by default
 - Sound Profiles save the whole sound setup but the volume, one per pair of headphones, and a
   Now Playing button switches between them
   - `Settings > Sound > Sound Profiles`
@@ -602,6 +622,8 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
     `Settings > Sound > Equalizer > EQ Presets`
   - Boosting does not clip: Auto Headroom (on by default) turns the equalizer down by its
     highest boost, and shows by how much
+  - `Fewer Filters` and `Light Rounding`, under `Equalizer`, make a curve cheaper to play
+    without changing what you hear. Both off by default
 - Correct your headphones with AutoEq: a correction plays under your own EQ, so presets and
   Edit EQ change only your bands, and the two are fitted into ten bands so they cost no more
   than a full EQ curve
@@ -667,6 +689,8 @@ scores and achievements**
 - Hold `Menu` to pause: the game's settings, its high scores and help, and the music's
   controls. `Menu` there goes back to the game
   - Turn `Game Sound` off in `Settings` to hear only your music
+  - On the iPod photo, `Fill Screen` there stretches the game to the screen's width, on by
+    default; turn it off for sharp pixels in a smaller picture
 - See every game's best scores and achievements in `Arcade > High Scores`
 - Remove the Arcade from the main menu with `Settings > Appearance > Menus > Edit Main Menu`
 
@@ -749,6 +773,9 @@ reads the menus and your library's names, and documents read aloud**
   - Choose how fast it speaks with `Speech Rate`
 - Hear what you are typing: each letter as you choose it, and the whole text when you hold
   `Select`
+- What you type is saved in word case, so HALLOWEEN becomes Halloween
+  - On by default. Turn it off for names in capitals with
+    `Settings > System > Language & Text > Capitalise Words`
 - Hear a list's title as you go into it
   - `Settings > System > Language & Text > Voice > Say List Titles`
 - Hear each new track's title and artist, over the music or with the music paused
@@ -789,8 +816,11 @@ music**
 - The iPod sleeps instead of switching off: left idle, or with Play held for about 3 seconds,
   the screen goes dark and everything stays in memory, so any button wakes it where it was, with
   no start-up
+  - On Now Playing, holding Play does the `Long Press Play Action` instead, and sleeps only
+    when that is `Stop`
   - `Settings > Battery & Power > Sleep After` sets how long it waits, and `Turn Off After Sleep`
-    how long it may sleep on battery before it switches off
+    how long it may sleep on battery before it switches off. `Auto`, the default, switches off
+    once a sleep has used 5% of the battery
 - Album and artist lists come straight from the database held in memory, so Album Covers, the
   charts and Random Album open quickly
 - The database loads into memory about five times faster at start-up
@@ -804,29 +834,25 @@ music**
 
 # Installation
 
-## Does it run on my iPod?
+## Does it run on my player?
 
-| iPod | Generation | Years |
-|---|---|---|
-| **iPod 4G**, greyscale screen | 4th gen | 2004 |
-| **iPod Video** | 5th / 5.5th gen | 2005–2006 |
-| **iPod Classic** | 6th / 7th gen | 2007–2014 |
+| Player | Generation | Years | Install guide |
+|---|---|---|---|
+| **iPod 4G**, greyscale screen | 4th gen | 2004 | [iPod](docs/podbox/ipod-install-guide.md) |
+| **iPod photo** / iPod color | 4th gen, colour screen | 2004–2005 | [iPod](docs/podbox/ipod-install-guide.md) |
+| **iPod Video** | 5th / 5.5th gen | 2005–2006 | [iPod](docs/podbox/ipod-install-guide.md) |
+| **iPod Classic** | 6th / 7th gen | 2007–2014 | [iPod](docs/podbox/ipod-install-guide.md) |
+| **HiFi Walker H2** | firmware V1.1 to V2.4 | — | [H2](docs/podbox/h2-guide.md) |
+| **AIGO Eros Q, Surfans F20** | firmware V1.8 to V2.2; V2.2 to V3.4 | — | [H2](docs/podbox/h2-guide.md) |
 
-Nothing else — not the iPod photo (coming soon), Nano, Mini, Shuffle or Touch. If you have one of those,
+Nothing else — not the Nano, Mini, Shuffle or Touch. If you have one of those,
 you want [Rockbox](https://www.rockbox.org) itself, which supports 80+ players.
 
-### On the iPod 4G
-
-<img src="docs/podbox/images/ss_grid_ipod4g.png" alt="PodBox on the iPod 4G: the main menu and Now Playing"/>
-
-The 4G runs the same PodBox, drawn for its 160x128 screen in four greys, black on white.
-
-- **Two themes made for it come in its zip**: Scrim 160, which it starts on, and iClassic 160.
-  Themes made for the colour iPods do not fit its screen
-- **Covers are drawn in the four greys.** `Settings > Appearance > Interface Elements >
-  Art Dithering` chooses how: Smooth, Pattern or Classic
-- **`Settings > Appearance > Contrast`** sets how dark the screen draws
-- **The screen is slow to change**, so moving things smear: this impacts games
+The iPod 4G and iPod photo each come with themes drawn for their screens:
+[the 4G's](themes/README.md#ipod-4g-160x128-greyscale) and
+[the photo's](themes/README.md#ipod-photo-220x176). The H2 shares the Classic's screen
+size and its themes; [the H2 guide](docs/podbox/h2-guide.md#how-it-differs-from-the-ipods)
+lists where it differs.
 
 ## Coming from Rockbox or RockPod
 
@@ -844,45 +870,15 @@ The 4G runs the same PodBox, drawn for its 160x128 screen in four greys, black o
 - **A player synced by iTunes** keeps the click-wheel games' sounds out of the library, with
   `Settings > Library > Database > Skip iPod Games` (on by default)
 
-## Installing PodBox
+## Installing, updating and going back
 
-> **New to Rockbox?** A player that has never run Rockbox needs its bootloader installed once
-> first. That is a separate step, not covered here: follow the
-> [Rockbox installation guide](https://www.rockbox.org/manual.shtml) for your model. If you
-> already run Rockbox or RockPod, skip this.
-
-Download the zip for your player from the
-[latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest) —
-`rockbox-ipod6g.zip` for the Classic, `rockbox-ipodvideo-5g.zip` for the Video,
-`rockbox-ipod4g.zip` for the 4G — and unzip it into the root of the iPod's disk, so that the
-`.rockbox` folder sits alongside your music.
-
-The zips include three Windows tools (see [First run](#first-run)). If your browser or
-antivirus blocks them, the `-no-tools` zips are the same without them.
-
-> **Optional, on the iPod Classic and iPod Video: the PodBox bootloader.** With it the player
-> starts PodBox even when the hold switch is on, and holding Menu as it starts gives you
-> Apple's firmware. Download `podbox-bootloader.zip` from the
-> [Bootloader release](https://github.com/anthonyfletcher/podbox/releases/tag/Bootloader),
-> unzip it on a Windows PC and follow its `README.txt`. It installs over the
-> Rockbox bootloader.
+Each player's guide has the steps, and how to update and go back:
+the [iPod install guide](docs/podbox/ipod-install-guide.md) and the
+[H2 guide](docs/podbox/h2-guide.md).
 
 To try PodBox before installing it, the
 [Simulator release](https://github.com/anthonyfletcher/podbox/releases/tag/Simulator) runs it in
 a window on a Windows PC.
-
-## Updating
-
-Copy the iPod's `.rockbox` folder to your computer first, then unzip the new release over the
-old one. Your settings, library database, play counts and places in books are kept: the zip
-contains none of them.
-
-## Going back
-
-- **To Rockbox:** delete `.rockbox` and install Rockbox as its own guide says, or put back the
-  copy you made before installing PodBox
-- **To Apple's firmware, for one start:** slide the hold switch on as the iPod starts, or with
-  the PodBox bootloader, hold `Menu`
 
 # Setting up your music library
 
@@ -1037,7 +1033,9 @@ The tools are for Windows only. On a Mac or Linux, leave the player to do the wo
 1. **`database_pb.exe`** builds the database. It does what
    `Settings > Library > Maintenance > Update Database` does, keeping play counts, ratings and
    positions; `database_pb.exe --rebuild` does what `Rebuild Database` does. When you eject the
-   iPod it restarts itself to load the new database.
+   iPod it restarts itself to load the new database. `database_pb.exe --export` does what
+   `Export Modifications` does: it writes your play counts and ratings to
+   `.rockbox/database_changelog.txt` and changes nothing else.
 2. **`artcache_pb.exe`** builds the art cache - run it after `database_pb.exe` if you have added
    music. It does what `Update Art Cache` does, and `artcache_pb.exe --rebuild` what
    `Rebuild Art Cache` does.
@@ -1047,15 +1045,18 @@ The tools are for Windows only. On a Mac or Linux, leave the player to do the wo
 
 # Installing themes
 
-PodBox comes with two themes, in the zip you install: Scrim, which it starts on and which gets
-the most out of it, and iClassic Square. Pick one under `Settings > Appearance > Load Theme`. Any
-Rockbox theme works too, but without changes it will not show dynamic colours or art in lists.
+PodBox comes with two themes for each player, in the zip you install: a Scrim, which it starts on
+and which gets the most out of it, and an iClassic. Pick one under
+`Settings > Appearance > Load Theme`. Any Rockbox theme works too, but without changes it will not
+show dynamic colours or art in lists.
 
 <img src="docs/podbox/images/ss_grid_iclassic.png" alt="iClassic Square: the main menu and Now Playing"/>
 
-- [iClassic Square](themes/iclassic_square/README.md) - classic, dark and light, on the
-  iPod Classic and iPod Video
-- [iClassic 160](themes/iclassic160/README.md) - on the iPod 4G, beside Scrim 160
+| Player | Themes |
+|---|---|
+| iPod Classic, iPod Video | [Scrim](themes/scrim/README.md), [iClassic Square](themes/iclassic_square/README.md) - classic, dark and light |
+| iPod photo | [Scrim 220](themes/scrim220/README.md), [iClassic 220](themes/iclassic220/README.md) - classic, dark and light |
+| iPod 4G | [Scrim 160](themes/scrim160/README.md), [iClassic 160](themes/iclassic160/README.md) |
 
 They are updated with PodBox itself, so there is nothing extra to download.
 
@@ -1081,10 +1082,7 @@ what a theme can do on PodBox that it cannot on stock Rockbox.
 
 # Connectivity
 
-Everything below works on the iPod Video and the iPod Classic, apart from the earphone
-remote (see [Headphones](#headphones)), but it has been tested with only a small number
-of accessories. The iPod 4G has all of it too, but only docks have been tested on it so far.
-If you'd like to help with testing, please follow
+Each kind of connection below lists the players it works on. If you'd like to help with testing, please follow
 [this guide](docs/podbox/connectivity-testing-guide.md).
 
 The USB and accessory settings below are under `Settings > System`, and some are shown only with
@@ -1098,6 +1096,7 @@ Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays throu
 - Tested on Windows, macOS, Ubuntu and iOS
 - `Settings > System > USB > USB Sound Card` - off by default; turning it on can need a restart
 - The click wheel sets the iPod's volume while the computer plays through it
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, HiFi Walker H2
 
 ### USB Host
 
@@ -1114,6 +1113,7 @@ headphone amp or DAC, which does the conversion instead of the iPod.
 - A DAC also works through a USB hub; the iPod uses the first device it finds on the hub
 - Where the DAC has its own volume control, the iPod's volume sets it, so the music reaches
   the DAC bit for bit at any volume
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, HiFi Walker H2
 
 ### Docks and Receivers
 
@@ -1134,12 +1134,15 @@ and play your library from its own screen and remote
   the accessory offers them, sorted the way the Music menu sorts them
 - `Settings > System > Accessories > Accessory Browsing` sets how many songs a list can hold -
   10,000 by default.
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, and the
+  HiFi Walker H2 on a receiver's USB socket
 
 Your iPod can mirror its screen on a TV - through a dock with a video output
 - `Settings > System > Accessories > TV Out > Turn On` - always off after a restart
 - `Size` - `1x` (sharp, in the middle of the TV) or `2x` (fills most of it)
 - `Standard` - PAL or NTSC, iPod Video only
 - On an iPod Video the iPod's own screen goes black while it's on
+- Compatible with: iPod Classic, iPod Video
 
 ### Modern Cars
 
@@ -1160,6 +1163,8 @@ speaks iAP2, the protocol an iPhone uses, and the car plays it as a USB media so
   `Prefer Image File` send the original image - sharper, but slower to appear and more work for an iPod Video.
   Only JPEGs under 512 KB are sent as they are. A dock or older car gets the art cache's cover
   whichever is chosen; `Off` sends no cover to anything
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo,
+  HiFi Walker H2
 
 A car stereo that plays music from USB drives, but does not see the iPod, may read it with
 `Settings > System > USB > USB Mode` set to `Drive Only`. Docks and cars that play from the iPod
@@ -1169,13 +1174,13 @@ over USB do not work until it is set back.
 
 <img src="docs/podbox/images/conn_remote.svg" alt="Controlling the iPod from the earphone remote"/>
 
-You can control your iPod using the earphone remote (supported on the iPod Classic
-120GB - Late 2008 and 160GB - Late 2009 thin versions only)
+You can control your iPod using the earphone remote for some specific versions.
 - Works on all types of headphones - not just the Apple earpods.
 - Click for play/pause, two clicks for the next track, three for the previous
   one, and the volume buttons
 - Always on. The multi-click skips are `Settings > System > Accessories > Remote Track Skip`, on
   by default; turning it off makes play/pause react quicker
+- Compatible with: iPod Classic 120GB (Late 2008) and 160GB (Late 2009)
 
 ---
 
@@ -1228,15 +1233,13 @@ Built on the work of:
 - the [RockPod](https://github.com/nuxcodes/rockpod) project (Nux Li: aka [@nuxcodes](https://github.com/nuxcodes)),
   the starting point for the app layer, the iPod hardware work in `firmware/`, and much of
   the serial accessory protocol
-- the [rockbox-h2-bluetooth](https://github.com/BlackIsBlack/rockbox-h2-bluetooth) project
-  (Skye Green and Cameron), the HiFi Walker H2's Bluetooth: Espressif's Bluedroid stack
-  ported to Rockbox, the SBC, aptX, aptX HD and LDAC encoders, and the Bluetooth app
 
 ## Other credits
 
 ### Themes
 
-- iClassic Square (and its Dark and Light versions, and iClassic 160 for the iPod 4G)
+- iClassic Square (and its Dark and Light versions, iClassic 160 for the iPod 4G and iClassic 220
+  for the iPod photo)
   - Created by: Humberto Santana
   - Licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.en)
 
@@ -1255,15 +1258,6 @@ its own `.rockbox/fonts/`. The links below point at one copy of each.
   - Copyright 2026 Micro Noto Sans Authors (https://github.com/D0-0K/MicroNotoSans)
   - Licensed under the SIL Open Font License, Version 1.1 —
     [full text](themes/scrim/.rockbox/fonts/LICENSE-Noto.txt)
-- Seven Fifteen Font
-  - Copyright Douglas Vautour (https://burpyfresh.itch.io/seven-fifteen-font)
-  - Bundled together with UnifontEX, a fork of GNU Unifont maintained by stgiga
-    (https://github.com/stgiga/UnifontEX), which draws the scripts Seven Fifteen
-    does not cover
-  - Seven Fifteen licensed under CC BY-SA 4.0; UnifontEX under the GNU General
-    Public License version 2 or later with the GNU font embedding exception, or
-    the SIL Open Font License version 1.1 —
-    [full text](themes/scrim/.rockbox/fonts/LICENSE-Seven-Fifteen.txt)
 - Galmuri Font, the iPod 4G themes' text font
   - Copyright 2019-2025 Lee Minseo (https://github.com/quiple/galmuri)
   - Licensed under the SIL Open Font License, Version 1.1 —
@@ -1328,6 +1322,27 @@ layouts and behaviour to support the iAP2 development. Which fact came from wher
   Report 7948 (Elovitz, Johnson, McHugh and Shore, 1976), in John A. Wasser's public-domain
   transcription
   - How the words the dictionary lacks are said
+
+### Bluetooth (HiFi Walker H2)
+
+- rockbox-h2-bluetooth by BlackIsBlack (https://github.com/BlackIsBlack/rockbox-h2-bluetooth),
+  GPL v2 or later
+  - The Bluetooth stack ported to Rockbox (first offered to Rockbox as Gerrit change 7384),
+    the H2's radio start-up, and the Bluetooth app: pairing, A2DP, AVRCP and the headphones'
+    battery
+- Bluedroid, from Espressif's ESP-IDF (https://github.com/espressif/esp-idf), with its SBC encoder
+  - Copyright Espressif Systems, and the Android Open Source Project and Broadcom for Bluedroid
+  - Licensed under the Apache License Version 2.0 — [full text](docs/LICENSES)
+- LDAC encoder (libldac) from the Android Open Source Project
+  - Copyright Sony Corporation
+  - Licensed under the Apache License Version 2.0 — [full text](docs/LICENSES)
+- aptX and aptX HD encoders from the Android Open Source Project
+  - Copyright the Android Open Source Project
+  - Licensed under the Apache License Version 2.0 — [full text](docs/LICENSES)
+- MicroBCSP (ubcsp), which starts the radio of the H2's hardware revisions 1 to 3, from BlueZ
+  (https://github.com/bluez/bluez)
+  - Copyright CSR Ltd.
+  - Licensed under the MIT License — [full text](docs/LICENSES)
 
 ### The Arcade IDE and the Theme IDE
 
@@ -1404,7 +1419,8 @@ licences of everything inside it in full, in `LICENSES.txt`.
 ### Other improvements
 
 - Spun by Siebe Majoor aka [@majorsiebe](https://github.com/majorsiebe)
-  (https://github.com/majorsiebe/Stats_for_iPod)
+  (https://github.com/majorsiebe/Stats_for_iPod), GPL v2
+  - The design of the Playback Report
 - ProkBox5g by prokopto-dev (https://github.com/prokbox/prokbox5g), GPL v2 or later
   - The 5G's screen sent by the second DMA engine, Full Codec Voltage, ID3 genres 148 to
     191, and library, queue and FLAC fixes; the design of automatic dither and its
@@ -1412,8 +1428,12 @@ licences of everything inside it in full, in `LICENSES.txt`.
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
   - Playback, decoding, equalizer, carousel, damaged-file, file system, USB and volume
-    fixes, idle sleep, and MP3's decoding thread on the iPod Video's second processor; the
-    designs of decoding there, screen transitions and Wheel Glide
+    fixes, idle sleep, MP3's decoding thread on the iPod Video's second processor, and
+    Night Shift's colour values for Screen Colour's Night; the designs of decoding there,
+    screen transitions, Wheel Glide and Night Shift
+  - From its iPod photo port: the screen written column by column at the pace of its
+    refresh, so a changing picture no longer tears, and the sequence that turns the
+    screen back on after sleep
   - From its USB iAP work for cars: packets and messages to a car no longer lost, covers
     checked and read ahead for it, and a car's repeat and shuffle kept to its session
 - RodBox by [@RodrigoM09](https://github.com/RodrigoM09)
@@ -1423,17 +1443,27 @@ licences of everything inside it in full, in `LICENSES.txt`.
 - AstraPod by [@gfhdhytghd](https://github.com/gfhdhytghd)
   (https://github.com/gfhdhytghd/AstraPod), GPL v2
   - The USB Sound Card's mute, dock fixes, the iPod Classic's USB and file system fixes,
-    crash screen and stack fixes, and an audio buffer fix
-- rockbox-library-manager by cyberdeliaAI (https://github.com/cyberdeliaAI/rockbox-library-manager)
+    crash screen and stack fixes, an audio buffer fix, and the earphone remote's volume no
+    longer running on after a hold
+- rockbox-library-manager by cyberdeliaAI (https://github.com/cyberdeliaAI/rockbox-library-manager),
+  GPL v2
   - Album covers from Deezer, Apple and Discogs, and matching an album by its title and
     artist
 - ipod-liner-notes and ipod-artist-photos by Polytracker (https://github.com/Polytracker/ipod-liner-notes,
-  https://github.com/Polytracker/ipod-artist-photos)
+  https://github.com/Polytracker/ipod-artist-photos), GPL v2
   - Liner notes from MusicBrainz credits, retrying Last.fm, and the idea that became
     `--undo`
-- PodBox's notes-wiki branch by Polytracker (https://github.com/Polytracker/podbox), GPL v2
-  - Liner Notes' labelled links, banners from a page's own picture, its reading changes and
-    three settings, and the JPEG decoder's four Huffman tables
+- PodBox's fork by Polytracker (https://github.com/Polytracker/podbox), GPL v2
+  - From its notes-wiki branch: Liner Notes' labelled links, banners from a page's own picture,
+    its reading changes and three settings, and the JPEG decoder's four Huffman tables
+  - A database that will not load rebuilt once per boot, a file's short name cleared before
+    its long name on delete, and the desktop tools reading file times as the player does
+- PodBox's iPod photo port by Martin Curkovic (https://github.com/martincurkovic/podbox), GPL v2
+  - The Arcade's Fill Screen stretch, and the photo's screen going black while it sleeps
+- Spielbox by Zeyphers (https://github.com/Zeyphers/spielbox), a fork of PodBox, GPL v2
+  - The Classic's audio chip powered up when a game's sound starts
+- LZO by Markus F.X.J. Oberhumer (https://www.oberhumer.com/opensource/lzo/), GPL v2 or later
+  - The decompressor in `h2_btfile`, which reads the H2's Bluetooth file from its flash
 
 ### Album Artwork in Screenshots
 

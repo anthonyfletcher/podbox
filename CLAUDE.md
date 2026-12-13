@@ -610,6 +610,30 @@ in this order:
 - **Function braces** on a new line. Otherwise follow existing file style.
 - When editing existing code, follow the style already present in that file.
 
+## Crediting Other Work
+
+The README's **Credits and licence** credits projects, never people.
+Authorship lives in git: a contributor's commit, or `Co-authored-by:`.
+
+- **Built on the work of** is the projects PodBox started from: Rockbox
+  and RockPod. A fork that builds on PodBox, or a project a feature is
+  ported from, goes below.
+- **Anything that ships in a build**: font, theme, library, data file,
+  code in the tree. It gets an entry in the section for its area: name,
+  copyright holder, licence, and a link to the full licence text. That text
+  ships beside the thing, or is in `docs/LICENSES` for code in the tree.
+  This is a licence obligation: a missing entry is a bug.
+- **Code or a design taken from another project or fork**: one entry
+  under **Other improvements**, with its link, its licence and one line on
+  what was taken. Keep the copyright notices in the files copied. Check
+  this against the commits' `From <project> (url)` lines.
+- **Facts or ideas with no code**: credited only where a sources file
+  records which came from where (`iap-sources.md`, `iap2-sources.md`).
+  Otherwise the commit message.
+- **People appear only where a licence names a copyright holder.**
+  `docs/CREDITS` is upstream's list: add a name only when it arrives with
+  code taken from Rockbox's Gerrit.
+
 ## Key Tools
 
 - `tools/configure` — build configuration (~4900-line shell script)

@@ -70,6 +70,8 @@ Settings
 | If Too Many Bands | Your EQ and a headphone correction together can need more bands than the ten the player runs cheaply, so it fits them into ten. When no close fit exists, Correction Only plays the correction alone; Keep Both plays them as they are. On the iPod Video and iPod 4G, Keep Both with other effects on can overload the player, and the menus crawl. | Correction Only | **Adv** |
 | Auto Headroom | Sets Precut from the curve: the equaliser is turned down by as much as its highest boost, so a boosted preset does not clip. Off leaves Precut where you set it; the curve editor then shows by how much the curve clips. | Yes | **Adv** |
 | Precut | Attenuates everything before the equaliser runs, to leave room for bands you have boosted. Boosting a band without precut can push the signal past what the output can represent, which clips and sounds harsh. While Auto Headroom is on it is set for you and reads Auto; turn Auto Headroom off to set it yourself. | 0 dB | **Adv** |
+| Fewer Filters | Plays your EQ through the fewest filters that stay within half a decibel of the curve you set, worked out in the background a second after each change. Each filter dropped saves about 3% of the iPod Video's processor; a smooth curve over many bands gains most, a few sharp bands little or nothing. | No | **Adv** |
+| Light Rounding | Bands above about 1 kHz drop the fraction left over from each sample rather than carrying it to the next, which saves about 7% of what each of those bands costs, 10% on the iPod Classic. The error stays over 40 dB below the quietest sound 16-bit audio can carry; bands below 1 kHz always keep the fraction. | No | **Adv** |
 
 ### Sound Settings — Effects
 
@@ -80,9 +82,6 @@ Settings
 | Reduce Harshness | Tames the harshness that makes long listening tiring, mostly in the upper mids. If you can hear it working, it is set too high. | Off |  |
 | Channels | What ends up in each ear: normal stereo, both channels mixed to mono, one channel in both ears, the two swapped, or karaoke, which cancels whatever is common to both and so removes most centred vocals. Custom sets the width with Stereo Width. Mono is the useful one if you often listen with a single earbud. | Stereo |  |
 | Stereo Width | Shown when Channels is Custom. Widens or narrows the stereo image. Below 100% pulls it towards mono; above pushes it apart, which can sound impressive briefly and tiring for long. | 100% |  |
-| Vinyl | Makes music sound as though it plays from a record: centred bass, a softer top end, a little distortion on loud passages, and surface noise. It is about 1 dB quieter than Off. | Off |  |
-| Surface Noise | How worn the record sounds. Light is a quiet hiss and the odd crackle; Medium adds pops and a tick on every turn; Heavy is a well-played record. Off keeps the rest of Vinyl with no noise. | Light |  |
-| Wow and Flutter | Adds the slow pitch wander of a turntable. Most easily heard on piano and long held notes. | Off |  |
 
 ### Sound Settings — Effects — Spatial — Crossfeed
 
@@ -114,6 +113,22 @@ Settings
 | Low Band Cutoff | The lower frequency limit of the Haas effect. Bass carries most of the energy and almost none of the directional information, so leaving it out of the effect keeps the low end solid. | 320 Hz | **Adv** |
 | Side Only | Applies the effect only to the difference between the channels, leaving anything mixed to the centre -- usually the voice -- untouched. | No | **Adv** |
 | Surround Amount | How much of the effect is blended with the untouched signal. Lower values keep the original intact and add a suggestion of width. | 50% |  |
+
+### Sound Settings — Effects — Vinyl
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Record Sound | Makes music sound as though it plays from a record: centred bass, a softer top end, a little distortion on loud passages, and surface noise. It is about 1 dB quieter than Off. | Off |  |
+| Surface Noise | How worn the record sounds. Light is a quiet hiss and the odd crackle; Medium adds pops and a tick on every turn; Heavy is a well-played record. Off keeps the rest of Vinyl with no noise. | Light |  |
+| Wow and Flutter | Adds the slow pitch wander of a turntable. Most easily heard on piano and long held notes. | Off |  |
+
+### Sound Settings — Effects — Valve Amp
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Strength | Adds the warmth of a valve amplifier: even-harmonic colour that grows on loud passages, with the peaks rounded. Subtle is a light touch; Hot is plainly coloured. Warm plays about 1 dB quieter than Off and Hot about 2.5 dB, so the loudest peaks still fit. | Off |  |
+| Valve Sag | Lets loud hits dip briefly, as a valve amplifier's power supply gives way under them, so drums soften a little. Light dips up to 1.5 dB, Heavy up to 3 dB; Off keeps the level steady. | Light |  |
+| Valve Drive | What drives the amplifier. Fixed colours each track by its own loudness, whatever the volume. With Volume also follows the volume control, as a real amplifier does: turning up adds colour, turning down takes it away. On a dock, car or USB DAC it acts as Fixed. | Fixed |  |
 
 ### Sound Settings — Effects — Compressor
 
@@ -248,7 +263,7 @@ Settings
 | Select Action | What a press of Select does on the now-playing screen: go back to the previous screen as Menu Action does, or to the browser last used, to Music, Album Covers or Files, open the lyrics, the liner notes, the queue, Theme Options or Spoken Word Speed, or one of the now-playing menu's other actions. Go to Album opens the playing track's album on that track, where Go to Album Via says; a podcast or book kept apart opens in its own menu. Theme Options says Unavailable when the theme has none. Theme Toggle is offered once a theme option has been assigned to a button in Theme Options, or the theme names one. Scrub makes the wheel move through the song, as Select does on Apple's firmware: the music jumps there once the wheel rests, Select or five seconds untouched end it, and Menu leaves as usual. Next Sound Profile loads the next of the Sound Profiles. Holding Select always opens the now-playing menu. | Previous Browser |  |
 | Select + Play Action | What pressing Select and Play together does on the now-playing screen: any of the actions Select offers, or the whole now-playing menu, or nothing. | Lyrics |  |
 | Menu Action | Where Menu goes from the now-playing screen. Previous Screen goes back to the list the music was started from, in the same place -- a Music list, Files, Playlists, Podcasts, the queue, Album Covers or Artist Portraits -- and Menu from there reaches the main menu. Music started anywhere else goes back to the main menu. Main Menu goes straight there. Menu can also go anywhere else Select can -- Music, Files, Go to Album -- or stop playback. | Previous Screen |  |
-| Long Press Play Action | What a long press of Play does on the now-playing screen: open Album Covers over it, stop playback, or any of the actions Select offers. | Album Covers |  |
+| Long Press Play Action | What a long press of Play does on the now-playing screen: open Album Covers over it, stop playback, or any of the actions Select offers. Stop happens as Play is let go, so holding on puts the player to sleep instead; every other choice happens at once, and that hold does not sleep. | Album Covers |  |
 | Go to Album Via | Where Go to Album on the now-playing screen opens the album. Direct opens it on its own, and Left goes back to the now-playing screen. Album, Album Artist, Artist and Genre open it inside Music under that list, as though browsed to, and Left climbs back up it. Under Artist or Genre the album shows only that artist's or that genre's tracks. Where the list is hidden or does not reach the album, it opens on its own. | Direct | **Adv** |
 
 **Appearance** opens `Settings > Appearance > Now Playing Screen`, below.
@@ -533,7 +548,7 @@ and Night Until only while it is Auto Night.
 |---|---|---|---|
 | Now Playing Art Source | Where cover art comes from: the thumbnail cache, image files in /Artwork/Covers or beside the music, or tags embedded in the files. Prefer Cache is fastest. | Prefer Cache | **Adv** |
 | Now Playing Artwork | Which picture the now-playing screen shows. Auto uses the artist photograph if you arrived through the artist menu, and the album cover otherwise. | Album Art |  |
-| Trim Titles | Shortens the album and track names on the now playing screen by dropping a trailing note about the pressing -- "(feat. Clairo)", "[Live]", "- 2021 Remaster". Useful where long names scroll or get cut off. Files and the database are untouched, so browsing and search still see full names. The notes are patterns in /.rockbox/trim.config, one per line, with * matching anything. Add your own to /.rockbox/library/user/trim.txt, which an install leaves alone; switch this off and on to re-read them. | No |  |
+| Trim Titles | Shortens the album and track names on the now playing screen and in the Playback Report by dropping a trailing note about the pressing -- "(feat. Clairo)", "[Live]", "- 2021 Remaster". Useful where long names scroll or get cut off. The report counts the trimmed names together. Files and the database are untouched, so browsing and search still see full names. The notes are patterns in /.rockbox/trim.config, one per line, with * matching anything. Add your own to /.rockbox/library/user/trim.txt, which an install leaves alone; switch this off and on to re-read them. | No |  |
 
 Also reached as **Appearance** under `Settings > Playback > Now Playing Screen`.
 
@@ -671,7 +686,7 @@ Shadow Colour only while there is a shadow to colour.
 | Storage ▸ Disk Spindown | How long the drive sits idle before it is allowed to stop. The single largest battery saving on a player with a spinning disk, and it does nothing at all on one with an SSD fitted. | 5 s | **Adv** |
 | Storage ▸ Mode | Tells power management what kind of drive is fitted, which decides whether it is worth spinning down and how aggressively. Auto detects it. Set it by hand only if a replacement drive is being detected wrongly. | Auto | **Adv** |
 | Battery Capacity | The capacity of the cell actually fitted, in mAh. Only affects the runtime estimate and Turn Off After Sleep's Auto, not charging. Worth correcting after a battery replacement, since a new cell is often a different size from the original. | 550 mAh (iPod Classic), 400 or 600 mAh by model (iPod Video), 630 mAh (iPod 4G) | **Adv** |
-| Turn Off After Sleep | How long the player may sleep on battery before it switches itself off. Auto works it out from Battery Capacity, so that a sleep uses about 5 % of the battery. On a charger it never switches off, and below 20 % it does after 10 minutes, whatever this says. | Auto | **Adv** |
+| Turn Off After Sleep | How long the player may sleep on battery before it switches itself off. Auto switches off once a sleep has used 5 % of the battery, as the battery reads, or after the time Battery Capacity says that should take, whichever comes first. On a charger it never switches off, and below 20 % it does after 10 minutes, whatever this says. | Auto | **Adv** |
 | Charge During USB Connection | Whether the player charges from a USB connection. Force charges even from a port that does not advertise enough current, which not every port tolerates. On an iPod Classic, Force also tops up a nearly full battery from a plain charger, which it otherwise leaves alone. | Yes (iPod Classic), Force (iPod Video) |  |
 
 ### Battery & Power — Sleep Timer
@@ -694,6 +709,7 @@ Shadow Colour only while there is a shadow to colour.
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Quick Screen | Whether a long press opens the quick screen or the shortcuts menu. | On |  |
+| Menu Button | What a press of Menu does in lists, menus and dialogs: go to the main menu, or go back one level, as Left does and as a stock iPod's Menu does. Holding Menu still opens the quick screen, and Now Playing's Menu has its own setting. | Main Menu |  |
 | Volume Adjustment Mode | Direct moves the volume in fixed decibel steps. Perceptual divides the range, up to Maximum Volume Limit, into steps that sound evenly spaced, which suits the bottom of the scale where a decibel is a large change. | Perceptual | **Adv** |
 | Number of Volume Steps | How many steps Perceptual mode divides the range into, up to Maximum Volume Limit. More steps mean finer control and more presses to cross the range. Used only in Perceptual mode. | 50 | **Adv** |
 | Show Debug Menu | Reveals the debug screens under System. They read hardware and internal state; nothing there is needed in normal use. | No | **Adv** |
@@ -798,6 +814,7 @@ restart, which costs battery life: restart the player afterwards.
 |---|---|---|---|
 | Language | The language of the interface. Loading one replaces the built-in English. | — |  |
 | Default Codepage | The character set assumed for tags that do not say which they use. Wrong guesses show accented characters as nonsense; Unicode is right for anything tagged recently. | Unicode (UTF-8) | **Adv** |
+| Capitalise Words | The keyboard types capitals only. With this on, each letter you type after the first of a word is saved in lower case, so HALLOWEEN becomes Halloween. Letters you leave alone keep their case; switch it off for names in capitals. | On |  |
 
 ### System — Language & Text — Voice
 

@@ -17,8 +17,12 @@ the music plays: some barely at all, some a lot. **How hard each effect makes
 the processor work**, near the end, compares them.
 
 A few settings named here — **Output Quality**, **Side Only**, **Room
-Reflections** and Replaygain's **Pre-amp** — are hidden until **Settings >
-Settings Mode** is set to **Everything**.
+Reflections**, Replaygain's **Pre-amp**, and the EQ's **Fewer Filters** and
+**Light Rounding** — are hidden until **Settings > Settings Mode** is set to
+**Everything**.
+
+This guide describes the iPods. On the HiFi Walker H2, its
+[guide](h2-guide.md#how-it-differs-from-the-ipods) lists what differs.
 
 ---
 
@@ -37,6 +41,7 @@ Settings Mode** is set to **Everything**.
 | Audiobooks and podcasts are muffled | the **Spoken Word** EQ preset |
 | You want the gaps between songs to blend | **Crossfade** |
 | You just want it to sound like a record | **Vinyl** |
+| You want the warmth of a valve amplifier | **Valve Amp** |
 
 Change one thing at a time and listen to a song you know well. Effects that
 sound impressive at first can become tiring after an hour, so judge them over
@@ -86,6 +91,11 @@ bands add.
 Leave **Auto Headroom** on. It turns the music down by as much as your biggest
 boost, so a bass-heavy curve won't clip. The music will sound a little quieter
 — turn up the volume to compensate.
+
+**Fewer Filters** and **Light Rounding** make a curve cheaper to play without
+changing what you hear: the first plays it through as few bands as stay within
+half a decibel of it, the second does less arithmetic on the bands above about
+1 kHz. Turn them on if the EQ is part of a heavy setup.
 
 ### Headphone Correction
 
@@ -242,12 +252,26 @@ ends up quieter than you'd like, raise **Pre-amp**.
 
 Makes your music sound like it is playing from a record: bass gathered into
 the middle, a softer top end, a little warmth on loud passages, and surface
-noise.
+noise. Turn on **Record Sound** under **Effects > Vinyl**.
 
 - **Surface Noise** — from a light hiss and the odd crackle, up to a
   well-played record. Off keeps the record sound without the noise.
 - **Wow and Flutter** — the slight pitch wobble of a turntable, most obvious on
   piano and long held notes.
+
+### Valve Amp
+
+Adds the warmth of a valve amplifier: a gentle colour that grows on loud
+passages, with the peaks rounded off. Set **Strength** under
+**Effects > Valve Amp**: **Subtle** is a light touch, **Hot** is plainly
+coloured, and the stronger settings play a little quieter so the loudest
+peaks still fit.
+
+- **Valve Sag** — lets loud hits dip briefly, so drums soften a little, as a
+  real amplifier's power supply gives way under them. Light by default.
+- **Valve Drive** — **Fixed** colours each track by its own loudness;
+  **With Volume** adds colour as you turn up and takes it away as you turn
+  down, as a real amplifier does. On a dock, car or USB DAC it acts as Fixed.
 
 ---
 
@@ -302,7 +326,7 @@ every effect is a smaller share of its work.
 |---|---|
 | **None** | Volume, Bass, Treble and Balance: the audio chip does these itself |
 | **Very little** | Loudness Compensation, Replaygain, Dithering, Channels, Stereo Width, Crossfeed's types other than Virtual Speakers, and each EQ band moved away from 0 dB |
-| **Moderate** | Virtual Speakers, Room, Reduce Harshness, Surround, Compressor |
+| **Moderate** | Virtual Speakers, Room, Reduce Harshness, Surround, Compressor, Valve Amp |
 | **Heavy** | an EQ curve that moves all ten bands, Headphone Correction (with or without your own EQ, once fitted together), Bass Enhancement, Room with Room Tail, Vinyl |
 
 The loads add up, so Virtual Speakers with Room and a full EQ curve is heavier

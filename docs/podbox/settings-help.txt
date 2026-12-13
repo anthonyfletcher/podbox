@@ -950,9 +950,10 @@ them with the music. A podcast is a track whose genre is "Podcast" or
 is Podcast. Either way, each episode keeps its place.
 
 [trim titles]
-Shortens the album and track names on the now playing screen by dropping a
-trailing note about the pressing -- "(feat. Clairo)", "[Live]", "- 2021
-Remaster". Useful where long names scroll or get cut off.
+Shortens the album and track names on the now playing screen and in the
+Playback Report by dropping a trailing note about the pressing -- "(feat.
+Clairo)", "[Live]", "- 2021 Remaster". Useful where long names scroll or get
+cut off. The report counts the trimmed names together.
 
 Files and the database are untouched, so browsing and search still see full
 names. The notes are patterns in /.rockbox/trim.config, one per line, with *
@@ -1639,8 +1640,9 @@ charging. On the 4G the screen is blank while it sleeps.
 
 [sleep poweroff]
 How long the player may sleep on battery before it switches itself off.
-Auto works it out from Battery Capacity, so that a sleep uses about 5 % of
-the battery. On a charger it never switches off, and below 20 % it does
+Auto switches off once a sleep has used 5 % of the battery, as the battery
+reads, or after the time Battery Capacity says that should take, whichever
+comes first. On a charger it never switches off, and below 20 % it does
 after 10 minutes, whatever this says.
 
 [sleeptimer duration]
@@ -1702,6 +1704,11 @@ The character set assumed for tags that do not say which they use. Wrong
 guesses show accented characters as nonsense; Unicode is right for anything
 tagged recently.
 
+[capitalise words]
+The keyboard types capitals only. With this on, each letter you type after
+the first of a word is saved in lower case, so HALLOWEEN becomes Halloween.
+Letters you leave alone keep their case; switch it off for names in capitals.
+
 [default browser]
 Which browser the root and the now-playing screen return to: Music, Files or
 Playlists.
@@ -1735,7 +1742,9 @@ anywhere else Select can -- Music, Files, Go to Album -- or stop playback.
 
 [wps long press play action]
 What a long press of Play does on the now-playing screen: open Album Covers
-over it, stop playback, or any of the actions Select offers.
+over it, stop playback, or any of the actions Select offers. Stop happens as
+Play is let go, so holding on puts the player to sleep instead; every other
+choice happens at once, and that hold does not sleep.
 
 [go to album via]
 Where Go to Album on the now-playing screen opens the album. Direct opens it
@@ -1747,6 +1756,11 @@ or does not reach the album, it opens on its own.
 
 [shortcuts instead of quickscreen]
 Whether a long press opens the quick screen or the shortcuts menu.
+
+[menu button]
+What a press of Menu does in lists, menus and dialogs: go to the main menu,
+or go back one level, as Left does and as a stock iPod's Menu does. Holding
+Menu still opens the quick screen, and Now Playing's Menu has its own setting.
 
 [remember list positions]
 Opens the settings menus and the Music lists on the row you last left them
@@ -2541,6 +2555,19 @@ ten the player runs cheaply, so it fits them into ten. When no close fit
 exists, Correction Only plays the correction alone; Keep Both plays them as
 they are. On the iPod Video and iPod 4G, Keep Both with other effects on
 can overload the player, and the menus crawl.
+
+[eq fewer filters]
+Plays your EQ through the fewest filters that stay within half a decibel of
+the curve you set, worked out in the background a second after each change.
+Each filter dropped saves about 3% of the iPod Video's processor; a smooth
+curve over many bands gains most, a few sharp bands little or nothing.
+
+[eq light rounding]
+Bands above about 1 kHz drop the fraction left over from each sample rather
+than carrying it to the next, which saves about 7% of what each of those
+bands costs, 10% on the iPod Classic. The error stays over 40 dB below the
+quietest sound 16-bit audio can carry; bands below 1 kHz always keep the
+fraction.
 
 [action: EQ Presets]
 Nine built-in curves, then any presets you have saved. Moving through the
