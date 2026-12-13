@@ -20,6 +20,7 @@
 #include "rbunicode.h"
 #include "sound.h"
 #include "powermgmt.h"
+#include "backlight.h"
 #ifdef DEBUG
 #include "debug.h"
 #endif
@@ -1233,8 +1234,11 @@ int skin_wait_for_action(enum skinnable_screens skin, int context, int timeout)
     bool pending = dynamic_colors_pending();
 
     /* None of the fast refreshes below is visible with the LCD asleep, and
-     * the spectrum's filters alone cost a fifth of an unboosted 5G. */
-    if (!lcd_active())
+     * the spectrum's filters alone cost a fifth of an unboosted 5G. A panel
+     * that reads unlit (the photo, the 4G) stays awake with its light off, so
+     * they stop then too and the screen holds its last frame; a backlight set
+     * always off counts as lit. */
+    if (!lcd_active() || !is_backlight_on(false))
         pm = sb = tb = recolouring = pending = false;
 
     if (pm || sb || tb || recolouring || pending) {
