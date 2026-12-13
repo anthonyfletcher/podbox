@@ -92,9 +92,10 @@ static void database_card(struct info_card *c)
                  stat->commit_step, max);
     }
     /* processed_entries counts every file and directory walked, against a
-     * total that is the track count: the two make no percentage */
+     * total that is the track count: the two make no percentage, and the
+     * count is "items" rather than "files" */
     else if (tagcache_is_busy())
-        snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %d processed",
+        snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %d items",
                  tagcache_state(stat), stat->processed_entries);
     else
         strlcpy(c->detail[0], tagcache_state(stat), INFO_DETAIL_LEN);
@@ -116,26 +117,41 @@ static void database_card(struct info_card *c)
     }
 }
 
+/* bg_task_state()'s words, in the terms of what this task does */
+static const char *art_state(void)
+{
+    const char *state = bg_task_state(&art_cache_task);
+
+    if (!strcmp(state, "Running"))
+        return "Building";
+    if (!strcmp(state, "Backing off"))
+        return "Retrying later";
+    return state;
+}
+
 static void art_card(struct info_card *c)
 {
     struct art_cache_counts n;
     const char *dir = art_cache_activity();
+    int checked = art_cache_task.done_marks.entries;
 
     c->name = "Art Cache";
     c->icon = IC_ART;
     running[C_ART] = art_cache_task.running;
     c->gauge = running[C_ART] ? INFO_GAUGE_RUNS : -1;
-    snprintf(c->detail[0], INFO_DETAIL_LEN, "%s, %d entries covered",
-             bg_task_state(&art_cache_task), art_cache_task.done_marks.entries);
+    strlcpy(c->detail[0], art_state(), INFO_DETAIL_LEN);
 
     /* The counts are zero until a pass has run this boot, and describe
-     * that pass */
+     * that pass. The checked count is the last completed pass's, kept
+     * across boots, and does not move while a pass runs. */
     art_cache_get_counts(&n);
     if (dir[0])
         strlcpy(c->detail[1], dir, INFO_DETAIL_LEN);
     else if (n.albums || n.artists)
-        snprintf(c->detail[1], INFO_DETAIL_LEN, "Art: %d/%d albums, %d/%d "
-                 "artists", n.album_art, n.albums, n.artist_art, n.artists);
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "%d/%d albums, %d/%d artists",
+                 n.album_art, n.albums, n.artist_art, n.artists);
+    else if (checked > 0)
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "%d tracks checked", checked);
 }
 
 /* A whole-disk walk has no total to count against: where it has got to is
@@ -178,13 +194,18 @@ static void eq_fit_card(struct info_card *c)
         snprintf(c->detail[0], INFO_DETAIL_LEN, "Fitting %d bands, %ld s",
                  s.bands, (current_tick - s.since) / HZ);
     else if (s.phase == EQ_FIT_SETTLING)
-        strlcpy(c->detail[0], "Waiting for changes to settle",
-                INFO_DETAIL_LEN);
+        strlcpy(c->detail[0], "Waiting", INFO_DETAIL_LEN);
     else
-        snprintf(c->detail[0], INFO_DETAIL_LEN, "Idle, %d fits kept", s.kept);
+        strlcpy(c->detail[0], "Idle", INFO_DETAIL_LEN);
 
+    /* The last result, or before one this boot, what the fits on disk hold.
+     * The two together overrun the line. */
     if (!s.last_in)
+    {
+        if (s.kept > 0)
+            snprintf(c->detail[1], INFO_DETAIL_LEN, "%d fits kept", s.kept);
         return;
+    }
     if (s.last_out > 0)
         snprintf(c->detail[1], INFO_DETAIL_LEN, "Last: %d to %d bands, "
                  "%ld.%ld s", s.last_in, s.last_out, s.last_ms / 1000,
