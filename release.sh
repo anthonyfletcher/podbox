@@ -421,7 +421,7 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'Scrim and iClassic come inside the firmware zip, made for your\n'
     printf 'player'"'"'s screen; pick one under Settings > Appearance > Load Theme.\n\n'
     printf '**HiFi Walker H2, AIGO Eros Q and Surfans F20:** take `rockbox-h2.zip`\n'
-    printf 'and follow the [H2 install guide](https://github.com/%s/blob/master/docs/podbox/h2-install-guide.md).\n' "$SLUG"
+    printf 'and follow the [H2 guide](https://github.com/%s/blob/master/docs/podbox/h2-guide.md).\n' "$SLUG"
     printf 'PodBox has had limited testing on these players, so treat it as a\n'
     printf 'beta. It is not for the AIGO Eros K or the AGPTek H3.\n\n'
     # What an owner should know before updating, written by hand and emptied
@@ -487,7 +487,7 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'The iPod 4G and the iPod photo start PodBox with Rockbox'"'"'s own\n'
     printf 'bootloader, which Rockbox Utility installs; this one is not for them.\n'
     printf 'Nor is it for the HiFi Walker H2, AIGO Eros Q or Surfans F20, which\n'
-    printf 'use Rockbox'"'"'s bootloader as their install guide describes.\n'
+    printf 'use Rockbox'"'"'s bootloader as their guide describes.\n'
 } > "$BOOT_NOTES"
 
 # ------------------------------------------------------------------- plan ---
