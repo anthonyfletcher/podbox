@@ -1004,6 +1004,16 @@ static void scratch_mem_init(void *mem)
     }
 }
 
+/* The audio buffer holding the scratch memory is about to be freed: stop
+   handing out pointers into it (get_temp_mp3entry() then falls back to the
+   static NEXTTRACK_ID3) */
+static void scratch_mem_release(void)
+{
+    id3_mutex_lock();
+    audio_scratch_memory = NULL;
+    id3_mutex_unlock();
+}
+
 static int audiobuf_handle;
 /* shrink_callback() holds the block buflib handed it: the audio thread must
  * not lay out a new one (see audio_fill_file_buffer()) */
@@ -1221,6 +1231,7 @@ static int shrink_callback(int handle, unsigned hints, void* start, size_t old_s
 #ifdef USB_ENABLE_AUDIO
         memset(line_in_aa_hid, 0, sizeof(line_in_aa_hid));
 #endif
+        scratch_mem_release();
         audiobuf_handle = core_free(audiobuf_handle);
         return BUFLIB_CB_OK;
     }
@@ -1264,6 +1275,7 @@ static void audio_reset_buffer(void)
 
     if (audiobuf_handle > 0)
     {
+        scratch_mem_release();
         core_free(audiobuf_handle);
         audiobuf_handle = 0;
     }
@@ -4774,6 +4786,7 @@ void audio_playback_handler(struct queue_event *ev)
 #ifdef USB_ENABLE_AUDIO
                 memset(line_in_aa_hid, 0, sizeof(line_in_aa_hid));
 #endif
+                scratch_mem_release();
                 audiobuf_handle = core_free(audiobuf_handle);
                 return;
             }

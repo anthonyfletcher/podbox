@@ -51,6 +51,7 @@
 #include "video_audio.h"
 #include "video_pcm.h"
 #include "video_playback.h"
+#include "lib/helper.h"
 #include "video_frame.h"
 
 #include <stdint.h>
@@ -60,7 +61,15 @@
 #define VIDEO_MAX_WIDTH          640
 #define VIDEO_MAX_HEIGHT         480
 #define VIDEO_MAX_LEVEL          30
+/* Samples decoded ahead of the picture output (B-frame reordering) */
+#define VIDEO_PTS_RING           32
+#ifdef IPOD_NANO4G
+/* Presentation dropping handles high-rate input; decoding is not bounded
+ * by a frame rate. */
+#define VIDEO_MAX_FPS            240
+#else
 #define VIDEO_MAX_FPS            30
+#endif
 #define VIDEO_MAX_SAMPLES        400000u
 #define VIDEO_MAX_AUDIO_SAMPLES  600000u
 #define VIDEO_READ_BUFFER        (512u * 1024u)
@@ -112,6 +121,51 @@ struct video_timing
     uint64_t ticks;
 };
 
+/* Read ahead into the existing packet allocation. The decoder copies inputs
+ * to its aligned, guarded DMA staging area before this cache can be reused. */
+struct video_read_cache
+{
+    uint8_t *buffer;
+    uint32_t capacity, file_size, offset, count;
+};
+
+static const uint8_t *video_read_packet(struct video_read_cache *cache,
+                                       int fd, uint32_t offset, uint32_t size)
+{
+    if (!cache || !cache->buffer || !size || size > cache->capacity || offset > cache->file_size ||
+        size > cache->file_size - offset)
+        return NULL;
+    if (offset >= cache->offset && offset - cache->offset <= cache->count &&
+        size <= cache->count - (offset - cache->offset))
+        return cache->buffer + offset - cache->offset;
+    uint32_t count = MAX(size, 64u * 1024u);
+    count = MIN(count, cache->capacity);
+    count = MIN(count, cache->file_size - offset);
+    if ((!cache->count || offset != cache->offset + cache->count) &&
+        rb->lseek(fd, offset, SEEK_SET) < 0)
+        return NULL;
+    cache->offset = offset;
+    cache->count = 0;
+    while (cache->count < count)
+    {
+        ssize_t got = rb->read(fd, cache->buffer + cache->count, count - cache->count);
+        if (got <= 0) { cache->count = 0; return NULL; }
+        cache->count += got;
+    }
+    return cache->buffer;
+}
+
+/* Drop presentation only: reference pictures must still reach the decoder.
+ * Keep the first/last picture and refresh at least every quarter second when
+ * decoding itself cannot keep up. Timestamps are relative to the media. */
+static bool video_schedule_drop(uint32_t end_ms, uint32_t clock_ms,
+                                uint32_t last_present_ms,
+                                bool have_frame, bool last_frame)
+{
+    return have_frame && !last_frame && clock_ms >= end_ms &&
+           clock_ms >= last_present_ms && clock_ms - last_present_ms < 250;
+}
+
 static void *video_pool_take(struct video_pool *pool, size_t size,
                              size_t alignment)
 {
@@ -131,7 +185,7 @@ static void *video_pool_take(struct video_pool *pool, size_t size,
 
 static bool video_tables_sane(const struct mp4v_demux_res *demux)
 {
-    uint64_t timed_samples = 0;
+    uint64_t timed_samples = 0, ticks = 0;
     uint32_t i;
     bool video_sane =
         demux->num_samples > 0 &&
@@ -155,18 +209,25 @@ static bool video_tables_sane(const struct mp4v_demux_res *demux)
 
     if (!video_sane || !audio_sane)
         return false;
+    /* The first, probing pass reads no stts entries */
+    if (demux->stts == NULL)
+        return true;
     for (i = 0; i < demux->num_stts; i++)
     {
         if (demux->stts[i].sample_count == 0 ||
-            demux->stts[i].sample_delta == 0 ||
-            (uint64_t)demux->stts[i].sample_delta * VIDEO_MAX_FPS <
-                demux->timescale)
+            demux->stts[i].sample_delta == 0)
             return false;
         timed_samples += demux->stts[i].sample_count;
         if (timed_samples > demux->num_samples)
             return false;
+        ticks += (uint64_t)demux->stts[i].sample_count *
+                 demux->stts[i].sample_delta;
     }
-    return timed_samples == demux->num_samples;
+    /* Variable frame rate files have single frames faster than the limit;
+     * only the average rate must stay within it */
+    return timed_samples == demux->num_samples &&
+           ticks * VIDEO_MAX_FPS >= (uint64_t)demux->timescale *
+                                    demux->num_samples;
 }
 
 /* Validate the actual video mapping after the second, full table pass.  The
@@ -713,11 +774,109 @@ static void video_draw_overlay(uint8_t * const *planes, bool paused,
                    volume, 255, 255, 255);
 }
 
+/* The hardware decoder and the codec of the video track: H.264 or
+ * MPEG-4 Part 2 */
+static const struct hw_video_decoder_api *vdec;
+#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+static int vcodec;
+#else
+#define vcodec VIDEO_H264
+#endif
+
+#ifdef HAVE_HW_VIDEO_DISPLAY
+/* Fit the frame to the screen and start its transfer, once the previous
+ * transfer has finished. The transfer runs on while the next picture is
+ * decoded; a decoder keeps its last output picture until the next one. */
+static void video_display_hardware(const struct hw_video_frame *frame)
+{
+    const struct hw_video_display_api *hw = rb->hw_video_display;
+    int w, h;
+
+    if (frame->width < 2 || frame->height < 2 ||
+        frame->width > 4096 || frame->height > 4096 || hw->finish() < 0)
+        return;
+    w = SCREEN_W;
+    h = frame->height * SCREEN_W / frame->width;
+    if (h > SCREEN_H)
+    {
+        h = SCREEN_H;
+        w = frame->width * SCREEN_H / frame->height;
+    }
+    w &= ~1;
+    h &= ~1;
+    hw->present(frame, ((SCREEN_W - w) / 2) & ~1,
+                ((SCREEN_H - h) / 2) & ~1, w, h);
+}
+
+/* The OSD's rows of the landscape screen, as an RGB565 strip the hardware
+ * display shows over the video. */
+#define OSD_ROWS 34
+static uint16_t osd_strip[SCREEN_W * OSD_ROWS] __attribute__((aligned(32)));
+
+static inline int osd_clip(int v)
+{
+    return v < 0 ? 0 : v > 255 ? 255 : v;
+}
+
+/* Draw the OSD into 'scaled' (only its bottom rows are touched) and
+ * convert those rows to the strip, or remove the strip. */
+static void video_hw_overlay(uint8_t *scaled, bool paused,
+                             uint32_t position_ms, uint32_t duration_ms,
+                             bool visible)
+{
+    const struct hw_video_display_api *hw = rb->hw_video_display;
+    unsigned char *planes[3] = { scaled, scaled + SCREEN_W * SCREEN_H,
+                                 scaled + SCREEN_W * SCREEN_H * 5 / 4 };
+    int top = SCREEN_H - OSD_ROWS;
+
+    if (!hw->set_overlay)
+        return;
+    if (!visible)
+    {
+        hw->set_overlay(NULL, 0, 0);
+        return;
+    }
+    video_draw_overlay(planes, paused, position_ms, duration_ms, true);
+    for (int y = 0; y < OSD_ROWS; y++)
+    {
+        const uint8_t *py = planes[0] + (top + y) * SCREEN_W;
+        const uint8_t *pu = planes[1] + (top + y) / 2 * (SCREEN_W / 2);
+        const uint8_t *pv = planes[2] + (top + y) / 2 * (SCREEN_W / 2);
+        uint16_t *out = osd_strip + y * SCREEN_W;
+        for (int x = 0; x < SCREEN_W; x++)
+        {
+            /* BT.601 limited range */
+            int c = (py[x] - 16) * 298, d = pu[x / 2] - 128;
+            int e = pv[x / 2] - 128;
+            int r = osd_clip((c + 409 * e + 128) >> 8);
+            int g = osd_clip((c - 100 * d - 208 * e + 128) >> 8);
+            int b = osd_clip((c + 516 * d + 128) >> 8);
+            out[x] = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3;
+        }
+    }
+    hw->set_overlay(osd_strip, top, OSD_ROWS);
+}
+
+/* Wait for the last transfer before its frame goes away */
+static void video_display_finish(void)
+{
+    rb->hw_video_display->finish();
+}
+#endif
+
 static void video_draw_frame(const struct hw_video_frame *frame,
                              uint8_t *scaled, bool paused,
                              uint32_t position_ms, uint32_t duration_ms,
                              bool overlay_visible)
 {
+#ifdef HAVE_HW_VIDEO_DISPLAY
+    /* The on-screen display goes over the hardware video as an overlay
+     * strip where the display has one. A frame the display refuses is not
+     * shown. */
+    video_hw_overlay(scaled, paused, position_ms, duration_ms,
+                     overlay_visible);
+    video_display_hardware(frame);
+#else
     unsigned char *planes[3];
 
     if (video_frame_scale(frame, scaled, SCREEN_W, SCREEN_H) < 0)
@@ -729,10 +888,8 @@ static void video_draw_frame(const struct hw_video_frame *frame,
                        overlay_visible);
     rb->lcd_blit_yuv(planes, 0, 0, SCREEN_W, 0, 0,
                  SCREEN_W, SCREEN_H);
+#endif
 }
-
-/* The hardware H.264 decoder */
-static const struct hw_video_decoder_api *vdec;
 
 static void video_redraw_frame(struct hw_video_decoder *decoder,
                                uint8_t *scaled, bool paused,
@@ -747,6 +904,18 @@ static void video_redraw_frame(struct hw_video_decoder *decoder,
                      overlay_visible);
 }
 
+#if defined(HAVE_LCD_ENABLE) || defined(HAVE_LCD_SLEEP)
+/* The backlight thread wakes the LCD asynchronously. Pictures drawn before
+ * it is awake are lost, so wait for it before the first one. */
+static bool video_display_wake(void)
+{
+    rb->backlight_on();
+    for (int i = 0; i < 2 * HZ && !rb->lcd_active(); i++)
+        rb->sleep(1);
+    return rb->lcd_active();
+}
+#endif
+
 int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
 {
     static struct mp4v_demux_res demux;
@@ -755,11 +924,20 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     static uint32_t probe_video_sync[1];
     struct video_pool pool;
     struct video_timing timing;
+    /* Playback draws on black; restore the caller's text colour after it. */
+    unsigned foreground = rb->lcd_get_foreground();
+    struct mp4v_sample_cursor sample_cursor = {0};
+    struct video_read_cache input_cache = {0};
+    uint32_t pts_ring[VIDEO_PTS_RING];
+    uint32_t lead = 0;                  /* samples decoded ahead of output */
+    uint32_t displayed_end_ms = 0;
+    uint32_t last_present_clock_ms = 0;
     struct hw_video_decoder *decoder = NULL;
     struct mp4v_stsc_entry *video_stsc;
     uint32_t *video_samples;
     uint32_t *video_chunks;
     uint32_t *video_sync;
+    struct mp4v_stts_entry *video_stts;
     uint8_t *decoder_buffer;
     uint8_t *read_buffer;
     uint8_t *scale_buffer;
@@ -791,33 +969,69 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     rb->splash(0, "Loading video...");
     rb->cpu_boost(true);
     cpu_boosted = true;
+    /* Keep the screen on while the movie loads and plays */
+    backlight_ignore_timeout();
+#if defined(HAVE_LCD_ENABLE) || defined(HAVE_LCD_SLEEP)
+    if (!video_display_wake())
+    {
+        rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR), "LCD did not wake");
+        goto cleanup;
+    }
+#endif
     rb->memset(&demux, 0, sizeof(demux));
     if (mp4v_demux_open(filepath, &demux,
                         probe_video_sample, 1,
                         probe_video_chunk, 1, NULL, 0,
-                        probe_video_sync, 1) < 0)
+                        probe_video_sync, 1,
+                        NULL, 0) < 0)
     {
-        rb->splash(HZ * 2, "Invalid MP4/M4V file");
+        if (demux.file_size == 0)
+            rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                        "Cannot read video file");
+        else if (demux.fail_box == 0)
+            rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                        "No supported video track");
+        else
+            error_splashf(HZ * 2, "Cannot read movie at %c%c%c%c (0x%lx)",
+                          (int)(demux.fail_box >> 24) & 0xff,
+                          (int)(demux.fail_box >> 16) & 0xff,
+                          (int)(demux.fail_box >> 8) & 0xff,
+                          (int)demux.fail_box & 0xff,
+                          (unsigned long)demux.fail_pos);
         goto cleanup;
     }
-    if (demux.format != MAKEFOURCC('a', 'v', 'c', '1') ||
-        demux.avc_profile != 66 || demux.avc_level > VIDEO_MAX_LEVEL ||
-        demux.width == 0 || demux.height == 0 ||
-        demux.width > VIDEO_MAX_WIDTH || demux.height > VIDEO_MAX_HEIGHT ||
-        demux.nalu_len_size < 1 || demux.nalu_len_size > 4)
+#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+    vcodec = VIDEO_H264;
+    if (demux.format == MAKEFOURCC('m', 'p', '4', 'v'))
+        vcodec = VIDEO_MPEG4;
+#endif
+#ifndef IPOD_NANO4G
+    /* The iPod 6G decoder's limits; the Nano 4G's takes every profile */
+    if (vcodec == VIDEO_H264 &&
+        (demux.format != MAKEFOURCC('a', 'v', 'c', '1') ||
+         demux.avc_profile != 66 || demux.avc_level > VIDEO_MAX_LEVEL ||
+         demux.width == 0 || demux.height == 0 ||
+         demux.width > VIDEO_MAX_WIDTH || demux.height > VIDEO_MAX_HEIGHT ||
+         demux.nalu_len_size < 1 || demux.nalu_len_size > 4))
     {
-        rb->splash(HZ * 3, "Need H.264 Baseline <= L3.0\nMax 640x480");
+        rb->splashf(HZ * 3, ID2P(LANG_ERROR_FORMATSTR),
+                    "Need H.264 Baseline <= L3.0\nMax 640x480");
         goto cleanup;
     }
-    vdec = rb->get_hw_decoder(VIDEO_H264);
-    if (vdec == NULL)
+#endif
+    vdec = rb->get_hw_decoder(vcodec);
+    if (vdec == NULL || demux.width == 0 || demux.height == 0)
     {
-        rb->splash(HZ * 2, "H.264 decoder init failed");
+        rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                    vcodec == VIDEO_H264 ?
+                    "H.264 decoder init failed" :
+                    "MPEG-4 Simple Profile only");
         goto cleanup;
     }
     if (!video_tables_sane(&demux))
     {
-        rb->splash(HZ * 3, "Movie tables exceed safe limit");
+        rb->splashf(HZ * 3, ID2P(LANG_ERROR_FORMATSTR),
+                    "Movie tables exceed safe limit");
         goto cleanup;
     }
 
@@ -831,6 +1045,8 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         &pool, demux.num_stsc * sizeof(*video_stsc), 32);
     video_sync = demux.num_stss > 0 ? video_pool_take(
         &pool, demux.num_stss * sizeof(*video_sync), 32) : NULL;
+    video_stts = video_pool_take(
+        &pool, demux.num_stts * sizeof(*video_stts), 32);
     decoder_size = vdec->buf_size(
         (demux.width + 15) & ~15, (demux.height + 15) & ~15);
     decoder_buffer = video_pool_take(&pool, decoder_size, 4096);
@@ -845,13 +1061,15 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         video_pool_take(&pool, VIDEO_PCM_BUFFER, CACHEALIGN_SIZE) : NULL;
     if (video_samples == NULL || video_chunks == NULL ||
         video_stsc == NULL ||
+        video_stts == NULL ||
         (demux.num_stss > 0 && video_sync == NULL) ||
         decoder_buffer == NULL || read_buffer == NULL ||
         scale_buffer == NULL ||
         (demux.audio_num_samples > 0 &&
          (audio_codec_workspace == NULL || pcm_buffer == NULL)))
     {
-        rb->splash(HZ * 2, "Not enough video memory");
+        rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                    "Not enough video memory");
         goto cleanup;
     }
     rb->splash(0, "Loading movie index...");
@@ -859,10 +1077,12 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                         video_samples, demux.num_samples,
                         video_chunks, demux.num_stco,
                         video_stsc, demux.num_stsc,
-                        video_sync, demux.num_stss) < 0 ||
+                        video_sync, demux.num_stss,
+                        video_stts, demux.num_stts) < 0 ||
         !video_tables_sane(&demux) || !video_stsc_sane(&demux))
     {
-        rb->splash(HZ * 2, "MP4 table parse failed");
+        rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                    "MP4 table parse failed");
         goto cleanup;
     }
     duration_ms = video_duration_ms(&demux);
@@ -881,12 +1101,18 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         vdec->configure(decoder, demux.codecdata,
                         demux.codecdata_len) < 0)
     {
-        rb->splash(HZ * 2, "H.264 decoder init failed");
+        rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                    vcodec == VIDEO_H264 ?
+                    "H.264 decoder init failed" :
+                    "MPEG-4 Simple Profile only");
         goto cleanup;
     }
     video_fd = rb->open(filepath, O_RDONLY);
     if (video_fd < 0)
         goto cleanup;
+    input_cache.buffer = read_buffer;
+    input_cache.capacity = VIDEO_READ_BUFFER;
+    input_cache.file_size = demux.file_size;
 
     rb->pcmbuf_fade(false, true);
     rb->sound_set(SOUND_VOLUME, rb->global_status->volume);
@@ -899,28 +1125,14 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                          audio_codec_workspace_size, pcm_buffer,
                          VIDEO_PCM_BUFFER) == 0)
     {
-        int wait = 0;
         uint32_t initial_ms = video_pts_ms(&demux, &timing);
 
         have_audio = true;
         audio_master = true;
         video_audio_play();
-        if (initial_ms > 0)
+        /* Audio waits for the first picture (video_pcm_set_limit_ms). */
+        if (sample > 0 && initial_ms > 0)
             video_audio_seek(initial_ms);
-        while (!video_audio_ready() && wait < HZ && action == VIDEO_INPUT_NONE)
-        {
-            bool redraw_requested;
-
-            action = video_input(&paused, &start_tick,
-                                 &pause_started, true, &cpu_boosted,
-                                 &overlay_until, &redraw_requested);
-            if (action == VIDEO_INPUT_MENU)
-                action = video_show_menu(
-                    &paused, &start_tick, &pause_started, true,
-                    &cpu_boosted, &overlay_until, &redraw_requested);
-            rb->sleep(1);
-            wait++;
-        }
         if (video_audio_failed())
         {
             video_audio_stop();
@@ -929,18 +1141,39 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         }
     }
 
+    /* Discard the launch button and wheel events queued while loading */
+    rb->button_clear_queue();
     rb->lcd_set_foreground(LCD_BLACK);
     rb->lcd_clear_display();
     rb->lcd_update();
     rb->backlight_on();
-    rb->backlight_set_timeout(0);
-    while (sample < demux.num_samples && action == VIDEO_INPUT_NONE)
+    while ((sample < demux.num_samples ||
+            ((have_audio || lead) && sample == demux.num_samples)) &&
+           action == VIDEO_INPUT_NONE)
     {
         uint32_t offset;
         uint32_t size;
         uint32_t pts_ms = video_pts_ms(&demux, &timing);
         bool seek_requested = false;
         int decoded;
+        /* The decoder holds 'lead' pictures for reordering: the picture
+         * the next decode outputs is that of an earlier sample. At the end
+         * the held pictures are drained, then the last one is shown until
+         * the audio reaches its end. */
+        bool sample_decoded = false;
+        bool draining = sample == demux.num_samples && lead;
+        bool end_of_video = sample == demux.num_samples && !draining;
+        struct video_timing next_timing = timing;
+        uint32_t show_ms;
+        uint32_t end_ms;
+
+        pts_ring[sample % VIDEO_PTS_RING] = pts_ms;
+        show_ms = end_of_video ? displayed_end_ms :
+            pts_ring[(sample - lead) % VIDEO_PTS_RING];
+        video_timing_advance(&demux, &next_timing);
+        end_ms = lead ? pts_ring[(sample - lead + 1) % VIDEO_PTS_RING] :
+            video_pts_ms(&demux, &next_timing);
+        decoded = 0;
 
         while (action == VIDEO_INPUT_NONE)
         {
@@ -954,7 +1187,8 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                 action = video_show_menu(
                     &paused, &start_tick, &pause_started, have_audio,
                     &cpu_boosted, &overlay_until, &redraw_requested);
-            if (redraw_requested && have_frame)
+            /* After a decode ahead the decoder's picture is not shown yet */
+            if (redraw_requested && have_frame && !sample_decoded)
             {
                 video_redraw_frame(decoder, scale_buffer, paused,
                                    displayed_ms, duration_ms, true);
@@ -975,6 +1209,9 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                 sample = video_sample_for_ms(&demux, (uint32_t)target,
                                              &timing);
                 pts_ms = video_pts_ms(&demux, &timing);
+#ifdef HAVE_HW_VIDEO_DISPLAY
+                video_display_finish();
+#endif
                 vdec->close(decoder);
                 decoder = vdec->open(
                     decoder_buffer, decoder_size,
@@ -984,11 +1221,20 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                     vdec->configure(decoder, demux.codecdata,
                                     demux.codecdata_len) < 0)
                 {
-                    rb->splash(HZ * 2, "H.264 seek failed");
+                    rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                                vcodec == VIDEO_H264 ?
+                                "H.264 decoder init failed" :
+                                "MPEG-4 Simple Profile only");
                     goto cleanup;
                 }
                 if (have_audio)
+                {
                     video_audio_seek(pts_ms);
+                    /* also after the audio had ended */
+                    audio_master = true;
+                }
+                have_frame = false;
+                lead = 0;
                 start_tick = (*rb->current_tick) -
                     (long)((uint64_t)pts_ms * HZ / 1000u);
                 overlay_until = (*rb->current_tick) + VIDEO_OSD_SHOW_TICKS;
@@ -1000,7 +1246,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                 break;
             if (paused)
             {
-                if (overlay_drawn &&
+                if (overlay_drawn && !sample_decoded &&
                     !TIME_BEFORE((*rb->current_tick), overlay_until))
                 {
                     video_redraw_frame(decoder, scale_buffer, true,
@@ -1010,55 +1256,130 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                 rb->sleep(1);
                 continue;
             }
+            /* Decode ahead while audio for the displayed picture plays.
+             * Only the presentation waits for the audio clock. */
+            if (end_of_video && !sample_decoded)
+            {
+                decoded = 1;
+                sample_decoded = true;
+            }
+            if (!sample_decoded && draining)
+            {
+                decoded = vdec->drain(decoder);
+                sample_decoded = true;
+                if (decoded <= 0)
+                {
+                    lead = 0;
+                    end_of_video = true;
+                    break;
+                }
+            }
+            if (!sample_decoded)
+            {
+                const uint8_t *packet;
+
+                if (mp4v_get_sample_cached(&demux, &sample_cursor, sample,
+                                           &offset, &size) < 0 ||
+                    !(packet = video_read_packet(&input_cache, video_fd,
+                                                 offset, size)))
+                {
+                    rb->splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                                "Video sample read failed");
+                    goto cleanup;
+                }
+                decoded = vdec->decode_sample(
+                    decoder, packet, size, demux.nalu_len_size);
+                sample_decoded = true;
+            }
+            if (decoded <= 0)
+                break;
+            /* Audio may start before the first picture: let it play up to
+             * that picture, then, giving audio priority, run freely. */
+            if (have_audio && !have_frame && show_ms && video_audio_ready())
+                video_pcm_set_limit_ms(show_ms);
+            if (have_audio && have_frame && video_audio_ready())
+                video_pcm_release();
             clock_ms = audio_master ? video_pcm_get_clock_ms() :
                 (uint32_t)(((*rb->current_tick) - start_tick) * 1000 / HZ);
             if (audio_master &&
                 (video_audio_failed() ||
                  (!video_audio_is_active() && video_pcm_empty())))
             {
-                video_audio_stop();
-                have_audio = false;
+                /* The audio service stays available for a seek back. */
                 audio_master = false;
                 start_tick = (*rb->current_tick) -
                     (long)((uint64_t)clock_ms * HZ / 1000u);
             }
-            if (clock_ms + 2 >= pts_ms)
+            /* No early tolerance for the last picture's end, which would
+             * cut the final audio samples. Sleep whole ticks, but yield
+             * within the last one so that the picture is not late. */
+            if (clock_ms + (end_of_video ? 0u : 2u) >= show_ms)
                 break;
-            rb->sleep(1);
+            if (show_ms - clock_ms > 1000u / HZ)
+                rb->sleep(1);
+            else
+                rb->yield();
         }
         if (action != VIDEO_INPUT_NONE)
             break;
         if (seek_requested)
             continue;
-        if (mp4v_get_sample_offset(&demux, sample, &offset, &size) < 0 ||
-            size == 0 || size > VIDEO_READ_BUFFER ||
-            rb->lseek(video_fd, offset, SEEK_SET) < 0 ||
-            rb->read(video_fd, read_buffer, size) != (ssize_t)size)
-        {
-            rb->splash(HZ * 2, "Video sample read failed");
-            goto cleanup;
-        }
-        decoded = vdec->decode_sample(
-            decoder, read_buffer, size, demux.nalu_len_size);
+        if (end_of_video)
+            break;
+        /* A held picture; H.264 errors resume at the next IDR picture on
+         * the Nano 4G. */
+        if (decoded == 0 && vcodec == VIDEO_H264 && vdec->drain &&
+            lead < VIDEO_PTS_RING - 1)
+            lead++;
+#ifdef IPOD_NANO4G
+        if (decoded < 0 && vcodec != VIDEO_H264)
+#else
         if (decoded < 0)
+#endif
         {
-            rb->splash(HZ * 2, "VPU sample decode failed");
+            error_splashf(HZ * 2, "VPU sample %lu failed (%d)",
+                          (unsigned long)sample, decoded);
             goto cleanup;
         }
         if (decoded > 0)
         {
-            bool overlay_visible =
-                TIME_BEFORE((*rb->current_tick), overlay_until);
+            uint32_t clock_ms = audio_master ? video_pcm_get_clock_ms() :
+                (uint32_t)(((*rb->current_tick) - start_tick) * 1000 / HZ);
+            /* Late pictures are decoded for reference but not shown */
+            bool drop = video_schedule_drop(end_ms, clock_ms,
+                                            last_present_clock_ms, have_frame,
+                                            end_ms >= duration_ms);
 
-            video_redraw_frame(decoder, scale_buffer, paused, pts_ms,
-                               duration_ms, overlay_visible);
-            displayed_ms = pts_ms;
-            have_frame = true;
-            overlay_drawn = overlay_visible;
+            if (!drop)
+            {
+                bool overlay_visible =
+                    TIME_BEFORE((*rb->current_tick), overlay_until);
+
+                video_redraw_frame(decoder, scale_buffer, paused, show_ms,
+                                   duration_ms, overlay_visible);
+                last_present_clock_ms = clock_ms;
+                displayed_ms = show_ms;
+                displayed_end_ms = end_ms;
+                have_frame = true;
+                overlay_drawn = overlay_visible;
+            }
         }
-        last_sample = sample;
-        video_timing_advance(&demux, &timing);
-        sample++;
+        /* Advance the audio unless the decoder holds the picture */
+        if (have_audio && (decoded != 0 || vcodec != VIDEO_H264 ||
+                           !vdec->drain))
+        {
+            video_pcm_set_limit_ms(end_ms);
+            if (have_frame && video_audio_ready())
+                video_pcm_release();
+        }
+        if (draining)
+            lead--;
+        else
+        {
+            last_sample = sample;
+            timing = next_timing;
+            sample++;
+        }
     }
     result = action == VIDEO_INPUT_USB ? 2 :
         (action == VIDEO_INPUT_EXIT ? 1 : 0);
@@ -1072,13 +1393,20 @@ cleanup:
         video_audio_stop();
     if (video_fd >= 0)
         rb->close(video_fd);
+#ifdef HAVE_HW_VIDEO_DISPLAY
+    /* the last picture's transfer reads a decoder frame store */
+    video_display_finish();
+    if (rb->hw_video_display->set_overlay)
+        rb->hw_video_display->set_overlay(NULL, 0, 0);
+#endif
     if (decoder != NULL)
         vdec->close(decoder);
     rb->pcmbuf_fade(false, false);
-    rb->backlight_set_timeout(rb->global_settings->backlight_timeout);
+    backlight_use_settings();
     rb->lcd_set_foreground(LCD_BLACK);
     rb->lcd_clear_display();
     rb->lcd_update();
+    rb->lcd_set_foreground(foreground);
     if (cpu_boosted)
         rb->cpu_boost(false);
     return result;

@@ -1818,6 +1818,13 @@ static bool retrieve(struct tagcache_search *tcs, struct index_entry *idx,
     if (TAGCACHE_IS_NUMERIC(tag))
         goto failure;
 
+    /* a deleted entry's tag_seek[] holds a CRC tombstone, not an offset */
+    if (idx->flag & FLAG_DELETED)
+    {
+        logf("entry flagged as deleted");
+        goto failure;
+    }
+
     seek = idx->tag_seek[tag];
     if (seek < 0)
     {

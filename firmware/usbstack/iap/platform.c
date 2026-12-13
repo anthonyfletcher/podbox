@@ -609,8 +609,12 @@ static bool get_trackinfo(const unsigned int track, struct mp3entry* id3) {
             get_metadata(id3, -1, info.filename);
         }
     } else {
+        const struct mp3entry* current = audio_current_track();
+        if(current == NULL) {
+            return false;
+        }
         /* a copy whose strings are its own: playback rewrites the live one */
-        copy_mp3entry(id3, audio_current_track());
+        copy_mp3entry(id3, current);
     }
     return true;
 }

@@ -55,6 +55,10 @@
 #define HAVE_HW_VIDEO_DISPLAY
 #endif
 #endif
+/* 2-D scaler and colour converter at 0x39000000 */
+#if !defined(SIMULATOR) && !defined(BOOTLOADER)
+#define HAVE_HW_SCALER2D
+#endif
 
 /* define this if you can invert the colours on your LCD */
 //#define HAVE_LCD_INVERT
@@ -195,6 +199,8 @@
 
 #define HAVE_USB_CHARGING_ENABLE
 #define TARGET_USB_CHARGING_DEFAULT USB_CHARGING_FORCE
+/* USB data-line charger signature detection before connecting to a host. */
+#define HAVE_USB_CHARGER_DETECTION
 
 /* define this if the hardware can be powered off while charging */
 #define HAVE_POWEROFF_WHILE_CHARGING

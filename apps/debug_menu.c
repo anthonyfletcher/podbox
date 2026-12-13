@@ -115,6 +115,11 @@
 
 #ifdef HAVE_USBSTACK
 #include "usb_core.h"
+#if defined(IPOD_NANO4G) && defined(HAVE_USB_CHARGER_DETECTION)
+#include "pmu-target.h"
+#include "usb_drv.h"
+#include "usb-s5l8702.h"
+#endif
 #ifdef USB_ENABLE_AUDIO
 #include "../usbstack/usb_audio.h"
 #endif
@@ -1202,6 +1207,62 @@ static bool view_battery(void)
                 lcd_putsf(0, 6, "Discharge power: %d.%01d mW", x / 10, x % 10);
                 x = (avr_hid_hdq_read_short(HDQ_REG_SAE) * 292) / 2;
                 lcd_putsf(0, 7, "Available energy: %d.%01d mWh", x / 10, x % 10);
+#elif defined(IPOD_NANO4G) && defined(HAVE_USBSTACK) && \
+      defined(HAVE_USB_CHARGER_DETECTION)
+                unsigned int input = power_input_status();
+                unsigned char status, sysctrl, ilim[2];
+                int host_ma = usb_core_host_current();
+                int charger_ma = usb_drv_charger_current();
+                bool pmu_ok;
+
+                pmu_ok = pmu_read_multiple(D1759_REG_STATUSB, 1, &status) == 0 &&
+                         pmu_read_multiple(D1759_REG_SYSCTRL, 1, &sysctrl) == 0 &&
+                         pmu_read_multiple(D1759_REG_ILIM, 2, ilim) == 0;
+
+                /* Apple's charge state: disabled while ILIM bits 7:2 are
+                 * clear, input suspended by SYSCTRL bit 3, charging while
+                 * STATUSB bits 2:1 are set and charged once they clear */
+                lcd_puts(0, 3, "Charge state:");
+                lcd_putsf(0, 4, "  %s",
+                          !pmu_ok ? "unknown (PMU read error)" :
+                          input == POWER_INPUT_NONE ? "Not charging: no input" :
+                          !(ilim[0] >> 2) ? "Not charging: disabled" :
+                          (sysctrl & 8) ? "Not charging: suspended" :
+                          (status & 6) ? "Charging" :
+                          "Charged, still connected");
+
+                if (input & POWER_INPUT_MAIN_CHARGER)
+                    lcd_puts(0, 5, "Source: FireWire");
+                else if (!(input & POWER_INPUT_USB_CHARGER))
+                    lcd_puts(0, 5, "Source: none");
+                else if (host_ma >= 0)
+                    lcd_putsf(0, 5, "Source: USB host (%d mA)", host_ma);
+                else if (charger_ma > 0)
+                    lcd_putsf(0, 5, "Source: USB charger (%d mA)", charger_ma);
+                else
+                    lcd_puts(0, 5, "Source: USB, no host yet");
+
+                if (pmu_ok)
+                {
+                    /* ILIM bits 1:0 */
+                    static const short ilim_ma[4] = { 100, -1, 500, 1000 };
+                    lcd_putsf(0, 6, "Input limit: %d mA", ilim_ma[ilim[0] & 3]);
+                }
+                else
+                    lcd_puts(0, 6, "Input limit: ?");
+                lcd_putsf(0, 7, "USB budget: %d mA", usb_charging_maxcurrent());
+                if (pmu_ok)
+                    lcd_putsf(0, 8, "PMU 05:%02x 0a:%02x 33:%02x 34:%02x",
+                              status, sysctrl, ilim[0], ilim[1]);
+
+                if (usb_s5l_charger_lines(&x, &y))
+                    lcd_putsf(0, 9, "Data lines: %d->%d (3=charger)", x, y);
+                else
+                    lcd_puts(0, 9, "Data lines: not sampled");
+
+                /* Not calibrated; probably the charge current */
+                lcd_putsf(0, 10, "Sense 5:%u 14:%u (raw)",
+                          pmu_read_adc_mux(5), pmu_read_adc_mux(14));
 #else
                 lcd_putsf(0, 3, "Charger: %s",
                          charger_inserted() ? "present" : "absent");
@@ -2060,7 +2121,7 @@ static bool dbg_tagcache_info(void)
 }
 #endif
 
-#if defined CPU_COLDFIRE
+#if defined(CPU_COLDFIRE) && !defined(RBVP) /* RBVP has no flash at 0 */
 static bool dbg_save_roms(void)
 {
     int fd;
@@ -2274,6 +2335,25 @@ static int radio_callback(int btn, struct gui_synclist *lists)
         simplelist_addline("chipid: 0x%lx", nfo.chipid);
     }
 #endif /* STFM1000 */
+#if (CONFIG_TUNER & LV24230LP)
+    IF_TUNER_TYPE(LV24230LP)
+    {
+        struct lv24230_dbg_info nfo;
+        lv24230_dbg_info(&nfo);
+        simplelist_setline("LV24230 regs:");
+        for (int i = 0; i < LV24230_NUM_REGS; i += 4)
+        {
+            char line[40];
+            int pos = 0;
+            for (int j = i; j < i + 4 && j < LV24230_NUM_REGS; j++)
+            {
+                pos += snprintf(line + pos, sizeof(line) - pos, " %02X:%02X",
+                                nfo.addr[j], nfo.regs[j] & 0xff);
+            }
+            simplelist_addline("%s", line);
+        }
+    }
+#endif /* LV24230LP */
 #if (CONFIG_TUNER & TEA5760)
     IF_TUNER_TYPE(TEA5760)
     {
@@ -2650,6 +2730,31 @@ static bool dbg_isp1583(void)
 }
 #endif
 
+#if defined(CREATIVE_ZVx) && !defined(SIMULATOR)
+extern int pic_dbg_num_items(void);
+extern const char* pic_dbg_item(int selected_item, void *data,
+                                char *buffer, size_t buffer_len);
+
+static int pic_action_callback(int action, struct gui_synclist *lists)
+{
+    (void)lists;
+    if (action == ACTION_NONE)
+        action = ACTION_REDRAW;
+    return action;
+}
+
+static bool dbg_pic(void)
+{
+    struct simplelist_info pic;
+    pic.scroll_all = true;
+    simplelist_info_init(&pic, "PIC", pic_dbg_num_items(), NULL);
+    pic.timeout = HZ/100;
+    pic.get_name = pic_dbg_item;
+    pic.action_callback = pic_action_callback;
+    return simplelist_show_list(&pic);
+}
+#endif
+
 #if defined(HAVE_BOOTDATA) && !defined(SIMULATOR)
 static bool dbg_boot_data(void)
 {
@@ -2966,12 +3071,23 @@ static bool dbg_nand_sys_usb(void)
 }
 #endif
 
+static bool dbg_shutdown(void)
+{
+    #if CONFIG_CHARGING && !defined(HAVE_POWEROFF_WHILE_CHARGING)
+    if (charger_inserted())
+        charging_splash();
+    else
+    #endif
+        sys_poweroff();
+    return false;
+}
+
 /****** The menu *********/
 static const struct {
     unsigned char *desc; /* string or ID */
     bool (*function) (void); /* return true if USB was connected */
 } menuitems[] = {
-#if defined(CPU_COLDFIRE) || \
+#if (defined(CPU_COLDFIRE) && !defined(RBVP)) || \
     (defined(CPU_PP) && !CONFIG_STORAGE_HAS(SD)) || \
     CONFIG_CPU == IMX31L || defined(CPU_TCC780X) || CONFIG_CPU == AS3525v2 || \
     CONFIG_CPU == AS3525 || CONFIG_CPU == RK27XX
@@ -3060,6 +3176,9 @@ static const struct {
 #if CONFIG_USBOTG == USBOTG_ISP1583
         { "View ISP1583 info", dbg_isp1583 },
 #endif
+#if defined(CREATIVE_ZVx) && !defined(SIMULATOR)
+        { "View PIC info", dbg_pic },
+#endif
 #ifdef ROCKBOX_HAS_LOGF
         {"Show Log File", logfdisplay },
         {"Dump Log File", logfdump },
@@ -3096,6 +3215,7 @@ static const struct {
         {"View SysCfg", dbg_syscfg },
         {"Dump bootflash to file", dbg_bootflash_dump },
 #endif
+        {"Shutdown", dbg_shutdown },
 };
 
 static int menu_action_callback(int btn, struct gui_synclist *lists)
@@ -3115,6 +3235,7 @@ static int menu_action_callback(int btn, struct gui_synclist *lists)
         MENUITEM_STRINGLIST(menu_items, "Debug", NULL, ID2P(LANG_ADD_TO_FAVES));
         if (do_menu(&menu_items, NULL, NULL, false) == 0)
             shortcuts_add(SHORTCUT_DEBUGITEM, menuitems[selection].desc);
+
         return ACTION_STD_CANCEL;
     }
     return btn;
