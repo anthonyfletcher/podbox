@@ -420,10 +420,10 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'the Windows desktop tools in `.rockbox/tools/`.\n\n'
     printf 'Scrim and iClassic come inside the firmware zip, made for your\n'
     printf 'player'"'"'s screen; pick one under Settings > Appearance > Load Theme.\n\n'
-    printf '**HiFi Walker H2:** follow the [H2 install guide](https://github.com/%s/blob/master/docs/podbox/h2-install-guide.md).\n' "$SLUG"
-    printf 'Tested on hardware revision 4 (firmware V1.9 to V2.4) only. Revisions\n'
-    printf '1 to 3 should run, but PodBox has not been tried on one, and their\n'
-    printf 'Bluetooth start-up has never met the real chip.\n\n'
+    printf '**HiFi Walker H2, AIGO Eros Q and Surfans F20:** take `rockbox-h2.zip`\n'
+    printf 'and follow the [H2 install guide](https://github.com/%s/blob/master/docs/podbox/h2-install-guide.md).\n' "$SLUG"
+    printf 'PodBox has had limited testing on these players, so treat it as a\n'
+    printf 'beta. It is not for the AIGO Eros K or the AGPTek H3.\n\n'
     # What an owner should know before updating, written by hand and emptied
     # once it has gone out
     if grep -q '[^[:space:]]' "$UPGRADE_NOTES" 2>/dev/null; then
@@ -486,8 +486,8 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'updating PodBox does not replace it.\n\n'
     printf 'The iPod 4G and the iPod photo start PodBox with Rockbox'"'"'s own\n'
     printf 'bootloader, which Rockbox Utility installs; this one is not for them.\n'
-    printf 'Nor is it for the HiFi Walker H2, which uses Rockbox'"'"'s bootloader\n'
-    printf 'as its install guide describes.\n'
+    printf 'Nor is it for the HiFi Walker H2, AIGO Eros Q or Surfans F20, which\n'
+    printf 'use Rockbox'"'"'s bootloader as their install guide describes.\n'
 } > "$BOOT_NOTES"
 
 # ------------------------------------------------------------------- plan ---
