@@ -326,6 +326,25 @@ static const unsigned char boot_weight[BOOT_STAGE_COUNT] =
 
 static const char *boot_caption;  /* NULL until a stage sets one */
 
+/* A caption in the system font, which stops at Latin-1: a translation with
+ * any character past it would draw as boxes, so it falls back to English. */
+static const char *boot_text(int lang_id) INIT_ATTR;
+static const char *boot_text(int lang_id)
+{
+    const struct font *pf = font_get(FONT_SYSFIXED);
+    const unsigned char *p = (const unsigned char *)str(lang_id);
+    ucschar_t ch;
+
+    while (*p)
+    {
+        p = utf8decode(p, &ch);
+        if (ch < (ucschar_t)pf->firstchar
+            || ch >= (ucschar_t)(pf->firstchar + pf->size))
+            return lang_id_to_english(lang_id);
+    }
+    return str(lang_id);
+}
+
 /* A database commit is worth its own step count, so one commit step moves the
  * bar exactly one chunk. */
 static int boot_stage_chunks(enum boot_stage stage) INIT_ATTR;
@@ -475,7 +494,7 @@ static void init_library_files(void)
         library_files_init(NULL);
         return;
     }
-    boot_progress(BOOT_LIBRARY, 0, 0, str(LANG_LIBRARY_UPGRADE));
+    boot_progress(BOOT_LIBRARY, 0, 0, boot_text(LANG_LIBRARY_UPGRADE));
     library_files_init(library_progress);
     boot_caption = caption;
 }
@@ -531,7 +550,8 @@ static int INIT_ATTR init_dircache(bool preinit)
         {
             if (result > 0)
             {
-                boot_progress(BOOT_DIRCACHE, 0, 0, str(LANG_SCANNING_DISK));
+                boot_progress(BOOT_DIRCACHE, 0, 0,
+                              boot_text(LANG_SCANNING_DISK));
                 dircache_boot_wait();
                 backlight_on();
             }
@@ -555,7 +575,7 @@ static void init_tagcache(void)
     bool committed = false;
 
     /* Again, in case Scanning disk replaced it */
-    boot_progress(BOOT_TAGCACHE, 0, 0, str(LANG_BOOT_LIBRARY));
+    boot_progress(BOOT_TAGCACHE, 0, 0, boot_text(LANG_BOOT_LIBRARY));
 
     tagcache_init();
     file_index_init();
@@ -580,7 +600,7 @@ static void init_tagcache(void)
                 boot_progress_bar(BOOT_TAGCACHE, ret, max);
             else
                 boot_progress(BOOT_TAGCACHE, ret, max,
-                              str(LANG_TAGCACHE_INIT));
+                              boot_text(LANG_TAGCACHE_INIT));
             committed = true;
         }
         /* A load alone is over in less than a slow poll would wait; a commit
@@ -668,7 +688,7 @@ static void init(void)
     lang_init(core_language_builtin, language_strings,
               LANG_LAST_INDEX_IN_ARRAY);
     CHART(">show_boot_screen");
-    boot_progress(BOOT_STORAGE, 0, 0, str(LANG_BOOT_STARTING));
+    boot_progress(BOOT_STORAGE, 0, 0, boot_text(LANG_BOOT_STARTING));
     CHART("<show_boot_screen");
 
 #ifdef DEBUG
@@ -800,7 +820,7 @@ static void init(void)
     CHART(">settings_apply(true)");
     settings_apply(true);
     CHART("<settings_apply(true)");
-    boot_progress(BOOT_DIRCACHE, 0, 0, str(LANG_BOOT_LIBRARY));
+    boot_progress(BOOT_DIRCACHE, 0, 0, boot_text(LANG_BOOT_LIBRARY));
     CHART(">init_dircache(false)");
     init_dircache(false);
     CHART("<init_dircache(false)");
@@ -830,7 +850,7 @@ static void init(void)
         usb_audio_alloc_buffers();
 #endif
 
-    boot_progress(BOOT_AUDIO, 0, 0, str(LANG_BOOT_AUDIO));
+    boot_progress(BOOT_AUDIO, 0, 0, boot_text(LANG_BOOT_AUDIO));
     CHART(">audio_init");
     audio_init();
     CHART("<audio_init");
@@ -870,7 +890,7 @@ static void init(void)
     /* The last stage, and a slow one -- parsing the WPS and SBS, then loading
      * their backdrops, bitmaps and fonts. It gets its own caption because the
      * bar sits nearly full for the whole of it. */
-    boot_progress(BOOT_SKINS, 0, 0, str(LANG_APPLYING_THEME));
+    boot_progress(BOOT_SKINS, 0, 0, boot_text(LANG_APPLYING_THEME));
     CHART("<settings_apply_skins");
     settings_apply_skins();
     CHART(">settings_apply_skins");
