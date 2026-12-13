@@ -81,5 +81,6 @@ $(BUILDDIR)/credits.raw credits.raw: $(DOCSDIR)/CREDITS $(APPSDIR)/plugins/credi
 	$(call PRINTS,Create credits.raw)perl $(APPSDIR)/plugins/credits.pl < $< > $(BUILDDIR)/$(@F)
 
 $(APPSBUILDDIR)/credits.o: $(BUILDDIR)/credits.raw
+GENERATED_HEADERS += $(BUILDDIR)/credits.raw
 
 ASMDEFS_SRC += $(APPSDIR)/system/core_asmdefs.c

@@ -2603,7 +2603,7 @@ static int convert_viewport(struct wps_data *data, struct skin_element* element)
     struct skin_tag_parameter *param = get_param(element, 0);
     if (element->params_count == 0) /* default viewport */
     {
-        if (data->tree < 0) /* first viewport in the skin */
+        if (data->tree == INVALID_OFFSET) /* first viewport in the skin */
             data->tree = PTRTOSKINOFFSET(skin_buffer, element);
         skin_vp->label = VP_DEFAULT_LABEL;
         return CALLBACK_OK;

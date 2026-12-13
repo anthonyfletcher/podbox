@@ -76,6 +76,7 @@ int lang_load(const char *filename, const unsigned char *builtin,
         {
             DEBUGF("Language %s bad subheader %u\n", filename, user_num);
             retcode = 4;
+            goto done;
         }
         /* read in information about the requested lang */
         /* sub_header[0..1] is a big-endian string count, not read here. */
@@ -85,7 +86,12 @@ int lang_load(const char *filename, const unsigned char *builtin,
             /* initialize with builtin */
             lang_init(builtin, dest, max_id);
             lseek(fd, foffset, SEEK_SET);
-            read(fd, buffer, lang_size);
+            if (read(fd, buffer, lang_size) != lang_size)
+            {
+                DEBUGF("Language %s short read\n", filename);
+                retcode = 5;
+                goto done;
+            }
             buffer[max_lang_size - 1] = '\0'; /* ensure buffer is null terminated */
             language_buffer_used = lang_size; /* before the walk consumes it */
             while(lang_size>3) {
@@ -105,12 +111,15 @@ int lang_load(const char *filename, const unsigned char *builtin,
         else {
             DEBUGF("Language %s too large: %d\n", filename, lang_size);
             retcode = 2;
+            goto done;
         }
     }
     else {
         DEBUGF("Illegal language file\n");
         retcode = 3;
+        goto done;
     }
+done:
     close(fd);
     lang_options = retcode ? 0 : lang_header[3];
     return retcode;

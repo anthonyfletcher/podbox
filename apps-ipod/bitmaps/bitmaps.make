@@ -22,27 +22,14 @@ endif
 # tools/configure leaves BMP2RB_REMOTEMONO and BMP2RB_REMOTENATIVE empty and
 # those SOURCES were never read. Both directories have been deleted.
 
-BMPOBJ = $(call full_path_subst,$(ROOTDIR)/%.bmp,$(BUILDDIR)/%.o,$(BMP))
-
-# The generated headers the core build includes. bmp2rb emits these as a side
-# effect of compiling BMPOBJ, so each one needs an entry here to give make a
-# rule for it. This list must track the .bmp files in mono/SOURCES and
-# native/SOURCES exactly: an entry with no bitmap can never be produced, and a
-# bitmap with no entry breaks any source that includes its header.
-BMPHFILES = $(BMPINCDIR)/default_icons.h \
-	$(BMPINCDIR)/podbox_icon_album.h \
-	$(BMPINCDIR)/podbox_icon_artist.h \
-	$(BMPINCDIR)/podbox_icon_track.h \
-	$(BMPINCDIR)/podbox_icon_book.h \
-	$(BMPINCDIR)/podbox_folder_closed_off.h \
-	$(BMPINCDIR)/podbox_folder_closed_on.h \
-	$(BMPINCDIR)/podbox_folder_open_off.h \
-	$(BMPINCDIR)/podbox_folder_open_on.h \
-	$(BMPINCDIR)/podbox_folder_leaf_off.h \
-	$(BMPINCDIR)/podbox_folder_leaf_on.h \
-	$(BMPINCDIR)/podboxnoart.h
-
-$(BMPHFILES): $(BMPOBJ)
+# bmp2rb writes bitmaps/<name>.h while generating <name>.<size>.c, so the
+# generated .c files stand in for the headers.
+BMPCFILES = $(call full_path_subst,$(ROOTDIR)/%.bmp,$(BUILDDIR)/%.c,$(BMP))
+GENERATED_HEADERS += $(BMPCFILES)
+bmp_hdr = $(BMPINCDIR)/$(firstword $(subst ., ,$(notdir $(1)))).h
+$(foreach c,$(BMPCFILES),$(eval $(call bmp_hdr,$(c)): $(c)))
+# empty recipe: make re-reads the header's mtime after bmp2rb has written it
+$(sort $(foreach c,$(BMPCFILES),$(call bmp_hdr,$(c)))): ;
 
 # pattern rules to create .c files from .bmp, one for each subdir:
 $(APPSBUILDDIR)/bitmaps/mono/%.c: $(COREAPPSDIR)/bitmaps/mono/%.bmp $(TOOLSDIR)/bmp2rb
