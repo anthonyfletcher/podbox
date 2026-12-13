@@ -32415,3 +32415,17 @@
     *: ""
   </voice>
 </phrase>
+<phrase>
+  id: LANG_HEARING_VOLUME_UP
+  desc: hearing test refused with the volume muted: every tone is capped at the owner's volume
+  user: core
+  <source>
+    *: "Turn the volume up to where you usually listen, then start the test"
+  </source>
+  <dest>
+    *: "请先把音量调到平时收听的大小，再开始测试"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
