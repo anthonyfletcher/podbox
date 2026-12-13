@@ -9,7 +9,7 @@ by-file question instead: which files differ from upstream, and why.
 | Tree | Baseline | Parent |
 | --- | --- | --- |
 | `apps-ipod/` | **`dd21a1d1d9`**, 2026-02-10 | [RockPod](https://github.com/nuxcodes/rockpod.git), which was already ~5 months behind Rockbox. Merges from Rockbox never update this tree, and RockPod's later fixes are tracked in their own table below. |
-| Everything else | **`a9f8caab08`**, merged 2026-12-02 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
+| Everything else | **`c144658df1`**, merged 2026-12-13 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
 
 ## Status
 
@@ -380,7 +380,31 @@ upstream reverses itself (`git log --oneline <base>..rockbox/master --
 | 2026-11-28 | `38f2d4c58a` `78ad6d5630` | translation updates | **N/A** | Translation. |
 | 2026-11-29 | the nano 4G video, h264_player, mikmod, oscilloscope, Creative ZEN and plugin build commits | other targets and plugins | **N/A** | |
 
-Complete through `a9f8caab08` (2026-12-02), merged as `4e0582c8ef`.
+| 2026-10-14 | `c144658df1` | dsp: better noise shaping for dithered output | **Adopted** | Ported into our `dither.c` and `dither_arm.S`, bit-exact with upstream's C. The 4-tap filter for 88.2 kHz and up is C only. |
+| 2026-12-03 | `f6e8606c6f` | fat: one bounce buffer for all drives | **Adopted** | Replaces our per-volume buffers and mutexes; its per-chunk lock does their job. |
+| 2026-11-29 | `71217245e2` `ccb7788e8a` | build: compiler-written header dependencies, also for `.lds` files | **Adopted** | `apps-ipod/` makefiles ported: bitmap headers from every bitmap, `GENERATED_HEADERS` for lang and `credits.raw`. An old build directory needs one `make clean`. |
+| 2026-12-10 | `1924c821fc` `81703b36b2` `01bf657b21` `cd0fa0a571` `82361230bd` `d218fa335e` | usb: hosts that cancel requests, designware NAK wait, unsigned bits, invalid transfers, endpoint state under the mask; usb_audio keeps receiving | **Adopted** | `usb_storage.c` takes `data_stage_fits()`; our `answer_no_blocks()` goes, as `send_csw()` now halts the pipe. `usb_audio.c` already re-armed first. |
+| 2026-12-02 | `3d0718b654` `47c4cab676` `798bf566c3` `8d1b8b60d2` `a5bbc6b8b3` `ee41029f25` `86cf337525` `b87ccb5e52` `b260e00873` | usb iap: empty PCM buffers, safe metadata copies, release dates, batch deinit, endpoint size, sink lock, track index check | **Adopted (in part)** | Ours already had the sink lock, the stop and cursor resets, the metadata copy and the index check. Taken: the empty-buffer test, batch deinit on failure, a 192-byte endpoint, the NULL current track. |
+| 2026-12-02 | `d682ec62c8` | usb iap: notify accessories on automatic track changes | **Declined** | `iap_on_track_playback_index()` notifies on the playback event; polling as well would announce each change twice. |
+| 2026-12-12 | `099270c46e` | iap: extended artwork count and times | **Adopted (independently)** | Ours answers no count for a track without art, and its own times. |
+| 2026-12-12 | `e9203bf456` | iap: libiap maintained in the Rockbox tree | **Adopted** | |
+| 2026-12-12 | `18d21274e4` | playback: no scratch memory after the audio buffer is freed | **Adopted** | Ported to the three places `apps-ipod/audio/playback.c` frees it. |
+| 2026-12-08 | `b9a245af69` | language: a short or failed read | **Adopted** | Ported. |
+| 2026-10-31 | `f3f2ed30ae` `8a349d25f9` `21422ef3de` `c13b530a19` | tagcache: update rework, ramcache unloads | **Adopted (in part)** | `retrieve()` refuses a deleted entry. Our update and the tombstone check in the RAM load are our own. |
+| 2026-11-29 | `640f74aab9` | skin_engine: compare `data->tree` against `INVALID_OFFSET` | **Adopted** | |
+| 2026-09-29 | `a7b0b2624c` `279ac07a95` `948d3968a6` `c377aec248` `1ed9b7d145` | jpeg_load: progressive JPEGs; buffering: art handles to half the buffer | **Adopted (independently)** | Our decoder already decodes progressive art. The half-buffer cap matters only for buffers of a few hundred KB. |
+| 2026-12-11 | `abb5a98c3a` | bmp: reject corrupt dimensions | **Adopted (independently)** | `read_bmp_fd()` already bounds the size and area. |
+| 2026-10-27 | `04ec30afe6` | cuesheet: always on, setting removed | **Declined** | Cuesheet Support stays a setting. |
+| 2026-12-07 | `cbbf3c0fc6` | debug menu: Shutdown | **Declined** | |
+| 2026-11-06 | `0d612c575c` `1959263c18` | ipod: bootloaders detect an HFS-formatted iPod | **Adopted** | Bootloader only. |
+| 2026-12-10 | `2aaab26aab` `4e9eabb14e` `2875060520` `a2e644e251` | checkwps: settings, list viewports, font reads, `-g -Og` | **Adopted (in part)** | The `tools/` half; our `skin_parser.c` keeps its own checkwps paths. |
+| 2026-11-10 | `37fb0d5ddf` `d927d992ac` `2afe15736d` `66a4f649e5` `79b38916fc` | FLAC 6.1 downmix; unbuilt sources, s3c6400x USB and stubs removed; sdmmc card info | **Adopted** | |
+| 2026-12-12 | `0422f6aa7f` `0312b9c2ca` `654839af2b` `3880ca98a3` `a479eb8a62` | `elf.h` from assembly, `PF_NOINIT`, no utf8proc at 4 MB, a voice correction, `rockboxdev.sh` exit status | **Adopted** | |
+| 2026-12-09 | `8af13d76d5` | WPS context menu without `HAVE_ALBUMART` | **N/A** | All our players have album art. |
+| 2026-12-04 | `1eb750291f` `3e617ac53f` `56a1447e94` `f99e13430b` `7ae640414d` | translation updates | **N/A** | Translation. |
+| 2026-12-10 | the iriver E150, Creative ZEN Vision:M, RBVP, nano 4G, h264_player, lua, PSP, rk27xx, s3c2440, xDuoo X3, echoplayer, Agptek Rocker and viewers.config commits | other targets and plugins | **N/A** | |
+
+Complete through `c144658df1` (2026-12-13), merged as `053fb37a9b`.
 
 ---
 
