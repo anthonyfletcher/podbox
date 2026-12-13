@@ -725,7 +725,14 @@ static const int wps_context_menu_default =
 #else
   | HK_CTX_SET(3, HOTKEY_DELETE)
 #endif
+#ifdef HAVE_ALBUMART
   | HK_CTX_SET(4, HOTKEY_ALBUMART);
+#elif defined(HAVE_PITCHCONTROL)
+  | HK_CTX_SET(4, HOTKEY_DELETE);
+#else
+  | HK_CTX_SET(4, HOTKEY_OFF);
+#endif
+
 
 static void eq_load_from_cfg(void *setting, char *value, bool new)
 {
@@ -2277,8 +2284,6 @@ const struct settings_list settings[] = {
                    "off,on,force", NULL, 3, ID2P(LANG_SET_BOOL_NO),
                    ID2P(LANG_SET_BOOL_YES), ID2P(LANG_FORCE)),
 #endif
-    OFFON_SETTING(F_BANFROMQS,cuesheet,LANG_CUESHEET_ENABLE,false,"cuesheet support",
-                  NULL),
     TABLE_SETTING_LIST(F_TIME_SETTING | F_ALLOW_ARBITRARY_VALS, skip_length,
                   LANG_SKIP_LENGTH, 0, "skip length",
                   "outro,track",

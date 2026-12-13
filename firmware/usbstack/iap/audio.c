@@ -264,8 +264,12 @@ start:
     if(pulled_buf_cursor == pulled_buf_size) {
         /* run out of previously pulled data.
          * let's start filling them, by requesting new data from upstream */
-        if(!pcm_play_dma_complete_callback(PCM_DMAST_OK, (const void**)&pulled_buf, &pulled_buf_size)) {
-            /* no more data, but we have to keep sending something as long as the audio stream interface is enabled */
+        if(!pcm_play_dma_complete_callback(PCM_DMAST_OK,
+                                           (const void**)&pulled_buf,
+                                           &pulled_buf_size) ||
+           !pulled_buf || !pulled_buf_size) {
+            /* Empty PCM buffers can occur at track boundaries; do not spin
+             * when no samples are available. */
             exhausted = true;
             goto start;
         }
@@ -316,7 +320,7 @@ static void sink_play(const void* addr, size_t size) {
     pulled_buf        = addr;
     pulled_buf_size   = size;
     pulled_buf_cursor = 0;
-    exhausted         = false;
+    exhausted         = !addr || !size;
     staging_buffers[staging_buffer_index].cursor = 0;
     restore_irq(oldlevel);
 

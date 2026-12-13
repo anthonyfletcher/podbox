@@ -21,19 +21,25 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* One channel's history. dither_arm.S reads it as four words in this
-   order. */
+/* From this output rate up, the noise is shaped by a 4-tap filter */
+#define DITHER_HIRES_HZ 88200
+
+/* One channel's history. dither_arm.S reads error[0], error[1] and random
+   at these offsets. */
 struct dither_state
 {
-    long error[3];  /* 00h: error term history */
-    long random;    /* 0ch: last random value */
+    int32_t error[4];   /* 00h: error term history */
+    uint32_t random;    /* 10h: last random value */
 };
 
 /* count samples of one channel quantised to 16 bits by dropping scale
    bits, with noise-shaped triangular dither; dst steps by two, for
-   interleaved stereo. */
+   interleaved stereo. dither_channel() is for output below
+   DITHER_HIRES_HZ, dither_channel_hires() for output from it up. */
 void dither_channel(struct dither_state *st, const int32_t *src,
                     int16_t *dst, int count, int scale);
+void dither_channel_hires(struct dither_state *st, const int32_t *src,
+                          int16_t *dst, int count, int scale);
 
 /* Whether no sample of the block has a bit set below the output's LSB, so
    that dropping scale bits loses nothing */

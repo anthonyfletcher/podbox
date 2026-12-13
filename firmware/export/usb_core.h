@@ -53,6 +53,11 @@ enum {
 
 struct usb_class_driver;
 
+#if defined(HAVE_USB_CHARGING_ENABLE) && defined(HAVE_USB_CHARGER_DETECTION)
+/* The budget a configured host negotiated in mA, or -1 before that */
+int usb_core_host_current(void);
+#endif
+
 void usb_core_init(void);
 void usb_core_exit(void);
 /* True if the host wrote to mass storage during the connect that just ended.

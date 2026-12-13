@@ -229,7 +229,7 @@ static IAPBool send_artwork_chunk(struct IAPContext* ctx) {
 
         payload->index = swap_16(ctx->artwork_chunk_index);
     }
-    struct IAPSpan artwork;
+    struct IAPSpan artwork = {0};
     size_t         copy_size = 0;
     IAPBool        more      = iap_true; /* a single-report first chunk holds none of the image */
     if(!ctx->opts.artwork_single_report || ctx->artwork_chunk_index != 0) {

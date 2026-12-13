@@ -97,6 +97,8 @@
 #define IPOD_REMOTE_TUNER   0x40 /* Apple */
 #define RDA5802    0x80 /* RDA Microelectronics */
 #define STFM1000   0x100 /* Sigmatel */
+#define LV24230LP  0x200 /* Sanyo */
+#define RBVP_TUNER 0x400 /* Rockbox virtual platform */
 
 /* CONFIG_CPU */
 #define MCF5249      5249
@@ -129,6 +131,8 @@
 #define STM32H743   32743
 #define N10480H     10480
 #define TACHYON     4000
+#define ATJ213X      2130
+#define RBVP_CPU    4901 /* Rockbox virtual platform */
 
 /* platforms
  * bit fields to allow PLATFORM_HOSTED to be OR'ed e.g. with a
@@ -156,7 +160,9 @@
 #define GIGABEAT_S_PAD     19
 #define COWON_D2_PAD        22
 #define IAUDIO_M3_PAD      23
+#define CREATIVEZVM_PAD    24
 #define SANSA_M200_PAD     25
+#define CREATIVEZV_PAD     26
 #define PHILIPS_SA9200_PAD 27
 #define PHILIPS_HDD1630_PAD 29
 #define ONDAVX747_PAD      31
@@ -205,6 +211,7 @@
 #define HIBY_R3PROII_PAD   79
 #define HIDIZS_AP80MAX_PAD 80
 #define PSP_PAD            81
+#define IRIVER_E150_PAD    82
 
 /* CONFIG_REMOTE_KEYPAD */
 #define H100_REMOTE   1
@@ -277,6 +284,7 @@
 #define LCD_C200     17 /* as used by Sandisk Sansa c200 */
 #define LCD_MROBE500 18 /* as used by Olympus M:Robe 500i */
 #define LCD_MROBE100 19 /* as used by Olympus M:Robe 100 */
+#define LCD_CREATIVEZVM 22 /* as used by Creative Zen Vision:M */
 #define LCD_TL0350A  23 /* as used by the iAudio M3 remote, treated as main LCD */
 #define LCD_COWOND2  24 /* as used by Cowon D2 - LTV250QV, TCC7801 driver */
 #define LCD_SA9200   25 /* as used by the Philips SA9200 */
@@ -323,6 +331,8 @@
 #define LCD_ECHO_R1       72 /* ILI9342, as used by the Echo R1 */
 #define LCD_AGPTEK_ROCKER 73 /* ST7735S, as used by the Agptek Rocker (native) */
 #define LCD_HIBY_R1       74 /* as used by the HiBy R1 (native) */
+#define LCD_HX8347D       75 /* as used in the iriver E150 */
+#define LCD_RBVP          76 /* Rockbox virtual platform */
 
 /* LCD_PIXELFORMAT */
 #define HORIZONTAL_PACKING 1
@@ -361,6 +371,7 @@ Lyre prototype 1 */
 #define I2C_IMX233  17
 #define I2C_RK27XX  18
 #define I2C_X1000   19
+#define I2C_ATJ213X 20
 
 /* CONFIG_LED */
 #define LED_REAL     1 /* SW controlled LED (Archos recorders, player) */
@@ -374,6 +385,7 @@ Lyre prototype 1 */
 #define NAND_RK27XX  5
 #define NAND_IMX233  6
 #define NAND_S5L8720 7 /* Apple S5L8720 FMI controller (iPod nano 4G) */
+#define NAND_ATJ213X 8
 
 /* CONFIG_RK27XX_FTL: the on-flash format of an rk27xx target's NAND. A
  * target that does not define it builds only the FTL scheme finder. */
@@ -408,6 +420,8 @@ Lyre prototype 1 */
 #define RTC_NANO4G   26 /* Dialog Semiconductor D1759 ??? */
 #define RTC_STM32H743 27
 #define RTC_X1600    28 /* Ingenic X1600 */
+#define RTC_ATJ213X  29
+#define RTC_RBVP     30 /* Rockbox virtual platform */
 
 /* USB On-the-go */
 #define USBOTG_M66591   6591 /* M:Robe 500 */
@@ -418,10 +432,11 @@ Lyre prototype 1 */
 #define USBOTG_JZ4740   4740 /* Ingenic Jz4740/Jz4732 */
 #define USBOTG_JZ4760   4760 /* Ingenic Jz4760/Jz4760B */
 #define USBOTG_AS3525   3525 /* AMS AS3525 */
-#define USBOTG_S3C6400X 6400 /* Samsung S3C6400X, also used in the S5L8701/S5L8702/S5L8720 */
 #define USBOTG_DESIGNWARE 6401 /* Synopsys DesignWare OTG, used in S5L8701/S5L8702/S5L8720/AS3252v2 */
 #define USBOTG_RK27XX   2700 /* Rockchip rk27xx */
 #define USBOTG_TNETV105 105  /* TI TNETV105 */
+#define USBOTG_ATJ213X  2130 /* CUSB2.0 core in ATJ213X */
+#define USBOTG_RBVP     4902 /* Rockbox virtual platform */
 
 /* Multiple cores */
 #define CPU 0
@@ -495,6 +510,12 @@ Lyre prototype 1 */
 #include "config/mrobe500.h"
 #elif defined(COWON_D2)
 #include "config/cowond2.h"
+#elif defined(CREATIVE_ZVM)
+#include "config/zenvisionm30gb.h"
+#elif defined(CREATIVE_ZVM60GB)
+#include "config/zenvisionm60gb.h"
+#elif defined(CREATIVE_ZV)
+#include "config/zenvision.h"
 #elif defined(CREATIVE_ZENXFI2)
 #include "config/creativezenxfi2.h"
 #elif defined(CREATIVE_ZENXFI3)
@@ -625,6 +646,12 @@ Lyre prototype 1 */
 #include "config/xduoox20.h"
 #elif defined(FIIO_M3K)
 #include "config/fiiom3k.h"
+#elif defined(RBVP_MIPS)
+#include "config/rbvpmips.h"
+#elif defined(RBVP_ARM)
+#include "config/rbvparm.h"
+#elif defined(RBVP_COLDFIRE)
+#include "config/rbvpcf.h"
 #elif defined(EROS_Q)
 #include "config/aigoerosq.h"
 #elif defined(SHANLING_Q1)
@@ -647,6 +674,8 @@ Lyre prototype 1 */
 #include "config/hibyr1.h"
 #elif defined(HIDIZS_AP80MAX)
 #include "config/hidizsap80max.h"
+#elif defined(IRIVER_E150)
+#include "config/irivere150.h"
 #elif defined(SONY_PSP)
 #include "config/sonypsp.h"
 #elif defined(HIBY_R1_NATIVE)
@@ -729,7 +758,8 @@ Lyre prototype 1 */
 #ifndef __PCTOOL__
 
 /* define for all cpus from coldfire family */
-#if (ARCH == ARCH_M68K) && ((CONFIG_CPU == MCF5249) || (CONFIG_CPU == MCF5250))
+#if (ARCH == ARCH_M68K) && ((CONFIG_CPU == MCF5249) || (CONFIG_CPU == MCF5250) \
+                             || (CONFIG_CPU == RBVP_CPU))
 #define CPU_COLDFIRE
 #endif
 
@@ -1065,6 +1095,9 @@ Lyre prototype 1 */
 
 #if (CONFIG_CPU == S5L8702) || (CONFIG_CPU == S5L8720)
 #define USB_DRIVER_CLOSE
+#elif CONFIG_CPU == ATJ213X
+/* no cable interrupt: usb_tick polls usb_detect() */
+#define USB_DETECT_BY_REQUEST
 #else
 #define USB_STATUS_BY_EVENT
 #define USB_DETECT_BY_REQUEST
@@ -1114,9 +1147,6 @@ Lyre prototype 1 */
 #elif CONFIG_USBOTG == USBOTG_AS3525
 #define USB_STATUS_BY_EVENT
 #define USB_DETECT_BY_REQUEST
-#elif CONFIG_USBOTG == USBOTG_S3C6400X /* FIXME */ && CONFIG_CPU != S5L8701
-#define USB_STATUS_BY_EVENT
-#define USB_DETECT_BY_REQUEST
 #elif CONFIG_USBOTG == USBOTG_DESIGNWARE /* FIXME */ && CONFIG_CPU != S5L8701
 #define USB_STATUS_BY_EVENT
 #define USB_DETECT_BY_REQUEST
@@ -1135,6 +1165,7 @@ Lyre prototype 1 */
     || defined(CPU_S5L87XX) || (CONFIG_CPU == S3C2440) \
     || defined(APPLICATION) || (CONFIG_CPU == PP5002) \
     || (CONFIG_CPU == RK27XX) || (CONFIG_CPU == IMX233) ||              \
+    (CONFIG_CPU == ATJ213X) ||                                          \
     (defined(HAVE_LCD_COLOR) && (LCD_STRIDEFORMAT == HORIZONTAL_STRIDE))
 #define HAVE_SEMAPHORE_OBJECTS
 #endif
@@ -1228,10 +1259,11 @@ Lyre prototype 1 */
 #if (CONFIG_PLATFORM & PLATFORM_NATIVE)
 
 /* Core, plugins, and codecs for straightforward targets */
-#if defined(CPU_COLDFIRE) || \
+#if (defined(CPU_COLDFIRE) && CONFIG_CPU != RBVP_CPU) || \
     defined(CPU_PP) || \
     defined(CPU_S5L87XX) || \
-    (CONFIG_CPU == TCC7801)
+    (CONFIG_CPU == TCC7801) || \
+    (CONFIG_CPU == ATJ213X) /* Actions ATJ213X */
 # define USE_IRAM
 
 /* AS3525 +2MB: core, plugins, codecs */
@@ -1428,7 +1460,8 @@ Lyre prototype 1 */
     (CONFIG_USBOTG == USBOTG_M66591) || \
     (CONFIG_USBOTG == USBOTG_AS3525) || \
     (CONFIG_USBOTG == USBOTG_RK27XX) || \
-    (CONFIG_USBOTG == USBOTG_TNETV105)
+    (CONFIG_USBOTG == USBOTG_TNETV105) || \
+    (CONFIG_USBOTG == USBOTG_RBVP)
 #define USB_HAS_BULK
 #define USB_HAS_INTERRUPT
 #if (CONFIG_USBOTG == USBOTG_ARC)
@@ -1436,10 +1469,16 @@ Lyre prototype 1 */
 #endif
 #elif defined(CPU_TCC780X)
 #define USB_HAS_BULK
-#elif CONFIG_USBOTG == USBOTG_S3C6400X
+#elif CONFIG_USBOTG == USBOTG_ATJ213X
+/* mass storage only: its endpoints take all 4KiB of the endpoint buffer
+ * RAM (usb-drv-atj213x.c) */
 #define USB_HAS_BULK
-//#define USB_HAS_INTERRUPT -- seems to be broken
 #endif /* CONFIG_USBOTG */
+
+/* The driver implements usb_drv_reset_endpoint() */
+#if (CONFIG_USBOTG == USBOTG_ARC) || (CONFIG_USBOTG == USBOTG_ISP1583)
+#define USB_HAS_RESET_ENDPOINT
+#endif
 
 #if CONFIG_USBOTG == USBOTG_ARC
 /* refilled on every SOF; 6 ms ahead is plenty, and small enough for the
