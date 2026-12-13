@@ -30725,3 +30725,1682 @@
     *: "longest"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_VALVE_AMP
+  desc: Sound effect: the sound of a valve (tube) power amplifier
+  user: core
+  <source>
+    *: "Valve Amp"
+  </source>
+  <dest>
+    *: "Valve Amp"
+  </dest>
+  <voice>
+    *: "Valve Amp"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_SUBTLE
+  desc: Valve Amp: the least harmonic colour
+  user: core
+  <source>
+    *: "Subtle"
+  </source>
+  <dest>
+    *: "Subtle"
+  </dest>
+  <voice>
+    *: "Subtle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_WARM
+  desc: Valve Amp: moderate harmonic colour
+  user: core
+  <source>
+    *: "Warm"
+  </source>
+  <dest>
+    *: "Warm"
+  </dest>
+  <voice>
+    *: "Warm"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_HOT
+  desc: Valve Amp: the most harmonic colour, an amplifier driven hard
+  user: core
+  <source>
+    *: "Hot"
+  </source>
+  <dest>
+    *: "Hot"
+  </dest>
+  <voice>
+    *: "Hot"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_SAG
+  desc: Valve Amp: loud hits dip, as the amplifier's power supply gives way
+  user: core
+  <source>
+    *: "Valve Sag"
+  </source>
+  <dest>
+    *: "Valve Sag"
+  </dest>
+  <voice>
+    *: "Valve Sag"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE
+  desc: Valve Amp: what sets how hard the amplifier is driven
+  user: core
+  <source>
+    *: "Valve Drive"
+  </source>
+  <dest>
+    *: "Valve Drive"
+  </dest>
+  <voice>
+    *: "Valve Drive"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE_FIXED
+  desc: Valve Drive: the track's own level only
+  user: core
+  <source>
+    *: "Fixed"
+  </source>
+  <dest>
+    *: "Fixed"
+  </dest>
+  <voice>
+    *: "Fixed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_DRIVE_VOLUME
+  desc: Valve Drive: the volume control drives the amplifier too
+  user: core
+  <source>
+    *: "With Volume"
+  </source>
+  <dest>
+    *: "With Volume"
+  </dest>
+  <voice>
+    *: "With Volume"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VALVE_STRENGTH
+  desc: Valve Amp: the row for LANG_VALVE_AMP in its own menu
+  user: core
+  <source>
+    *: "Strength"
+  </source>
+  <dest>
+    *: "Strength"
+  </dest>
+  <voice>
+    *: "Strength"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VINYL_SOUND
+  desc: Vinyl: the row for LANG_VINYL in its own menu
+  user: core
+  <source>
+    *: "Record Sound"
+  </source>
+  <dest>
+    *: "Record Sound"
+  </dest>
+  <voice>
+    *: "Record Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYLIST_ADD_AGAIN
+  desc: Yes/No when the one track being added to a saved playlist is already in it
+  user: core
+  <source>
+    *: "Already in this playlist. Add it again?"
+  </source>
+  <dest>
+    *: "Already in this playlist. Add it again?"
+  </dest>
+  <voice>
+    *: "Already in this playlist. Add it again?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYLIST_REPEATS_LEFT_OUT
+  desc: Splash after adding several tracks to a saved playlist; %d is how many were in it already and not added
+  user: core
+  <source>
+    *: "%d already in the playlist, left out"
+  </source>
+  <dest>
+    *: "%d already in the playlist, left out"
+  </dest>
+  <voice>
+    *: "already in the playlist, left out"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MENU_BUTTON
+  desc: Setting under System: whether Menu in lists goes to the main menu or back one level
+  user: core
+  <source>
+    *: "Menu Button"
+  </source>
+  <dest>
+    *: "Menu Button"
+  </dest>
+  <voice>
+    *: "Menu Button"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CAPITALISE_WORDS
+  desc: Setting under System > Language & Text: typed text keeps each word's first letter a capital and the rest lower case
+  user: core
+  <source>
+    *: "Capitalise Words"
+  </source>
+  <dest>
+    *: "Capitalize Words"
+  </dest>
+  <voice>
+    *: "Capitalize Words"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_SEC_YEARS
+  desc: Playback Report, a section heading: this year against the one before
+  user: core
+  <source>
+    *: "Year vs Year"
+  </source>
+  <dest>
+    *: "Year vs Year"
+  </dest>
+  <voice>
+    *: "Year vs Year"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_YEAR_VS_YEAR
+  desc: Playback Report, the Year vs Year section's title band; the two %s are the years, this one first
+  user: core
+  <source>
+    *: "%s vs %s"
+  </source>
+  <dest>
+    *: "%s vs %s"
+  </dest>
+  <voice>
+    *: "versus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_MORE
+  desc: Playback Report, Year vs Year: how much this year's figure is above last year's; %d is a percentage
+  user: core
+  <source>
+    *: "%d%% more"
+  </source>
+  <dest>
+    *: "%d%% more"
+  </dest>
+  <voice>
+    *: "more"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_FEWER
+  desc: Playback Report, Year vs Year: how much this year's figure is below last year's; %d is a percentage
+  user: core
+  <source>
+    *: "%d%% fewer"
+  </source>
+  <dest>
+    *: "%d%% fewer"
+  </dest>
+  <voice>
+    *: "fewer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_VS_SAME
+  desc: Playback Report, Year vs Year: this year's figure equals last year's
+  user: core
+  <source>
+    *: "No change"
+  </source>
+  <dest>
+    *: "No change"
+  </dest>
+  <voice>
+    *: "No change"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_MOST_SKIPPED
+  desc: Playback Report, Year vs Year: heading of the card naming each year's most skipped song
+  user: core
+  <source>
+    *: "Most skipped"
+  </source>
+  <dest>
+    *: "Most skipped"
+  </dest>
+  <voice>
+    *: "Most skipped"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_YEAR_SO_FAR_VS
+  desc: Playback Report, Year vs Year's title band while the year shown is still running, both counted to today's date; the two %s are the years, this one first
+  user: core
+  <source>
+    *: "%s so far vs %s"
+  </source>
+  <dest>
+    *: "%s so far vs %s"
+  </dest>
+  <voice>
+    *: "so far versus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_SAVE_TOP100
+  desc: Playback Report, the held-Menu list: save the 100 most played songs of the year shown as a playlist
+  user: core
+  <source>
+    *: "Save Top 100 as Playlist"
+  </source>
+  <dest>
+    *: "Save Top 100 as Playlist"
+  </dest>
+  <voice>
+    *: "Save Top 100 as Playlist"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_TOP100_NAME
+  desc: Playback Report: the name a Top 100 playlist is saved under; %s is the year, or All time
+  user: core
+  <source>
+    *: "Top 100 %s"
+  </source>
+  <dest>
+    *: "Top 100 %s"
+  </dest>
+  <voice>
+    *: "Top 100"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PV_TOP100_SAVED
+  desc: Playback Report: splash after saving a Top 100 playlist; %d is how many songs, %s the playlist's name
+  user: core
+  <source>
+    *: "Saved %d songs as %s"
+  </source>
+  <dest>
+    *: "Saved %d songs as %s"
+  </dest>
+  <voice>
+    *: "Saved"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_CPU_MAIN
+  desc: System Info: the card for the main processor, on a player with two
+  user: core
+  <source>
+    *: "Main CPU"
+  </source>
+  <dest>
+    *: "Main CPU"
+  </dest>
+  <voice>
+    *: "Main C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_CPU_SECONDARY
+  desc: System Info: the card for the second processor, on a player with two
+  user: core
+  <source>
+    *: "Secondary CPU"
+  </source>
+  <dest>
+    *: "Secondary CPU"
+  </dest>
+  <voice>
+    *: "Secondary C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SYSINFO_LOAD
+  desc: System Info: how much of a processor at full speed the last second used; %d is percent
+  user: core
+  <source>
+    *: "%d%% load"
+  </source>
+  <dest>
+    *: "%d%% load"
+  </dest>
+  <voice>
+    *: "load"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_CPU_SHARE
+  desc: Signal Path: the share of the processor a stage takes; %d is percent
+  user: core
+  <source>
+    *: "%d%% of the CPU"
+  </source>
+  <dest>
+    *: "%d%% of the CPU"
+  </dest>
+  <voice>
+    *: "of the C P U"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ARCADE_FILL_SCREEN
+  desc: a game's pause menu, on the iPod photo: the game stretched to the screen's width, or at its own size
+  user: core
+  <source>
+    *: "Fill Screen"
+  </source>
+  <dest>
+    *: "Fill Screen"
+  </dest>
+  <voice>
+    *: "Fill Screen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR
+  desc: in Appearance: the whole screen warmed or turned grey on its way to the panel; the menu and its Mode setting
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Screen Colour"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Screen Color"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Screen Color"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_NIGHT
+  desc: Screen Colour: warmer, with less blue light
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_GREY
+  desc: Screen Colour: every colour shown as a grey
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Black and White"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_WARMTH
+  desc: in Appearance > Screen Colour: how warm Night makes the screen, as its white's colour temperature
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night Warmth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_AUTO
+  desc: Screen Colour: Night between Night From and Night Until by the clock, and off the rest of the day
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Auto Night"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_FROM
+  desc: in Appearance > Screen Colour: the time of day Auto Night starts
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night From"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night From"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night From"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NIGHT_UNTIL
+  desc: in Appearance > Screen Colour: the time of day Auto Night ends
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Night Until"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SCREEN_COLOUR_MODE
+  desc: in Appearance > Screen Colour: the row choosing Off, Night, Black and White or Auto Night
+  user: core
+  <source>
+    *: none
+    lcd_colour_mode: "Mode"
+  </source>
+  <dest>
+    *: none
+    lcd_colour_mode: "Mode"
+  </dest>
+  <voice>
+    *: none
+    lcd_colour_mode: "Mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_FEWER_FILTERS
+  desc: in the equalizer menu: play the owner's bands through the fewest filters that stay close to the curve
+  user: core
+  <source>
+    *: "Fewer Filters"
+  </source>
+  <dest>
+    *: "Fewer Filters"
+  </dest>
+  <voice>
+    *: "Fewer Filters"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EQ_LIGHT_ROUNDING
+  desc: in the equalizer menu: the higher bands drop the bits below each sample rather than carrying them, for less CPU
+  user: core
+  <source>
+    *: "Light Rounding"
+  </source>
+  <dest>
+    *: "Light Rounding"
+  </dest>
+  <voice>
+    *: "Light Rounding"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARD_REMOVED
+  desc: shown while the card the player runs from is out
+  user: core
+  <source>
+    *: none
+    card_as_main: "Card removed"
+  </source>
+  <dest>
+    *: none
+    card_as_main: "Card removed"
+  </dest>
+  <voice>
+    *: none
+    card_as_main: "Card removed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARD_PUT_BACK
+  desc: under Card removed: what to do
+  user: core
+  <source>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </source>
+  <dest>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </dest>
+  <voice>
+    *: none
+    card_as_main: "Put the card back to carry on"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH
+  desc: System > Bluetooth, and its on/off row
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_DEVICES
+  desc: System > Bluetooth: the list of headphones and speakers to connect
+  user: core
+  <source>
+    *: none
+    bluetooth: "Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ON_STARTUP
+  desc: System > Bluetooth: turn Bluetooth on at startup
+  user: core
+  <source>
+    *: none
+    bluetooth: "Enable on Startup"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Enable on Startup"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Enable on Startup"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_AUTO_OFF
+  desc: System > Bluetooth: turn off after this long with nothing connected
+  user: core
+  <source>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Auto Off When Idle"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CODEC
+  desc: System > Bluetooth: the codec tried first
+  user: core
+  <source>
+    *: none
+    bluetooth: "Preferred Codec"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Preferred Codec"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Preferred Codec"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_LDAC_QUALITY
+  desc: System > Bluetooth: LDAC's bit rate
+  user: core
+  <source>
+    *: none
+    bluetooth: "LDAC Quality"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "LDAC Quality"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "LDAC Quality"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ADAPTIVE
+  desc: System > Bluetooth > LDAC Quality: follow the link
+  user: core
+  <source>
+    *: none
+    bluetooth: "Adaptive"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Adaptive"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Adaptive"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FORGET
+  desc: System > Bluetooth: remove paired devices
+  user: core
+  <source>
+    *: none
+    bluetooth: "Forget Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Forget Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Forget Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FORGET_CONFIRM
+  desc: System > Bluetooth > Forget Devices: asked before one goes
+  user: core
+  <source>
+    *: none
+    bluetooth: "Forget this device?"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Forget this device?"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Forget this device?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_NO_DEVICES
+  desc: System > Bluetooth > Forget Devices: there are none
+  user: core
+  <source>
+    *: none
+    bluetooth: "No paired devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "No paired devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "No paired devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_BLUETOOTH
+  desc: in Debug Logs: the Bluetooth log's switch
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth Log"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_STARTING
+  desc: System > Bluetooth: while the radio starts
+  user: core
+  <source>
+    *: none
+    bluetooth: "Starting Bluetooth..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Starting Bluetooth..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Starting Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_START_FAILED
+  desc: Bluetooth: the radio did not start; %s is the step, %d the code
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth failed to start (%s %d)"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth failed to start (%s %d)"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth failed to start"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_UNKNOWN_DEVICE
+  desc: Bluetooth > Devices: a paired device whose name is not known
+  user: core
+  <source>
+    *: none
+    bluetooth: "Unknown Paired Device"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Unknown Paired Device"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Unknown Paired Device"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_FIND
+  desc: Bluetooth > Devices: the row that searches for devices
+  user: core
+  <source>
+    *: none
+    bluetooth: "Find Nearby Devices"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Find Nearby Devices"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Find Nearby Devices"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SEARCHING
+  desc: Bluetooth > Devices: that row while it searches
+  user: core
+  <source>
+    *: none
+    bluetooth: "Searching..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Searching..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Searching"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SEARCH_FAILED
+  desc: Bluetooth > Devices: the search did not start; %d is the code
+  user: core
+  <source>
+    *: none
+    bluetooth: "Search failed (%d)"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Search failed (%d)"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Search failed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_OTHER_DEVICE
+  desc: Bluetooth pairing: a device with no name, in the prompts below
+  user: core
+  <source>
+    *: none
+    bluetooth: "the other device"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "the other device"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "the other device"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONFIRM_CODE
+  desc: Bluetooth pairing: %s is the device, %06lu the code both show
+  user: core
+  <source>
+    *: none
+    bluetooth: "Does %s show %06lu?"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Does %s show %06lu?"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Check the code"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_TYPE_CODE
+  desc: Bluetooth pairing: %06lu is the code, %s the device to type it on
+  user: core
+  <source>
+    *: none
+    bluetooth: "Type %06lu on %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Type %06lu on %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Type the code"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_ENTER_PIN
+  desc: Bluetooth pairing: %s is the device asking for a PIN
+  user: core
+  <source>
+    *: none
+    bluetooth: "Enter the PIN for %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Enter the PIN for %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Enter the PIN"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTING
+  desc: Bluetooth: %s is the device
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connecting to %s..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connecting to %s..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connecting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTING_TRY
+  desc: Bluetooth: %s is the device, %d the try
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connecting to %s (try %d of 3)..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connecting to %s (try %d of 3)..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connecting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SWITCHING
+  desc: Bluetooth: moving to another device; %s is the new one
+  user: core
+  <source>
+    *: none
+    bluetooth: "Switching to %s..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Switching to %s..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Switching"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_DISCONNECTING
+  desc: Bluetooth: while a device disconnects
+  user: core
+  <source>
+    *: none
+    bluetooth: "Disconnecting..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Disconnecting..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Disconnecting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECT_FAILED
+  desc: Bluetooth: connecting did not start; %d is the code
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connect failed to start (%d)"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connect failed to start (%d)"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connect failed to start"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_PAIRED_CONNECTING
+  desc: Bluetooth: paired, now connecting
+  user: core
+  <source>
+    *: none
+    bluetooth: "Paired, connecting audio..."
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Paired, connecting audio..."
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Paired, connecting audio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_PAIRING_FAILED
+  desc: Bluetooth: pairing did not work
+  user: core
+  <source>
+    *: none
+    bluetooth: "Pairing failed, try again"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Pairing failed, try again"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Pairing failed, try again"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTED
+  desc: Bluetooth: %s is the device
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connected: %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connected: %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connected"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_HEADPHONES
+  desc: Bluetooth: a connected device with no name, in Connected: %s
+  user: core
+  <source>
+    *: none
+    bluetooth: "headphones"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "headphones"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "headphones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_DISCONNECTED
+  desc: Bluetooth: the device disconnected
+  user: core
+  <source>
+    *: none
+    bluetooth: "Disconnected"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Disconnected"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Disconnected"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_CONNECTION_LOST
+  desc: Bluetooth: the device went out of range or off
+  user: core
+  <source>
+    *: none
+    bluetooth: "Connection lost"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Connection lost"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Connection lost"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_COULD_NOT_CONNECT
+  desc: Bluetooth: three tries failed
+  user: core
+  <source>
+    *: none
+    bluetooth: "Could not connect"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Could not connect"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Could not connect"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_STREAMING
+  desc: Bluetooth: %s is the codec
+  user: core
+  <source>
+    *: none
+    bluetooth: "Streaming: %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Streaming: %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Streaming"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_NO_CODEC
+  desc: Bluetooth: the device takes none of the codecs the player sends
+  user: core
+  <source>
+    *: none
+    bluetooth: "No supported codec on headphones"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "No supported codec on headphones"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "No supported codec on headphones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BLUETOOTH_SOUND
+  desc: Sound Settings > Outputs: which sound settings reach Bluetooth
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth Sound"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth Sound"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_BLUETOOTH_SOUND
+  desc: Sound Settings > Outputs > Bluetooth Sound: its own set
+  user: core
+  <source>
+    *: none
+    bluetooth: "Edit Bluetooth Sound"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Edit Bluetooth Sound"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Edit Bluetooth Sound"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAYING_TO_BLUETOOTH
+  desc: Sound Settings: the top row while Bluetooth plays
+  user: core
+  <source>
+    *: none
+    bluetooth: "Playing to Bluetooth"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Playing to Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Playing to Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_BLUETOOTH
+  desc: Signal Path: the output, Bluetooth headphones or a speaker
+  user: core
+  <source>
+    *: none
+    bluetooth: "Bluetooth"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Bluetooth"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Bluetooth"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_CODEC_RATE
+  desc: Signal Path: Bluetooth's codec (%s first) and the rate (%s second)
+  user: core
+  <source>
+    *: none
+    bluetooth: "%s, %s"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "%s, %s"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SIGNAL_PATH_VOL_BLUETOOTH
+  desc: Signal Path: the connected device sets the volume
+  user: core
+  <source>
+    *: none
+    bluetooth: "Volume: on the device"
+  </source>
+  <dest>
+    *: none
+    bluetooth: "Volume: on the device"
+  </dest>
+  <voice>
+    *: none
+    bluetooth: "Volume on the device"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING
+  desc: in the sound menu: the hearing test and its correction
+  user: core
+  <source>
+    *: "Hearing"
+  </source>
+  <dest>
+    *: "Hearing"
+  </dest>
+  <voice>
+    *: "Hearing"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TAKE_TEST
+  desc: in the Hearing menu: play tones to each ear to find what it needs
+  user: core
+  <source>
+    *: "Take Hearing Test"
+  </source>
+  <dest>
+    *: "Take Hearing Test"
+  </dest>
+  <voice>
+    *: "Take Hearing Test"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_RESULT
+  desc: in the Hearing menu: show the kept hearing test
+  user: core
+  <source>
+    *: "Hearing Result"
+  </source>
+  <dest>
+    *: "Hearing Result"
+  </dest>
+  <voice>
+    *: "Hearing Result"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_CORRECTION
+  desc: in the Hearing menu: how much of what each ear lacks is made up
+  user: core
+  <source>
+    *: "Hearing Correction"
+  </source>
+  <dest>
+    *: "Hearing Correction"
+  </dest>
+  <voice>
+    *: "Hearing Correction"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_LIGHT
+  desc: Hearing Correction's strength: a quarter of what an ear lacks
+  user: core
+  <source>
+    *: "Light"
+  </source>
+  <dest>
+    *: "Light"
+  </dest>
+  <voice>
+    *: "Light"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_MEDIUM
+  desc: Hearing Correction's strength: a third of what an ear lacks
+  user: core
+  <source>
+    *: "Medium"
+  </source>
+  <dest>
+    *: "Medium"
+  </dest>
+  <voice>
+    *: "Medium"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_STRONG
+  desc: Hearing Correction's strength: half of what an ear lacks
+  user: core
+  <source>
+    *: "Strong"
+  </source>
+  <dest>
+    *: "Strong"
+  </dest>
+  <voice>
+    *: "Strong"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TEST
+  desc: the hearing test screen's title
+  user: core
+  <source>
+    *: "Hearing Test"
+  </source>
+  <dest>
+    *: "Hearing Test"
+  </dest>
+  <voice>
+    *: "Hearing Test"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_INTRO
+  desc: hearing test start dialog: what to wear and where
+  user: core
+  <source>
+    *: "Wear the headphones you listen with, somewhere quiet. It takes about 3 minutes."
+  </source>
+  <dest>
+    *: "Wear the headphones you listen with, somewhere quiet. It takes about 3 minutes."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_HOW
+  desc: hearing test start dialog: what to do
+  user: core
+  <source>
+    *: "Each ear hears seven tones. Turn each until it is only just there, then press Select."
+  </source>
+  <dest>
+    *: "Each ear hears seven tones. Turn each until it is only just there, then press Select."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_NO_CORRECTION
+  desc: hearing test start dialog: no Headphone Correction is set
+  user: core
+  <source>
+    *: "With no headphone correction set, the result includes your headphones' own sound."
+  </source>
+  <dest>
+    *: "With no headphone correction set, the result includes your headphones' own sound."
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_SELECT
+  desc: hearing test footer: the key named over what it does
+  user: core
+  <source>
+    *: "Select"
+  </source>
+  <dest>
+    *: "Select"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_LEFT_EAR
+  desc: hearing test title: the ear being tested
+  user: core
+  <source>
+    *: "Left Ear"
+  </source>
+  <dest>
+    *: "Left Ear"
+  </dest>
+  <voice>
+    *: "Left Ear"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_RIGHT_EAR
+  desc: hearing test title: the ear being tested
+  user: core
+  <source>
+    *: "Right Ear"
+  </source>
+  <dest>
+    *: "Right Ear"
+  </dest>
+  <voice>
+    *: "Right Ear"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_STEP_OF
+  desc: hearing test title: tone %d of %d
+  user: core
+  <source>
+    *: "%d of %d"
+  </source>
+  <dest>
+    *: "%d of %d"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TURN
+  desc: hearing test: what to do with the wheel
+  user: core
+  <source>
+    *: "Turn until the beeps are only just there"
+  </source>
+  <dest>
+    *: "Turn until the beeps are only just there"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_TONE_LEVEL
+  desc: hearing test footer: the tone's level
+  user: core
+  <source>
+    *: "Tone level"
+  </source>
+  <dest>
+    *: "Tone level"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_I_HEAR_IT
+  desc: hearing test footer: Select records the tone as just heard
+  user: core
+  <source>
+    *: "I hear it"
+  </source>
+  <dest>
+    *: "I hear it"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_YOUR_HEARING
+  desc: hearing test result title
+  user: core
+  <source>
+    *: "Your Hearing"
+  </source>
+  <dest>
+    *: "Your Hearing"
+  </dest>
+  <voice>
+    *: "Your Hearing"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_RELATIVE
+  desc: hearing test result: what the chart is and is not
+  user: core
+  <source>
+    *: "Relative, not medical"
+  </source>
+  <dest>
+    *: "Relative, not medical"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_VARIES
+  desc: hearing test result: the 1 kHz retest disagreed with the first
+  user: core
+  <source>
+    *: "Results vary"
+  </source>
+  <dest>
+    *: "Results vary"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_INCLUDES_HEADPHONES
+  desc: hearing test result: taken with no Headphone Correction
+  user: core
+  <source>
+    *: "Includes headphones"
+  </source>
+  <dest>
+    *: "Includes headphones"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_MOST_BOOST
+  desc: hearing test result: the largest boost the correction makes
+  user: core
+  <source>
+    *: "Most boost"
+  </source>
+  <dest>
+    *: "Most boost"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_NONE_NEEDED
+  desc: hearing test result: the correction boosts nothing
+  user: core
+  <source>
+    *: "None needed"
+  </source>
+  <dest>
+    *: "None needed"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_DISCARD
+  desc: hearing test result: Menu asks before the test is thrown away
+  user: core
+  <source>
+    *: "Discard this test?"
+  </source>
+  <dest>
+    *: "Discard this test?"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_UNPLUGGED
+  desc: hearing test: the headphones came out, so the test stopped
+  user: core
+  <source>
+    *: "Headphones unplugged"
+  </source>
+  <dest>
+    *: "Headphones unplugged"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_NO_RESULT
+  desc: Hearing Result with no test kept
+  user: core
+  <source>
+    *: "No hearing test kept"
+  </source>
+  <dest>
+    *: "No hearing test kept"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
