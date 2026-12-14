@@ -1605,6 +1605,13 @@ static long find_entry_disk(const char *filename_raw, bool localfd)
                 logf("size mismatch find entry");
                 break;
             }
+            /* A damaged length of zero or less would step back over the
+             * entry and read it again for ever: end the search here. */
+            else if (tfe.tag_length <= 0)
+            {
+                logf("bad length find entry");
+                break;
+            }
             else
             {
                 pos += sizeof(struct tagfile_entry) + tfe.tag_length;
@@ -2877,12 +2884,16 @@ bool tagcache_search_add_clause(struct tagcache_search *tcs,
             }
         }
 
-        if (!TAGCACHE_IS_NUMERIC(clause->tag) && tcs->idxfd[clause->tag] < 0)
+        /* A basename clause reads the filenames' file, as check_clauses()
+         * does: tag_virt_basename is TAG_COUNT, one past idxfd[]. */
+        const int tag = clause->tag == tag_virt_basename ? tag_filename
+                                                         : clause->tag;
+        if (!TAGCACHE_IS_NUMERIC(tag) && tcs->idxfd[tag] < 0)
         {
             char fname[MAX_PATH];
-            tcs->idxfd[clause->tag] = open_pathfmt(fname, sizeof(fname), O_RDONLY,
-                                                   "%s/" TAGCACHE_FILE_INDEX,
-                                                   tc_stat.db_path, clause->tag);
+            tcs->idxfd[tag] = open_pathfmt(fname, sizeof(fname), O_RDONLY,
+                                           "%s/" TAGCACHE_FILE_INDEX,
+                                           tc_stat.db_path, tag);
         }
     }
 
@@ -7576,8 +7587,11 @@ static void tagcache_thread(void)
     cpu_boost(false);
     tc_stat.initialized = true;
 
-    /* The header check, on this thread rather than holding up boot. */
-    if (!tc_stat.ready)
+    /* The header check, on this thread rather than holding up boot. Also
+     * after a boot commit that set ready and then failed: only
+     * tagcache_commit_finalize() sets readyvalid, and until it is set no
+     * track keeps its resume point or play count. */
+    if (!tc_stat.ready || !tc_stat.readyvalid)
         tagcache_commit_finalize();
 
     /* The first wait returns at once, so the boot scan and the RAM load start
