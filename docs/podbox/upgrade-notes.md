@@ -7,3 +7,7 @@
 - The **Playback Report** reads your whole listening history once more the
   first time you open it after updating. Songs of the same name by the same
   artist on different albums are now counted apart.
+- Dialogs have a new look: rounded corners, a soft shadow, the heading inside
+  the box, and the colours of the built-in screens such as the EQ. **Yes** is
+  now the right-hand button and **No** the left, as **OK** and **Cancel**
+  already were. A theme that sets its own dialog colours keeps them.

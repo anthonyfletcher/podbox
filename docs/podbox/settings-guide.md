@@ -589,13 +589,14 @@ Also reached as **Appearance** under `Settings > Library > Carousel`.
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Box Border Width | The thickness of a dialog's border, in pixels. Zero draws none. | 2 px | **Adv** |
-| Box Margin | How far the dialog is inset from the edges of the screen. | 10 px | **Adv** |
-| Box Shadow | A solid drop shadow offset down and to the right, which lifts the box off whatever is behind it. Zero turns it off. Applies whatever Dialog Colour Mode is set to, so a theme can style the shadow without taking over all nine colours. | 4 px | **Adv** |
-| Box Shadow Colour | The colour of the drop shadow behind confirmation and message boxes. Black by default, which Dialog Colour Mode Auto replaces with a darker shade of the background; any other colour is used as given. | 000000 |  |
+| Box Border Width | The thickness of the line around a dialog, in pixels. Zero draws none. | 1 px | **Adv** |
+| Box Corner Radius | How rounded a dialog's corners are, in pixels. Zero is square. | 8 px | **Adv** |
+| Box Margin | The space between a dialog's edge and what is inside it. | 10 px | **Adv** |
+| Box Shadow | A soft shadow under the box, which lifts it off whatever is behind it. The number is how far the shadow spreads; zero turns it off. A screen of four greys draws it solid instead. Applies whatever Dialog Colour Mode is set to, so a theme can style the shadow without taking over all nine colours. | 8 px | **Adv** |
+| Box Shadow Colour | The colour of the shadow under confirmation and message boxes. Black by default. | 000000 |  |
 | Button Border Width | The thickness of a dialog button's border, in pixels. | 2 px | **Adv** |
-| Button Corner Radius | How rounded the corners of a dialog button are. Zero is square. | 0 px | **Adv** |
-| Dialog Colour Mode | How the confirmation and message boxes are coloured. Auto, the default, works from the theme's own two colours, or the album's while Dynamic Colours is running: the selected button is filled with the text colour, the box is lifted slightly off a dark screen, and outlines are muted. On a dark theme the album's colours are taken dark for the box and light for the text, as the screen behind it does. Off is the same two colours drawn flat, with plain outlines. On ignores both and uses the nine colours below, which appear only in that mode. | Auto |  |
+| Button Corner Radius | How rounded the corners of a dialog button are. Zero is square. | 5 px | **Adv** |
+| Dialog Colour Mode | How the confirmation and message boxes are coloured. Auto, the default, takes the colours of the built-in screens such as the EQ and System Info: the album's while Dynamic Colours is running, light or dark as the album is, else the theme's own. The selected button is filled with the accent, and the box sits a little off the screen. Off is the theme's two colours drawn flat, with plain outlines. On ignores both and uses the nine colours below, which appear only in that mode. | Auto |  |
 | Box Text | The text colour inside a dialog. Only used when Dialog Colour Mode is On. | e7f3ef |  |
 | Box Background | The fill colour inside a dialog. Only used when Dialog Colour Mode is On. | 000c21 |  |
 | Box Border | The colour of a dialog's own border. Only used when Dialog Colour Mode is On. | e7f3ef |  |
