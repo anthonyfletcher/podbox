@@ -56,6 +56,11 @@ void debug_log_sync(enum debug_log_id id, const char *fmt, ...)
  * only to produce a log line. */
 bool debug_log_enabled(enum debug_log_id id);
 
+/* Filesystem failures held by the filesystem (fat_report.h), into the
+ * Background Task Log with the tick each happened at. From a thread with
+ * stack to spare: the database thread calls it each time it wakes. */
+void debug_log_take_fat_reports(void);
+
 /* Append a session header, `what` saying what began it ("started" at boot,
  * "switched on" from the setting). Written whether or not the log is on, so
  * a debug screen can head the lines it writes. */

@@ -7594,6 +7594,7 @@ static void tagcache_thread(void)
 
         queue_wait_w_tmo(&tagcache_queue, &ev, first_wait ? 0 : HZ);
         first_wait = false;
+        debug_log_take_fat_reports();
 
         if (rebuild_owed && boot_finished && !usb_db_replaced)
         {

@@ -2007,8 +2007,10 @@ Switches itself off after the time set in Switch Off After.
 [debug log tasks]
 Writes a line to tasks.log in the .rockbox/logs folder whenever a background
 task starts or finishes: database updates, album art and the documents and
-images index, with what each pass came to. For working out why the Building
-indicator will not go away, or why a pass keeps starting.
+images index, with what each pass came to, and a line whenever the disk has
+trouble: a sector that would not read, or on the Classic a transfer it had to
+retry. For working out why the Building indicator will not go away, why a pass
+keeps starting, or where the disk is failing.
 
 Switches itself off after the time set in Switch Off After.
 
