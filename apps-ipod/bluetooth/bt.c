@@ -317,7 +317,9 @@ static bool bt_enable(bool quiet)
     bt_idle_since = current_tick;
     if (!bt_hci_enable(debug_log_enabled(DEBUG_LOG_BLUETOOTH))) {
         ret = ESP_FAIL;
-        what = "controller";
+        what = bt_hci_failed_step();
+        if (!what)
+            what = "controller";
         goto fail;
     }
     esp_bluedroid_config_t cfg = BT_BLUEDROID_INIT_CONFIG_DEFAULT();

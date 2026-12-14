@@ -18,6 +18,7 @@
  *   - the .psr file
  ****************************************************************************/
 
+#include <stdio.h>
 #include <string.h>
 #include "config.h"
 #include "kernel.h"
@@ -34,11 +35,15 @@
  * poll */
 static uint8_t tx_buf[64];
 static size_t tx_len;
+/* A send that did not finish: the chip never took the bytes */
+static bool tx_stalled;
 
+/* Neither direction waits without a limit: a radio that does not answer
+ * must fail the start, not hang the caller, which can be the UI thread */
 static void tx_flush(void)
 {
-    if (tx_len)
-        uart_tx(PORT, tx_buf, tx_len);
+    if (tx_len && !uart_tx_timeout(PORT, tx_buf, tx_len, HZ / 2))
+        tx_stalled = true;
     tx_len = 0;
 }
 
@@ -51,7 +56,7 @@ void put_uart(uint8 c)
 
 uint8 get_uart(uint8 *c)
 {
-    return uart_pending_rx(PORT) && uart_rx(PORT, c, 1) == 1;
+    return uart_pending_rx(PORT) && uart_rx_timeout(PORT, c, 1, 1) == 1;
 }
 
 static struct ubcsp_packet tx_packet, rx_packet;
@@ -163,6 +168,8 @@ static bool bccmd_set(uint16_t varid, const uint8_t *value, uint16_t length)
 
 /* Room for the stock csr8811.psr, about 4 KB, twice over */
 static char psr[8192];
+static uint16_t last_key;
+static char step[40];
 
 static int hexval(char c)
 {
@@ -213,6 +220,7 @@ static bool load_line(const char *line)
         array[7 + 2 * n] = word >> 8;
         n++;
     }
+    last_key = key;
     array[0] = key & 0xff;
     array[1] = key >> 8;
     array[2] = n & 0xff;
@@ -222,16 +230,24 @@ static bool load_line(const char *line)
     return bccmd_set(VARID_PS, array, 6 + 2 * n);
 }
 
-bool csr_bcsp_psload(int fd)
+static const char *failed(const char *what)
+{
+    snprintf(step, sizeof step, "csr: %s%s", what,
+             tx_stalled ? ", send stalled" : "");
+    return step;
+}
+
+const char *csr_bcsp_psload(int fd)
 {
     ssize_t len = read(fd, psr, sizeof psr - 1);
 
     if (len <= 0)
-        return false;
+        return "csr: .psr unreadable";
     psr[len] = '\0';
 
     /* The link first, as csr_open_bcsp() waits for it */
     tx_len = 0;
+    tx_stalled = false;
     seqnum = 0;
     memset(&tx_packet, 0, sizeof tx_packet);
     memset(&rx_packet, 0, sizeof rx_packet);
@@ -239,7 +255,7 @@ bool csr_bcsp_psload(int fd)
     ubcsp_initialize();
     rx_arm();
     if (!(bcsp_wait(UBCSP_PACKET_SENT, HZ * 3) & UBCSP_PACKET_SENT))
-        return false;
+        return failed("no link");
 
     for (char *line = psr; *line; )
     {
@@ -249,10 +265,14 @@ bool csr_bcsp_psload(int fd)
         bool last = *end == '\0';
         *end = '\0';
         if (!load_line(line))
-            return false;
+        {
+            char what[24];
+            snprintf(what, sizeof what, "key %04x refused", last_key);
+            return failed(what);
+        }
         if (last)
             break;
         line = end + 1;
     }
-    return bccmd_set(VARID_WARM_RESET, NULL, 0);
+    return bccmd_set(VARID_WARM_RESET, NULL, 0) ? NULL : failed("reset");
 }

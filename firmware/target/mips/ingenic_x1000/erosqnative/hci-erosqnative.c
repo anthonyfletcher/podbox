@@ -45,6 +45,13 @@ static bool hci_is_csr(void)
     return device_data.hw_rev >= 1 && device_data.hw_rev <= 3;
 }
 
+static const char *hci_fail_step;
+
+const char *bt_hci_failed_step(void)
+{
+    return hci_fail_step;
+}
+
 /* HCI capture to /.rockbox/bt_hci.pcap (open in Wireshark). It runs from
  * BT enable until audio starts streaming, which covers pairing/connecting. */
 #define BT_DEBUG_PCAP
@@ -278,10 +285,13 @@ static bool hci_go_fast(uint8_t *buf)
 
 /* Revisions 1 to 3: the CSR8811 as the stock bt_init starts it. Power on
  * as its kernel does (the rtc32k sleep clock on PB26, then BT_REG_ON), the
- * .psr loaded over BCSP, then H4 at the 3 Mbaud the file sets. Untested:
- * no such unit has been to hand. */
-static bool hci_csr_start(int psr_fd)
+ * .psr loaded over BCSP, then H4 at the 3 Mbaud the file sets. It must
+ * answer an HCI Reset there before Bluedroid has it: Bluedroid waits for
+ * that reply without a limit. NULL on success, else the step that failed. */
+static const char *hci_csr_start(int psr_fd, uint8_t *buf)
 {
+    const char *step;
+
     uart_init(PORT_UART0, 115200);
     uart_set_flow_control(PORT_UART0, false);
     uart_set_parity(PORT_UART0, UART_PARITY_EVEN);
@@ -290,8 +300,9 @@ static bool hci_csr_start(int psr_fd)
     gpio_set_level(GPIO_BT_REG_ON_HW1, 1);
     sleep(HZ / 10);
 
-    if (!csr_bcsp_psload(psr_fd))
-        return false;
+    step = csr_bcsp_psload(psr_fd);
+    if (step)
+        return step;
 
     /* The warm reset has no reply: give the chip time to come back */
     sleep(HZ / 2);
@@ -300,7 +311,15 @@ static bool hci_csr_start(int psr_fd)
     uart_set_flow_control(PORT_UART0, true);
     sleep(HZ / 100 + 1);
     hci_drain();
-    return true;
+
+#ifdef BT_DEBUG_PCAP
+    hci_log_packet(0x01000000, hci_reset, sizeof(hci_reset));
+#endif
+    if (!uart_tx_timeout(PORT_UART0, hci_reset, sizeof(hci_reset), HZ / 2))
+        return "csr: H4 send stalled";
+    if (!hci_recv_uart_tmo(buf, HCI_RECV_BUF_SIZE, HZ))
+        return "csr: no H4 reply";
+    return NULL;
 }
 
 bool bt_hci_enable(bool capture)
@@ -310,11 +329,14 @@ bool bt_hci_enable(bool capture)
     bool patched;
     bool csr = hci_is_csr();
 
+    hci_fail_step = NULL;
     if (device_data.hw_rev != 4 && !csr)
         return false; /* a revision whose radio is not known */
     patch_fd = open(csr ? BT_CSR_PSR_FILE : BT_PATCH_FILE, O_RDONLY);
-    if (patch_fd < 0)
+    if (patch_fd < 0) {
+        hci_fail_step = "no radio file";
         return false;
+    }
 
 #ifdef BT_DEBUG_PCAP
     hci_log_budget = -1;
@@ -333,10 +355,10 @@ bool bt_hci_enable(bool capture)
     hci_awake = true;
 
     if (csr) {
-        patched = hci_csr_start(patch_fd);
+        hci_fail_step = hci_csr_start(patch_fd, buf);
         close(patch_fd);
         patch_fd = -1;
-        if (!patched)
+        if (hci_fail_step)
             goto fail;
         goto attach;
     }

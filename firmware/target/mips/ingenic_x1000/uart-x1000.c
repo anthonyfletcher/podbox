@@ -168,7 +168,7 @@ void uart_set_flow_control(uart_port_t port, bool enable) {
     if (enable)
         jz_overwritef(UART_UMCR(port), MDCE(1), FCM(1));
     else
-        jz_overwritef(UART_UMCR(port), MDCE(1), FCM(0), RTS(1));
+        jz_overwritef(UART_UMCR(port), MDCE(0), FCM(0), RTS(1));
 }
 
 void uart_empty_rx(uart_port_t port) {

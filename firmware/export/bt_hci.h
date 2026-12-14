@@ -30,6 +30,9 @@
 // capture: write an HCI packet capture (debug logging).
 bool bt_hci_enable(bool capture);
 
+// After bt_hci_enable() fails: the step it stopped at, for the log, or NULL.
+const char *bt_hci_failed_step(void);
+
 // Disables the HCI driver for the target.
 // If bt_hci_enable spawned any threads, they must exit now.
 // Guaranteed to be called after Bluedroid deinit.
