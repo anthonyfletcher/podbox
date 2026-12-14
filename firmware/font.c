@@ -570,7 +570,10 @@ int font_load_ex( const char *path, size_t buf_size, int glyphs )
                 font_id = font_load_ex(path, old_bufsize, 0);
                 /* we couldn't even get the old size, this shouldn't happen */
                 if ( font_id < 0 )
+                {
+                    close(fd);
                     return -1;
+                }
             }
             if (old_id != font_id)
             {
@@ -581,8 +584,11 @@ int font_load_ex( const char *path, size_t buf_size, int glyphs )
             pd = core_get_data(buflib_allocations[font_id]);
             pd->refcount = old_refcount;
             if(failed)
+            {
                 /* return error because we didn't satisfy the new buffer size */
+                close(fd);
                 return -1;
+            }
         }
         pd->refcount++;
         //printf("reusing handle %d for %s (count: %d)\n", font_id, path, pd->refcount);
@@ -601,7 +607,10 @@ int font_load_ex( const char *path, size_t buf_size, int glyphs )
         }
     }
     if ( open_slot == -1 )
+    {
+        close(fd);
         return -1;
+    }
     font_id = open_slot;
     size_t path_bufsz = MAX(path_len + 1, 64); /* enough size for common case */
     /* allocate mem */
@@ -610,6 +619,7 @@ int font_load_ex( const char *path, size_t buf_size, int glyphs )
                      &buflibops );
     if ( handle <= 0 )
     {
+        close(fd);
         return -1;
     }
     struct buflib_alloc_data *pdata;
@@ -619,6 +629,7 @@ int font_load_ex( const char *path, size_t buf_size, int glyphs )
     pdata->file_size = file_size;
     memcpy(pdata->file_header, &header, FONT_HEADER_SIZE);
     pdata->path = pdata->buffer + bufsize;
+    pdata->path_bufsz = path_bufsz;
     /* save load path so we can recognize this font later */
     memcpy(pdata->path, path, path_len+1);
 
