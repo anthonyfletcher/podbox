@@ -34,6 +34,8 @@ enum fat_report_what
     FAT_REPORT_ATA_POWER,   /* b = error from powering the card up */
 };
 
+#define FAT_REPORT_HELD 32
+
 struct fat_report
 {
     long          tick;

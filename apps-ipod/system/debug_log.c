@@ -550,7 +550,10 @@ void debug_log_take_fat_reports(void)
     struct fat_report r;
     unsigned int dropped;
 
-    while (fat_report_take(&r, &dropped))
+    /* At most a ring's worth: on a failing card each line written adds
+     * reports as fast as they are taken */
+    for (int n = 0; n < FAT_REPORT_HELD && fat_report_take(&r, &dropped);
+         n++)
     {
         switch (r.what)
         {

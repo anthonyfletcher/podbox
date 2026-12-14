@@ -24,8 +24,6 @@
 #include "kernel.h"
 #include "fat_report.h"
 
-#define FAT_REPORT_HELD 32
-
 static struct fat_report held[FAT_REPORT_HELD];
 static unsigned int head, count, dropped_count;
 
