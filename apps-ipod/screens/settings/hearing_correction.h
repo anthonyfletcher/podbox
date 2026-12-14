@@ -40,6 +40,24 @@ int hearing_most_boost(const struct hearing_result *r, int strength,
                        int *ear, int *tone);
 /* The precut playing, tenths of a dB, which the volume makes up */
 int hearing_precut(void);
+/* The filters playing for each ear (as the EQ's bands) and how many in
+ * all; 0 when none play */
+int hearing_playing(struct eq_band_setting f[HEARING_EARS][HEARING_MAX_FILTERS],
+                    int n[HEARING_EARS]);
+/* The stage stands aside while the EQ plays its filters in a fit per ear;
+ * its precut, and the volume's make-up of it, stay. Never yields. */
+void hearing_rest(bool rest);
+/* Resting with filters to play: they are the EQ's */
+bool hearing_resting(void);
+/* Whether a stage between the EQ and Hearing keeps them apart */
+bool hearing_fold_blocked(void);
+/* The callbacks of the settings hearing_fold_blocked() reads */
+void hearing_channels_set(int value);
+void hearing_surround_set(int value);
+void hearing_afr_set(int value);
+void hearing_pbe_set(int value);
+void hearing_valve_set(int value);
+
 /* Whether the 1 kHz retest of either ear disagreed with the first by more
  * than 6 dB */
 bool hearing_varies(const struct hearing_result *r);

@@ -96,7 +96,9 @@ boost, so a bass-heavy curve won't clip. The music will sound a little quieter
 **Fewer Filters** and **Light Rounding** make a curve cheaper to play without
 changing what you hear: the first plays it through as few bands as stay within
 half a decibel of it, the second does less arithmetic on the bands above about
-1 kHz. Turn them on if the EQ is part of a heavy setup.
+1 kHz. Turn them on if the EQ is part of a heavy setup. With **Hearing
+Correction** on as well, Fewer Filters fits it into the EQ, a curve for each
+ear, so it costs nothing of its own.
 
 ### Headphone Correction
 
@@ -171,6 +173,12 @@ so switching it on does not make everything quieter.
 **Mono tracks too.** A mono recording, as many audiobooks are, is played as
 two channels so that each ear gets its own correction. A mono track already
 playing when you switch it on is corrected from the next track.
+
+**Cheaper with Fewer Filters.** With the EQ's **Fewer Filters** on, the
+correction is fitted into the EQ, a curve for each ear, and its own pass
+stops; **Signal Path** shows it as played in the EQ. Surround, Bass
+Enhancement, Reduce Harshness, Valve Amp and any Channels setting but Stereo
+come between the two, so with any of them on it plays on its own.
 
 ### Bass Enhancement
 

@@ -36,13 +36,14 @@ static void format_change_set(struct sample_io_data *this)
     this->format_dirty = 1;
 }
 
-/* The channels a stereo mode makes: mono is two while Hearing Correction
- * corrects each ear apart, on the audio DSP only */
+/* The channels a stereo mode makes: mono is two while Hearing Correction,
+ * or the EQ with it folded in, corrects each ear apart, on the audio DSP
+ * only */
 static int mode_channels(struct sample_io_data *this, int mode)
 {
     return mode == STEREO_MONO &&
         !(this->sample_buf_p[0] != this->sample_buf_p[1] &&
-          dsp_hearing_widens_mono()) ? 1 : 2;
+          (dsp_hearing_widens_mono() || dsp_eq_widens_mono())) ? 1 : 2;
 }
 
 void dsp_sample_io_follow_widen(struct sample_io_data *this)

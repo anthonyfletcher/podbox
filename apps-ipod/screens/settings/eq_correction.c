@@ -17,7 +17,8 @@
  *   - reading a file
  *   - the chosen correction, as the DSP plays it
  *   - fitting the correction, the owner's bands and Virtual Speakers'
- *     peaks together, or with Fewer Filters the owner's bands alone
+ *     peaks together, or with Fewer Filters the owner's bands alone; with
+ *     Fewer Filters, Hearing Correction folded in, a fit per ear
  *   - the list
  ****************************************************************************/
 
@@ -46,6 +47,8 @@
 #include "eq_curve.h"
 #include "eq_fit.h"
 #include "eq_correction.h"
+#include "hearing_fit.h"
+#include "hearing_correction.h"
 
 /** reading a file **/
 
@@ -335,7 +338,13 @@ const char *eq_correction_name(char *buf, size_t len)
  * While a fit is made, that fit, or else the half of the exact set that
  * changed, plays: the exact set is the heaviest the DSP gets, and a fit
  * made under it has what is left of the CPU, minutes on the 5G. A fit past
- * FIT_TIME_MAX is given up. */
+ * FIT_TIME_MAX is given up.
+ * With Fewer Filters and Hearing Correction on, and nothing between the EQ
+ * and Hearing that mixes the channels (hearing_fold_blocked()), each ear is
+ * fitted again with its hearing filters. Where both fit and cost no more
+ * than the two stages apart, the EQ plays a set per ear (its split mode)
+ * and the Hearing stage rests: folded. Its precut and the volume's make-up
+ * of it carry on, so the fold is no louder or quieter. */
 
 /* Unique on the thread, for bg_task_queued() (art_cache.c has 3 and 4) */
 #define FIT_EVENT 5
@@ -343,7 +352,7 @@ const char *eq_correction_name(char *buf, size_t len)
 #define FITS_KEPT 8
 #define FITS_FILE ROCKBOX_DIR "/eq_fits.dat"
 /* Change it when the layout below or what eq_fit() makes of a job changes */
-#define FITS_MAGIC 0x45514632   /* EQF2 */
+#define FITS_MAGIC 0x45514633   /* EQF3 */
 
 static void fit_event(const struct queue_event *ev);
 static struct bg_task fit_task = { .name = "EQ fit",
@@ -352,18 +361,24 @@ static struct bg_task fit_task = { .name = "EQ fit",
 struct fit_job
 {
     struct eq_fit_band in[EQ_DSP_SLOTS];
-    int n;                      /* 0: nothing to fit */
+    int n;                      /* 0 and no fold: nothing to fit */
     int nv;                     /* of them, Virtual Speakers' peaks, last */
     unsigned int fs;
+    bool fold;                  /* Hearing's filters too, a fit per ear */
+    int nh[HEARING_EARS];
+    struct eq_fit_band hear[HEARING_EARS][HEARING_MAX_FILTERS];
 };
 
 struct kept_fit
 {
-    struct fit_job job;         /* n 0: an empty slot */
+    struct fit_job job;         /* job_empty(): an empty slot */
     int count;                  /* bands in out; EQ_FIT_NONE for none */
     bool vs_in;                 /* out carries Virtual Speakers' peaks */
     unsigned long used;         /* for replacing the least recent */
     struct eq_band_setting out[EQ_NUM_BANDS];
+    bool folds;                 /* the fit per ear, fk and fout, plays */
+    int fk[HEARING_EARS];
+    struct eq_band_setting fout[HEARING_EARS][EQ_NUM_BANDS];
 };
 
 static struct fit_job want;     /* written on the UI thread */
@@ -379,16 +394,40 @@ static bool standin_owner;      /* that half the owner's bands: they are
 
 static struct kept_fit kept[FITS_KEPT];
 static const struct kept_fit *playing;  /* the fit fit_live plays, if any */
+static bool folded;             /* it plays a set per ear, Hearing resting */
 static unsigned long kept_clock;
 static bool kept_read;
 
 /* For the Background Tasks screen */
 static struct eq_fit_status status;
 
-static bool same_job(const struct fit_job *a, const struct fit_job *b)
+static bool job_empty(const struct fit_job *j)
+{
+    return j->n == 0 && !j->fold;
+}
+
+/* The same bands, Hearing's aside */
+static bool same_base(const struct fit_job *a, const struct fit_job *b)
 {
     return a->n == b->n && a->nv == b->nv && a->fs == b->fs
         && !memcmp(a->in, b->in, a->n * sizeof a->in[0]);
+}
+
+static bool same_hear(const struct fit_job *a, const struct fit_job *b)
+{
+    if (a->fold != b->fold)
+        return false;
+    for (int e = 0; a->fold && e < HEARING_EARS; e++)
+        if (a->nh[e] != b->nh[e]
+            || memcmp(a->hear[e], b->hear[e], a->nh[e] * sizeof a->hear[e][0]))
+            return false;
+    return true;
+}
+
+/* Whether a fit for a job asked with or without the fold plays folded */
+static bool plays_folded(const struct kept_fit *f, bool fold)
+{
+    return fold && f->job.fold && f->folds;
 }
 
 /* Whether a fit can play on for a job: Virtual Speakers leaves out only
@@ -406,6 +445,10 @@ static bool same_peaks(const struct kept_fit *f, const struct fit_job *job)
  * together is an empty slot */
 static bool kept_sound(const struct kept_fit *f)
 {
+    for (int e = 0; e < HEARING_EARS; e++)
+        if (f->job.nh[e] < 0 || f->job.nh[e] > HEARING_MAX_FILTERS
+            || f->fk[e] < 0 || f->fk[e] > EQ_NUM_BANDS)
+            return false;
     return f->job.n >= 0 && f->job.n <= EQ_DSP_SLOTS && f->job.nv >= 0
         && f->job.nv <= f->job.n && f->count <= EQ_NUM_BANDS
         && f->count >= EQ_FIT_NONE;
@@ -454,15 +497,27 @@ static void kept_save(void)
     close(fd);
 }
 
+/* A fit for the job: with the fold asked, one made with the same hearing
+ * filters; without, any of the same bands */
 static struct kept_fit *kept_find(const struct fit_job *job)
 {
     for (int i = 0; i < FITS_KEPT; i++)
-        if (kept[i].job.n && same_job(&kept[i].job, job))
+        if (!job_empty(&kept[i].job) && same_base(&kept[i].job, job)
+            && (!job->fold || same_hear(&kept[i].job, job)))
         {
             kept[i].used = ++kept_clock;
             return &kept[i];
         }
     return NULL;
+}
+
+/* A fit of the job's bands, whatever its hearing filters */
+static struct kept_fit *kept_find_base(const struct fit_job *job)
+{
+    struct fit_job bare = *job;
+
+    bare.fold = false;
+    return kept_find(&bare);
 }
 
 /* The slot for a new fit: an empty one, else the least recent not playing */
@@ -474,7 +529,7 @@ static struct kept_fit *kept_slot(void)
     {
         if (&kept[i] == playing)
             continue;
-        if (!kept[i].job.n)
+        if (job_empty(&kept[i].job))
             return &kept[i];
         if (!k || kept[i].used < k->used)
             k = &kept[i];
@@ -500,6 +555,62 @@ static void fit_precut(const struct kept_fit *f)
                 f->job.in[i].q100 / 10, -f->job.in[i].gain };
     int precut = eq_curve_headroom(eq_curve_peak(all, m, f->job.fs));
     dsp_set_eq_precut(MAX(precut, (int)global_settings.eq_precut));
+}
+
+/* The EQ's own precut and Hearing's, which rests: the volume makes up
+ * Hearing's share as before. Auto Headroom asks no less than either ear's
+ * fit needs. */
+static void fold_precut(const struct kept_fit *f)
+{
+    static struct eq_band_setting all[EQ_NUM_BANDS + VSPEAKERS_PEAKS];
+    int precut = global_settings.eq_precut + hearing_precut();
+
+    for (int e = 0; global_settings.eq_auto_headroom && e < HEARING_EARS; e++)
+    {
+        int m = f->fk[e];
+        memcpy(all, f->fout[e], m * sizeof all[0]);
+        for (int i = f->job.n - f->job.nv; i < f->job.n; i++)
+            all[m++] = (struct eq_band_setting){
+                f->job.in[i].type, f->job.in[i].cutoff,
+                f->job.in[i].q100 / 10, -f->job.in[i].gain };
+        precut = MAX(precut,
+                     eq_curve_headroom(eq_curve_peak(all, m, f->job.fs)));
+    }
+    dsp_set_eq_precut(precut);
+}
+
+/* Back to one set for both ears, and Hearing's own stage. Never yields. */
+static void unfold(void)
+{
+    if (!folded)
+        return;
+    folded = false;
+    dsp_set_eq_split(false);
+    hearing_rest(false);
+}
+
+/* A set per ear in the EQ's slots, the left ear's first; Virtual Speakers'
+ * peaks are in every ear's fit. Does not yield, so it lands whole. */
+static void play_fold(const struct kept_fit *f)
+{
+    static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
+
+    hearing_rest(true);
+    if (f->job.nv)
+        dsp_vspeakers_peaks_in_eq(true);
+    for (int i = 0; i < EQ_DSP_SLOTS; i++)
+    {
+        int e = i / EQ_NUM_BANDS, j = i % EQ_NUM_BANDS;
+        dsp_set_eq_coefs(i, j < f->fk[e] ? &f->fout[e][j] : &flat);
+    }
+    dsp_set_eq_split(true);
+    if (!f->job.nv)
+        dsp_vspeakers_peaks_in_eq(false);
+    folded = true;
+    fold_precut(f);
+    playing = f;
+    fit_live = true;
+    standin = false;
 }
 
 /* One half of the exact set, the other flat: the owner's bands alone, or
@@ -530,6 +641,7 @@ static void play_part(bool owner)
     for (int i = 0; i < EQ_DSP_SLOTS; i++)
         dsp_set_eq_coefs(i, &part[i]);
     dsp_vspeakers_peaks_in_eq(false);
+    unfold();
     if (global_settings.eq_auto_headroom)
         dsp_set_eq_precut(MAX(eq_curve_headroom(eq_curve_peak(part, n,
                                   eq_dsp_frequency())),
@@ -538,13 +650,19 @@ static void play_part(bool owner)
     fit_live = true;
 }
 
-/* What plays once the fit is known: it, or Correction Only where there are
- * more bands than slots. False when neither: the exact set is the caller's
- * to play. Does not yield, so it lands whole. */
-static bool play_fit(const struct kept_fit *f)
+/* What plays once the fit is known: its fit per ear where the job asks the
+ * fold, else it, or Correction Only where there are more bands than slots.
+ * False when none: the exact set is the caller's to play. Does not yield,
+ * so it lands whole. */
+static bool play_fit(const struct kept_fit *f, bool fold)
 {
     static const struct eq_band_setting flat = { EQ_FILTER_PEAK, 1000, 10, 0 };
 
+    if (plays_folded(f, fold))
+    {
+        play_fold(f);
+        return true;
+    }
     if (f->count > 0)
     {
         /* Virtual Speakers drops its peaks first: for a moment neither
@@ -555,6 +673,7 @@ static bool play_fit(const struct kept_fit *f)
             dsp_set_eq_coefs(i, i < f->count ? &f->out[i] : &flat);
         if (!f->vs_in)
             dsp_vspeakers_peaks_in_eq(false);
+        unfold();
         fit_precut(f);
         playing = f;
         fit_live = true;
@@ -569,6 +688,37 @@ static bool play_fit(const struct kept_fit *f)
         return true;
     }
     return false;
+}
+
+static bool fold_wanted(void)
+{
+    return global_settings.eq_fewer_filters && global_settings.eq_enabled
+        && global_settings.hearing_correction != HEARING_OFF
+        && !hearing_fold_blocked();
+}
+
+/* Hearing's filters as they play now into the job, an ear each. How many
+ * in all, or -1 where an ear would bring the bands past what eq_fit()
+ * takes. Not re-entered: neither thread yields in here. */
+static int hearing_inputs(struct fit_job *job)
+{
+    static struct eq_band_setting f[HEARING_EARS][HEARING_MAX_FILTERS];
+    int n[HEARING_EARS] = { 0, 0 };
+    int all = hearing_playing(f, n);
+
+    memset(job->hear, 0, sizeof job->hear);
+    job->nh[HEARING_LEFT] = job->nh[HEARING_RIGHT] = 0;
+    for (int e = 0; e < HEARING_EARS; e++)
+        if (job->n + n[e] > EQ_DSP_SLOTS)
+            return -1;
+    for (int e = 0; all && e < HEARING_EARS; e++)
+    {
+        for (int i = 0; i < n[e]; i++)
+            job->hear[e][i] = (struct eq_fit_band){
+                f[e][i].type, f[e][i].cutoff, f[e][i].q * 10, f[e][i].gain };
+        job->nh[e] = n[e];
+    }
+    return all;
 }
 
 bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
@@ -591,6 +741,7 @@ bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
     fit_gen++;
     want.n = 0;
     want.nv = 0;
+    want.fold = false;
     if ((nc == 0 && !global_settings.eq_fewer_filters)
         || !global_settings.eq_enabled)
         return false;           /* the owner's bands alone play exactly */
@@ -601,7 +752,7 @@ bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
             want.in[want.n++] = (struct eq_fit_band){
                 owner[i].type, owner[i].cutoff, owner[i].q * 10,
                 owner[i].gain };
-    if (nc == 0 && want.n < 2)
+    if (nc == 0 && want.n < 2 && !fold_wanted())
     {
         want.n = 0;             /* one band cannot be fewer */
         return false;
@@ -620,17 +771,28 @@ bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
                 vs[i].type, vs[i].cutoff, vs[i].q * 10, vs[i].gain };
     }
 
+    /* Hearing's filters, if any play yet: the background thread asks
+     * again, so one that lands later is folded in then */
+    want.fold = fold_wanted() && hearing_result() && hearing_inputs(&want) >= 0;
+
     if (!kept_read)
         kept_load();
     f = kept_find(&want);
     if (f)
-        return play_fit(f);
+        return play_fit(f, want.fold);
     if (fit_started && !bg_task_queued(&fit_task, FIT_EVENT))
         bg_task_post(&fit_task, FIT_EVENT);
     if (keep && was_live && playing && same_peaks(playing, &want))
     {
+        /* A fold of other hearing filters, or none asked: the fit without
+         * it until the new one lands, Hearing playing its own */
+        if (folded && !(want.fold && same_hear(&playing->job, &want)))
+            return play_fit(playing, false);
         fit_live = true;        /* until the new one lands */
-        fit_precut(playing);
+        if (folded)
+            fold_precut(playing);
+        else
+            fit_precut(playing);
         return true;
     }
     return false;
@@ -641,7 +803,7 @@ int eq_correction_running(void)
     int n = 0;
 
     if (fit_live && playing)
-        return playing->count;
+        return folded ? MAX(playing->fk[0], playing->fk[1]) : playing->count;
     if (!fit_live)
         for (int i = 0; i < EQ_NUM_BANDS; i++)
             if (global_settings.eq_band_settings[i].gain)
@@ -656,13 +818,36 @@ bool eq_correction_unfit(void)
     standin = false;
     fit_gen++;                  /* and stop a fit under way */
     want.n = 0;                 /* until eq_apply() asks again */
+    want.fold = false;
     return was;
 }
 
 void eq_correction_start(void)
 {
     fit_started = true;
-    if (want.n && !bg_task_queued(&fit_task, FIT_EVENT))
+    if (!job_empty(&want) && !bg_task_queued(&fit_task, FIT_EVENT))
+        bg_task_post(&fit_task, FIT_EVENT);
+}
+
+bool eq_correction_folded(void)
+{
+    return folded;
+}
+
+void eq_correction_unfold(void)
+{
+    unfold();
+}
+
+void eq_correction_refold(void)
+{
+    if (folded || fold_wanted())
+        eq_apply();
+}
+
+void eq_correction_hearing_landed(void)
+{
+    if (fit_started && want.fold && !bg_task_queued(&fit_task, FIT_EVENT))
         bg_task_post(&fit_task, FIT_EVENT);
 }
 
@@ -673,7 +858,7 @@ void eq_correction_status(struct eq_fit_status *s)
     *s = status;
     s->kept = 0;
     for (int i = 0; i < FITS_KEPT; i++)
-        if (kept[i].job.n)
+        if (!job_empty(&kept[i].job))
             s->kept++;
 }
 
@@ -686,9 +871,9 @@ static void play_whole(void)
 }
 
 /* On the background thread: the fit made for what plays now */
-static void land(const struct kept_fit *f)
+static void land(const struct kept_fit *f, bool fold)
 {
-    if (!play_fit(f) && fit_live)
+    if (!play_fit(f, fold) && fit_live)
         play_whole();
 }
 
@@ -704,14 +889,60 @@ static bool fit_abort(void)
         || bg_task_should_stop(&fit_task);
 }
 
+/* Each ear's fit of the job's bands with its own hearing filters, at most
+ * ten. 1 where both fit and the fold costs no more than the EQ and Hearing
+ * apart, in filters run on one channel: an EQ band or one of Virtual
+ * Speakers' peaks is two, a hearing filter one. 0 where not, and
+ * EQ_FIT_ABORTED if stopped. */
+static int fold_fit(const struct fit_job *job, int k, bool vs_in,
+                    int fk[HEARING_EARS],
+                    struct eq_band_setting fout[HEARING_EARS][EQ_NUM_BANDS])
+{
+    static struct eq_fit_band in[EQ_DSP_SLOTS];
+    int ne = job->n - job->nv;
+    int apart = 2 * (k > 0 ? k : ne) + job->nh[HEARING_LEFT]
+                + job->nh[HEARING_RIGHT] + (vs_in ? 0 : 2 * job->nv);
+
+    for (int e = 0; e < HEARING_EARS; e++)
+    {
+        int n = job->n + job->nh[e];
+
+        if (e > 0 && job->nh[e] == job->nh[0]
+            && !memcmp(job->hear[e], job->hear[0],
+                       job->nh[e] * sizeof job->hear[e][0]))
+        {
+            fk[e] = fk[0];      /* the ears alike */
+            memcpy(fout[e], fout[0], sizeof fout[e]);
+            continue;
+        }
+        if (n == 0)
+        {
+            fk[e] = 0;          /* nothing for this ear */
+            continue;
+        }
+        memcpy(in, job->in, job->n * sizeof in[0]);
+        memcpy(&in[job->n], job->hear[e], job->nh[e] * sizeof in[0]);
+        fk[e] = eq_fit(in, n, EQ_NUM_BANDS, job->fs, fout[e], fit_abort);
+        if (fk[e] == EQ_FIT_ABORTED)
+            return EQ_FIT_ABORTED;
+        if (fk[e] == EQ_FIT_NONE)
+            return 0;
+    }
+    return fk[HEARING_LEFT] + fk[HEARING_RIGHT] <= apart;
+}
+
 /* On the background thread */
 static void fit_event(const struct queue_event *ev)
 {
     static struct fit_job job;
     static struct eq_band_setting out[EQ_NUM_BANDS], both[EQ_NUM_BANDS];
+    static struct eq_band_setting fout[HEARING_EARS][EQ_NUM_BANDS];
+    static struct kept_fit lost;
     struct kept_fit *f;
-    int k, ne;
-    bool vs_in = false, given_up;
+    const struct kept_fit *base = NULL;
+    int k, ne, fk[HEARING_EARS] = { 0, 0 };
+    bool vs_in = false, given_up = false, folds = false;
+    long began;
 
     (void)ev;
     status.phase = EQ_FIT_SETTLING;
@@ -721,63 +952,98 @@ static void fit_event(const struct queue_event *ev)
         sleep(HZ);
     } while (fit_running != fit_gen);
     job = want;
+    /* Hearing's filters as they play now: its fits land on this thread */
+    if (job.fold)
+        job.fold = hearing_inputs(&job) > 0;
     /* Nothing to fit, or kept already. A job asked for while this thread
      * was still storing its fit was not found then, so may not be playing */
-    f = job.n ? kept_find(&job) : NULL;
-    if (job.n == 0 || f)
+    f = !job_empty(&job) ? kept_find(&job) : NULL;
+    if (job_empty(&job) || f)
     {
         status.phase = EQ_FIT_IDLE;
-        if (f && !(fit_live && playing == f))
-            land(f);
+        if (f && !(fit_live && playing == f
+                   && folded == plays_folded(f, job.fold)))
+            land(f, job.fold);
         return;
     }
 
-    /* The exact set leaves the fit almost none of the CPU */
-    if (!fit_live)
+    /* The exact set leaves the fit almost none of the CPU: the fit without
+     * Hearing, if kept, else half the exact set */
+    if (job.fold)
+        base = kept_find_base(&job);
+    if (!fit_live && !(base && play_fit(base, false)))
     {
         play_part(standin_owner);
         standin = true;
     }
     status.phase = EQ_FIT_FITTING;
-    status.bands = job.n;
-    status.since = current_tick;
+    status.bands = job.n + job.nh[HEARING_LEFT] + job.nh[HEARING_RIGHT];
+    status.since = began = current_tick;
     fit_overtime = false;
     cpu_boost(true);
     ne = job.n - job.nv;
-    k = eq_fit(job.in, ne, EQ_NUM_BANDS, job.fs, out, fit_abort);
-    /* Given up with nothing passing: If Too Many Bands decides, this time;
-     * not kept, since the time depends on what else was playing */
-    given_up = k == EQ_FIT_ABORTED && fit_overtime;
-    if (given_up)
-        k = EQ_FIT_NONE;
-    /* Virtual Speakers' peaks fitted in too, kept where that saves a
-     * filter on their own two. Only under ten, where the fit tries the
-     * quick start alone: the long way costs many times the saving. */
-    if (k > 0 && job.nv && k + job.nv - 1 < EQ_NUM_BANDS)
+    if (base)
     {
-        int kb = eq_fit(job.in, job.n, k + job.nv - 1, job.fs, both,
-                        fit_abort);
-        if (kb == EQ_FIT_ABORTED && !fit_overtime)
-            k = kb;
-        else if (kb > 0 && kb < k + job.nv)
+        k = base->count;
+        vs_in = base->vs_in;
+        memcpy(out, base->out, sizeof out);
+    }
+    else
+    {
+        k = ne ? eq_fit(job.in, ne, EQ_NUM_BANDS, job.fs, out, fit_abort)
+               : EQ_FIT_NONE;
+        /* Given up with nothing passing: If Too Many Bands decides, this
+         * time; not kept, since the time depends on what else was playing */
+        given_up = k == EQ_FIT_ABORTED && fit_overtime;
+        if (given_up)
+            k = EQ_FIT_NONE;
+        /* Virtual Speakers' peaks fitted in too, kept where that saves a
+         * filter on their own two. Only under ten, where the fit tries the
+         * quick start alone: the long way costs many times the saving. */
+        if (k > 0 && job.nv && k + job.nv - 1 < EQ_NUM_BANDS)
         {
-            k = kb;
-            memcpy(out, both, sizeof out);
-            vs_in = true;
+            int kb = eq_fit(job.in, job.n, k + job.nv - 1, job.fs, both,
+                            fit_abort);
+            if (kb == EQ_FIT_ABORTED && !fit_overtime)
+                k = kb;
+            else if (kb > 0 && kb < k + job.nv)
+            {
+                k = kb;
+                memcpy(out, both, sizeof out);
+                vs_in = true;
+            }
         }
+        /* A fit with as many filters as the exact set only loses accuracy */
+        if (k >= ne && !vs_in)
+            k = EQ_FIT_NONE;
+    }
+    /* Then an ear at a time with Hearing's filters, in a time of its own.
+     * Given up, the fit without them plays, not kept. */
+    if (job.fold && k != EQ_FIT_ABORTED && !given_up)
+    {
+        int r;
+        status.since = current_tick;
+        fit_overtime = false;
+        r = fold_fit(&job, k, vs_in, fk, fout);
+        if (r == EQ_FIT_ABORTED && fit_overtime)
+            given_up = true;
+        else if (r == EQ_FIT_ABORTED)
+            k = EQ_FIT_ABORTED;
+        folds = r > 0;
     }
     cpu_boost(false);
-    /* A fit with as many filters as the exact set only loses accuracy */
-    if (k >= ne && !vs_in)
-        k = EQ_FIT_NONE;
     status.phase = EQ_FIT_IDLE;
-    status.last_in = job.n;
+    status.last_in = status.bands;
     status.last_out = k;
     status.last_vs = vs_in;
+    status.last_folds = folds;
+    status.last_fk[HEARING_LEFT] = fk[HEARING_LEFT];
+    status.last_fk[HEARING_RIGHT] = fk[HEARING_RIGHT];
     status.last_overtime = given_up;
-    status.last_ms = (current_tick - status.since) * 1000 / HZ;
-    debug_log(DEBUG_LOG_TASKS, "EQ fit: %d bands to %d%s in %ld ms%s",
-              job.n, k, vs_in ? " with Virtual Speakers" : "",
+    status.last_ms = (current_tick - began) * 1000 / HZ;
+    debug_log(DEBUG_LOG_TASKS, "EQ fit: %d bands to %d%s%s in %ld ms%s",
+              status.bands, k, vs_in ? " with Virtual Speakers" : "",
+              folds ? ", Hearing in, an ear each" : "",
               status.last_ms, given_up ? ", given up" : "");
     if (k == EQ_FIT_ABORTED)
     {
@@ -790,11 +1056,13 @@ static void fit_event(const struct queue_event *ev)
     }
     if (given_up)
     {
-        static struct kept_fit lost;
         lost.job = job;
-        lost.count = EQ_FIT_NONE;
+        lost.count = k;
+        lost.vs_in = vs_in;
+        lost.folds = false;
+        memcpy(lost.out, out, sizeof out);
         if (fit_running == fit_gen)
-            land(&lost);
+            land(&lost, false);
         return;
     }
 
@@ -802,13 +1070,16 @@ static void fit_event(const struct queue_event *ev)
     f->job = job;
     f->count = k;
     f->vs_in = vs_in;
+    f->folds = folds;
     f->used = ++kept_clock;
     memcpy(f->out, out, sizeof out);
+    memcpy(f->fk, fk, sizeof f->fk);
+    memcpy(f->fout, fout, sizeof f->fout);
     kept_save();
     /* Something changed meanwhile: that asked for its own fit */
     if (fit_running != fit_gen)
         return;
-    land(f);
+    land(f, job.fold);
 }
 
 /** the list **/

@@ -45,6 +45,12 @@ struct eq_band_setting
 void dsp_set_eq_precut(int precut);
 void dsp_set_eq_coefs(int band, const struct eq_band_setting *setting);
 void dsp_eq_enable(bool enable);
+/* The first EQ_NUM_BANDS slots on the left channel alone and the rest on
+   the right, or all on both */
+void dsp_set_eq_split(bool on);
+/* Whether a mono source should be widened to two channels for the EQ: true
+   while split */
+bool dsp_eq_widens_mono(void);
 /* Light Rounding: bands above about 1 kHz drop the bits below each sum
    rather than carrying them to the next sample */
 void dsp_set_eq_light_rounding(bool light);

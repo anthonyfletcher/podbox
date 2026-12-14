@@ -233,7 +233,8 @@ shows the largest boost it makes and where.
 Boosts what each ear hears less well, from the kept hearing test: Light
 makes up a quarter of the shortfall, Medium a third and Strong half, never
 more than 8 dB. The music is turned down by the largest boost and the volume
-raised to match, so it stays as loud as it was.
+raised to match, so it stays as loud as it was. With the EQ's Fewer Filters
+on, it plays inside the EQ and costs almost nothing.
 
 [bass]
 Lifts or cuts the low end. Bass Cutoff decides how far up it reaches.
@@ -2581,7 +2582,10 @@ can overload the player, and the menus crawl.
 Plays your EQ through the fewest filters that stay within half a decibel of
 the curve you set, worked out in the background a second after each change.
 Each filter dropped saves about 3% of the iPod Video's processor; a smooth
-curve over many bands gains most, a few sharp bands little or nothing.
+curve over many bands gains most, a few sharp bands little or nothing. With
+Hearing Correction on, it is fitted in too, a curve for each ear, and costs
+nothing of its own, unless Surround, Bass Enhancement, Reduce Harshness,
+Valve Amp or Channels other than Stereo is on.
 
 [eq light rounding]
 Bands above about 1 kHz drop the fraction left over from each sample rather

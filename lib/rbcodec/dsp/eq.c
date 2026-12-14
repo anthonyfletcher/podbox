@@ -80,6 +80,10 @@ static void eq_flush(void)
         filter_flush(band_filter(*b));
 }
 
+/* Each ear its own slots: the left channel the first EQ_NUM_BANDS, the
+   right the rest. Hearing Correction folded into a fit per ear plays so. */
+static bool split;
+
 /* Light Rounding: bands at fout/40 and above, about 1.1 kHz at 44.1 kHz,
    where the bits a sample drops come out over 40 dB under 16 bits */
 static bool light_rounding;
@@ -178,6 +182,22 @@ void dsp_set_eq_light_rounding(bool light)
         update_light(band, fout);
 }
 
+/* The slots as one set for both channels, or a set per ear. Each band's
+   history means something else after the change, so all are cleared. */
+void dsp_set_eq_split(bool on)
+{
+    if (on == split)
+        return;
+    split = on;
+    for (int band = 0; band < EQ_DSP_SLOTS; band++)
+        filter_flush(band_filter(band));
+}
+
+bool dsp_eq_widens_mono(void)
+{
+    return split;
+}
+
 /* Enable or disable the equalizer */
 void dsp_eq_enable(bool enable)
 {
@@ -201,10 +221,25 @@ static void eq_process(struct dsp_proc_entry *this,
     int count = buf->remcount;
     unsigned int channels = buf->format.num_channels;
 
-    FOR_EACH_ENB_BAND(b)
-        eq_filter_process(band_filter(*b), settings[*b].type,
-                          eq_data.light & BIT_N(*b), buf->p32, count,
-                          channels);
+    if (!split)
+    {
+        FOR_EACH_ENB_BAND(b)
+            eq_filter_process(band_filter(*b), settings[*b].type,
+                              eq_data.light & BIT_N(*b), buf->p32, count,
+                              channels);
+    }
+    else
+    {
+        /* A mono source not yet widened takes the left ear's */
+        FOR_EACH_ENB_BAND(b)
+        {
+            int ch = *b >= EQ_NUM_BANDS;
+            if (ch < (int)channels)
+                eq_filter_process(band_filter(*b), settings[*b].type,
+                                  eq_data.light & BIT_N(*b),
+                                  &buf->p32[ch], count, 1);
+        }
+    }
 
     (void)this;
 }

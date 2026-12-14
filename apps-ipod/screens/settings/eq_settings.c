@@ -166,8 +166,9 @@ static void play_bands(const struct eq_band_setting *all, int nc)
     for (int i = EQ_NUM_BANDS; i < EQ_DSP_SLOTS; i++)
         dsp_set_eq_coefs(i, i < EQ_NUM_BANDS + nc ? &all[i] : &flat_band);
     /* After the bands: for a moment neither plays Virtual Speakers' peaks,
-     * rather than both */
+     * or Hearing's filters, rather than both */
     dsp_vspeakers_peaks_in_eq(false);
+    eq_correction_unfold();
 }
 
 /* Returns how many filters the correction has. Not re-entered: the UI

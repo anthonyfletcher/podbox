@@ -31,8 +31,8 @@ void eq_correction_forget(void);
 /* The chosen correction's name, its file's without the extension, into
  * buf; NULL when Off or unusable. */
 const char *eq_correction_name(char *buf, size_t len);
-/* How many filters the equalizer runs now: a fit's, or the owner's and the
- * correction's as they are. */
+/* How many filters the equalizer runs now: a fit's (folded, the more of
+ * either ear's), or the owner's and the correction's as they are. */
 int eq_correction_running(void);
 
 /* For the owner's bands and the correction's nc filters, with Virtual
@@ -49,6 +49,18 @@ bool eq_correction_unfit(void);
 /* The background thread is up: a fit asked for before it was can start. */
 void eq_correction_start(void);
 
+/* Whether the EQ plays a fit per ear with Hearing Correction in it */
+bool eq_correction_folded(void);
+/* One set for both ears again, and Hearing its own stage: before the exact
+ * set plays. Never yields. */
+void eq_correction_unfold(void);
+/* Hearing Correction, or a stage hearing_fold_blocked() reads, changed: the
+ * EQ is applied again where that may fold or unfold it. UI thread. */
+void eq_correction_refold(void);
+/* Hearing's filters for the strength set landed: the fit is asked again
+ * where it waits for them. Hearing's background thread. */
+void eq_correction_hearing_landed(void);
+
 /* What the fit is doing, for the Background Tasks screen */
 #define EQ_FIT_IDLE     0
 #define EQ_FIT_SETTLING 1       /* waiting a second for changes to stop */
@@ -60,6 +72,8 @@ struct eq_fit_status
     long since;                 /* fitting: the tick it started */
     int last_in, last_out;      /* the last fit; last_in 0 for none yet */
     bool last_vs;               /* with Virtual Speakers' peaks */
+    bool last_folds;            /* and a fit per ear with Hearing's */
+    int last_fk[2];             /* its bands, left and right */
     bool last_overtime;         /* given up at the time limit */
     long last_ms;
     int kept;                   /* fits kept */

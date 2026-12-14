@@ -206,7 +206,11 @@ static void eq_fit_card(struct info_card *c)
             snprintf(c->detail[1], INFO_DETAIL_LEN, "%d fits kept", s.kept);
         return;
     }
-    if (s.last_out > 0)
+    if (s.last_folds)
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "Last: %d to %d and %d bands, "
+                 "%ld.%ld s", s.last_in, s.last_fk[0], s.last_fk[1],
+                 s.last_ms / 1000, s.last_ms % 1000 / 100);
+    else if (s.last_out > 0)
         snprintf(c->detail[1], INFO_DETAIL_LEN, "Last: %d to %d bands, "
                  "%ld.%ld s", s.last_in, s.last_out, s.last_ms / 1000,
                  s.last_ms % 1000 / 100);

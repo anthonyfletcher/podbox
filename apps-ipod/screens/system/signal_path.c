@@ -62,6 +62,7 @@
 #include "screens/settings/hearing_fit.h"  /* HEARING_* */
 #include "settings/settings.h"
 #include "screens/settings/eq_correction.h"
+#include "screens/settings/hearing_correction.h"
 #ifdef HAVE_USB_HOST_AUDIO
 #include "usb_host_audio.h"
 #endif
@@ -345,16 +346,21 @@ static void add_changes(struct path *p, unsigned long rate)
         else
             strlcpy(s->detail[0], preset, DETAIL_LEN);
     }
-    if (in_path(dsp, DSP_PROC_HEARING))
+    /* Folded into the EQ's fit per ear, it costs nothing of its own */
+    bool folded = hearing_resting() && in_path(dsp, DSP_PROC_EQUALIZER);
+    if (in_path(dsp, DSP_PROC_HEARING) || folded)
     {
-        strlcpy(add(p, IC_HEARING, true,
-                    str(LANG_HEARING_CORRECTION))->detail[0],
+        s = add(p, IC_HEARING, true, str(LANG_HEARING_CORRECTION));
+        strlcpy(s->detail[0],
                 str(global_settings.hearing_correction == HEARING_LIGHT ?
                         LANG_HEARING_LIGHT :
                     global_settings.hearing_correction == HEARING_STRONG ?
                         LANG_HEARING_STRONG : LANG_HEARING_MEDIUM),
                 DETAIL_LEN);
-        runs_as(p, DSP_PROC_HEARING);
+        if (folded)
+            strlcpy(s->detail[1], str(LANG_HEARING_IN_EQ), DETAIL_LEN);
+        else
+            runs_as(p, DSP_PROC_HEARING);
     }
     if (in_path(dsp, DSP_PROC_COMPRESSOR))
     {

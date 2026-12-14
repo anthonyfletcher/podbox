@@ -34,6 +34,12 @@
 #include "hearing.h"
 #include "hearing_fit.h"
 #include "hearing_correction.h"
+#include "eq_correction.h"
+#include "sound.h"
+#include "surround.h"
+#include "afr.h"
+#include "pbe.h"
+#include "valve.h"
 
 /* Rates the filters are made for; they hold within the DSP's limits at
  * both, as eq_fit() keeps them */
@@ -211,23 +217,29 @@ static bool started;
 static unsigned int fitting_gen;
 
 static int playing_precut;
+static const struct fitted *live;   /* the filters playing, if any */
+static bool resting;                /* they play inside the EQ's fit */
 
-/* The volume makes the precut up (volume.c), so it is asked again */
+/* The stage's own filters, or none while they rest: never yields */
+static void post(void)
+{
+    if (live && !resting)
+        dsp_hearing_set(live->f[HEARING_LEFT], live->n[HEARING_LEFT],
+                        live->f[HEARING_RIGHT], live->n[HEARING_RIGHT],
+                        live->precut);
+    else
+        dsp_hearing_set(NULL, 0, NULL, 0, 0);
+}
+
+/* The volume makes the precut up (volume.c), so it is asked again; resting
+ * or not, the precut is the same */
 static void play(int strength)
 {
     const struct fitted *f = &fits[strength];
 
-    if (strength == HEARING_OFF || !have_result || !f->valid)
-    {
-        dsp_hearing_set(NULL, 0, NULL, 0, 0);
-        playing_precut = 0;
-    }
-    else
-    {
-        dsp_hearing_set(f->f[HEARING_LEFT], f->n[HEARING_LEFT],
-                        f->f[HEARING_RIGHT], f->n[HEARING_RIGHT], f->precut);
-        playing_precut = f->precut;
-    }
+    live = strength != HEARING_OFF && have_result && f->valid ? f : NULL;
+    playing_precut = live ? live->precut : 0;
+    post();
     loudness_update();
 }
 
@@ -284,7 +296,10 @@ static void fit_event(const struct queue_event *ev)
         if (!fit_strength(&r, s))
             break;
         if (s == global_settings.hearing_correction)
+        {
             play(s);
+            eq_correction_hearing_landed();
+        }
     }
     cpu_boost(false);
     /* The file is written here only, so that two writers never meet in it */
@@ -331,6 +346,7 @@ void hearing_apply(void)
         return;                 /* what plays, plays on until it lands */
     }
     play(s);
+    eq_correction_refold();
 }
 
 void hearing_correction_set(int strength)
@@ -368,6 +384,72 @@ int hearing_most_boost(const struct hearing_result *r, int strength,
 int hearing_precut(void)
 {
     return playing_precut;
+}
+
+int hearing_playing(struct eq_band_setting f[HEARING_EARS][HEARING_MAX_FILTERS],
+                    int n[HEARING_EARS])
+{
+    if (!live)
+        return 0;
+    memcpy(f, live->f, sizeof live->f);
+    n[HEARING_LEFT] = live->n[HEARING_LEFT];
+    n[HEARING_RIGHT] = live->n[HEARING_RIGHT];
+    return n[HEARING_LEFT] + n[HEARING_RIGHT];
+}
+
+void hearing_rest(bool rest)
+{
+    if (rest == resting)
+        return;
+    resting = rest;
+    post();
+}
+
+bool hearing_resting(void)
+{
+    return resting && live;
+}
+
+/* The stages between the EQ and Hearing that mix the channels or are not
+ * a plain filter: a fold puts each ear's correction before them */
+bool hearing_fold_blocked(void)
+{
+    return global_settings.channel_config != SOUND_CHAN_STEREO
+        || global_settings.surround_enabled
+        || global_settings.afr_enabled
+        || global_settings.pbe
+        || global_settings.valve_amp != VALVE_OFF;
+}
+
+/* Those settings' own callbacks, then whether the fold still holds */
+void hearing_channels_set(int value)
+{
+    sound_set_channels(value);
+    eq_correction_refold();
+}
+
+void hearing_surround_set(int value)
+{
+    dsp_surround_enable(value);
+    eq_correction_refold();
+}
+
+void hearing_afr_set(int value)
+{
+    dsp_afr_enable(value);
+    eq_correction_refold();
+}
+
+void hearing_pbe_set(int value)
+{
+    dsp_pbe_enable(value);
+    eq_correction_refold();
+}
+
+void hearing_valve_set(int value)
+{
+    dsp_valve_set_preset(value);
+    eq_correction_refold();
 }
 
 bool hearing_varies(const struct hearing_result *r)

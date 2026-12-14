@@ -32508,6 +32508,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_HEARING_IN_EQ
+  desc: Signal Path, Hearing Correction played inside the EQ's fit per ear (Fewer Filters)
+  user: core
+  <source>
+    *: "Played in the EQ"
+  </source>
+  <dest>
+    *: "Played in the EQ"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
   id: LANG_DIALOG_BOX_RADIUS
   desc: dialog settings, corner radius of the box
   user: core
