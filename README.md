@@ -1427,14 +1427,15 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - The design of the Playback Report
 - ProkBox5g by prokopto-dev (https://github.com/prokbox/prokbox5g), GPL v2 or later
   - The 5G's screen sent by the second DMA engine, Full Codec Voltage, ID3 genres 148 to
-    191, and library, queue and FLAC fixes; the design of automatic dither and its
-    bit-perfect test
+    191, and library, queue and FLAC fixes; the designs of automatic dither and its
+    bit-perfect test, and of the file table written to the disk ahead of the folders
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
   - Playback, decoding, equalizer, carousel, database, memory, damaged-file, file system,
     USB and volume fixes, idle sleep, MP3's decoding thread on the iPod Video's second
-    processor, and Night Shift's colour values for Screen Colour's Night; the designs of
-    decoding there, screen transitions, Wheel Glide and Night Shift
+    processor, Night Shift's colour values for Screen Colour's Night, and the file
+    system's crash test; the designs of decoding there, screen transitions, Wheel Glide
+    and Night Shift
   - From its iPod photo port: the screen written column by column at the pace of its
     refresh, so a changing picture no longer tears, and the sequence that turns the
     screen back on after sleep
