@@ -10,3 +10,6 @@
   most. Damage from before the update stays until it is repaired: check the
   disk once on a computer (`chkdsk /f` on Windows, First Aid on a Mac), then
   run **Rebuild Art Cache**.
+- The **Database Log** no longer lists every file a scan looks at, which
+  filled its five files within a minute on a large library. It keeps the
+  database's loads, scans and rebuilds, and each file a scan could not read.

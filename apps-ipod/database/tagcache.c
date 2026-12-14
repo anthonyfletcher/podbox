@@ -200,7 +200,19 @@ static bool usr_cancel(void);
 #define FLAG_SERIES(flag) ((uint32_t)(flag) >> FLAG_SERIES_SHIFT)
 
 
+#ifdef DBTOOL
+/* database_pb builds its progress line and -v output from these */
 #define DB_LOG(kind, msg) debug_log(DEBUG_LOG_TAGCACHE, kind ": %s", msg)
+#else
+/* On the player only a file the scan could not take is logged, with its
+ * path: a line for every file walked fills the log's five files in a minute,
+ * and the scan's own summary says how many were added */
+#define DB_LOG(kind, msg) \
+    do { \
+        if (!strcmp(kind, "error")) \
+            debug_log(DEBUG_LOG_TAGCACHE, "error: %s: %s", msg, path); \
+    } while (0)
+#endif
 
 /* Tag Cache thread. */
 static struct event_queue tagcache_queue SHAREDBSS_ATTR;
@@ -769,8 +781,12 @@ static void set_aside(const char *name)
 
     snprintf(old, sizeof(old), "%s" TAGCACHE_OLD, name);
     remove_db_file(old);
-    if (!rename_db_file(name, old))
-        remove_db_file(name);
+    if (!db_file_exists(name) || rename_db_file(name, old))
+        return;
+    debug_log(DEBUG_LOG_TAGCACHE, "rebuild: %s not set aside, removed", name);
+    remove_db_file(name);
+    if (db_file_exists(name))
+        debug_log(DEBUG_LOG_TAGCACHE, "rebuild: %s would not go", name);
 }
 
 static void put_back(const char *name)
@@ -788,6 +804,8 @@ static void drop_old(const char *name)
 
     snprintf(old, sizeof(old), "%s" TAGCACHE_OLD, name);
     remove_db_file(old);
+    if (db_file_exists(old))
+        debug_log(DEBUG_LOG_TAGCACHE, "rebuild: %s would not go", old);
 }
 
 static void drop_new(const char *name)

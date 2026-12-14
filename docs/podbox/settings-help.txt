@@ -920,8 +920,9 @@ Shows the [Shuffle Albums] row at the top of a list of albums, which plays
 the albums in a random order, each whole and in order.
 
 [debug log tagcache]
-Writes database scan progress to tagcache.log in the .rockbox/logs folder. For
-working out why a track is missing from the database.
+Writes the database's loads, scans and rebuilds to tagcache.log in the
+.rockbox/logs folder, with each file a scan could not read and its path. For
+working out why the database will not load or a track is missing from it.
 
 Lines wait in memory until the disk is about to sleep, so a crash can lose the
 last few. Switches itself off after the time set in Switch Off After.
