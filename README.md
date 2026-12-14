@@ -1431,10 +1431,10 @@ licences of everything inside it in full, in `LICENSES.txt`.
     bit-perfect test
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
-  - Playback, decoding, equalizer, carousel, damaged-file, file system, USB and volume
-    fixes, idle sleep, MP3's decoding thread on the iPod Video's second processor, and
-    Night Shift's colour values for Screen Colour's Night; the designs of decoding there,
-    screen transitions, Wheel Glide and Night Shift
+  - Playback, decoding, equalizer, carousel, database, memory, damaged-file, file system,
+    USB and volume fixes, idle sleep, MP3's decoding thread on the iPod Video's second
+    processor, and Night Shift's colour values for Screen Colour's Night; the designs of
+    decoding there, screen transitions, Wheel Glide and Night Shift
   - From its iPod photo port: the screen written column by column at the pace of its
     refresh, so a changing picture no longer tears, and the sequence that turns the
     screen back on after sleep
