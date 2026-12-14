@@ -151,8 +151,14 @@ static void rename_temp_file(const char *tempfile,
     */
     if (file_exists(tempfile))
     {
+        /* each name is removed before another file takes it: renamed over,
+           a name is held twice until the file it replaces is gone, and a
+           power cut between leaves two entries on one file */
         if (oldfile != NULL && file_exists(file))
+        {
+            remove(oldfile);
             rename(file, oldfile);
+        }
         rename(tempfile, file);
     }
 }
@@ -1120,6 +1126,9 @@ static bool settings_write_config(const char* filename, int options)
     if (close(fd) < 0)
         ok = false;
 
+    /* removed first, as in rename_temp_file() */
+    if (ok)
+        remove(filename);
     if (!ok || rename(part, filename) < 0)
     {
         remove(part);

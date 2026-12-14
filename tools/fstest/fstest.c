@@ -213,13 +213,18 @@ static bool cfg_save(const char *file, const struct cfg *c)
     cfg_saving = c;
     return settings_save_new(new, 0);
 #elif defined(PART_SAVE)
-    /* PodBox's settings_write_config(): <file>.new.part written whole, then
-       renamed over .new, and removed if either fails */
+    /* PodBox's settings_write_config(): <file>.new.part written whole, .new
+       removed, the .part renamed to it, and the .part removed if any of it
+       fails */
     char tmp[64], new[64], old[64], part[72];
     names(file, tmp, new, old);
     snprintf(part, sizeof part, "%s.part", new);
-    if (cfg_write(part, c) && rename(part, new) == 0)
-        return true;
+    if (cfg_write(part, c))
+    {
+        remove(new);
+        if (rename(part, new) == 0)
+            return true;
+    }
     remove(part);
     return false;
 #else
