@@ -466,7 +466,10 @@ buflib_compact_and_shrink(struct buflib_context *ctx, unsigned shrink_hints)
             {
                 size_t free_space = (-before->val) * sizeof(union buflib_data);
                 size_t wanted = shrink_hints & BUFLIB_SHRINK_SIZE_MASK;
-                if (wanted < free_space) /* no shrink needed? */
+                /* no shrink needed; asked for a shrink of nothing, an
+                 * allocation beside an unmovable last block asks again
+                 * for ever */
+                if (wanted <= free_space)
                     continue;
                 wanted -= free_space;
                 shrink_hints = pos_hints | wanted;
@@ -804,14 +807,12 @@ buflib_allocatable(struct buflib_context* ctx)
             continue;
         }
 
-        /* an unmovable section resets the count as free space
-         * can't be contigous */
-        if (!IS_MOVABLE(block))
-        {
-            if (max_free_space < free_space)
-                max_free_space = free_space;
-            free_space = 0;
-        }
+        /* any block ends the free space before it: after the compaction
+         * above, free space is left only before a block that did not move
+         * (unmovable, pinned, or refused by its callback) */
+        if (max_free_space < free_space)
+            max_free_space = free_space;
+        free_space = 0;
     }
 
     /* select the best */
@@ -927,6 +928,8 @@ buflib_shrink(struct buflib_context* ctx, int handle, void* new_start, size_t ne
         union buflib_data *free_before = find_block_before(ctx, block, true);
         if (free_before)
             free_before->val += block->val;
+        /* a hole before a block: the pool is no longer compact */
+        ctx->compact = false;
 
         /* We didn't handle size changes yet, assign block to the new one
          * the code below the wants block whether it changed or not */
@@ -941,11 +944,13 @@ buflib_shrink(struct buflib_context* ctx, int handle, void* new_start, size_t ne
         else if (old_next_block->val < 0)
         {   /* enlarge next block by moving it up */
             new_next_block->val = old_next_block->val - (old_next_block - new_next_block);
+            ctx->compact = false;
         }
         else if (old_next_block != new_next_block)
         {   /* creating a hole */
             /* must be negative to indicate being unallocated */
             new_next_block->val = new_next_block - old_next_block;
+            ctx->compact = false;
         }
     }
 
