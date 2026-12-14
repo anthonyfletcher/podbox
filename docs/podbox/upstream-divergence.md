@@ -399,6 +399,7 @@ Serial iAP is `apps-ipod/iap/`. It reaches these firmware files:
 | `target/arm/ipod/button-target.h`, `target/arm/s5l8702/ipod6g/button-target.h` | New `BUTTON_RC_NEXT_ALBUM`, `_PREV_ALBUM`, `_NEXT_PLAYLIST`, `_PREV_PLAYLIST` (0x4000–0x800), in `BUTTON_REMOTE` | The album and playlist buttons an Onkyo DS-A3 remote sends. |
 | `target/arm/ipod/button-clickwheel.c`, `target/arm/s5l8702/ipod6g/mikey-target.h` | `button_read_device()` merges the wheel and the inline remote through `mikey_merge_buttons()`: whichever is held keeps the shared bits, and a handover holds them at zero for two ticks | The remote's codes reuse the wheel's bit values (`PLAYPAUSE` is `SELECT`, `VOLUME_UP` is `PLAY`), so ORed they read as the wrong button, and replacing the wheel's bits dropped and re-pressed a held wheel button. Upstream bug. |
 | `target/arm/s5l8702/ipod6g/mikey-6g.c` | Polled every tick at `PRIORITY_REALTIME`; a volume hold is dropped after a poll gap of 50 ms or more, after 6 s, or by a press of the other volume button; one code reported per poll, the centre first | A hold reports only its press and release edges, readable for under 60 ms, so a late poll that missed the release left the volume ramping. |
+| `target/arm/s5l8702/ipod6g/mikey-6g.c` | `MIKEY_ARM_WINDOW_POLLS` 50, 1 s after arming, not 10 | A stray volume edge up to a second after plugging in still started a hold. Prompted by H0NG-MUSH1/GlossySlate (`a6b2d76c7`). |
 
 ---
 

@@ -219,7 +219,7 @@ static void mikey_decode_vol(unsigned char evt, unsigned char dn,
  * edge-event analog of the center button's "armed" guard, which
  * already keeps mic-less TRS plugs (a permanent mic-line short) from
  * reading as a stuck center button. */
-#define MIKEY_ARM_WINDOW_POLLS  10      /* 200ms after (re)arming */
+#define MIKEY_ARM_WINDOW_POLLS  50      /* 1s after (re)arming */
 
 /* A generic headset names its button 30-60ms after release; see
  * mikey_line_gate(). */
