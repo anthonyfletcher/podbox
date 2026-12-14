@@ -1899,7 +1899,8 @@ fat_error:
     return rc;
 }
 
-static int free_direntries(struct bpb *fat_bpb, struct fat_file *file);
+static int free_direntries(struct bpb *fat_bpb, struct fat_file *file,
+                           bool shortfirst);
 
 /* Readies the count entries from first for a new run, before any entry is
    written: each must be free. By the FAT spec the entries from the folder's
@@ -2122,7 +2123,7 @@ static int add_dir_entry(struct bpb *fat_bpb, struct fat_filestr *parentstr,
             (unsigned int)(firstentry + entries_needed - 1) /
             DIR_ENTRIES_PER_SECTOR;
 
-        rc = free_direntries(fat_bpb, file);
+        rc = free_direntries(fat_bpb, file, false);
         if (rc <= 0)
             FAT_ERROR(rc * 10 - 7);
 
@@ -2212,7 +2213,15 @@ fat_error:
     return rc;
 }
 
-static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
+/* A remove (shortfirst) frees the short entry first, with a commit before
+   each earlier sector of the run: a cut leaves long entries without their
+   short one, which no reader shows, never the file under its 8.3 name alone.
+   Once the short entry is freed, a sector of long entries that can't be read
+   still counts as success: the file is gone either way. A rename frees them
+   in the folder's order, in one commit: there a cut that leaves the 8.3 name
+   keeps a file the other order would lose. */
+static int free_direntries(struct bpb *fat_bpb, struct fat_file *file,
+                           bool shortfirst)
 {
     /* open the parent directory */
     struct fat_file parent;
@@ -2221,15 +2230,16 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
     struct fat_filestr parentstr;
     fat_filestr_init(&parentstr, &parent);
 
-    /* The short entry first, then the long name's entries before it: cut
-       short, this leaves stray long-name entries, which no lookup matches
-       and chkdsk clears, rather than a short entry still naming the data */
-    for (unsigned int entries = file->e.entries, entry = file->e.entry;
-         entries; entries--, entry--)
+    for (unsigned int i = 0; i < file->e.entries; i++)
     {
-        DEBUGF("Clearing dir entry %d (%d/%d)\n",
-               entry, file->e.entries - entries + 1, file->e.entries);
+        unsigned int entry = shortfirst ? file->e.entry - i :
+                             file->e.entry - file->e.entries + 1 + i;
 
+        DEBUGF("Clearing dir entry %d (%d/%d)\n",
+               entry, i + 1, file->e.entries);
+
+        if (shortfirst && i && (entry + 1) % DIR_ENTRIES_PER_SECTOR == 0)
+            cache_commit(fat_bpb);
 
         dc_lock_cache();
 
@@ -2238,10 +2248,15 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
         {
             dc_unlock_cache();
 
-            if (entries == file->e.entries)
+            if (!i)
                 return -1; /* nothing at all freed */
 
-            break; /* the file is gone; only part of its long name stays */
+            if (shortfirst)
+                break; /* the short entry is free: the file is gone */
+
+            /* longname already destroyed; revert to shortname */
+            file->e.entries = 1;
+            return 0;
         }
 
         ent->data[0] = 0xe5;
@@ -2479,7 +2494,7 @@ int fat_remove(struct fat_file *file, enum fat_remove_op what)
     {
         /* free everything in the parent directory */
         DEBUGF("Removing dir entries: %lX\n", file->dircluster);
-        rc = free_direntries(fat_bpb, file);
+        rc = free_direntries(fat_bpb, file, true);
         if (rc <= 0)
             FAT_ERROR(rc * 10 - 3);
     }
@@ -2639,7 +2654,7 @@ fat_error:
     if (rc < 0 && !fat_file_is_same(&newfile, file))
     {
         /* the new entries off the disk before the old ones are back */
-        free_direntries(fat_bpb, &newfile);
+        free_direntries(fat_bpb, &newfile, false);
         cache_commit(fat_bpb);
         restore_direntries(fat_bpb, file, rawent.name[0]);
     }
