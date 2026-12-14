@@ -56,6 +56,19 @@ struct book_rec
     uint16_t series_len, series_pos;
 };
 
+/* book_index_has_books()'s answer, -1 until read */
+static int has_books = -1;
+
+bool book_index_has_books(void)
+{
+    struct libfile_header h;
+
+    if (has_books < 0)
+        has_books = libfile_peek(BOOK_INDEX_FILE, LIB_BOOK_INDEX_MAGIC,
+                                 LIB_BOOK_INDEX_VERSION, &h) && h.count > 0;
+    return has_books;
+}
+
 bool book_index_stale(void)
 {
     struct libfile_header h;
@@ -324,6 +337,7 @@ bool book_index_end(bool completed)
         close(old_fd);
     old_fd = -1;
     libfile_finish(&writer, writing);
+    has_books = -1;
     core_unpin(work_handle);
     core_free(work_handle);
     work_handle = 0;

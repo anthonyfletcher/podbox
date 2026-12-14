@@ -25,11 +25,9 @@
 /* Message box geometry: at most the display width minus a horizontal margin,
  * height fitted to the content and centred vertically. The inner padding
  * between the border and the contents is the style's box_margin. */
-#define YN_MARGIN DIALOG_PX_X(12)   /* horizontal gap from the display edge */
 #define YN_MAX_LINES 16 /* cap on wrapped message display lines */
-#define YN_BTN_PAD_X DIALOG_PX_X(12) /* horizontal padding inside each button */
-#define YN_BTN_PAD_Y DIALOG_PX_Y(5)  /* vertical padding inside each button */
-#define YN_BTN_GAP   DIALOG_PX_X(18) /* gap between the two buttons */
+#define YN_BTN_PAD_X DIALOG_PX_X(12) /* least space beside a button's label */
+#define YN_BTN_GAP   DIALOG_PX_X(8)  /* between the buttons, as the row draws */
 
 /* Per-run yes/no state, handed to the dialog callbacks via `data`. */
 struct yesno_ctx
@@ -126,33 +124,19 @@ static int yesno_button_width(struct yesno_ctx *c, struct screen *display)
     return MAX(w_yes, w_no) + YN_BTN_PAD_X * 2;
 }
 
-/* Draw the Yes/No buttons side by side along the bottom of the content area,
- * with the currently selected one highlighted. Coordinates are relative to the
- * content viewport. */
+/* Draw the No/Yes buttons along the bottom of the content area, No on the
+ * left as every Cancel is, with the selected one highlighted. Coordinates are
+ * relative to the content viewport. */
 static void yesno_draw_buttons(struct yesno_ctx *c, struct dialog *d,
                                struct screen *display,
                                struct viewport *content)
 {
     char yes[24], no[24];
-    int h;
+    int y = MAX(content->height - dialog_button_height(display), 0);
 
     yesno_button_labels(c, yesno_tmo_remaining(c), yes, no, sizeof yes);
-    display->getstringsize(yes, NULL, &h);
-
-    const int gap = YN_BTN_GAP;
-    int bw = yesno_button_width(c, display);   /* stable width */
-    int bh = h + YN_BTN_PAD_Y * 2;
-    int x  = (content->width - (bw * 2 + gap)) / 2;
-    if (x < 0)
-        x = 0;
-    int y = content->height - bh;
-    if (y < 0)
-        y = 0;
-
-    dialog_draw_button(display, &d->style, x, y, bw, bh, yes,
-                       c->selection == YESNO_YES);
-    dialog_draw_button(display, &d->style, x + bw + gap, y, bw, bh, no,
-                       c->selection == YESNO_NO);
+    dialog_draw_button_row(display, &d->style, content->width, y, no, yes,
+                           c->selection == YESNO_YES ? 1 : 0);
 }
 
 /* Draw a yes/no result message (shown briefly after a choice), into the
@@ -210,7 +194,7 @@ static void yesno_measure(struct dialog *d, struct screen *s,
 
     /* wrap to the widest the content may grow to, then size the box to the
      * actual content (widest wrapped line or the button row) and centre it. */
-    int max_content_w = sw - 2 * YN_MARGIN - in.left - in.right;
+    int max_content_w = sw - 2 * DIALOG_EDGE - in.left - in.right;
     yesno_wrap_message(c, max_content_w, box->font);
 
     int text_w = 0;
@@ -224,11 +208,8 @@ static void yesno_measure(struct dialog *d, struct screen *s,
 
     int btn_row_w = yesno_button_width(c, s) * 2 + YN_BTN_GAP;
 
-    int box_w = MAX(text_w, btn_row_w) + in.left + in.right;
-    if (box_w > sw - 2 * YN_MARGIN)
-        box_w = sw - 2 * YN_MARGIN;         /* clamp to the display */
-
-    int btn_h = ch + 2 * YN_BTN_PAD_Y;      /* button height (matches buttons) */
+    int box_w = dialog_compact_width(&d->style, MAX(text_w, btn_row_w), sw);
+    int btn_h = dialog_button_height(s);
 
     /* Gap between the message and the buttons. The last text line reserves
      * descender space under its baseline that is usually empty, so subtract
@@ -238,7 +219,7 @@ static void yesno_measure(struct dialog *d, struct screen *s,
     if (gap < 0)
         gap = 0;
     int nlines = c->wrap_count > 0 ? c->wrap_count : 1;
-    int content_h = nlines * ch + gap + btn_h;
+    int content_h = dialog_heading_height(d) + nlines * ch + gap + btn_h;
     int box_h = content_h + in.top + in.bottom;
     if (box_h > area_h)
         box_h = area_h;                     /* clamp to the display */
@@ -289,11 +270,11 @@ static int yesno_on_action(struct dialog *d, int action, void *data)
                 break;              /* don't accept while the screen is off */
             c->result = c->selection; /* confirm the highlighted button */
             return (c->selection == YESNO_YES) ? DIALOG_ACCEPT : DIALOG_CANCEL;
-        case ACTION_STD_PREV: /* scroll back / left -> Yes (left button) */
-        case ACTION_STD_NEXT: /* scroll fwd / right -> No (right button) */
+        case ACTION_STD_PREV: /* scroll back / left -> No (left button) */
+        case ACTION_STD_NEXT: /* scroll fwd / right -> Yes (right button) */
         {
-            enum yesno_res sel = action == ACTION_STD_PREV ? YESNO_YES
-                                                           : YESNO_NO;
+            enum yesno_res sel = action == ACTION_STD_PREV ? YESNO_NO
+                                                           : YESNO_YES;
             if (sel != c->selection && c->talk_menu)
                 talk_button(c, sel, false);
             c->selection = sel;
@@ -326,7 +307,7 @@ static int yesno_on_action(struct dialog *d, int action, void *data)
                 return DIALOG_ABORT;
             }
             /* ignore unmapped buttons; the choice is explicit via the
-             * highlighted Yes/No buttons */
+             * highlighted No/Yes buttons */
             break;
     }
     return DIALOG_CONTINUE;

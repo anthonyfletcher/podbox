@@ -135,19 +135,34 @@ const char *file_index_games(void)
     return FILE_INDEX_GAMES;
 }
 
-/* file_index_has_games()'s answer, read once per walk: the main menu asks
+/* Whether each list holds anything, read once per walk: the main menu asks
  * each time it is built, and a read then waits behind whatever playback has
  * the disk doing. -1 until read. */
-static int fi_has_games = -1;
+static int fi_has_games = -1, fi_has_docs = -1, fi_has_images = -1;
 
-bool file_index_has_games(void)
+static bool fi_list_holds(int *cached, const char *list)
 {
     struct libfile_header h;
 
-    if (fi_has_games < 0)
-        fi_has_games = libfile_peek(FILE_INDEX_GAMES, LIB_PATHS_MAGIC,
-                                    LIB_PATHS_VERSION, &h) && h.count > 0;
-    return fi_has_games;
+    if (*cached < 0)
+        *cached = libfile_peek(list, LIB_PATHS_MAGIC, LIB_PATHS_VERSION, &h)
+                  && h.count > 0;
+    return *cached;
+}
+
+bool file_index_has_games(void)
+{
+    return fi_list_holds(&fi_has_games, FILE_INDEX_GAMES);
+}
+
+bool file_index_has_documents(void)
+{
+    return fi_list_holds(&fi_has_docs, FILE_INDEX_DOCS);
+}
+
+bool file_index_has_images(void)
+{
+    return fi_list_holds(&fi_has_images, FILE_INDEX_IMAGES);
 }
 
 /* A line of a list: the file's time (FAT date and time) in eight hex
@@ -358,7 +373,7 @@ static void fi_run_scan(void)
     path_list_write_close(&fi_docs, completed);
     path_list_write_close(&fi_images, completed);
     path_list_write_close(&fi_games, completed);
-    fi_has_games = -1;
+    fi_has_games = fi_has_docs = fi_has_images = -1;
 
     fi_busy = false;
     /* interrupted, or asked for again while walking: walk again later */

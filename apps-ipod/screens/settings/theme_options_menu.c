@@ -152,7 +152,7 @@ static void type_text(int n)
     char *s = buf, *end;
 
     strmemccpy(buf, f.values[n], f.opts[n].max + 1);
-    if (dialog_input(buf, f.opts[n].max + 1) < 0)
+    if (dialog_input(f.opts[n].name, buf, f.opts[n].max + 1) < 0)
         return;
     while (*s == ' ')
         s++;

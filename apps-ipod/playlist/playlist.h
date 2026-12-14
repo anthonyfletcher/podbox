@@ -27,8 +27,11 @@
 
 #define PLAYLIST_DISPLAY_COUNT  10
 
-/* Uppercase: the wheel keyboard's charset has no lowercase. */
-#define PLAYLIST_UNTITLED_PREFIX "PLAYLIST "
+/* The name a new playlist is offered, cased as the wheel keyboard types:
+ * capitals alone unless Capitalise Words is on, so a letter retyped in it
+ * matches the rest. Its users include settings/settings.h. */
+#define PLAYLIST_UNTITLED_PREFIX \
+    (global_settings.capitalise_words ? "Playlist " : "PLAYLIST ")
 
 #define PLAYLIST_FLAG_MODIFIED (1u << 0) /* playlist was manually modified */
 #define PLAYLIST_FLAG_DIRPLAY  (1u << 1) /* enable directory skipping */

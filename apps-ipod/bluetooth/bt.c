@@ -590,8 +590,9 @@ static void bt_handle_pairing(void)
             char pin[17] = "0000";
             esp_bt_pin_code_t pin_code = {0};
             bt_pair_req = BT_PAIR_NONE;
-            splashf(HZ * 2, str(LANG_BLUETOOTH_ENTER_PIN), name);
-            bool ok = kbd_input(pin, sizeof(pin), NULL) == 0 && pin[0] != 0;
+            char title[64];
+            snprintf(title, sizeof(title), str(LANG_BLUETOOTH_ENTER_PIN), name);
+            bool ok = dialog_input(title, pin, sizeof(pin)) == 0 && pin[0] != 0;
             size_t len = ok ? strlen(pin) : 0;
             memcpy(pin_code, pin, len);
             esp_bt_gap_pin_reply(bda, ok, len, pin_code);

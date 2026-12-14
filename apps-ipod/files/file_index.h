@@ -20,6 +20,9 @@ const char *file_index_list(bool images);
 /* The same for the game carts (.pbg), and whether the last walk found any */
 const char *file_index_games(void);
 bool file_index_has_games(void);
+/* Whether the last walk found any documents, or any images */
+bool file_index_has_documents(void);
+bool file_index_has_images(void);
 
 /* True while a walk is running. */
 bool file_index_is_busy(void);

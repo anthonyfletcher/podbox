@@ -20,7 +20,7 @@
  *                        inside the loop so no caller can forget it.
  *
  * Theming is by properties (struct dialog_style), not a render engine: colours,
- * border width/radius and fonts. Every colour defaults to
+ * corner radius, border, shadow and fonts. Every colour defaults to
  * DIALOG_COLOR_INHERIT, i.e. "whatever the screen already has" - the theme's
  * colours, or an override a caller installed before drawing (the popup's
  * broken-theme fallback). So the default style reproduces the untheme
@@ -33,6 +33,7 @@
 #include <stdbool.h>
 #include "draw/screen_access.h"
 #include "draw/viewport.h"
+#include "dialog_halo.h"
 
 struct button_mapping;
 
@@ -42,6 +43,13 @@ struct dialog;
 #define DIALOG_PX_X(n) ((n) * LCD_WIDTH / 320)
 #define DIALOG_PX_Y(n) ((n) * LCD_HEIGHT / 240)
 
+/* Every box keeps this far from the screen's sides. A sheet -- a dialog of
+ * rows or controls -- is the screen less this either side; a compact one
+ * fits its content, but is never narrower than DIALOG_COMPACT_PCT of the
+ * screen, so a short question does not sit in a sliver. */
+#define DIALOG_EDGE         DIALOG_PX_X(12)
+#define DIALOG_COMPACT_PCT  60
+
 /* ---------------------------------------------------------------------- *
  * Style                                                                  *
  * ---------------------------------------------------------------------- */
@@ -50,37 +58,36 @@ struct dialog;
  * (foreground for fg/border fields, background for bg fields). */
 #define DIALOG_COLOR_INHERIT ((unsigned)-1)
 
-/* Colours that resolve, also at draw time, to the theme's own foreground and
- * background -- album-derived while dynamic colours are running, so a dialog
- * follows the music the way the rest of the UI does. On a theme whose
- * background is the darker of its pair, the album's colours are its vivid one
- * at tone 85 for FG and its dominant one at tone 15 for BG.
+/* Colours that resolve, also at draw time, to the built-in screens' palette
+ * (dynamic_colors_screen()): the album's while dynamic colours are running,
+ * else the theme's own pair. A dialog over System Info or the EQ is therefore
+ * in that screen's colours, dark or light as the album is.
  *
  * Not the same as INHERIT, which takes whatever the screen happens to carry:
  * inside a button that is the *box's* fill, so INHERIT there would give the box
  * background rather than the theme's. These are all absolute.
  *
- * SURFACE is the box's fill: the background, lifted a little toward the
- * foreground when the background is the darker of the two, so the box stands
- * off the screen where a shadow cannot show. The text keeps at least 7:1 on
- * it, or 85% of the pair's own contrast where the pair has less.
+ * FG and BG are the palette's text and ground; DIM its secondary text.
  *
- * TINT is SURFACE about a third of the way to the foreground: outlines that
- * mark a shape without competing with the selection.
+ * SURFACE is the box's fill: on a dark ground the palette's surface, a little
+ * lighter than the ground; on a light one the ground lifted toward white.
  *
- * SHADE is the background halfway to black, for the shadow.
+ * TINT is SURFACE part of the way to FG: the box's hairline edge.
  *
- * ACCENT is the selection colour: the foreground, so the selection is in the
- * album's own colour, dimmed a little when the pair has no colour in it so a
+ * WELL is SURFACE a little toward FG: an unselected button, an input field.
+ *
+ * ACCENT is the selection colour, the palette's accent, dimmed toward the
+ * surface when neither it nor the ground has any colour in it, so a
  * white-on-black theme does not get a block of pure white. ON_ACCENT is the
- * text on it, which is SURFACE. */
+ * text on it: the ground or FG, whichever reads. */
 #define DIALOG_COLOR_FG        ((unsigned)-2)
 #define DIALOG_COLOR_BG        ((unsigned)-3)
 #define DIALOG_COLOR_ACCENT    ((unsigned)-4)
 #define DIALOG_COLOR_SURFACE   ((unsigned)-5)
 #define DIALOG_COLOR_ON_ACCENT ((unsigned)-6)
 #define DIALOG_COLOR_TINT      ((unsigned)-7)
-#define DIALOG_COLOR_SHADE     ((unsigned)-8)
+#define DIALOG_COLOR_WELL      ((unsigned)-8)
+#define DIALOG_COLOR_DIM       ((unsigned)-9)
 
 /* A font that resolves to the one the parent (theme) viewport already carries. */
 #define DIALOG_FONT_INHERIT  (-1)
@@ -92,15 +99,16 @@ struct dialog_style
     unsigned box_bg;                /* interior fill                        */
     unsigned box_border_color;
     int      box_border_width;      /* 0 == borderless                      */
+    int      box_radius;            /* corners; 0 == square                 */
     int      box_margin;            /* content inset inside the box         */
     int      box_font;
 
-    /* Solid drop shadow: an opaque copy of the box's rectangle offset down
-     * and right, drawn behind it, so what shows is an L along the right and
-     * bottom edges. No blur and no transparency -- the box is opaque, so only
-     * the offset part is ever visible. */
+    /* On a colour panel a soft shadow: the box's shape blurred this far
+     * either side of its edges and dropped half as far, blended over the
+     * screen. On a grey panel, or with no room to keep what is under it, a
+     * solid copy of the box a quarter as far down and right. */
     unsigned box_shadow_color;
-    int      box_shadow_offset;     /* px right and down; 0 == no shadow    */
+    int      box_shadow_size;       /* px; 0 == no shadow                   */
 
     /* the button row (the yes/no and text-input dialogs share one renderer) */
     unsigned button_fg;
@@ -114,9 +122,9 @@ struct dialog_style
     int      button_font;
 };
 
-/* Every colour DIALOG_COLOR_INHERIT (bar the shadow, which is DIALOG_COLOR_FG),
- * every font DIALOG_FONT_INHERIT, 1px square borders, 10px margin and a 4px
- * solid drop shadow: driven entirely by the theme. */
+/* Every colour DIALOG_COLOR_INHERIT (bar the shadow, which is black), every
+ * font DIALOG_FONT_INHERIT, 1px square borders, 10px margin and no shadow:
+ * driven entirely by the theme. */
 void dialog_style_default(struct dialog_style *s);
 
 /* The style used by dialogs that pass NULL to dialog_init() and by the popup -
@@ -163,13 +171,32 @@ void dialog_draw_button(struct screen *screen,
                         int x, int y, int w, int h,
                         const char *label, bool selected);
 
-/* A box's own title, at the top of its content: centred in the theme's bold
- * UI font, a rule under it. A theme's status bar need not show a title, so
- * a box carries its own. The height it takes (0 for a NULL title), and
- * drawing it into the active content viewport. */
-int dialog_title_height(const char *title);
-void dialog_draw_title(struct screen *screen, struct viewport *content,
-                       const char *title);
+/* The button row every dialog ends with: two buttons of equal width across
+ * `width`, the one that declines on the left and the one that goes ahead on
+ * the right, at `y` in the active viewport. `selected` is 0 for the left,
+ * 1 for the right and -1 for neither. dialog_button_height() is the row's
+ * height in the active font. */
+int dialog_button_height(struct screen *screen);
+void dialog_draw_button_row(struct screen *screen,
+                            const struct dialog_style *style,
+                            int width, int y, const char *left,
+                            const char *right, int selected);
+
+/* A well for text being typed, at (x, y, w, h) in the active viewport: the
+ * box's fill a little toward its text, rounded as the buttons are. Returns
+ * the viewport for the text inside it, inset by the field's padding, with
+ * the well as its background so an inverse block reads on it.
+ * dialog_field_height() is the well's height for one line. */
+int dialog_field_height(struct screen *screen);
+struct viewport dialog_draw_field(struct screen *screen,
+                                  const struct dialog_style *style,
+                                  int x, int y, int w, int h);
+
+/* A compact box's width for content `content_w` wide: that plus the margins,
+ * held between DIALOG_COMPACT_PCT of `screen_w` and the screen less
+ * DIALOG_EDGE either side. */
+int dialog_compact_width(const struct dialog_style *style, int content_w,
+                         int screen_w);
 
 /* Where the label sits. Centred is right for a Cancel/OK pair; left is right
  * for a button that is really a row of a list. */
@@ -239,12 +266,14 @@ struct dialog_callbacks
 {
     /* Fill `box` with the desired frame geometry (screen-relative x/y/w/h) for
      * `screen`. Called before each (re)draw with the theme-enabled parent
-     * viewport active, so its font is set and text metrics are valid here. */
+     * viewport active, so its font is set and text metrics are valid here.
+     * The height includes the heading, dialog_heading_height(). */
     void (*measure)(struct dialog *d, struct screen *s,
                     struct viewport *box, void *data);
 
     /* Draw the interior into `content` - the framed box's content viewport,
-     * already active and already inset past the style's margin. The callback
+     * already active, inset past the style's margin and below the heading,
+     * which dialog_run() draws from the title. The callback
      * owns its own sub-viewports (message block, button row, edit line, ...)
      * but not the outer padding. */
     void (*draw)(struct dialog *d, struct screen *s,
@@ -269,11 +298,12 @@ struct dialog
     const struct dialog_callbacks *cb;
     void *data;
     int   context;              /* CONTEXT_* passed to get_action()         */
-    const char *title;          /* SBS persistent title, or NULL for none   */
+    const char *title;          /* heading and status-bar title, or NULL   */
     struct dialog_style style;  /* resolved copy; measure/draw may read it  */
 
     /* --- maintained by dialog_run(), readable by callbacks --- */
     struct viewport parent[NB_SCREENS]; /* theme-enabled parent per screen  */
+    struct dialog_halo halo;    /* what is under its shadow and corners     */
     bool  backlight_on;         /* backlight state sampled before get_action */
 
     /* The get_action timeout for the NEXT pass, seeded from dialog_run()'s
@@ -295,6 +325,11 @@ struct dialog
      * place of `context`. NULL reads `context`. */
     const struct button_mapping *(*keymap)(int context);
 };
+
+/* The height the heading takes at the top of the box: the title in the
+ * theme's bold UI font and a gap under it, or 0 for a dialog with no title.
+ * measure() adds it to the box's height. */
+int dialog_heading_height(const struct dialog *d);
 
 /* Initialise a dialog. `title` and `style` may be NULL (NULL style == the
  * default style, see dialog_set_default_style()); `style` is copied. The struct

@@ -334,6 +334,7 @@ MENUITEM_FUNCTION_W_PARAM(set_dlg_btn_border_sel, 0,
 MENUITEM_SETTING(dialog_colors, &global_settings.dialog_colors, NULL);
 MENUITEM_SETTING(dialog_box_border_width,
                  &global_settings.dialog_box_border_width, NULL);
+MENUITEM_SETTING(dialog_box_radius, &global_settings.dialog_box_radius, NULL);
 MENUITEM_SETTING(dialog_box_margin, &global_settings.dialog_box_margin, NULL);
 MENUITEM_SETTING(dialog_box_shadow, &global_settings.dialog_box_shadow, NULL);
 /* Unlike the nine, this one applies in every dialog colour mode -- but only
@@ -365,6 +366,7 @@ MENUITEM_SETTING(dialog_btn_border_radius,
    the nine follow the mode that reveals them. */
 MAKE_MENU(dialog_settings, ID2P(LANG_DIALOGS_MENU), NULL, Icon_Display_menu,
             &dialog_box_border_width,
+            &dialog_box_radius,
             &dialog_box_margin,
             &dialog_box_shadow,
 #ifndef HAVE_LCD_SHADOW_GREY

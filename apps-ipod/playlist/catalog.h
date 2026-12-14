@@ -21,7 +21,8 @@ void catalog_set_directory(const char* directory);
  */
 bool catalog_view_playlists(void);
 
-bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
+bool catalog_pick_new_playlist_name(const char *title, char *pl_name,
+                                    size_t buf_size,
                                     const char* curr_pl_name);
 
 /* Adds 'sel' (a track, a playlist or a folder) to 'playlist', leaving out

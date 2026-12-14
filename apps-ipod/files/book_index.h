@@ -47,6 +47,9 @@ bool book_index_end(bool completed);
  * read until the documents walk writes it again */
 bool book_index_stale(void);
 
+/* Whether the index holds any book: read once, and again after each walk */
+bool book_index_has_books(void);
+
 /* Whether `path` is a book the index takes */
 bool book_index_is_book(const char *path);
 

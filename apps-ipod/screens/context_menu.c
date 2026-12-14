@@ -1633,7 +1633,7 @@ static void show_result(int rc, int lang_what)
     if (rc < FORC_SUCCESS) {
         splash_failed(lang_what, rc);
     } else if (rc == FORC_CANCELLED) {
-        /* splash_cancelled(); kbd_input() splashes it */
+        /* splash_cancelled(); dialog_input() splashes it */
     } else if (rc == FORC_SUCCESS) {
         context_menu_result = ONPLAY_RELOAD_DIR;
     }

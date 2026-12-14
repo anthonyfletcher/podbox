@@ -225,19 +225,12 @@ static void cd_step_channel(struct colour_dlg *s, int delta)
 #define CD_PAD         6   /* inside the box border, all round                 */
 #define CD_PAD_Y       2   /* above and below a cell's text                    */
 #define CD_CELL_PAD_X  3   /* either side of a hex digit                        */
-#define CD_BTN_PAD_Y   3
-#define CD_BTN_GAP     6
 #define CD_SLIDER_GAP  4   /* between the channel label and its slider          */
 #define CD_SWATCH_MIN 10   /* a band of colour still reads as one               */
 
 static int cd_cell_h(struct screen *d)
 {
     return d->getcharheight() + 2 * CD_PAD_Y;
-}
-
-static int cd_btn_h(struct screen *d)
-{
-    return d->getcharheight() + 2 * CD_BTN_PAD_Y;
 }
 
 static int cd_gap(struct screen *d)
@@ -415,12 +408,11 @@ static void cd_measure(struct dialog *d, struct screen *display,
 
     dialog_get_insets(&d->style, &in);
 
-    /* No title row: it costs a whole line, and at the shipped font that line is
-     * the swatch. The menu entry just pressed already names the colour. */
     fixed = in.top + in.bottom
+          + dialog_heading_height(d)
           + cd_cell_h(display)          /* hex row              */
           + 3 * cd_cell_h(display)      /* channels             */
-          + gap + cd_btn_h(display);    /* buttons              */
+          + gap + dialog_button_height(display);
 
     /* One line tall, and no more: it is a readout, not the subject of the
      * screen -- the digits and the sliders are what you operate. Squeezed only
@@ -437,8 +429,8 @@ static void cd_measure(struct dialog *d, struct screen *display,
     if (box_h > display->lcdheight)
         box_h = display->lcdheight;
 
-    box->x = CD_MARGIN_Y;
-    box->width = display->lcdwidth - 2 * CD_MARGIN_Y;
+    box->x = DIALOG_EDGE;
+    box->width = display->lcdwidth - 2 * DIALOG_EDGE;
     box->y = (display->lcdheight - box_h) / 2;
     box->height = box_h;
 }
@@ -449,9 +441,8 @@ static void cd_draw(struct dialog *d, struct screen *display,
     struct colour_dlg *s = data;
     int gap = cd_gap(display);
     int cellh = cd_cell_h(display);
-    int btnh = cd_btn_h(display);
     int y = 0;
-    int i, by, bw;
+    int i;
 
     cd_draw_hex_row(display, s, content, y, cellh);
     y += cellh;
@@ -465,15 +456,10 @@ static void cd_draw(struct dialog *d, struct screen *display,
     y += gap;
     cd_draw_swatch(display, s, content, y, s->swatch_h);
 
-    by = content->height - btnh;
-    bw = (content->width - CD_BTN_GAP) / 2;
-    if (bw > 0)
-    {
-        dialog_draw_button(display, &d->style, 0, by, bw, btnh,
-                           str(LANG_DIAG_CANCEL), s->sel == CD_CANCEL);
-        dialog_draw_button(display, &d->style, bw + CD_BTN_GAP, by, bw, btnh,
-                           str(LANG_DIAG_OK), s->sel == CD_OK);
-    }
+    dialog_draw_button_row(display, &d->style, content->width,
+                           content->height - dialog_button_height(display),
+                           str(LANG_DIAG_CANCEL), str(LANG_DIAG_OK),
+                           s->sel == CD_CANCEL ? 0 : s->sel == CD_OK ? 1 : -1);
 }
 
 /* The cell reached or changed: a digit by its channel and value, a channel

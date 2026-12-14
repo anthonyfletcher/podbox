@@ -54,6 +54,7 @@
 #include "games/arcade/shelf.h"
 #endif
 #include "files/file_index.h"
+#include "files/book_index.h"
 #include "screens/playback/wps.h"
 #include "playlist/playlist.h"
 #include "database/sound_mix.h"
@@ -1106,11 +1107,11 @@ MENUITEM_RETURNVALUE(random_album_item, ID2P(LANG_RANDOM_ALBUM), GO_TO_RANDOM_AL
 MENUITEM_RETURNVALUE(db_search_item, ID2P(LANG_DB_SEARCH), GO_TO_DB_SEARCH,
                         NULL, Icon_Audio);
 MENUITEM_RETURNVALUE(documents_item, ID2P(LANG_DOCUMENTS), GO_TO_DOCUMENTS,
-                        NULL, Icon_Font);
+                        item_callback, Icon_Font);
 MENUITEM_RETURNVALUE(images_item, ID2P(LANG_IMAGES), GO_TO_IMAGES,
-                        NULL, Icon_Font);
+                        item_callback, Icon_Font);
 MENUITEM_RETURNVALUE(books_item, ID2P(LANG_EBOOKS), GO_TO_BOOKS,
-                        NULL, Icon_Font);
+                        item_callback, Icon_Font);
 MENUITEM_RETURNVALUE(arcade_item, ID2P(LANG_ARCADE), GO_TO_ARCADE,
                         item_callback, Icon_Plugin);
 MENUITEM_RETURNVALUE(spun_item, ID2P(LANG_SPUN), GO_TO_SPUN,
@@ -1964,6 +1965,14 @@ static int item_callback(int action,
 #endif
                     return ACTION_EXIT_MENUITEM;
             }
+            /* Shown once the File Index has found one to open, on the same
+             * terms as the Arcade: opened empty, each would only say so */
+            else if ((this_item == &documents_item &&
+                      !file_index_has_documents()) ||
+                     (this_item == &images_item &&
+                      !file_index_has_images()) ||
+                     (this_item == &books_item && !book_index_has_books()))
+                return ACTION_EXIT_MENUITEM;
         break;
     }
     return action;

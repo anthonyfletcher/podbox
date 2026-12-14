@@ -38,10 +38,6 @@
 #define POLL_ANIM    (HZ/20)
 #define POLL_IDLE    (HZ/5)
 
-/* The box, as a fraction of the display. Most of the screen, not all of it --
- * enough of the theme stays visible that this reads as something on top of the
- * UI rather than a screen of its own. */
-#define BOX_W_PCT     92
 /* Clearance from the top and bottom of the display. Stated as pixels rather
  * than a percentage because it is the thing being looked at -- the strip of
  * theme left showing around the box -- and a percentage turns whatever the row
@@ -50,7 +46,6 @@
 #define VGAP(n)       ((n) * LCD_HEIGHT / 240)
 
 #define BOX_MARGIN_Y  VGAP(10)
-#define BOX_PAD       VGAP(6)   /* inside the border, all round */
 #define MIN_ROWS      3    /* however large the font, show at least this many */
 
 #define ROW_PAD_Y     VGAP(3)
@@ -61,22 +56,11 @@
 
 /* ---- geometry ----------------------------------------------------------- */
 
-/* Air above and below the rule, as a fraction of the font. */
-#define RULE_AIR(ch_h) ((ch_h) / 4)
-
-/* Where the rule sits, and where the rows start just under it. Both derived
- * here so measure() and draw() cannot disagree: they did, and the head then
- * reserved a whole character of space around a rule drawn a quarter of one
- * below the query -- a dead band under the rule, and a row's worth of height
- * spent on nothing. */
-static int rule_offset(struct screen *display)
-{
-    return edit_line_height(display) + RULE_AIR(display->getcharheight());
-}
-
+/* Where the rows start: under the query's field and a little air. Derived
+ * here once so measure() and draw() cannot disagree. */
 static int head_height(struct screen *display)
 {
-    return rule_offset(display) + 1 + RULE_AIR(display->getcharheight());
+    return dialog_field_height(display) + VGAP(6);
 }
 
 static int row_height(struct screen *display)
@@ -125,7 +109,8 @@ static void search_measure(struct dialog *d, struct screen *display,
     int chrome, limit, rows, box_h;
 
     dialog_get_insets(&d->style, &in);
-    chrome = in.top + in.bottom + head_height(display);
+    chrome = in.top + in.bottom + dialog_heading_height(d)
+             + head_height(display);
 
     /* One row short of what actually fits: taking every row the margins allow
      * left the box near enough full-screen that it stopped reading as a dialog
@@ -147,7 +132,7 @@ static void search_measure(struct dialog *d, struct screen *display,
      * given, so a rounding difference cannot leave a half row visible. */
     s->visible_rows = rows;
 
-    box->width = display->lcdwidth * BOX_W_PCT / 100;
+    box->width = display->lcdwidth - 2 * DIALOG_EDGE;
     box->height = box_h;
     box->x = (display->lcdwidth - box->width) / 2;
     box->y = (display->lcdheight - box_h) / 2;
@@ -158,19 +143,14 @@ static void search_draw(struct dialog *d, struct screen *display,
 {
     struct search_dlg *s = data;
     int row_h = row_height(display);
-    int line_h = edit_line_height(display);
 
-    /* --- the query, in a clipped sub-viewport so long text can scroll --- */
-    struct viewport tvp = *content;
-    tvp.height = line_h;
+    /* --- the query, in a field, clipped so long text can scroll --- */
+    struct viewport tvp = dialog_draw_field(display, &d->style, 0, 0,
+                                            content->width,
+                                            dialog_field_height(display));
     display->set_viewport(&tvp);
     edit_line_draw(display, &s->ed, tvp.width);
-
-    /* --- a rule between the query and what it found --- */
     display->set_viewport(content);
-    display->set_drawmode(DRMODE_FG);
-    display->hline(0, content->width - 1, rule_offset(display));
-    display->set_drawmode(DRMODE_SOLID);
 
     /* --- the results, each row a button so the selection carries the accent
      * colour the rest of the dialog world uses --- */
@@ -409,7 +389,6 @@ int search_dialog_run(const struct search_provider *p, void *ctx,
      * of "a list of results in a box" rather than of any one provider, so it
      * is the default here. */
     style = *dialog_get_default_style();
-    style.box_margin = BOX_PAD;     /* the default 10 costs a row of height */
     style.button_border_width = 0;
     style.button_bg = DIALOG_COLOR_INHERIT;
     style.button_fg = DIALOG_COLOR_INHERIT;

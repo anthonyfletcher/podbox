@@ -147,12 +147,16 @@ static void save_new(void)
 
     if (!dir_exists(SOUND_PROFILE_DIR))
         mkdir(SOUND_PROFILE_DIR);
-    made = create_numbered_filename(path, SOUND_PROFILE_DIR, "sound", ".cfg",
+    /* Cased as the wheel keyboard types, so a letter retyped matches */
+    const char *base = global_settings.capitalise_words ? "Sound" : "SOUND";
+
+    made = create_numbered_filename(path, SOUND_PROFILE_DIR, base, ".cfg",
                                     2 IF_CNFN_NUM_(, NULL));
-    strmemccpy(name, made ? strrchr(made, '/') + 1 : "sound", sizeof name);
+    strmemccpy(name, made ? strrchr(made, '/') + 1 : base, sizeof name);
     if (made)
         name[strlen(name) - 4] = '\0';      /* ".cfg" */
-    if (kbd_input(name, sizeof name, NULL) || !name[0])
+    if (dialog_input(str(LANG_SOUND_PROFILE_SAVE), name, sizeof name)
+        || !name[0])
         return;
     save(name, true);
 }
@@ -164,7 +168,7 @@ static void rename_profile(int i)
     bool was_current = i == current();
 
     strmemccpy(name, names[i], sizeof name);
-    if (kbd_input(name, sizeof name, NULL) || !name[0]
+    if (dialog_input(str(LANG_RENAME), name, sizeof name) || !name[0]
         || !strcmp(name, names[i]))
         return;
     profile_path(from, sizeof from, names[i]);

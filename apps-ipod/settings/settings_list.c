@@ -1458,42 +1458,43 @@ const struct settings_list settings[] = {
     /* Modal dialog chrome: the metrics and colours under Appearance ->
      * Dialogs, or a theme .cfg names them all.
      * The metric defaults are the chrome a theme gets for saying nothing, so
-     * they are the shipped look rather than dialog_style_default()'s bare
-     * 1px square borders.
+     * they are the shipped look -- a rounded card with a soft shadow -- rather
+     * than dialog_style_default()'s bare 1px square borders. The corners and
+     * the shadow are sized for 240 rows and scaled to the screen.
      *
      * F_THEMERESET throughout is what makes "for saying nothing" true. Without
      * it every value below is inherited, so a theme is handed the last theme's
-     * dialog chrome -- rounded buttons on a theme that never asked for them.
+     * dialog chrome -- square buttons on a theme that never asked for them.
      * It applies equally to a value set from the menu: the next theme load
      * returns it to the default below. */
     INT_SETTING(F_THEMESETTING|F_THEMERESET, dialog_box_border_width,
-        LANG_DIALOG_BOX_BORDER_WIDTH, 2, "dialog box border width",
+        LANG_DIALOG_BOX_BORDER_WIDTH, 1, "dialog box border width",
         UNIT_PIXEL, 0, 10, 1, NULL, NULL, NULL),
+    INT_SETTING(F_THEMESETTING|F_THEMERESET, dialog_box_radius,
+        LANG_DIALOG_BOX_RADIUS, 8 * LCD_HEIGHT / 240, "dialog box radius",
+        UNIT_PIXEL, 0, 16, 1, NULL, NULL, NULL),
     INT_SETTING(F_THEMESETTING|F_THEMERESET, dialog_box_margin,
         LANG_DIALOG_BOX_MARGIN, 10, "dialog box margin",
         UNIT_PIXEL, 0, 40, 1, NULL, NULL, NULL),
     INT_SETTING(F_THEMESETTING|F_THEMERESET, dialog_box_shadow,
-        LANG_DIALOG_BOX_SHADOW, 4, "dialog box shadow",
+        LANG_DIALOG_BOX_SHADOW, 8 * LCD_HEIGHT / 240, "dialog box shadow",
         UNIT_PIXEL, 0, 16, 1, NULL, NULL, NULL),
-    /* Unlike the nine below, not gated on dialog_colors. Black is also the
-       "not named" value: under dialog_colors auto it becomes a shade of the
-       background (settings_apply_dialog_style). */
+    /* Unlike the nine below, not gated on dialog_colors. */
     {F_T_INT|F_RGB|F_THEMESETTING|F_THEMERESET,
         &global_settings.dialog_box_shadow_color, LANG_DIALOG_BOX_SHADOW_COLOR,
         INT(LCD_BLACK), "dialog box shadow colour", UNUSED},
     INT_SETTING(F_THEMESETTING|F_THEMERESET, dialog_btn_border_width,
         LANG_DIALOG_BTN_BORDER_WIDTH, 2, "dialog button border width",
         UNIT_PIXEL, 0, 10, 1, NULL, NULL, NULL),
-    /* Square by default: a radius is a look, and a theme that says nothing
-     * should get the plain shape rather than this fork's. A theme that wants
-     * rounded buttons asks for one in its own .cfg. */
+    /* Rounded to sit inside the box's corners, less the gap between them */
     INT_SETTING(F_THEMESETTING|F_THEMERESET, dialog_btn_border_radius,
-        LANG_DIALOG_BTN_BORDER_RADIUS, 0, "dialog button border radius",
+        LANG_DIALOG_BTN_BORDER_RADIUS, 5 * LCD_HEIGHT / 240,
+        "dialog button border radius",
         UNIT_PIXEL, 0, 20, 1, NULL, NULL, NULL),
     /* off:  every dialog colour is inherited from the theme, flat.
      * on:   the nine colours below are used instead.
-     * auto: derived from the theme's foreground and background, or from the
-     *       album's while dynamic colours are running (the default). */
+     * auto: the built-in screens' palette -- the album's while dynamic
+     *       colours are running, else the theme's pair (the default). */
     CHOICE_SETTING(F_THEMESETTING|F_THEMERESET, dialog_colors,
                    LANG_DIALOG_COLORS, DIALOG_COLORS_AUTO,
                    "dialog colours", "off,on,auto", NULL, 3,

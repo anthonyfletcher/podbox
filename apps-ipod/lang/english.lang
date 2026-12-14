@@ -19450,7 +19450,7 @@
 </phrase>
 <phrase>
   id: LANG_DIALOG_BOX_SHADOW
-  desc: dialog settings, how far the drop shadow is offset
+  desc: dialog settings, how far the soft shadow reaches
   user: core
   <source>
     *: "Box Shadow"
@@ -32505,5 +32505,19 @@
   </dest>
   <voice>
     *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DIALOG_BOX_RADIUS
+  desc: dialog settings, corner radius of the box
+  user: core
+  <source>
+    *: "Box Corner Radius"
+  </source>
+  <dest>
+    *: "Box Corner Radius"
+  </dest>
+  <voice>
+    *: "Box Corner Radius"
   </voice>
 </phrase>

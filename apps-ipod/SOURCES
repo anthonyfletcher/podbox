@@ -124,6 +124,7 @@ draw/webp_arm.S
 #endif
 
 widgets/dialog.c
+widgets/dialog_halo.c
 widgets/dialog_prose.c
 widgets/edit_line.c
 widgets/keyboard.c

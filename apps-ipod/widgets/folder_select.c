@@ -600,9 +600,7 @@ struct folder_dlg {
 #define SCROLL_STEP   3                 /* pixels per poll */
 #define SCROLL_PAUSE  (HZ / POLL_ANIM)  /* about a second at each end */
 
-#define BOX_W_PCT     92   /* box width, as a percentage of the display */
 #define BOX_MARGIN_Y  10   /* clearance from the top and bottom */
-#define BOX_PAD        6   /* inside the border, all round */
 #define MIN_ROWS       3   /* however large the font, show at least this many */
 #define ROW_PAD_Y      3
 #define ROW_GAP        2   /* so adjacent rows read as separate */
@@ -660,7 +658,7 @@ static void folder_measure(struct dialog *d, struct screen *display,
     int chrome, limit, rows, box_h;
 
     dialog_get_insets(&d->style, &in);
-    chrome = in.top + in.bottom;
+    chrome = in.top + in.bottom + dialog_heading_height(d);
 
     /* One row short of what fits, so the box reads as something over the
      * settings menu rather than as a screen of its own. */
@@ -679,7 +677,7 @@ static void folder_measure(struct dialog *d, struct screen *display,
      * cannot leave half a row visible. */
     s->visible_rows = rows;
 
-    box->width = display->lcdwidth * BOX_W_PCT / 100;
+    box->width = display->lcdwidth - 2 * DIALOG_EDGE;
     box->height = box_h;
     box->x = (display->lcdwidth - box->width) / 2;
     box->y = (display->lcdheight - box_h) / 2;
@@ -693,9 +691,6 @@ static void folder_draw(struct dialog *d, struct screen *display,
     int nb_items = count_items(s->root);
     char buf[MAX_PATH];
 
-    /* No title inside the box: it cost a row and a rule to repeat what the
-     * menu row just said. dialog_init() is still given one, so a theme that
-     * draws a header has something to draw. */
     if (s->selected < s->top_row)
         s->top_row = s->selected;
     else if (s->selected >= s->top_row + s->visible_rows)
@@ -922,7 +917,6 @@ bool folder_select(char * header_text, char* setting, int setting_len)
      * Dialog Colour Mode's selection colours. Same treatment as the database
      * search dialog. */
     style = *dialog_get_default_style();
-    style.box_margin = BOX_PAD;     /* the default 10 costs a row of height */
     style.button_border_width = 0;
     style.button_bg = DIALOG_COLOR_INHERIT;
     style.button_fg = DIALOG_COLOR_INHERIT;

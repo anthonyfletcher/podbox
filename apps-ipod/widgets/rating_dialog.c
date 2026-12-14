@@ -36,8 +36,6 @@
 #define STAR_COUNT   5
 #define RATING_MAX   10   /* two steps a star */
 #define EMPTY_FADE   180  /* of 256: how far an empty star fades to the box */
-#define TITLE_GAP    8    /* between the title and the stars */
-#define BOX_MARGIN   12   /* from the display edge */
 
 /* ------------------------------------------------------------------ *
  * drawing a star                                                     *
@@ -161,11 +159,13 @@ static void rating_measure(struct dialog *d, struct screen *s,
     int title_w = 0;
     int w, h;
 
-    font_getstringsize((const unsigned char *)c->title, &title_w, NULL,
-                       box->font);
     dialog_get_insets(&d->style, &in);
-    w = MIN(MAX(title_w, STARS_W) + in.left + in.right, sw - 2 * BOX_MARGIN);
-    h = s->getcharheight() + TITLE_GAP + STAR_H + in.top + in.bottom;
+    /* As wide as the heading needs, which is the title in bold */
+    font_getstringsize((const unsigned char *)c->title, &title_w, NULL,
+                       font_get_ui_bold() >= 0 ? font_get_ui_bold()
+                                               : box->font);
+    w = dialog_compact_width(&d->style, MAX(title_w, STARS_W), sw);
+    h = dialog_heading_height(d) + STAR_H + in.top + in.bottom;
 
     /* Centred on the display, not the theme viewport the box arrives as: its
      * x and y are absolute -- see yesno_measure() */
@@ -182,18 +182,9 @@ static void rating_draw(struct dialog *d, struct screen *s,
     unsigned fg = s->get_foreground();
     unsigned bg = s->get_background();
     unsigned empty = color_blend(fg, bg, EMPTY_FADE);
-    int ch = s->getcharheight();
     int x = (content->width - STARS_W) / 2;
-    struct viewport title = *content;
 
     (void)d;
-    title.height = ch;
-    title.flags |= VP_FLAG_ALIGN_CENTER;
-    s->set_viewport(&title);
-    s->set_drawmode(DRMODE_FG);
-    s->putsxy(0, 0, c->title);
-
-    s->set_viewport(content);
     for (int i = 0; i < STAR_COUNT; i++)
     {
         int cx = x + i * (STAR_W + STAR_GAP) + STAR_R;
@@ -202,7 +193,7 @@ static void rating_draw(struct dialog *d, struct screen *s,
                   : halves == 1 ? cx
                   : cx - STAR_R - 1;
 
-        draw_star(s, cx, ch + TITLE_GAP + STAR_R, split, bg, fg, empty);
+        draw_star(s, cx, STAR_R, split, bg, fg, empty);
     }
     s->set_foreground(fg);
 }

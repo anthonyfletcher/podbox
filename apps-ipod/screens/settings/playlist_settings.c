@@ -85,7 +85,10 @@ int save_playlist_screen(struct playlist_info* playlist)
         }
     }
 
-    if (catalog_pick_new_playlist_name(temp, sizeof(temp),
+    /* The queue's own row names it; a saved playlist is only saved again */
+    if (catalog_pick_new_playlist_name(str(playlist ? LANG_SAVE
+                                               : LANG_SAVE_DYNAMIC_PLAYLIST),
+                                       temp, sizeof(temp),
                                        playlist ? playlist->filename :
                                        playlist_get_current()->filename))
     {

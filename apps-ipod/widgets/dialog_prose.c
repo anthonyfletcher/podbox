@@ -36,8 +36,8 @@
  * 320-pixel screen; the text is clipped rather than the array overrun. */
 #define PROSE_MAX_LINES  64
 
-/* Of the box, so it reads as a dialog over the screen rather than a screen. */
-#define PROSE_W_PCT      92
+/* Of the screen's height, so it reads as a dialog over the screen rather than
+ * a screen. */
 #define PROSE_H_PCT      82
 
 #define PROSE_BAR_W      4      /* Scrollbar */
@@ -47,7 +47,6 @@ enum prose_focus { PROSE_TEXT = 0, PROSE_BUTTONS };
 
 struct prose
 {
-    const char *title;          /* NULL: none */
     const char *body;
     const char *accept;
     const char *cancel;         /* NULL: one button, and nothing to decide */
@@ -62,7 +61,7 @@ struct prose
 
 static int prose_wrap(const char *body, int w, int font);
 
-/* As tall as the title, the text and the button row need, up to PROSE_H_PCT
+/* As tall as the heading, the text and the button row need, up to PROSE_H_PCT
  * of the screen; past that the text scrolls */
 static void prose_measure(struct dialog *d, struct screen *s,
                           struct viewport *box, void *data)
@@ -74,12 +73,12 @@ static void prose_measure(struct dialog *d, struct screen *s,
     int sh = d->fb ? d->fb_h : s->lcdheight;
 
     dialog_get_insets(&d->style, &in);
-    box->width  = sw * PROSE_W_PCT / 100;
+    box->width  = sw - 2 * DIALOG_EDGE;
     max = sh * PROSE_H_PCT / 100;
     /* Everything but the text: the gap above the button, the button, the
-     * frame and the title */
-    fixed = fh / 2 + fh + 2 * DIALOG_PX_Y(4) + in.top + in.bottom +
-            dialog_title_height(p->title);
+     * frame and the heading */
+    fixed = fh / 2 + dialog_button_height(s) + in.top + in.bottom +
+            dialog_heading_height(d);
     lines = prose_wrap(p->body, box->width - in.left - in.right
                                 - PROSE_BAR_W - PROSE_BAR_GAP, box->font);
     /* Text that scrolls gets the whole lines that fit and no more, so the
@@ -122,19 +121,17 @@ static void prose_draw(struct dialog *d, struct screen *s,
 {
     struct prose *p = data;
     int fh = font_get(content->font)->height;
-    int bh = fh + 2 * DIALOG_PX_Y(4);
-    int top = dialog_title_height(p->title);
+    int bh = dialog_button_height(s);
     /* Room for the scrollbar whether or not one is drawn. Measuring against
      * the full width and re-measuring narrower once a bar turns out to be
      * needed costs two wraps a frame, and reflows the text under the reader
      * at the moment the bar appears. */
     int text_w = content->width - PROSE_BAR_W - PROSE_BAR_GAP;
     int body_h, i, y;
-    int btn_w, gap;
 
     /* The button row is fixed to the foot; the body gets what is left, less a
      * gap so the last line of text never sits against a button. */
-    body_h = content->height - bh - fh / 2 - top;
+    body_h = content->height - bh - fh / 2;
     if (body_h < fh)
         body_h = fh;
 
@@ -149,10 +146,9 @@ static void prose_draw(struct dialog *d, struct screen *s,
     if (p->scroll < 0)
         p->scroll = 0;
 
-    dialog_draw_title(s, content, p->title);
     s->set_drawmode(DRMODE_FG);
 
-    for (i = 0, y = top; i < p->visible; i++)
+    for (i = 0, y = 0; i < p->visible; i++)
     {
         int n = p->scroll + i;
 
@@ -171,7 +167,7 @@ static void prose_draw(struct dialog *d, struct screen *s,
     {
         /* Into a buffer, filled with the box's colour: clearing in inverse
          * video copies the screen's backdrop, laid out for the screen */
-        gui_scrollbar_draw(s, content->width - PROSE_BAR_W, top,
+        gui_scrollbar_draw(s, content->width - PROSE_BAR_W, 0,
                            PROSE_BAR_W, body_h, p->lines,
                            p->scroll, p->scroll + p->visible,
                            d->fb ? VERTICAL | FOREGROUND | INNER_BGFILL
@@ -185,16 +181,13 @@ static void prose_draw(struct dialog *d, struct screen *s,
                            p->focus == PROSE_BUTTONS);
         return;
     }
-    gap = DIALOG_PX_X(6);
-    btn_w = (content->width - gap) / 2;
 
     /* Neither button is highlighted while the text has focus: nothing is
      * selected then, and showing one as though it were invites a press that
      * does something else. */
-    dialog_draw_button(s, &d->style, 0, y, btn_w, bh, p->cancel,
-                       p->focus == PROSE_BUTTONS && p->sel == 0);
-    dialog_draw_button(s, &d->style, btn_w + gap, y, btn_w, bh, p->accept,
-                       p->focus == PROSE_BUTTONS && p->sel == 1);
+    dialog_draw_button_row(s, &d->style, content->width, y, p->cancel,
+                           p->accept,
+                           p->focus == PROSE_BUTTONS ? p->sel : -1);
 }
 
 static void prose_speak_button(const struct prose *p)
@@ -325,7 +318,6 @@ static int prose_run(const char *title, const char *body,
 
     memset(&p, 0, sizeof (p));
     prose_body = NULL;          /* a caller may reuse its buffer */
-    p.title  = title;
     p.body   = body;
     p.accept = accept_label;
     p.cancel = cancel_label;

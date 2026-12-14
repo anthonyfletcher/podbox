@@ -534,7 +534,8 @@ static int remove_extension(char* path)
 
 /* Prompt for a playlist name; pl_name carries a full path in and out, but only
  * the bare filename is shown in the box. Loops until accepted or cancelled. */
-bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
+bool catalog_pick_new_playlist_name(const char *title, char *pl_name,
+                                    size_t buf_size,
                                     const char* curr_pl_name)
 {
     char dir[MAX_PATH];
@@ -568,7 +569,7 @@ bool catalog_pick_new_playlist_name(char *pl_name, size_t buf_size,
     if (max_name > sizeof(name))
         max_name = sizeof(name);
 
-    while (!do_save && !kbd_input(name, max_name, NULL))
+    while (!do_save && !dialog_input(title, name, max_name))
     {
         do_save = name[0] != '\0';  /* disallow an empty filename */
 
@@ -642,7 +643,8 @@ bool catalog_add_to_a_playlist(const char* sel, int sel_attr,
         else
             strmemccpy(playlist, m3u8name, sizeof(playlist));
 
-        if (!catalog_pick_new_playlist_name(playlist, sizeof(playlist), NULL))
+        if (!catalog_pick_new_playlist_name(str(LANG_CATALOG_ADD_TO_NEW),
+                                            playlist, sizeof(playlist), NULL))
             return false;
     }
     else

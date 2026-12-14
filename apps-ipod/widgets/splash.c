@@ -5,7 +5,7 @@
  * GNU General Public License (version 2+)
  *
  * Transient centred message overlay -- splash(), splashf() and the
- * progress variant. Saves and restores whatever it covers.
+ * progress variant, framed as a dialog's card.
  ****************************************************************************/
 #include "stdarg.h"
 #include "string.h"
@@ -35,7 +35,7 @@ static long progress_next_tick, talked_tick, progress_last_call;
 
 /* The box is centred in an area area_w x area_h from vp's origin: the
  * physical display for a splash, the caller's viewport for splashf_in(),
- * which has no shadow, since the shadow is drawn to the screen itself */
+ * which has no shadow, since the shadow would reach past the area */
 static bool splash_internal(struct screen * screen, const char *fmt, va_list ap,
                             struct viewport *vp, int addl_lines,
                             int area_w, int area_h, bool shadow)
@@ -68,13 +68,15 @@ static bool splash_internal(struct screen * screen, const char *fmt, va_list ap,
     int maxw = min_width - 2*RECT_SPACING;
     int fontnum = vp->font;
     struct font *pf = font_get(fontnum);
+    /* Clear of the screen's sides, as every dialog is */
+    int max_box_w = MIN(vp->width, area_w - 2 * DIALOG_EDGE);
 
     /* the popup is framed with the default dialog style, but keeps its own
      * padding */
     struct dialog_style style = *dialog_get_default_style();
     style.box_margin = RECT_SPACING;
     if (!shadow)
-        style.box_shadow_offset = 0;
+        style.box_shadow_size = 0;
 
     font_getstringsize(" ", &space_w, &chr_h, fontnum);
     /* Reserve a line for each additional element (e.g. the progress bar),
@@ -87,7 +89,7 @@ static bool splash_internal(struct screen * screen, const char *fmt, va_list ap,
     /* A viewport too narrow for a single space, or too short for one line of
      * text, gives the word wrap below nothing to make progress on and it spins
      * forever. Nothing useful could be drawn at that size anyway. */
-    if (res <= 0 || vp->width - RECT_SPACING*2 < space_w || vp->height < chr_h)
+    if (res <= 0 || max_box_w - RECT_SPACING*2 < space_w || vp->height < chr_h)
         return false;
 
     /* break splash string into display lines, doing proper word wrap */
@@ -110,7 +112,7 @@ static bool splash_internal(struct screen * screen, const char *fmt, va_list ap,
             y += chr_h;
         }
         lines[line].str = next;
-        next = text_wrap_next(next, vp->width - RECT_SPACING*2, pf, &end);
+        next = text_wrap_next(next, max_box_w - RECT_SPACING*2, pf, &end);
         lines[line].len = end - lines[line].str;
         w = font_getstringnsize((const unsigned char *)lines[line].str,
                                 lines[line].len, NULL, NULL, fontnum);
@@ -129,8 +131,11 @@ static bool splash_internal(struct screen * screen, const char *fmt, va_list ap,
     width = maxw + 2*RECT_SPACING;
     height = y + 2*RECT_SPACING;
 
-    if (width > vp->width)
-        width = vp->width;
+    /* A compact dialog's least width, so a word does not sit in a sliver */
+    if (width < area_w * DIALOG_COMPACT_PCT / 100)
+        width = area_w * DIALOG_COMPACT_PCT / 100;
+    if (width > max_box_w)
+        width = max_box_w;
     if (height > area_h)
         height = area_h;
 

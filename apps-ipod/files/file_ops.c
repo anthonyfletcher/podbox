@@ -47,9 +47,9 @@ struct file_op_params
     size_t extra_len;      /* Length added by dst path compared to src */
 };
 
-static int prompt_name(char* buf, size_t bufsz)
+static int prompt_name(const char *title, char* buf, size_t bufsz)
 {
-    if (kbd_input(buf, bufsz, NULL) < 0)
+    if (dialog_input(title, buf, bufsz) < 0)
         return FORC_CANCELLED;
     /* at least prevent escapes out of the base directory from keyboard-
        entered filenames; the file code should reject other invalidities */
@@ -557,7 +557,8 @@ int create_dir(void)
     if (pathlen >= sizeof (dirname))
         return FORC_PATH_TOO_LONG;
 
-    rc = prompt_name(basename, sizeof (dirname) - pathlen);
+    rc = prompt_name(str(LANG_CREATE_DIR), basename,
+                     sizeof (dirname) - pathlen);
     if (rc == FORC_SUCCESS)
         rc = mkdir(dirname) * 10;
     return rc;
@@ -634,7 +635,7 @@ int rename_file(const char *selected_file)
         single file format, such as in the Playlists menu */
         *newext = '\0';
 
-    rc = prompt_name(newbase, sizeof (newname) - pathlen);
+    rc = prompt_name(str(LANG_RENAME), newbase, sizeof (newname) - pathlen);
 
     if (rc != FORC_SUCCESS)
         return rc;

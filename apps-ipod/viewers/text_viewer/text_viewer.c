@@ -74,7 +74,7 @@
 #include "rbunicode.h"          /* utf8decode, a mark's label */
 #include "metadata/book_resume.h"       /* book_resume_key */
 #include "widgets/yesno.h"
-#include "widgets/keyboard.h"       /* kbd_input, a search's text */
+#include "widgets/keyboard.h"       /* dialog_input, a search's text */
 #include "input/pad.h"
 
 /* Extracted text kept resident, and how much of it sits behind the current
@@ -3379,7 +3379,8 @@ int text_viewer_find(void)
     char text[sizeof(tv_find_text)];
 
     strlcpy(text, tv_find_text, sizeof(text));
-    if (kbd_input(text, sizeof(text), NULL) < 0 || !text[0])
+    if (dialog_input(str(LANG_TEXT_VIEWER_FIND), text, sizeof(text)) < 0
+        || !text[0])
         return 0;
     strlcpy(tv_find_text, text, sizeof(tv_find_text));
     tv_found_part = -1;

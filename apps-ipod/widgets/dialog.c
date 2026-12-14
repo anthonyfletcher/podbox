@@ -1,12 +1,16 @@
 /***************************************************************************
- * Modal box primitive shared by the popup, yes/no and text-input dialogs.
- * Draws a centred bordered box and returns its content viewport; owns the
- * dialog style defaults.
+ * Modal box primitive shared by the popup and every dialog: a centred card
+ * with rounded corners and a soft shadow, its heading and button row, and the
+ * loop that runs it.
+ *
+ * Parts, in order:
+ *   - the style and its defaults
+ *   - colours: the built-in screens' palette, and resolving a style's colours
+ *   - the frame: the halo, the shadow and the card
+ *   - buttons, the button row, the input field and the compact width
+ *   - the heading, word wrap
+ *   - dialog_init(), drawing one pass, dialog_run()
  ****************************************************************************/
-
-/* Modal box primitive: a framed box (dialog_frame_box) plus the interactive
- * theme + skin-flush-guard + get_action loop (dialog_run) shared by the
- * yes/no and text-input dialogs. */
 
 #include "config.h"
 #include "lcd.h"
@@ -17,19 +21,29 @@
 #include "input/action.h"
 #include "backlight.h"
 #include "draw/icon.h"          /* Icon_NOICON */
-#include "draw/color.h"         /* color_blend, color_contrast, tone */
+#include "draw/color.h"         /* color_blend, color_contrast, chroma */
 #include "draw/grey_art.h"      /* grey_exact */
-#include "draw/round_rect.h"    /* fill_round_rect/draw_round_rect */
+#include "draw/round_rect.h"
 #include "draw/text_wrap.h"
-#include "settings/settings.h"  /* theme fg/bg for the derived colours */
+#include "settings/settings.h"  /* font_get_ui_bold */
 #include "skin/statusbar_skinned.h"
 #include "skin/skin_engine.h" /* skin_inhibit_flush */
-#include "skin/skin_albumart_color.h" /* dynamic_colors_* */
+#include "skin/skin_albumart_color.h" /* dynamic_colors_screen */
 #include "draw/transition.h"
 #include "dialog.h"
 
 #define DIALOG_MARGIN 10   /* default content inset inside the box */
-#define DIALOG_SHADOW  4   /* default solid drop-shadow offset */
+
+/* Larger corners are clamped: the masks below are cut to this */
+#define DIALOG_MAX_RADIUS 16
+
+#define DIALOG_HEADING_GAP DIALOG_PX_Y(6)  /* under the heading */
+#define DIALOG_BTN_GAP     DIALOG_PX_X(8)  /* between two buttons */
+#define DIALOG_BTN_PAD_Y   DIALOG_PX_Y(5)  /* above and below a label */
+#define DIALOG_FIELD_PAD_X DIALOG_PX_X(6)
+#define DIALOG_FIELD_PAD_Y DIALOG_PX_Y(4)
+
+extern struct frame_buffer_t lcd_framebuffer_default;
 
 /* ---------------------------------------------------------------------- *
  * Style                                                                  *
@@ -41,10 +55,11 @@ void dialog_style_default(struct dialog_style *s)
     s->box_bg           = DIALOG_COLOR_INHERIT;
     s->box_border_color = DIALOG_COLOR_INHERIT;
     s->box_border_width  = 1;
+    s->box_radius        = 0;
     s->box_margin        = DIALOG_MARGIN;
     s->box_font          = DIALOG_FONT_INHERIT;
     s->box_shadow_color  = LCD_BLACK;
-    s->box_shadow_offset = DIALOG_SHADOW;
+    s->box_shadow_size   = 0;
 
     s->button_fg                     = DIALOG_COLOR_INHERIT;
     s->button_bg                     = DIALOG_COLOR_INHERIT;
@@ -83,57 +98,16 @@ void dialog_get_insets(const struct dialog_style *style,
 }
 
 /* ---------------------------------------------------------------------- *
- * Frame primitive                                                        *
- *                                                                        *
- * The box itself is always square and uses the plain rectangle pair       *
- * below. Only dialog_draw_button() rounds, by the theme's                 *
- * `dialog button border radius`, via draw/round_rect.c.                   *
+ * Colours                                                                *
  * ---------------------------------------------------------------------- */
-
-/* Square border, `bw` pixels thick, in the drawmode/foreground already set.
- * One fillrect per side rather than nested outlines, so every side is `bw`
- * by construction and there is nothing to get out of step. */
-static void draw_box_border(struct screen *s, int w, int h, int bw)
-{
-    if (bw <= 0)
-        return;
-    if (bw * 2 > h)                     /* a border thicker than the box */
-        bw = h / 2;
-
-    s->fillrect(0, 0, w, bw);                        /* top    */
-    s->fillrect(0, h - bw, w, bw);                   /* bottom */
-    s->fillrect(0, bw, bw, h - 2 * bw);              /* left   */
-    s->fillrect(w - bw, bw, bw, h - 2 * bw);         /* right  */
-}
-
-/* How far the box's fill is lifted from a dark background toward the text,
- * out of 256 (about 8%), and the contrast the text must keep on it: 7:1, or
- * 85% of the pair's own where the pair has less to give. */
-#define DIALOG_LIFT          20
-#define DIALOG_LIFT_FLOOR    700
-#define DIALOG_LIFT_SHARE    85
-
-/* Outlines are the fill this far toward the text, out of 256 (about 35%):
- * enough to mark the shape without competing with the selection. */
-#define DIALOG_TINT          90
-
-/* The shadow is the background this far toward black, out of 256. */
-#define DIALOG_SHADE         128
-
-/* A pair with no colour in it -- white on black -- dims the selected button
- * this far toward the fill, out of 256, so it is not a block of pure white:
- * white on black gives #d0d0d0. */
-#define DIALOG_GREY_DIM      47
-#define DIALOG_GREY_CHROMA   1311   /* 0.02 in color_chroma()'s units */
 
 /* An unusable theme pair. A dialog fills with the background, borders and
  * draws its text in the foreground, so a pair with no contrast between them
  * renders the whole box invisible rather than merely ugly.
  *
- * Tested where the pair is resolved rather than where it is drawn, so the
- * accent -- derived from both -- comes off the substitute too, and every
- * dialog inherits the guard instead of each one carrying its own.
- * Idempotent: the substitute below is not itself broken. */
+ * Tested where the pair is resolved rather than where it is drawn, so every
+ * colour derived from it comes off the substitute too. Idempotent: the
+ * substitute below is not itself broken. */
 static bool theme_pair_broken(unsigned fg, unsigned bg)
 {
     return (fg == bg) ||
@@ -145,137 +119,101 @@ static bool theme_pair_broken(unsigned fg, unsigned bg)
 #define DIALOG_FALLBACK_FG  LCD_BLACK
 #define DIALOG_FALLBACK_BG  LCD_LIGHTGRAY
 
-/* The tones, CIELAB L*, a dark theme's dialog takes the album's colours to:
- * Scrim's own `dominant<15` and `vivid>85`, so the box matches the screen
- * behind it rather than standing out as the album's raw colour. */
-#define DIALOG_DARK_TONE     15
-#define DIALOG_LIGHT_TONE    85
+/* Out of 256: a light ground lifted toward white for the card; the hairline
+ * toward the text, stronger on a dark card, where it is what sets the card
+ * off the ground; and the well, a little toward the text. */
+#define DIALOG_LIGHT_LIFT    150
+#define DIALOG_TINT_DARK     40
+#define DIALOG_TINT_LIGHT    28
+#define DIALOG_WELL          20
 
-/* The theme's live foreground and background. With dynamic colours running,
- * a theme whose own background is the darker of its pair gets the album's
- * dominant colour taken dark and its vivid one taken light, whichever way
- * round the album's pair fell. Otherwise the theme's pair as resolved, which
- * dynamic_colors_resolve() maps by value to the album's.
- *
- * The toned pair is kept until the album's colours change: every colour of
- * every button comes through here, and each tone bound is a bisection over
- * OKLab costing thousands of cycles. Nothing here yields, so the cache needs
- * no lock. */
-static void dialog_theme_pair(unsigned *fg, unsigned *bg)
+/* A selection with no colour in it on a ground with none -- white on black --
+ * is dimmed this far toward the card, out of 256, so it is not a block of
+ * pure white: white on black gives #d0d0d0. */
+#define DIALOG_GREY_DIM      47
+#define DIALOG_GREY_CHROMA   1311   /* 0.02 in color_chroma()'s units */
+
+/* The shadow's strength at its darkest, out of 256: a dark card's shadow
+ * falls on a dark ground and needs more to show at all */
+#define DIALOG_SHADOW_DARK   160
+#define DIALOG_SHADOW_LIGHT  96
+
+struct dialog_palette
 {
-    static unsigned toned_dominant, toned_vivid, toned_fg, toned_bg;
-    static bool toned_valid;
-    unsigned black = LCD_RGBPACK(0, 0, 0);
-    unsigned dominant, vivid;
+    unsigned fg, bg, dim;
+    unsigned surface, tint, well;
+    unsigned accent, on_accent;
+};
 
-    if (color_contrast(global_settings.bg_color, black) <
-            color_contrast(global_settings.fg_color, black) &&
-        dynamic_colors_roles(&dominant, &vivid))
+/* The built-in screens' palette, and what a dialog makes of it. Kept until
+ * the palette changes: every colour of every button comes through here. */
+static const struct dialog_palette *dialog_palette(void)
+{
+    static struct dialog_palette p;
+    static unsigned key_fg, key_bg, key_accent;
+    static bool valid;
+    unsigned black = LCD_RGBPACK(0, 0, 0), white = LCD_RGBPACK(255, 255, 255);
+    struct screen_palette sp;
+    bool dark;
+
+    dynamic_colors_screen(&sp);
+    if (!sp.album && theme_pair_broken(sp.fg, sp.bg))
     {
-        if (!toned_valid || dominant != toned_dominant ||
-            vivid != toned_vivid)
-        {
-            toned_fg = color_tone_bound(vivid, DIALOG_LIGHT_TONE, 1);
-            toned_bg = color_tone_bound(dominant, DIALOG_DARK_TONE, -1);
-            toned_dominant = dominant;
-            toned_vivid = vivid;
-            toned_valid = true;
-        }
-        *fg = toned_fg;
-        *bg = toned_bg;
-        return;
+        sp.fg = DIALOG_FALLBACK_FG;
+        sp.bg = DIALOG_FALLBACK_BG;
+        sp.accent = sp.fg;
+        sp.dim = color_blend(sp.fg, sp.bg, 100);
+        sp.surface = sp.bg;
     }
+    if (valid && sp.fg == key_fg && sp.bg == key_bg && sp.accent == key_accent)
+        return &p;
 
-    *fg = dynamic_colors_resolve(global_settings.fg_color);
-    *bg = dynamic_colors_resolve(global_settings.bg_color);
-    if (theme_pair_broken(*fg, *bg))
-    {
-        *fg = DIALOG_FALLBACK_FG;
-        *bg = DIALOG_FALLBACK_BG;
-    }
-}
+    dark = color_contrast(sp.bg, black) < color_contrast(sp.fg, black);
+    p.fg = sp.fg;
+    p.bg = sp.bg;
+    p.dim = sp.dim;
+    p.surface = dark ? sp.surface
+                     : color_blend(sp.bg, white, DIALOG_LIGHT_LIFT);
+    p.tint = color_blend(p.surface, sp.fg,
+                         dark ? DIALOG_TINT_DARK : DIALOG_TINT_LIGHT);
+    p.well = color_blend(p.surface, sp.fg, DIALOG_WELL);
+    /* Four greys have no step this small: kept one grey off the card, or the
+     * edge and the wells vanish into it */
+    p.tint = grey_exact_apart(p.tint, grey_exact(p.surface));
+    p.well = grey_exact_apart(p.well, grey_exact(p.surface));
+    p.accent = sp.accent;
+    if (color_chroma(p.accent) < DIALOG_GREY_CHROMA &&
+        color_chroma(sp.bg) < DIALOG_GREY_CHROMA)
+        p.accent = color_blend(p.accent, p.surface, DIALOG_GREY_DIM);
+    p.on_accent = color_contrast(p.accent, sp.bg) >=
+                  color_contrast(p.accent, sp.fg) ? sp.bg : sp.fg;
 
-static unsigned dialog_theme_fg(void)
-{
-    unsigned fg, bg;
-
-    dialog_theme_pair(&fg, &bg);
-    return fg;
-}
-
-static unsigned dialog_theme_bg(void)
-{
-    unsigned fg, bg;
-
-    dialog_theme_pair(&fg, &bg);
-    return bg;
-}
-
-/* The box's fill. A dark background is lifted toward the text so the box
- * reads as a surface over the screen, where no shadow can show; a light one
- * is left alone, and the shadow does that job. */
-static unsigned dialog_surface(void)
-{
-    unsigned fg, bg;
-    unsigned black = LCD_RGBPACK(0, 0, 0);
-    int floor;
-    int t;
-
-    dialog_theme_pair(&fg, &bg);
-    floor = color_contrast(fg, bg) * DIALOG_LIFT_SHARE / 100;
-    if (color_contrast(bg, black) >= color_contrast(fg, black))
-        return bg;
-    if (floor > DIALOG_LIFT_FLOOR)
-        floor = DIALOG_LIFT_FLOOR;
-    for (t = DIALOG_LIFT; t > 0; t -= 2)
-    {
-        unsigned s = color_blend(bg, fg, t);
-        if (color_contrast(fg, s) >= floor)
-            return s;
-    }
-    return bg;
-}
-
-/* The selected button's fill: the text colour, so the selection is the
- * album's own colour and its label, in the fill's, keeps the pair's contrast
- * less only the lift. */
-static unsigned dialog_accent(void)
-{
-    unsigned fg, bg;
-
-    dialog_theme_pair(&fg, &bg);
-    if (color_chroma(fg) < DIALOG_GREY_CHROMA &&
-        color_chroma(bg) < DIALOG_GREY_CHROMA)
-        return color_blend(fg, dialog_surface(), DIALOG_GREY_DIM);
-    return fg;
+    key_fg = sp.fg;
+    key_bg = sp.bg;
+    key_accent = sp.accent;
+    valid = true;
+    return &p;
 }
 
 /* The absolute sentinels. Returns false for anything else, including INHERIT,
  * which is screen-relative and resolved by the callers below. */
 static bool resolve_derived(unsigned color, unsigned *out)
 {
+    const struct dialog_palette *p;
+
+    if (color < DIALOG_COLOR_DIM || color == DIALOG_COLOR_INHERIT)
+        return false;
+    p = dialog_palette();
     switch (color)
     {
-        case DIALOG_COLOR_FG:
-            *out = dialog_theme_fg();
-            return true;
-        case DIALOG_COLOR_BG:
-            *out = dialog_theme_bg();
-            return true;
-        case DIALOG_COLOR_SURFACE:
-        case DIALOG_COLOR_ON_ACCENT:
-            *out = dialog_surface();
-            return true;
-        case DIALOG_COLOR_TINT:
-            *out = color_blend(dialog_surface(), dialog_theme_fg(),
-                               DIALOG_TINT);
-            return true;
-        case DIALOG_COLOR_SHADE:
-            *out = color_blend(dialog_theme_bg(), LCD_BLACK, DIALOG_SHADE);
-            return true;
-        case DIALOG_COLOR_ACCENT:
-            *out = dialog_accent();
-            return true;
+        case DIALOG_COLOR_FG:        *out = p->fg;        return true;
+        case DIALOG_COLOR_BG:        *out = p->bg;        return true;
+        case DIALOG_COLOR_DIM:       *out = p->dim;       return true;
+        case DIALOG_COLOR_SURFACE:   *out = p->surface;   return true;
+        case DIALOG_COLOR_TINT:      *out = p->tint;      return true;
+        case DIALOG_COLOR_WELL:      *out = p->well;      return true;
+        case DIALOG_COLOR_ACCENT:    *out = p->accent;    return true;
+        case DIALOG_COLOR_ON_ACCENT: *out = p->on_accent; return true;
     }
     return false;
 }
@@ -363,6 +301,105 @@ static void update_shadow_strips(struct screen *screen,
         screen->update_rect(sx, by, x2 - sx, y2 - by);
 }
 
+/* ---------------------------------------------------------------------- *
+ * The frame                                                              *
+ * ---------------------------------------------------------------------- */
+
+/* The halo dialog_frame_box() draws into: the open dialog being drawn, or
+ * NULL for a box outside dialog_run(), which takes the transient one */
+static struct dialog_halo *halo_active;
+
+/* Corner masks, rebuilt when the radius changes: the card's outer edge, and
+ * its fill inside the border */
+static unsigned char mask_outer[2 * DIALOG_MAX_RADIUS * DIALOG_MAX_RADIUS];
+static unsigned char mask_inner[2 * DIALOG_MAX_RADIUS * DIALOG_MAX_RADIUS];
+static int mask_outer_r = -1, mask_inner_r = -1;
+
+static const unsigned char *corner_mask(unsigned char *mask, int *built, int r)
+{
+    if (r <= 0)
+        return NULL;
+    if (*built != r)
+    {
+        round_rect_build_mask(mask, r, LCD_BLEND_OPAQUE);
+        *built = r;
+    }
+    return mask;
+}
+
+/* The card with smooth corners, over a halo already put back. The border is
+ * the outer shape in its colour with the fill laid inside it, so the inner
+ * edge is as smooth as the outer. */
+static void draw_card_aa(struct screen *s, int w, int h, int r, int bw,
+                         unsigned fill, unsigned border)
+{
+    s->set_drawmode(DRMODE_FG);
+    if (bw > 0 && 2 * bw < MIN(w, h))
+    {
+        int ri = MAX(r - bw, 0);
+
+        s->set_foreground(border);
+        fill_round_rect_aa(s, 0, 0, w, h, r,
+                           corner_mask(mask_outer, &mask_outer_r, r),
+                           LCD_BLEND_OPAQUE);
+        s->set_foreground(fill);
+        fill_round_rect_aa(s, bw, bw, w - 2 * bw, h - 2 * bw, ri,
+                           corner_mask(mask_inner, &mask_inner_r, ri),
+                           LCD_BLEND_OPAQUE);
+    }
+    else
+    {
+        s->set_foreground(fill);
+        fill_round_rect_aa(s, 0, 0, w, h, r,
+                           corner_mask(mask_outer, &mask_outer_r, r),
+                           LCD_BLEND_OPAQUE);
+    }
+}
+
+/* The fallback where nothing can be blended: hard corners, and a solid copy
+ * of the card a quarter of the shadow's size down and right. Solid pixels
+ * drawn twice come out the same, so this needs no halo. */
+static int hard_shadow_offset(int size)
+{
+    return size > 0 ? (size + 3) / 4 : 0;
+}
+
+static void draw_card_hard(struct screen *s, struct viewport *box, int r,
+                           int bw, int off, unsigned fill, unsigned border,
+                           unsigned shadow)
+{
+    if (off > 0)
+    {
+        struct viewport full, *prev;
+        struct frame_buffer_t *fb = box->buffer;
+
+        /* Both fields before the call, not after: viewport_set_fullscreen()
+         * hands straight to lcd_init_viewport(), which reads
+         * vp->buffer->elems -- on an uninitialised stack viewport that is a
+         * garbage pointer and a data abort. */
+        full.buffer = fb;
+        full.flags  = VP_DEFAULT_FLAGS;
+        viewport_set_fullscreen(&full, s->screen_type);
+        if (fb && fb != &lcd_framebuffer_default && fb->stride > 0)
+        {
+            full.width = fb->stride;
+            full.height = fb->elems / fb->stride;
+        }
+        prev = s->set_viewport(&full);
+        s->set_drawmode(DRMODE_FG);
+        s->set_foreground(shadow);
+        fill_round_rect(s, box->x + off, box->y + off, box->width,
+                        box->height, r);
+        s->set_viewport(prev);
+    }
+
+    s->set_drawmode(DRMODE_FG);
+    s->set_foreground(fill);
+    fill_round_rect(s, 0, 0, box->width, box->height, r);
+    s->set_foreground(border);
+    draw_round_rect(s, 0, 0, box->width, box->height, r, bw);
+}
+
 void dialog_frame_box(struct screen *screen, struct viewport *box,
                       const struct dialog_style *style,
                       struct viewport *content_out)
@@ -372,7 +409,11 @@ void dialog_frame_box(struct screen *screen, struct viewport *box,
      * a caller's colour override (e.g. the popup's broken-theme fallback, which
      * is what DIALOG_COLOR_INHERIT picks up here). */
     int bw = style->box_border_width;
+    int w = box->width, h = box->height;
+    int r = MIN(style->box_radius, DIALOG_MAX_RADIUS);
     struct dialog_insets in;
+
+    r = MAX(MIN(r, MIN(w, h) / 2), 0);
 
     /* Fill an opaque box, then the border. On colour targets fill with a SOLID
      * background colour via DRMODE_FG -- not DRMODE_INVERSEVID, which draws the
@@ -381,56 +422,53 @@ void dialog_frame_box(struct screen *screen, struct viewport *box,
      * text over it). */
     if (screen->depth > 1)
     {
+        /* Every colour is resolved BEFORE any viewport switch: resolve_*()
+         * read the screen's current fg/bg, and for the popup those are the
+         * broken-theme override that DIALOG_COLOR_INHERIT is there to pick
+         * up -- set_viewport() reloads them from the viewport's own patterns
+         * and would lose it. */
         unsigned fg = resolve_fg(screen, style->box_fg);
         unsigned bg = resolve_bg(screen, style->box_bg);
         unsigned bc = resolve_fg(screen, style->box_border_color);
         unsigned sc = resolve_fg(screen, style->box_shadow_color);
+        int size = style->box_shadow_size;
+        int dy = (size + 1) / 2;
+        bool on_lcd = !box->buffer || box->buffer == &lcd_framebuffer_default;
+        struct dialog_halo *halo = halo_active ? halo_active
+                                               : dialog_halo_transient();
+        unsigned black = LCD_RGBPACK(0, 0, 0);
+        unsigned white = LCD_RGBPACK(255, 255, 255);
 
-        /* The shadow falls outside `box`, so it needs a viewport that reaches
-         * the rest of the screen. Every colour above is resolved BEFORE that
-         * switch: resolve_*() read the screen's current fg/bg, and for the
-         * popup those screen colours are the broken-theme override that
-         * DIALOG_COLOR_INHERIT is there to pick up -- set_viewport() reloads
-         * them from the viewport's own patterns and would lose it. */
-        if (style->box_shadow_offset > 0)
+        /* What is about to be copied from under the box is sent to the
+         * panel with the shadow, so the panel must show it already: a skin
+         * render not yet flushed -- a list's screen torn down for the next,
+         * say -- would otherwise appear only in the band round the box. */
+        if (on_lcd && !dialog_halo_current(halo))
+            skin_flush_dirty();
+
+        if (dialog_halo_prepare(halo, box->buffer, box->x, box->y, w, h, r,
+                                size, MAX(size - dy, 0), size, size + dy))
         {
-            struct viewport full, *prev;
-            int off = style->box_shadow_offset;
+            if (size > 0)
+                dialog_halo_shadow(halo, sc,
+                                   color_contrast(bg, black) <
+                                   color_contrast(bg, white)
+                                   ? DIALOG_SHADOW_DARK : DIALOG_SHADOW_LIGHT,
+                                   size, dy);
+            draw_card_aa(screen, w, h, r, bw, bg, bc);
+            dialog_halo_finish(halo, on_lcd ? screen : NULL);
+        }
+        else
+        {
+            int off = hard_shadow_offset(size);
 
-            /* Both fields before the call, not after: viewport_set_fullscreen()
-             * hands straight to lcd_init_viewport(), which reads
-             * vp->buffer->elems -- on an uninitialised stack viewport that is a
-             * garbage pointer and a data abort. Same order as
-             * viewport_set_defaults(). */
-            full.buffer = NULL;               /* use the default framebuffer */
-            full.flags  = VP_DEFAULT_FLAGS;
-            viewport_set_fullscreen(&full, screen->screen_type);
-            prev = screen->set_viewport(&full);
-            screen->set_drawmode(DRMODE_FG);
-            screen->set_foreground(sc);
-            screen->fillrect(box->x + off, box->y + off,
-                             box->width, box->height);
-            screen->set_drawmode(DRMODE_SOLID);
-            screen->set_viewport(prev);
+            draw_card_hard(screen, box, r, bw, off, bg, bc, sc);
+            if (off > 0 && on_lcd)
+                update_shadow_strips(screen, box, off);
         }
 
-        screen->set_drawmode(DRMODE_FG);
-        screen->set_foreground(bg);          /* fill with the background colour */
-        screen->fillrect(0, 0, box->width, box->height);
-        screen->set_foreground(bc);
-        draw_box_border(screen, box->width, box->height, bw);
         screen->set_foreground(fg);          /* interior draws in the box fg */
         screen->set_drawmode(DRMODE_SOLID);
-
-        /* Flushed here, after the box, and not next to the shadow fill above:
-         * lcd_update_rect() rounds x down and width up to even, so the right
-         * strip reaches up to a column into the box. Sent before the box was
-         * drawn, that column carried whatever the status-bar skin had left in
-         * the framebuffer during get_action, and the box's own flush then put
-         * the border back -- two different values pushed every pass, which
-         * reads as a flickering right edge. */
-        if (style->box_shadow_offset > 0)
-            update_shadow_strips(screen, box, style->box_shadow_offset);
 
         /* so set_viewport(content) reloads the style's colours, not the theme's */
         box->fg_pattern = fg;
@@ -439,9 +477,9 @@ void dialog_frame_box(struct screen *screen, struct viewport *box,
     else
     {
         screen->set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
-        screen->fillrect(0, 0, box->width, box->height);
+        fill_round_rect(screen, 0, 0, w, h, r);
         screen->set_drawmode(DRMODE_SOLID);
-        draw_box_border(screen, box->width, box->height, bw);
+        draw_round_rect(screen, 0, 0, w, h, r, bw);
     }
 
     /* content sub-viewport: the box inset by the margin. It inherits the box's
@@ -453,6 +491,10 @@ void dialog_frame_box(struct screen *screen, struct viewport *box,
     content_out->width  -= in.left + in.right;
     content_out->height -= in.top + in.bottom;
 }
+
+/* ---------------------------------------------------------------------- *
+ * Buttons                                                                *
+ * ---------------------------------------------------------------------- */
 
 #define BTN_PAD_X    4   /* gap from the border to the icon or label */
 #define BTN_ICON_GAP 4   /* gap between the icon and the label */
@@ -614,28 +656,106 @@ void dialog_draw_button(struct screen *screen,
                           DIALOG_BTN_CENTRE, NULL, 0, NULL);
 }
 
-#define DIALOG_TITLE_GAP 4       /* either side of the rule under a title */
-
-int dialog_title_height(const char *title)
+int dialog_button_height(struct screen *screen)
 {
-    if (!title)
-        return 0;
-    return font_get(font_get_ui_bold())->height + 2 * DIALOG_TITLE_GAP + 1;
+    return screen->getcharheight() + 2 * DIALOG_BTN_PAD_Y;
 }
 
-void dialog_draw_title(struct screen *screen, struct viewport *content,
-                       const char *title)
+void dialog_draw_button_row(struct screen *screen,
+                            const struct dialog_style *style,
+                            int width, int y, const char *left,
+                            const char *right, int selected)
 {
-    int body_font = content->font, w, h;
-    if (!title)
+    int h = dialog_button_height(screen);
+    int bw = (width - DIALOG_BTN_GAP) / 2;
+
+    if (bw <= 0)
         return;
-    screen->set_drawmode(DRMODE_FG);
-    content->font = font_get_ui_bold();
-    screen->getstringsize(title, &w, &h);
-    screen->putsxy(MAX((content->width - w) / 2, 0), 0, title);
+    dialog_draw_button(screen, style, 0, y, bw, h, left, selected == 0);
+    dialog_draw_button(screen, style, width - bw, y, bw, h, right,
+                       selected == 1);
+}
+
+int dialog_field_height(struct screen *screen)
+{
+    return screen->getcharheight() + 2 * DIALOG_FIELD_PAD_Y;
+}
+
+struct viewport dialog_draw_field(struct screen *screen,
+                                  const struct dialog_style *style,
+                                  int x, int y, int w, int h)
+{
+    struct viewport *cur = *screen->current_viewport;
+    struct viewport tvp = *cur;
+    int lh = screen->getcharheight();
+
+    if (screen->depth > 1)
+    {
+        unsigned fg = screen->get_foreground();
+        unsigned bg = screen->get_background();
+        unsigned well = grey_exact_apart(color_blend(bg, fg, DIALOG_WELL), bg);
+
+        screen->set_drawmode(DRMODE_FG);
+        screen->set_foreground(well);
+        fill_round_rect(screen, x, y, w, h, style->button_border_radius);
+        screen->set_foreground(fg);
+        tvp.bg_pattern = well;
+    }
+    else
+    {
+        screen->set_drawmode(DRMODE_SOLID);
+        draw_round_rect(screen, x, y, w, h, style->button_border_radius, 1);
+    }
+    screen->set_drawmode(DRMODE_SOLID);
+
+    tvp.x = cur->x + x + DIALOG_FIELD_PAD_X;
+    tvp.y = cur->y + y + (h - lh) / 2;
+    tvp.width = MAX(w - 2 * DIALOG_FIELD_PAD_X, 1);
+    tvp.height = lh;
+    return tvp;
+}
+
+int dialog_compact_width(const struct dialog_style *style, int content_w,
+                         int screen_w)
+{
+    struct dialog_insets in;
+    int w;
+
+    dialog_get_insets(style, &in);
+    w = content_w + in.left + in.right;
+    w = MAX(w, screen_w * DIALOG_COMPACT_PCT / 100);
+    return MIN(w, screen_w - 2 * DIALOG_EDGE);
+}
+
+/* ---------------------------------------------------------------------- *
+ * The heading, word wrap                                                 *
+ * ---------------------------------------------------------------------- */
+
+static int heading_font(void)
+{
+    int bold = font_get_ui_bold();
+
+    return bold >= 0 ? bold : screens[SCREEN_MAIN].getuifont();
+}
+
+int dialog_heading_height(const struct dialog *d)
+{
+    if (!d->title)
+        return 0;
+    return font_get(heading_font())->height + DIALOG_HEADING_GAP;
+}
+
+/* The title at the top of `content`, the active viewport, clipped to it */
+static void draw_heading(struct screen *s, struct viewport *content,
+                         const char *title)
+{
+    int body_font = content->font;
+
+    content->font = heading_font();
+    s->set_drawmode(DRMODE_FG);
+    s->putsxy(0, 0, (const unsigned char *)title);
+    s->set_drawmode(DRMODE_SOLID);
     content->font = body_font;
-    screen->hline(0, content->width - 1,
-                  dialog_title_height(title) - DIALOG_TITLE_GAP - 1);
 }
 
 int dialog_wrap_text(const char *text, int max_width, int font,
@@ -675,9 +795,9 @@ void dialog_init(struct dialog *d, int context, const char *title,
 }
 
 /* Frame + draw the dialog on one screen. The theme parent viewport supplies the
- * font and (unless the style overrides them) the colours; the interior is the
- * callback's job. Only the box region is flushed, so the rest of the screen is
- * left untouched. */
+ * font and (unless the style overrides them) the colours; the heading is drawn
+ * here and the rest of the interior is the callback's job. Only the box and
+ * its shadow are flushed, so the rest of the screen is left untouched. */
 static void dialog_draw_one(struct dialog *d, struct screen *s, int screen_nr)
 {
     struct viewport parent = d->parent[screen_nr];  /* theme font/colours */
@@ -688,8 +808,6 @@ static void dialog_draw_one(struct dialog *d, struct screen *s, int screen_nr)
         parent.font = d->style.box_font;
     if (d->fb)
     {
-        /* the shadow is drawn on the screen, outside the box's buffer */
-        d->style.box_shadow_offset = 0;
         parent.buffer = d->fb;
         parent.x = parent.y = 0;
         parent.width = d->fb_w;
@@ -703,9 +821,20 @@ static void dialog_draw_one(struct dialog *d, struct screen *s, int screen_nr)
     box = parent;
     d->cb->measure(d, s, &box, d->data);            /* final geometry */
     s->set_viewport_ex(&box, VP_FLAG_VP_SET_CLEAN);
+    halo_active = screen_nr == SCREEN_MAIN ? &d->halo : NULL;
     dialog_frame_box(s, &box, &d->style, &content);
+    halo_active = NULL;
 
     s->set_viewport_ex(&content, VP_FLAG_VP_SET_CLEAN);
+    if (d->title)
+    {
+        int hh = dialog_heading_height(d);
+
+        draw_heading(s, &content, d->title);
+        content.y += hh;
+        content.height -= hh;
+        s->set_viewport_ex(&content, VP_FLAG_VP_SET_CLEAN);
+    }
     d->cb->draw(d, s, &content, d->data);
 
     s->set_viewport(&box);
@@ -723,6 +852,7 @@ int dialog_run(struct dialog *d, int poll_ticks)
     /* A dialog opens over the screen at once, never slid to */
     transition_cancel();
     d->poll_ticks = poll_ticks;
+    dialog_halo_open(&d->halo);
 
     skin_hold_scrolling(true);
     FOR_NB_SCREENS(i)
@@ -766,6 +896,9 @@ int dialog_run(struct dialog *d, int poll_ticks)
 
         disp = d->cb->on_action(d, action, d->data);
     }
+
+    /* Before on_close, which may draw over the screen the shadow lies on */
+    dialog_halo_close(&d->halo, d->fb ? NULL : &screens[SCREEN_MAIN]);
 
     if (d->cb->on_close)
         d->cb->on_close(d, d->data);

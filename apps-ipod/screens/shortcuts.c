@@ -840,7 +840,7 @@ static void rename_shortcut(int index)
     if (!sc)
         return;
     strmemccpy(name, shortcut_label(index, label, sizeof(label)), sizeof(name));
-    if (kbd_input(name, sizeof(name), NULL) < 0)
+    if (dialog_input(str(LANG_RENAME), name, sizeof(name)) < 0)
         return;
 
     sc = get_shortcut(index, NULL);

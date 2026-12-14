@@ -1625,7 +1625,8 @@ bool search_playlist(void)
      * This path opens no playlist file, so that is all it has left to do. */
     if (!playlist_viewer_init(&viewer, NULL, false, NULL))
         return ret;
-    if (kbd_input(search_str, sizeof(search_str), NULL) < 0)
+    if (dialog_input(str(LANG_SEARCH_IN_PLAYLIST), search_str,
+                     sizeof(search_str)) < 0)
         goto exit;
     lcd_clear_display();
     playlist_count = playlist_amount_ex(viewer.playlist);

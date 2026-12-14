@@ -9,10 +9,9 @@
 #ifndef _KEYBOARD_H
 #define _KEYBOARD_H
 
-/* Click-wheel single-line text editor. */
-int dialog_input(char* buffer, int buflen);
-
-/* Plugin-ABI wrapper for dialog_input(); `kbd` is ignored. */
-int kbd_input(char* buffer, int buflen, ucschar_t *kbd);
+/* Click-wheel single-line text editor, headed by `title`: what the text
+ * is for, the row that opened it. Returns 0 on accept, with `buffer`
+ * updated, and -1 on cancel or USB. */
+int dialog_input(const char *title, char *buffer, int buflen);
 
 #endif

@@ -32,9 +32,6 @@
 #include "edit_line.h"
 #include "speech/talk.h"
 
-#define KBD_MARGIN DIALOG_PX_X(12) /* horizontal gap from the display edge */
-#define KBD_BTN_GAP DIALOG_PX_X(10) /* gap between the Cancel and OK buttons */
-#define KBD_BTN_PAD_Y DIALOG_PX_Y(5) /* vertical padding inside each button */
 
 struct kbd_edit {
     struct edit_line ed;
@@ -47,8 +44,8 @@ struct kbd_edit {
  * out of the stack so plugin callers with small stacks are safe. */
 static struct kbd_edit st;
 
-/* Box spans the physical display width minus a horizontal margin; height fits
- * the content (edit line + button row) and is centred on the display, matching
+/* A sheet: the physical display's width less DIALOG_EDGE either side; height
+ * fits the content (field + button row) and is centred on the display, matching
  * the yes/no dialog. box->x/y are absolute screen coordinates, so the geometry
  * must come from the display (lcdwidth/lcdheight), not from the theme viewport
  * (getwidth()/getheight()), which a themed SBS can inset - see yesno_measure(). */
@@ -63,14 +60,14 @@ static void kbd_measure(struct dialog *d, struct screen *display,
 
     dialog_get_insets(&d->style, &in);
 
-    int bh = ch_h + 2 * KBD_BTN_PAD_Y;      /* button height */
-    int gap = ch_h / 2;                     /* gap between edit line and buttons */
-    int box_h = ch_h + gap + bh + in.top + in.bottom;
+    int gap = ch_h / 2;                     /* gap between field and buttons */
+    int box_h = dialog_heading_height(d) + dialog_field_height(display) + gap
+                + dialog_button_height(display) + in.top + in.bottom;
     if (box_h > area_h)
         box_h = area_h;
 
-    box->x = KBD_MARGIN;
-    box->width = sw - 2 * KBD_MARGIN;
+    box->x = DIALOG_EDGE;
+    box->width = sw - 2 * DIALOG_EDGE;
     box->y = (area_h - box_h) / 2;
     box->height = box_h;
 }
@@ -79,31 +76,21 @@ static void kbd_draw(struct dialog *d, struct screen *display,
                      struct viewport *content, void *data)
 {
     struct kbd_edit *s = data;
-    int ch_h = display->getcharheight();
-    int bh = ch_h + 2 * KBD_BTN_PAD_Y;      /* button height */
 
-    /* --- edit line in a clipped sub-viewport so long text can scroll --- */
-    struct viewport tvp = *content;
-    tvp.height = edit_line_height(display);
+    /* --- edit line in a field, clipped so long text can scroll --- */
+    struct viewport tvp = dialog_draw_field(display, &d->style, 0, 0,
+                                            content->width,
+                                            dialog_field_height(display));
     display->set_viewport(&tvp);
     edit_line_draw(display, &s->ed, tvp.width);
 
     /* --- bottom Cancel / OK buttons (triggered by MENU / SELECT) --- */
     display->set_viewport(content);
     display->set_drawmode(DRMODE_SOLID);
-
-    int by = content->height - bh;
-    int bw = (content->width - KBD_BTN_GAP) / 2;
-    if (bw > 0)
-    {
-        dialog_draw_button(display, &d->style, 0, by, bw, bh,
-                           str(LANG_DIAG_CANCEL),
-                           s->on_buttons && !s->btn_ok);
-        dialog_draw_button(display, &d->style, bw + KBD_BTN_GAP, by, bw, bh,
-                           str(LANG_DIAG_OK),
-                           s->on_buttons && s->btn_ok);
-    }
-
+    dialog_draw_button_row(display, &d->style, content->width,
+                           content->height - dialog_button_height(display),
+                           str(LANG_DIAG_CANCEL), str(LANG_DIAG_OK),
+                           !s->on_buttons ? -1 : s->btn_ok ? 1 : 0);
     display->set_drawmode(DRMODE_SOLID);
 }
 
@@ -210,7 +197,7 @@ static int kbd_on_action(struct dialog *d, int action, void *data)
 
 /* Click-wheel single-line text editor. Returns 0 on accept (buffer updated),
  * -1 on cancel or USB (buffer left unchanged). */
-int dialog_input(char* text, int buflen)
+int dialog_input(const char *title, char *text, int buflen)
 {
     static const struct dialog_callbacks cb = {
         .measure   = kbd_measure,
@@ -224,7 +211,7 @@ int dialog_input(char* text, int buflen)
     st.btn_ok = true;
     st.dirty = false;
 
-    dialog_init(&d, CONTEXT_KEYBOARD, NULL, NULL, &cb, &st);
+    dialog_init(&d, CONTEXT_KEYBOARD, title, NULL, &cb, &st);
     edit_line_speak(&st.ed);    /* what is there to edit */
     if (dialog_run(&d, TIMEOUT_BLOCK) != DIALOG_ACCEPT)
         return -1;           /* cancelled or USB */
@@ -233,9 +220,3 @@ int dialog_input(char* text, int buflen)
     return 0;
 }
 
-/* Plugin-ABI wrapper: the loadable-layout `kbd` argument is ignored. */
-int kbd_input(char* text, int buflen, ucschar_t *kbd)
-{
-    (void)kbd;
-    return dialog_input(text, buflen);
-}

@@ -1240,11 +1240,15 @@ bool settings_save_config(int options)
 bool settings_save_config_as(int options, char *filename, size_t len)
 {
     const char *folder, *namebase;
+    /* The names offered are cased as the wheel keyboard types, so a letter
+     * retyped in one matches the rest: capitals alone unless Capitalise
+     * Words is on. EQ is the same either way. */
+    bool words = global_settings.capitalise_words;
     switch (options)
     {
         case SETTINGS_SAVE_THEME:
             folder = THEME_DIR;
-            namebase = "theme";
+            namebase = words ? "Theme" : "THEME";
             break;
         case SETTINGS_SAVE_EQPRESET:
             folder = EQS_DIR;
@@ -1252,33 +1256,30 @@ bool settings_save_config_as(int options, char *filename, size_t len)
             break;
         case SETTINGS_SAVE_SOUND:
             folder = ROCKBOX_DIR;
-            namebase = "sound";
+            namebase = words ? "Sound" : "SOUND";
             break;
         default:
             folder = ROCKBOX_DIR;
-            namebase = "config";
+            namebase = words ? "Config" : "CONFIG";
             break;
     }
     const char *made = create_numbered_filename(filename, folder, namebase,
                                                 ".cfg", 2 IF_CNFN_NUM_(, NULL));
 
-    /* An EQ preset is named, not placed: the keyboard shows the name alone
-     * and the file always goes in EQS_DIR. */
-    if (options == SETTINGS_SAVE_EQPRESET)
-    {
-        char name[MAX_FILENAME];
+    /* A file is named, not placed: the keyboard shows the name alone and the
+     * file always goes in its folder. */
+    char name[MAX_FILENAME];
 
-        strmemccpy(name, made ? strrchr(made, '/') + 1 : namebase,
-                   sizeof name);
-        if (made)
-            name[strlen(name) - 4] = '\0';      /* ".cfg" */
-        if (kbd_input(name, sizeof name, NULL) || !name[0])
-            return false;
-        snprintf(filename, len, "%s/%s.cfg", folder, name);
-    }
-    /* allow user to modify filename */
-    else if (kbd_input(filename, len, NULL))
+    strmemccpy(name, made ? strrchr(made, '/') + 1 : namebase, sizeof name);
+    if (made)
+        name[strlen(name) - 4] = '\0';      /* ".cfg" */
+    if (dialog_input(str(options == SETTINGS_SAVE_EQPRESET ? LANG_EQUALIZER_SAVE
+                         : options == SETTINGS_SAVE_THEME ? LANG_SAVE_THEME
+                         : options == SETTINGS_SAVE_SOUND ? LANG_SAVE_SOUND
+                         : LANG_SAVE_SETTINGS), name, sizeof name)
+        || !name[0])
         return false;
+    snprintf(filename, len, "%s/%s.cfg", folder, name);
 
     if (settings_write_config(filename, options))
     {
@@ -1415,6 +1416,8 @@ static void settings_apply_dialog_style(void)
 
     s.box_border_width     = clamp_int(global_settings.dialog_box_border_width,
                                        0, 16);
+    s.box_radius           = clamp_int(global_settings.dialog_box_radius,
+                                       0, 16);
     s.box_margin           = clamp_int(global_settings.dialog_box_margin,
                                        0, LCD_WIDTH / 4);
     s.button_border_width  = clamp_int(global_settings.dialog_btn_border_width,
@@ -1424,7 +1427,7 @@ static void settings_apply_dialog_style(void)
     /* Shadow with the metrics, not with the palette below: it applies whatever
      * dialog_colors says, so a theme need not turn the other nine on to set
      * it. */
-    s.box_shadow_offset    = clamp_int(global_settings.dialog_box_shadow,
+    s.box_shadow_size      = clamp_int(global_settings.dialog_box_shadow,
                                        0, 32);
     s.box_shadow_color     = global_settings.dialog_box_shadow_color;
 
@@ -1442,24 +1445,19 @@ static void settings_apply_dialog_style(void)
     }
     else if (global_settings.dialog_colors == DIALOG_COLORS_AUTO)
     {
-        /* The album's own two colours, and one strong shape: the selected
-         * button, filled with the text colour. The box is a slightly lifted
-         * surface, and every outline a muted tint of the text, so nothing
-         * else competes with the selection. The lift is bounded in dialog.c
-         * so the text on it stays legible. A shadow colour left at its
-         * default black becomes the background's own shade, soft on a light
-         * album; a theme that names one keeps it. */
+        /* The built-in screens' palette, and one strong shape: the selected
+         * button, in the accent. The box is a card a little off the ground
+         * with a hairline edge, and an unselected button a well with no
+         * outline, so nothing else competes with the selection. */
         s.box_fg                       = DIALOG_COLOR_FG;
         s.box_bg                       = DIALOG_COLOR_SURFACE;
         s.box_border_color             = DIALOG_COLOR_TINT;
         s.button_fg                    = DIALOG_COLOR_FG;
-        s.button_bg                    = DIALOG_COLOR_SURFACE;
-        s.button_border_color          = DIALOG_COLOR_TINT;
+        s.button_bg                    = DIALOG_COLOR_WELL;
+        s.button_border_color          = DIALOG_COLOR_WELL;
         s.button_fg_selected           = DIALOG_COLOR_ON_ACCENT;
         s.button_bg_selected           = DIALOG_COLOR_ACCENT;
         s.button_border_color_selected = DIALOG_COLOR_ACCENT;
-        if (s.box_shadow_color == LCD_BLACK)
-            s.box_shadow_color         = DIALOG_COLOR_SHADE;
     }
 
     dialog_set_default_style(&s);

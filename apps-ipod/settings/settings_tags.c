@@ -371,8 +371,9 @@ static const struct tag_row tag_rows[] = {
  * and the nine colours behind it */
 { "dialog colours",              TAG_APPEARANCE,                 "dialog colors box" },
 { "dialog box border width",     TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog box" },
+{ "dialog box radius",           TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog box corner rounded" },
 { "dialog box margin",           TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog box" },
-{ "dialog box shadow",           TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog box drop shadow" },
+{ "dialog box shadow",           TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog box soft drop shadow" },
 { "dialog box shadow colour",    TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog box shadow color" },
 { "dialog box foreground",       TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog colour text" },
 { "dialog box background",       TAG_ADVANCED|TAG_APPEARANCE|TAG_THEMEAUTHOR, "dialog colour" },

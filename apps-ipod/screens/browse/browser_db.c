@@ -5870,7 +5870,8 @@ int browser_db_enter(struct browser_context* c, bool is_visible)
                             /* No live substitution available: prompt the user
                              * to type the search string (the "Search by..."
                              * menu and any other runtime-input clause). */
-                            rc = kbd_input(searchstring, SEARCHSTR_SIZE, NULL);
+                            rc = dialog_input(str(LANG_DB_SEARCH), searchstring,
+                                              SEARCHSTR_SIZE);
                             if (rc < 0 || !searchstring[0])
                             {
                                 browser_db_exit(c, is_visible);
