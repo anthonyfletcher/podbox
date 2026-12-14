@@ -22,10 +22,12 @@
  * index will hold, so it has to be writable exactly as it stands. The links
  * below are row indices for the same reason.
  *
- * A row is identified by its name AND its artist, not by its name alone.
- * Keying on the name by itself makes two different songs that share a title
- * one row with their plays summed, does the same to two albums that share a
- * name, and leaves nothing able to say which artist a song belongs to.
+ * A row is identified by its name AND its artist, and a title by its album
+ * too. Keying on the name by itself makes two different songs that share a
+ * title one row with their plays summed, does the same to two albums that
+ * share a name, and leaves nothing able to say which artist a song belongs
+ * to. One artist's two songs of one name on two albums are two rows, each
+ * with its own album's cover.
  *
  * 92 bytes, and every one counts: the song table is most of the report's
  * memory, and on a 5G a smaller row is more songs counted. So the figures no
@@ -318,15 +320,6 @@ bool pv_stats_streak_span(long *from_day, long *to_day, unsigned *secs);
 /* A whole table, for a caller that needs the best of something rather than
  * the top few -- ranking would sort repeatedly for answers one pass gives. */
 const struct pv_agg *pv_stats_rows(enum pv_table table, int *count);
-
-/* One row by name within an artist, or NULL. For asking what a play just did
- * to its artist's or title's running total, which only makes sense mid-pass.
- *
- * 'artist' is the row index a title or album belongs to, and is ignored for
- * PV_T_ARTIST. PV_ROW_NONE finds only rows whose artist was likewise unknown,
- * not any row of that name. */
-const struct pv_agg *pv_stats_find(enum pv_table table, const char *name,
-                                   int artist);
 
 /* A row's own index, for asking the questions below about it. PV_ROW_NONE if
  * the row does not belong to that table. */

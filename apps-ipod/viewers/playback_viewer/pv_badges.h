@@ -11,6 +11,8 @@
 
 #include <stdbool.h>
 
+struct pv_agg;
+
 /* What a badge tests. Most come straight off the aggregates; the rest are
  * running figures only a chronological pass can produce, which is what
  * pv_badges_feed() is for. */
@@ -128,11 +130,11 @@ struct pv_badge_state
 void pv_badges_reset(struct pv_badge_state *st);
 
 /* One entry, in log order, AFTER the aggregate tables have been updated for
- * it -- the running profile reads those tables to see where this play left
- * its artist and title. */
+ * it -- the running profile reads the entry's artist and title rows to see
+ * where this play left them. Either may be NULL when it was not recorded. */
 void pv_badges_feed(struct pv_badge_state *st, unsigned long ts, bool valid_ts,
                     bool listened, unsigned secs,
-                    const char *artist, const char *title);
+                    const struct pv_agg *artist, const struct pv_agg *title);
 
 struct pv_totals;
 

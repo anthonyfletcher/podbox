@@ -248,14 +248,16 @@ static bool htable_init(struct pv_htable *t, int cap)
     return true;
 }
 
-/* A row's identity: its stored name and the artist it belongs to.
+/* A row's identity: its stored name and both of its links. Only a title has
+ * an album, so the other tables are keyed on name and artist alone.
  *
- * One function because three places need the same answer -- insert, lookup,
- * and the rebuild after an index load -- and a scope mixed into two of them
- * would file rows where the third cannot find them. */
-static unsigned int agg_hash(const char *stored, int artist)
+ * One function because two places need the same answer -- insert and the
+ * rebuild after an index load -- and a scope mixed into one of them would
+ * file rows where the other cannot find them. */
+static unsigned int agg_hash(const char *stored, int artist, int album)
 {
-    return fnv1a_str(stored) ^ ((unsigned)artist * 0x9E3779B9u);
+    return fnv1a_str(stored) ^ ((unsigned)artist * 0x9E3779B9u)
+                             ^ ((unsigned)album * 0x85EBCA6Bu);
 }
 
 /* Which of a row's two links names a row of 'parent'. */
@@ -269,17 +271,18 @@ static int row_index(const struct pv_htable *t, const struct pv_agg *a)
     return a ? (int)(a - t->items) : PV_ROW_NONE;
 }
 
-/* The row stored as 'key' within 'artist', or NULL with *slot set to the
- * empty slot it would take. */
+/* The row stored as 'key' within 'artist' and 'album', or NULL with *slot set
+ * to the empty slot it would take. */
 static struct pv_agg *htable_probe(const struct pv_htable *t, const char *key,
-                                   int artist, int *slot)
+                                   int artist, int album, int *slot)
 {
-    int i = (int)(agg_hash(key, artist) & (unsigned)t->mask);
+    int i = (int)(agg_hash(key, artist, album) & (unsigned)t->mask);
 
     while (t->slots[i])
     {
         struct pv_agg *a = &t->items[t->slots[i] - 1];
-        if (a->artist == artist && strcmp(a->name, key) == 0)
+        if (a->artist == artist && a->album == album
+            && strcmp(a->name, key) == 0)
             return a;
         i = (i + 1) & t->mask;
     }
@@ -288,24 +291,25 @@ static struct pv_agg *htable_probe(const struct pv_htable *t, const char *key,
     return NULL;
 }
 
-/* Find or create, within an artist. NULL only when the table is full --
- * which is a real outcome, not an impossible one: the caller records it so an
- * undercount is visible rather than silent.
+/* Find or create, within an artist and, for a title, an album. NULL only when
+ * the table is full -- which is a real outcome, not an impossible one: the
+ * caller records it so an undercount is visible rather than silent.
  *
  * 'artist' is PV_ROW_NONE for the artist table itself, and for a title or an
- * album whose artist row could not be made. */
+ * album whose artist row could not be made. 'album' is PV_ROW_NONE for
+ * everything but a title. */
 static struct pv_agg *htable_get(struct pv_htable *t, const char *name,
-                                 int artist)
+                                 int artist, int album)
 {
     /* Hash and compare the STORED form. A longer name hashed in full would
      * never match its own truncated entry, and would make a new row on every
      * single play. */
     char key[PV_NAME_MAX];
     struct pv_agg *a;
-    int i;
+    int i = 0;
 
     strlcpy(key, name, sizeof(key));
-    a = htable_probe(t, key, artist, &i);
+    a = htable_probe(t, key, artist, album, &i);
     if (a)
         return a;
 
@@ -320,7 +324,7 @@ static struct pv_agg *htable_get(struct pv_htable *t, const char *name,
     /* The buffer arrives zeroed, so both links have to be set: zero is row 0,
      * not "no row". */
     a->artist = artist;
-    a->album  = PV_ROW_NONE;
+    a->album  = album;
     t->slots[i] = t->n + 1;
     t->n++;
     return a;
@@ -414,8 +418,8 @@ static void htable_reindex(struct pv_htable *t)
     memset(t->slots, 0, (size_t)(t->mask + 1) * sizeof(int));
     for (int i = 0; i < t->n; i++)
     {
-        int s = (int)(agg_hash(t->items[i].name, t->items[i].artist)
-                      & (unsigned)t->mask);
+        int s = (int)(agg_hash(t->items[i].name, t->items[i].artist,
+                               t->items[i].album) & (unsigned)t->mask);
         while (t->slots[s])
             s = (s + 1) & t->mask;
         t->slots[s] = i + 1;
@@ -753,7 +757,7 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
          * header already means by "the artist could not be recorded". */
         if (artist[0])
         {
-            ar = htable_get(&t_artist, artist, PV_ROW_NONE);
+            ar = htable_get(&t_artist, artist, PV_ROW_NONE, PV_ROW_NONE);
             ar_idx = row_index(&t_artist, ar);
         }
         if (album[0] || artist[0])
@@ -765,16 +769,13 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
             if (album[0] && album_artist[0] && strcmp(album_artist, artist))
                 owner = row_index(&t_artist,
                                   htable_get(&t_artist, album_artist,
-                                             PV_ROW_NONE));
-            al = htable_get(&t_album, album[0] ? album : artist, owner);
+                                             PV_ROW_NONE, PV_ROW_NONE));
+            al = htable_get(&t_album, album[0] ? album : artist, owner,
+                            PV_ROW_NONE);
             al_idx = row_index(&t_album, al);
         }
         if (title[0])
-        {
-            ti = htable_get(&t_title, title, ar_idx);
-            if (ti)
-                ti->album = al_idx;
-        }
+            ti = htable_get(&t_title, title, ar_idx, al_idx);
     }
 
     if (e->listened)
@@ -937,7 +938,7 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
      * running figures it keeps are about what you listened to, and it reads
      * the tables above to see where this play left its artist and title. */
     pv_badges_feed(&badge_state, e->ts, e->valid_ts, e->listened, elapsed,
-                   artist, title);
+                   ar, ti);
 }
 
 /* Days arrive in log order, which is nearly sorted but not guaranteed to be
@@ -1220,26 +1221,6 @@ const struct pv_agg *pv_stats_rows(enum pv_table which, int *count)
     if (count)
         *count = t->n;
     return t->items;
-}
-
-const struct pv_agg *pv_stats_find(enum pv_table which, const char *name,
-                                   int artist)
-{
-    struct pv_htable *t = table_of(which);
-    char key[PV_NAME_MAX];
-
-    if (!t->items || !t->slots)
-        return NULL;
-
-    /* An artist row is scoped to nothing, so asking for one with a scope
-     * would look in the wrong place rather than simply miss. */
-    if (which == PV_T_ARTIST)
-        artist = PV_ROW_NONE;
-
-    /* The stored form, as htable_get() uses -- a longer name would hash
-     * differently from its own truncated row and never be found. */
-    strlcpy(key, name, sizeof(key));
-    return htable_probe(t, key, artist, NULL);
 }
 
 int pv_stats_index(enum pv_table which, const struct pv_agg *row)

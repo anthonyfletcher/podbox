@@ -25,7 +25,6 @@
 #include "config.h"
 #include "system/library_files.h"
 #include "database/libfile.h"
-#include "system/hash.h"
 #include <file.h>
 #include "rbpaths.h"
 #include "timefuncs.h"
@@ -67,9 +66,8 @@ void pv_badges_reset(struct pv_badge_state *st)
 
 void pv_badges_feed(struct pv_badge_state *st, unsigned long ts, bool valid_ts,
                     bool listened, unsigned secs,
-                    const char *artist, const char *title)
+                    const struct pv_agg *artist, const struct pv_agg *title)
 {
-    const struct pv_agg *a;
     long day;
     int y, m, d;
     unsigned tod, h;
@@ -85,16 +83,10 @@ void pv_badges_feed(struct pv_badge_state *st, unsigned long ts, bool valid_ts,
 
         /* The profile reads the tables as they stand, which is why this must
          * be fed after they are updated: it wants this play included. */
-        a = pv_stats_find(PV_T_ARTIST, artist, PV_ROW_NONE);
-        if (a && a->count > st->top_artist)
-            st->top_artist = a->count;
+        if (artist && artist->count > st->top_artist)
+            st->top_artist = artist->count;
 
-        /* Scoped to that artist, so two different songs sharing a title are
-         * two firsts rather than one -- which is what this counter always
-         * meant to say. */
-        a = pv_stats_find(PV_T_TITLE, title,
-                          pv_stats_index(PV_T_ARTIST, a));
-        if (a && a->count == 1)
+        if (title && title->count == 1)
             st->uniq++;         /* first time this title has been heard */
 
         if (valid_ts && (ts % 86400UL) / 3600UL < 5)
@@ -140,7 +132,8 @@ void pv_badges_feed(struct pv_badge_state *st, unsigned long ts, bool valid_ts,
     if (st->day_secs > st->day_secs_max)
         st->day_secs_max = st->day_secs;
 
-    h = fnv1a_str(title);
+    /* The song's row, not its name: two songs sharing a title are two */
+    h = (unsigned)pv_stats_index(PV_T_TITLE, title);
     for (i = 0; i < st->daytrk_n; i++)
     {
         if (st->daytrk[i].hash == h)
