@@ -97,8 +97,8 @@ const UPSTREAM = {
   mm:["","Repeat mode"], mp:["","Playback status"],
   mv:["|D","Set briefly after the volume buttons are used",["timeout"]],
 
-  pm:["","Peak meter"], pL:["?[iP][iP][iP][iP]|s*","Left channel peak meter",["x","y","width","height"]],
-  pR:["?[iP][iP][iP][iP]|s*","Right channel peak meter",["x","y","width","height"]],
+  pm:["","Peak meter"], pL:["?[iPs]|[iP][iP][iP]s*","Left channel peak level: (vu) moves like a VU needle; x,y,width,height draws a bar",["x","y","width","height"]],
+  pR:["?[iPs]|[iP][iP][iP]s*","Right channel peak level: (vu) moves like a VU needle; x,y,width,height draws a bar",["x","y","width","height"]],
   pf:["","Full-width progress bar"],
   pb:["?[iP][iP][iP][iP]|s*","Track progress bar",["x","y","width","height"]],
   pv:["?[iP][iP][iP][iP]|s*","Volume bar",["x","y","width","height"]],

@@ -1416,6 +1416,26 @@ static int parse_progressbar_tag(struct skin_element* element,
     int setting_offset = 0;
     char *image_filename = NULL;
 
+    /* The number form of %pL and %pR keeps value.i: 1 for %pL(vu), the
+     * reading with VU ballistics, else 0. Their tag table entry lets a bar
+     * give fewer than four positions, so refuse that here. */
+    if (token->type == SKIN_TOKEN_PEAKMETER_LEFT ||
+        token->type == SKIN_TOKEN_PEAKMETER_RIGHT)
+    {
+        token->value.i = 0;
+        if (element->params_count == 0)
+            return 0;
+        if (param->type == STRING)
+        {
+            if (element->params_count != 1 ||
+                strcmp(get_param_text(element, 0), "vu"))
+                return WPS_ERROR_INVALID_PARAM;
+            token->value.i = 1;
+            return 0;
+        }
+        if (element->params_count < 4)
+            return WPS_ERROR_INVALID_PARAM;
+    }
     if (element->params_count == 0 &&
         element->tag->type != SKIN_TOKEN_PROGRESSBAR)
         return 0; /* nothing to do */

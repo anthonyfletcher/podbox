@@ -2082,10 +2082,17 @@ const char *get_token_value(struct gui_wps *gwps,
         case SKIN_TOKEN_PEAKMETER_RIGHT:
         {
             int left, right, val;
-            peak_meter_current_vals(&left, &right);
+            if (token->value.i) /* %pL(vu) */
+                peak_meter_vu_vals(&left, &right);
+            else
+                peak_meter_current_vals(&left, &right);
             val = token->type == SKIN_TOKEN_PEAKMETER_LEFT ?
                     left : right;
-            val = peak_meter_scale_value(val, limit==1 ? MAX_PEAK : limit);
+            /* Bare, or as %if's value with no scale, it reads 0..MAX_PEAK:
+             * the number the tag shows as text. */
+            if (limit == 1 || limit == TOKEN_VALUE_ONLY)
+                limit = MAX_PEAK;
+            val = peak_meter_scale_value(val, limit);
             numeric_ret = val;
             itoa_buf(buf, buf_size, numeric_ret);
             data->peak_meter_enabled = true;

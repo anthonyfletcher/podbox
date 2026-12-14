@@ -22,6 +22,8 @@
 #include "tag_table.h"
 
 #define BAR_PARAMS "?[iP][iP][iP][iP]|s*"
+/* a bar's, or the one word "vu" for the number with VU ballistics */
+#define PEAK_PARAMS "?[iPs]|[iP][iP][iP]s*"
 /* The tag definition table */
 static const struct tag_info legal_tags[] =
 {
@@ -148,8 +150,8 @@ static const struct tag_info legal_tags[] =
     TAG(SKIN_TOKEN_BUTTON_VOLUME,         "mv", "|D", SKIN_REFRESH_DYNAMIC),
 
     TAG(SKIN_TOKEN_PEAKMETER,             "pm", "", SKIN_REFRESH_PEAK_METER),
-    TAG(SKIN_TOKEN_PEAKMETER_LEFT,        "pL", BAR_PARAMS, SKIN_REFRESH_PEAK_METER),
-    TAG(SKIN_TOKEN_PEAKMETER_RIGHT,       "pR", BAR_PARAMS, SKIN_REFRESH_PEAK_METER),
+    TAG(SKIN_TOKEN_PEAKMETER_LEFT,        "pL", PEAK_PARAMS, SKIN_REFRESH_PEAK_METER),
+    TAG(SKIN_TOKEN_PEAKMETER_RIGHT,       "pR", PEAK_PARAMS, SKIN_REFRESH_PEAK_METER),
 
     TAG(SKIN_TOKEN_PLAYER_PROGRESSBAR,    "pf", "", SKIN_REFRESH_DYNAMIC|SKIN_REFRESH_PLAYER_PROGRESS),
     TAG(SKIN_TOKEN_PROGRESSBAR,           "pb" , BAR_PARAMS, SKIN_REFRESH_PLAYER_PROGRESS),

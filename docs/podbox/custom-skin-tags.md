@@ -77,6 +77,7 @@ preceding group repeats.
 | [`%QT` … `%Ql`](#changed-behaviour-the-q-tags-take-over-the-quickscreen) | changed: skin the quickscreen |
 | [`%Tl([seconds])`](#changed-behaviour-tl-means-any-recent-input) | changed: any recent input |
 | [`%ft(file, key)`](#changed-behaviour-ft-key-matching) | changed: key matching |
+| [`%pL(vu)`, `%pR(vu)`](#changed-behaviour-pl-and-pr-a-vu-reading) | changed: the peak level, moving like a VU needle |
 
 ---
 
@@ -1455,6 +1456,27 @@ value**. In practice this means:
 If you previously relied on `%ft` returning a value's leading space verbatim
 (e.g. reading a line whose value is a single space), that no longer works —
 compute spacing in the skin instead.
+
+---
+
+## Changed behaviour: `%pL` and `%pR`, a VU reading
+
+`%pL(vu)` and `%pR(vu)` are the left and right peak levels moving like a VU
+meter's needle: they rise to a new level in about 300 ms and fall back over
+about 1.5 s. Plain `%pL` is the loudest peak since the screen last drew, so a
+needle drawn from it jumps. The range is plain `%pL`'s, 0 to 32768 as text,
+on the scale set for the peak meter.
+
+```
+%?if(%pL(vu), >, 54, 6)<%xd(Red)|>    # light when the level passes 90%
+```
+
+The fourth argument of `%if` is the scale, and it is read in tenths: `6`
+scales the level to 0–60, and `600` to 0–6000. Leave it out and `%if`
+compares the 0–32768 the tag shows.
+
+The meters redraw 10 times a second, so a needle still moves in steps, but
+smaller ones.
 
 ---
 

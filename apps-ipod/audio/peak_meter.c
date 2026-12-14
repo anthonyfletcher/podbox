@@ -616,6 +616,52 @@ void peak_meter_current_vals(int *left, int *right)
     *right = right_level;
 }
 
+/* One step of a channel's VU ballistics. The factors are the share of the
+ * gap closed in 10 ms, in 1/65536: rising, a 65 ms time constant (99% in
+ * 300 ms); falling, 330 ms (99% in 1.5 s). */
+#define VU_RISE 9339
+#define VU_FALL 1956
+
+static int vu_step(int level, int target)
+{
+    int gap = target - level;
+    int move = gap * (gap > 0 ? VU_RISE : VU_FALL) / 65536;
+
+    if (move == 0 && gap != 0)
+        move = gap > 0 ? 1 : -1;
+    return level + move;
+}
+
+/* As peak_meter_current_vals(), but moving like a VU needle. The meters
+ * advance by the time since the last call, so any number of readers in one
+ * tick see the same values. */
+void peak_meter_vu_vals(int *left, int *right)
+{
+    static int vu_left, vu_right;
+    static long last_tick;
+    int target_l, target_r;
+    long steps = (current_tick - last_tick) * 100 / HZ;
+
+    peak_meter_current_vals(&target_l, &target_r);
+    if (steps > 0)
+    {
+        last_tick = current_tick;
+        if (steps > 100)
+        {
+            vu_left = target_l;
+            vu_right = target_r;
+            steps = 0;
+        }
+        while (steps-- > 0)
+        {
+            vu_left = vu_step(vu_left, target_l);
+            vu_right = vu_step(vu_right, target_r);
+        }
+    }
+    *left = vu_left;
+    *right = vu_right;
+}
+
 /**
  * Draws a peak meter in the specified size at the specified position.
  * @param int x - The x coordinate.
