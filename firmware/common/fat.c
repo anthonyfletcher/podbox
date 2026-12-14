@@ -267,6 +267,9 @@ static struct bpb
     uint8_t volume;   /* on which volume is this located (shortcut) */
 #endif
     uint8_t mounted;  /* true if volume is mounted, false otherwise */
+    /* a search read the whole FAT and found no free cluster: none is looked
+       for again until one is freed or the volume is mounted again */
+    uint8_t full;
 #ifdef HAVE_FAT16SUPPORT
     /* some functions are different for different FAT types */
     long BPB_FN_DECL(get_next_cluster, long);
@@ -949,7 +952,7 @@ static long find_free_cluster16(struct bpb *fat_bpb, long startcluster)
         unsigned long nr = (i + sector) % fat_bpb->fatsize;
         uint16_t *sec = cache_sector(fat_bpb, nr + fat_bpb->fatrgnstart);
         if (!sec)
-            break;
+            return -1; /* an error, not a full volume */
 
         for (unsigned long j = 0; j < CLUSTERS_PER_FAT16_SECTOR; j++)
         {
@@ -1015,7 +1018,10 @@ static int update_fat_entry16(struct bpb *fat_bpb, unsigned long entry,
     {
         /* being freed */
         if (curval != 0x0000)
+        {
             fat_bpb->fsinfo.freecount++;
+            fat_bpb->full = false;
+        }
     }
 
     DEBUGF("%lu free clusters\n", fat_bpb->fsinfo.freecount);
@@ -1074,6 +1080,11 @@ static void update_fsinfo32(struct bpb *fat_bpb)
         BYTES2INT32(fsinfo, FSINFO_SIGNATURE_T) != FSINFO_SIGNATURE_T_VAL)
         return;
 
+    /* dirtied only for a change, or every commit writes it again */
+    if (BYTES2INT32(fsinfo, FSINFO_FREECOUNT) == fat_bpb->fsinfo.freecount &&
+        BYTES2INT32(fsinfo, FSINFO_NEXTFREE) == fat_bpb->fsinfo.nextfree)
+        return;
+
     /* Update FSINFO */
     INT322BYTES(fsinfo, FSINFO_FREECOUNT, fat_bpb->fsinfo.freecount);
     INT322BYTES(fsinfo, FSINFO_NEXTFREE, fat_bpb->fsinfo.nextfree);
@@ -1120,7 +1131,7 @@ static long find_free_cluster32(struct bpb *fat_bpb, long startcluster)
         unsigned long nr = (i + sector) % fat_bpb->fatsize;
         uint32_t *sec = cache_sector(fat_bpb, nr + fat_bpb->fatrgnstart);
         if (!sec)
-            break;
+            return -1; /* an error, not a full volume */
 
         for (unsigned long j = 0; j < CLUSTERS_PER_FAT_SECTOR; j++)
         {
@@ -1184,7 +1195,10 @@ static int update_fat_entry32(struct bpb *fat_bpb, unsigned long entry,
     {
         /* being freed */
         if (curval & 0x0fffffff)
+        {
             fat_bpb->fsinfo.freecount++;
+            fat_bpb->full = false;
+        }
     }
 
     DEBUGF("%lu free clusters\n", fat_bpb->fsinfo.freecount);
@@ -1489,9 +1503,10 @@ static long next_write_cluster(struct bpb *fat_bpb, long oldcluster)
         long findstart = oldcluster > 0 ?
             oldcluster + 1 : (long)fat_bpb->fsinfo.nextfree;
 
-        cluster = find_free_cluster(fat_bpb, findstart);
+        /* else each write to a full volume reads the whole FAT again */
+        cluster = fat_bpb->full ? 0 : find_free_cluster(fat_bpb, findstart);
 
-        if (cluster)
+        if (cluster > 0)
         {
             /* create the cluster chain */
             if (oldcluster)
@@ -1501,11 +1516,17 @@ static long next_write_cluster(struct bpb *fat_bpb, long oldcluster)
         }
         else
         {
-        #ifdef TEST_FAT
-            if (fat_bpb->fsinfo.freecount > 0)
-                panicf("There is free space, but find_free_cluster() "
-                       "didn't find it!\n");
-        #endif
+            if (cluster == 0 && !fat_bpb->full) /* the whole FAT was read */
+            {
+            #ifdef TEST_FAT
+                if (fat_bpb->fsinfo.freecount > 0)
+                    panicf("There is free space, but find_free_cluster() "
+                           "didn't find it!\n");
+            #endif
+                fat_bpb->full = true;
+                fat_bpb->fsinfo.freecount = 0;
+            }
+            cluster = 0;
             DEBUGF("Disk full!\n");
         }
 
@@ -2105,19 +2126,23 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
     return 1;
 }
 
+/* 1 if the chain ended or reached a link outside the volume, 0 if reading or
+   writing the FAT failed after some clusters were freed, -1 if before. A
+   damaged link ends the walk: the clusters past it stay taken until a disk
+   check, rather than another file's being freed or a reserved entry
+   panicking. */
 static int free_cluster_chain(struct bpb *fat_bpb, long startcluster)
 {
-    for (long last = startcluster, next; last; last = next)
+    bool first = true;
+
+    for (long last = startcluster, next; last; last = next, first = false)
     {
+        if (!cluster_in_volume(fat_bpb, last))
+            break;
+
         next = get_next_cluster(fat_bpb, last);
-        int rc = update_fat_entry(fat_bpb, last, 0);
-        if (LIKELY(rc >= 0 && !startcluster))
-            continue;
-
-        if (rc < 0)
-            return startcluster ? -1 : 0;
-
-        startcluster = 0;
+        if (next < 0 || update_fat_entry(fat_bpb, last, 0) < 0)
+            return first ? -1 : 0;
     }
 
     return 1;
@@ -3217,6 +3242,7 @@ int fat_mount(IF_MV(int volume,) IF_MD(int drive,) unsigned long startsector)
 
     /* it worked */
     forget_seek_marks();
+    fat_bpb->full = false;
     fat_bpb->mounted = true;
 
     /* calculate freecount if unset */
