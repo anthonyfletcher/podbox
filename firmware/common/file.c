@@ -269,10 +269,12 @@ static int ftruncate_internal(struct filestr_desc *file, file_size_t size,
     /* else just change the cached file size */
 
     if (truncsize < cursize)
-    {
         *file->sizep = truncsize;
+
+    /* also with the size as it was: the chain was cut to it, and a stream
+       whose write failed rests past its end */
+    if (truncsize < cursize || write_now)
         handle_truncate(file, truncsize);
-    }
 
     /* if truncation was partially successful, it effectively destroyed
        everything after the truncation point; still, indicate failure
@@ -797,6 +799,15 @@ file_error:;
 
         if (rc > 0)
             return done;
+    }
+
+    if (write && rc < 0 &&
+        fat_query_sectornum(&file->stream.fatstr) >
+            filesize_sectors(sector_size, *file->sizep))
+    {
+        /* a write that failed may have taken clusters the size doesn't
+           count: the next sync or the close cuts the chain back to it */
+        fileobj_change_flags(&file->stream, FO_TRUNC, FO_TRUNC);
     }
 
     return rc;
