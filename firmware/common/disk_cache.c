@@ -97,9 +97,13 @@ struct mutex disk_cache_mutex SHAREDBSS_ATTR;
 #define DCE_NEXT(fce)  ((struct disk_cache_entry *)(fce)->node.next)
 #define NODE_DCE(node) ((struct disk_cache_entry *)(node))
 
-/* get the cache index from a pointer to a buffer */
+/* get the cache index from a pointer anywhere in a buffer, counted in bytes.
+   Trap: subtracting as pointers to whole buffers lets the compiler assume a
+   whole number of buffers between them, and GCC for ARM then takes any
+   pointer past the start of the last buffer for one beyond the cache. */
 #define DCIDX_FROM_BUF(buf) \
-    ((uint8_t (*)[DC_CACHE_BUFSIZE])(buf) - cache_buffer)
+    ((unsigned int)(((uintptr_t)(buf) - (uintptr_t)cache_buffer) \
+                    / DC_CACHE_BUFSIZE))
 
 #define DCIDX_FROM_DCE(dce) \
     ((dce) - cache_entry)
