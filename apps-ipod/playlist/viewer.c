@@ -109,6 +109,7 @@ struct playlist_buffer
 /* Global playlist viewer settings */
 struct playlist_viewer {
     const char *title;          /* Playlist Viewer list title                */
+    char title_buf[MAX_PATH];   /* A playlist file's name, without extension */
     struct playlist_info* playlist; /* Playlist being viewed                 */
     int num_tracks;             /* Number of tracks in playlist              */
     int *initial_selection;     /* The initially selected track              */
@@ -463,7 +464,12 @@ static bool playlist_viewer_init(struct playlist_viewer * viewer,
             dir = "/";
             file = filename+1;
         }
-        viewer->title = file;
+        /* Named as Now Playing names it: no ".m3u8" */
+        strlcpy(viewer->title_buf, file, sizeof(viewer->title_buf));
+        temp_ptr = strrchr(viewer->title_buf, '.');
+        if (temp_ptr && temp_ptr != viewer->title_buf)
+            *temp_ptr = '\0';
+        viewer->title = viewer->title_buf;
 
         if (require_index_buffer)
         {
