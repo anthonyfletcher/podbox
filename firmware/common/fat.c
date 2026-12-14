@@ -3234,6 +3234,18 @@ fat_error:
     return rc;
 }
 
+/* Writes the volume's cached FAT, FSInfo and directory sectors, as a close
+   does for its own (disk_commit.c) */
+int fat_commit(IF_MV_NONVOID(int volume))
+{
+    struct bpb * const fat_bpb = FAT_BPB(volume);
+    if (!fat_bpb)
+        return -1; /* not mounted */
+
+    cache_commit(fat_bpb);
+    return 0;
+}
+
 int fat_unmount(IF_MV_NONVOID(int volume))
 {
     struct bpb * const fat_bpb = FAT_BPB(volume);

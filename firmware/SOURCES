@@ -319,6 +319,7 @@ common/fat.c
 common/file.c
 common/file_internal.c
 common/disk.c
+common/disk_commit.c
 common/fileobj_mgr.c
 #endif /* PLATFORM_NATIVE */
 #ifdef HAVE_DIRCACHE

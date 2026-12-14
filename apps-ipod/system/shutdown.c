@@ -65,6 +65,8 @@
 #include "storage.h"
 #include "screens/system/card_screen.h"
 #endif
+#include "disk_commit.h"
+#include "system/debug_log.h"
 
 /* Long enough for a background pass to finish the file it is writing: the
  * slowest step between its checks is one cover decode. */
@@ -82,6 +84,7 @@ static bool session_checks_done = true;
 /* A reload the owner or a host asked for that could not start yet: tried
  * again from later events, no sooner than restart_next_try */
 static bool restart_owed = false;
+static const char *restart_reason = ""; /* for the log's line */
 static long restart_next_try;
 #define RESTART_RETRY (HZ * 5)
 #endif
@@ -126,7 +129,9 @@ static void sleep_flush(void)
     output_sound_save();
     book_resume_save();
     add_playbacklog(NULL);
+    debug_log(DEBUG_LOG_TASKS, "sleep: going to sleep");
     call_storage_idle_notifys(true);
+    disk_commit_all();
 }
 #endif
 
@@ -154,7 +159,7 @@ static bool clean_shutdown(enum shutdown_type sd_type,
 
         /* The passes first, as restart_firmware() does: one holds a database
          * search open, and the database waits for every search to close */
-        bg_task_halt(BG_HALT_TIMEOUT);
+        bool halted = bg_task_halt(BG_HALT_TIMEOUT);
 
         if (batt_safe)
         {
@@ -240,6 +245,17 @@ static bool clean_shutdown(enum shutdown_type sd_type,
             voice_wait();
         }
 
+        /* Not on an empty battery unless the disk is already awake, as the
+         * saves above */
+        if (batt_safe || storage_disk_is_active())
+        {
+            debug_log_sync(DEBUG_LOG_TASKS, "power: %s%s%s",
+                           sd_type == SHUTDOWN_REBOOT ? "restarting"
+                                                      : "switching off",
+                           halted ? "" : ", a background pass not stopped",
+                           batt_safe ? "" : ", battery empty");
+            disk_commit_all();
+        }
         shutdown_hw(sd_type);
     }
     return false;
@@ -369,6 +385,11 @@ static bool restart_firmware(void)
     }
     audio_hard_stop();
     usb_enable(false);
+    /* The held log lines, the line saying why, then the disk cache: a reload
+     * drops all three */
+    call_storage_idle_notifys(true);
+    debug_log_sync(DEBUG_LOG_TASKS, "reload: %s", restart_reason);
+    disk_commit_all();
     rolo_load(BOOTDIR "/" BOOTFILE);
     bg_task_resume();
     if (usb_inserted())
@@ -400,6 +421,7 @@ static void restart_if_database_replaced(void)
     {
         seen = true;
         restart_owed = true;
+        restart_reason = "the computer changed the database";
     }
 }
 
@@ -673,6 +695,7 @@ void check_bootfile(bool do_rolo)
     if (restart)
     {
         restart_owed = true;
+        restart_reason = "the firmware file changed";
         restart_next_try = current_tick;
         restart_when_ready();
         if (restart_owed)               /* it reloads once the database is */
