@@ -169,6 +169,40 @@ static FORCE_INLINE int storage_event_send(unsigned int route, long id,
 }
 #endif /* ndef CONFIG_STORAGE_MULTI */
 
+#if defined(USING_STORAGE_CALLBACK) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+static void (*soon_func)(void);
+static long soon_tick;
+
+void register_storage_idle_func_soon(void (*function)(void))
+{
+    register_storage_idle_func(function);
+    soon_tick = current_tick + HZ * 3 / 2;
+    soon_func = function;
+}
+
+/* nothing to spin up, as on an iFlash */
+static bool storage_is_flash(void)
+{
+#if CONFIG_STORAGE_HAS(ATA)
+    return ata_disk_isssd();
+#else
+    return true;
+#endif
+}
+
+/* Taken off the idle list before it runs, so a call meanwhile is not lost,
+ * and without call_storage_idle_notifys()'s 30 s hold on the others */
+static void storage_run_soon(bool usb_mode)
+{
+    void (*function)(void) = soon_func;
+    if (!function || TIME_BEFORE(current_tick, soon_tick))
+        return;
+    soon_func = NULL;
+    if (!usb_mode && (storage_disk_is_active() || storage_is_flash()))
+        unregister_storage_idle_func(function, true);
+}
+#endif
+
 static void NORETURN_ATTR storage_thread(void)
 {
     unsigned int bdcast = CONFIG_STORAGE_MASK;
@@ -182,6 +216,9 @@ static void NORETURN_ATTR storage_thread(void)
         switch (ev.id)
         {
         case SYS_TIMEOUT:;
+#if defined(USING_STORAGE_CALLBACK) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
+            storage_run_soon(usb_mode);
+#endif
             /* drivers hold their bit low when they want to
                sleep and keep it high otherwise */
             unsigned int trig = 0;

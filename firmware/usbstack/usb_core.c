@@ -581,6 +581,9 @@ bool usb_core_storage_pending(void)
 void usb_core_exit(void)
 {
     usb_core_do_set_config(0);
+    /* The disk goes back even with a bus reset pending, which made the
+     * SET_CONFIG(0) above keep it for the host */
+    usb_release_exclusive_storage();
 #ifdef USB_ENABLE_AUDIO
     usb_audio_host_gone();
 #endif
@@ -588,6 +591,12 @@ void usb_core_exit(void)
         usb_drv_exit();
         initialized = false;
     }
+    /* usb_thread drops a reset's deferred notify once the cable is out.
+     * Left set, the flag discards every SETUP of the next connection. */
+    bus_reset_pending = false;
+    have_pending_request = false;
+    control_cancelled = false;
+    set_ep0_state(EP0_READY);
     usb_state = DEFAULT;
 #ifdef HAVE_USB_CHARGING_ENABLE
 #ifdef HAVE_USB_CHARGER_DETECTION

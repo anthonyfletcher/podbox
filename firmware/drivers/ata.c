@@ -304,18 +304,54 @@ int ata_flush(void)
 {
     if (ata_state >= ATA_SPINUP) {
         mutex_lock(&ata_mutex);
-        ata_perform_flush_cache();
+        /* Read again under the lock: a drive gone to standby meanwhile has
+         * nothing to flush, and the command would spin it up behind the
+         * driver's back */
+        if (ata_state == ATA_ON)
+            ata_perform_flush_cache();
         mutex_unlock(&ata_mutex);
     }
     return 0;
 }
 
+/* BSY clear without DRQ is a refusal only with ERR or DF. Otherwise the
+ * drive has 10-20 ms from that look to raise BSY or DRQ, and a BSY up again
+ * right after it cleared is taken this many times */
+#define DRQ_WAIT_TICKS 2
+#define DRQ_BSY_AGAIN  8
+
 static ICODE_ATTR int wait_for_start_of_transfer(void)
 {
-    if (!wait_for_bsy())
-        return 0;
+    long timeout = 0;
+    bool waiting = false;
+    int again = 0;
 
-    return (ATA_IN8(ATA_ALT_STATUS) & (STATUS_BSY|STATUS_DRQ)) == STATUS_DRQ;
+    while (wait_for_bsy())
+    {
+        const int status = ATA_IN8(ATA_ALT_STATUS);
+
+        if (status & STATUS_BSY)
+        {
+            if (++again > DRQ_BSY_AGAIN)
+                break;
+            continue;
+        }
+        if (status & STATUS_DRQ)
+            return 1;
+        if (status & (STATUS_ERR|STATUS_DF))
+            break;
+
+        if (!waiting)
+        {
+            waiting = true;
+            timeout = current_tick + DRQ_WAIT_TICKS;
+        }
+        else if (!TIME_BEFORE(current_tick, timeout))
+            break;
+        yield();
+    }
+
+    return 0;
 }
 
 static ICODE_ATTR int wait_for_end_of_transfer(void)
@@ -325,6 +361,21 @@ static ICODE_ATTR int wait_for_end_of_transfer(void)
     return (ATA_IN8(ATA_ALT_STATUS) &
             (STATUS_BSY|STATUS_RDY|STATUS_DF|STATUS_DRQ|STATUS_ERR))
            == STATUS_RDY;
+}
+
+/* After a block written by PIO, a flash drive behind a bridge (one sector to
+ * a block) shows its next status a microsecond or two late, and a look
+ * before that reads as a refusal. 10 us is Linux's wait at this point */
+#define PIO_WRITE_SETTLE_USEC 10
+
+static inline void pio_write_settle(void)
+{
+#ifdef USEC_TIMER
+    const unsigned long begun = USEC_TIMER;
+    while (USEC_TIMER - begun < PIO_WRITE_SETTLE_USEC);
+#else
+    (void)ATA_IN8(ATA_ALT_STATUS); /* the one cycle ATA asks for */
+#endif
 }
 
 #if (CONFIG_LED == LED_REAL)
@@ -439,14 +490,17 @@ static int ata_transfer_sectors(uint64_t start,
 
     logf("ata XFER (%d) %d @ %llu", write, incount, start);
 
-    timeout = current_tick + READWRITE_TIMEOUT;
-
     ATA_OUT8(ATA_SELECT, ata_device);
     if (!wait_for_rdy())
     {
         ret = -3;
         goto error;
     }
+
+    /* Started after the wait for RDY, which may take 10 s: started before
+     * it, the window can close before the first try and 0 is returned for
+     * a transfer that never ran */
+    timeout = current_tick + READWRITE_TIMEOUT;
 
  retry:
     buf = inbuf;
@@ -561,8 +615,10 @@ static int ata_transfer_sectors(uint64_t start,
 
                 wordcount = sectors * log_sector_size / 2;
 
-                if (write)
+                if (write) {
                     copy_write_sectors(buf, wordcount);
+                    pio_write_settle();
+                }
                 else
                     copy_read_sectors(buf, wordcount);
 
