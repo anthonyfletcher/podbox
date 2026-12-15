@@ -41,6 +41,8 @@ DEFINES = -DSIMULATOR $(call build_var,TARGET) \
 # config.h sets UNICODE32 only from MEMORYSIZE, which only tools/configure
 # passes. Without it a path holding a character past U+FFFF cannot be opened.
 DEFINES += -DUNICODE32
+# The player composes tags to NFC, so genres here must match its.
+DEFINES += -DHAVE_UTF8_NORMALIZE
 
 INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
            $(subst $$(FIRMDIR),$(FIRM),$(call build_var,TARGET_INC)) \
@@ -69,6 +71,7 @@ SRC := soundscan.c lc.c stubs.c \
        $(FIRM)/common/strmemccpy.c \
        $(FIRM)/common/strcasestr.c \
        $(FIRM)/common/unicode.c \
+       $(FIRM)/common/nfc.c \
        $(FIRM)/common/crc32.c \
        $(FIRM)/common/itoa_buf.c \
 
