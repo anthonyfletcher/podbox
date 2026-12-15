@@ -551,6 +551,7 @@ void usb_iap2_control_reset(void)
     memset(&queue, 0, sizeof(queue));
     car_receives_n = 0;
     now_playing = false;
+    rate_wanted = 0;
     n_controls = 0;
     memset(last_report_id, 0, sizeof(last_report_id));
     /* The switch pauses, under the unplug setting: the track would
