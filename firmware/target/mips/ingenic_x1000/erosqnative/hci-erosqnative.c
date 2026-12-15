@@ -24,6 +24,7 @@
 #include "devicedata.h"
 #include "esp_bluedroid_hci.h"
 #include "esp_bt_main.h"
+#include "esp_log.h"
 #include "gpio-ingenic.h"
 #include "kernel.h"
 #include "logf.h"
@@ -130,7 +131,12 @@ void hci_send_uart(uint8_t *data, uint16_t len) {
         gpio_set_level(GPIO_HOST_WAKE_BT, 1);
         sleep(1); /* chip wake-up takes a few ms */
     }
-    uart_tx(PORT_UART0, data, len);
+    /* A chip holding CTS off costs this packet, and Bluedroid then times
+     * the command out, rather than stopping the stack's thread for good */
+    if (!uart_tx_timeout(PORT_UART0, data, len, HZ))
+        bt_log("hci: send stalled, %u bytes from %02x %02x %02x",
+               (unsigned)len, data[0], len > 1 ? data[1] : 0,
+               len > 2 ? data[2] : 0);
 }
 
 static volatile bool hci_stopping;
@@ -296,6 +302,8 @@ static const char *hci_csr_start(int psr_fd, uint8_t *buf)
     uart_set_flow_control(PORT_UART0, false);
     uart_set_parity(PORT_UART0, UART_PARITY_EVEN);
     gpio_set_function(GPIO_PB(26), GPIOF_DEVICE(0));
+    /* The radio's supply switch, the stock kernel's GPIO_BT_PWR regulator */
+    gpio_set_level(GPIO_BT_PWR, 1);
     sleep(HZ / 100 + 1);
     gpio_set_level(GPIO_BT_REG_ON_HW1, 1);
     sleep(HZ / 10);
@@ -465,6 +473,7 @@ void bt_hci_disable(void)
      * HOST_WAKE_BT on 4 */
     if (hci_is_csr()) {
         gpio_set_level(GPIO_BT_REG_ON_HW1, 0);
+        gpio_set_level(GPIO_BT_PWR, 0);
     } else {
         gpio_set_level(GPIO_HOST_WAKE_BT, 0);
         gpio_set_level(GPIO_BT_REG_ON_HW4, 0);

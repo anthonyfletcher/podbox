@@ -274,5 +274,11 @@ const char *csr_bcsp_psload(int fd)
             break;
         line = end + 1;
     }
+    /* The stock file lets the chip deep sleep and signal the host on its
+     * PIO3 before it sends; nothing here answers that signal, so keep it
+     * awake and drop the signal */
+    if (!load_line("&0229 = 0000")
+        || !load_line("&01c7 = 0000 03e8 0005 0020"))
+        return failed("sleep keys refused");
     return bccmd_set(VARID_WARM_RESET, NULL, 0) ? NULL : failed("reset");
 }
