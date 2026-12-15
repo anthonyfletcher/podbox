@@ -171,7 +171,8 @@ static void read_preset_files(void)
         int i;
 
         if ((info.attribute & ATTR_DIRECTORY) || len < 5 || len - 4 >= PRESET_NAME_MAX
-            || strcasecmp(entry->d_name + len - 4, ".cfg"))
+            || strcasecmp(entry->d_name + len - 4, ".cfg")
+            || (entry->d_name[0] == '.' && entry->d_name[1] == '_'))
             continue;
         strmemccpy(name, entry->d_name, len - 3);
         for (i = preset_file_count; i > 0

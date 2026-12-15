@@ -63,7 +63,8 @@ static void read_profiles(void)
 
         if ((info.attribute & ATTR_DIRECTORY) || len < 5
             || len - 4 >= NAME_MAX_LEN
-            || strcasecmp(entry->d_name + len - 4, ".cfg"))
+            || strcasecmp(entry->d_name + len - 4, ".cfg")
+            || (entry->d_name[0] == '.' && entry->d_name[1] == '_'))
             continue;
         strmemccpy(name, entry->d_name, len - 3);
         for (i = count; i > 0 && strcasecmp(names[i - 1], name) > 0; i--)

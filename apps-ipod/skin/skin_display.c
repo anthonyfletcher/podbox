@@ -645,14 +645,14 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
         if (flags&HORIZONTAL)
         {
             w = img->bm.width;
-            xoff = width * end / length;
+            xoff = (int)((uint64_t)width * end / length);
             if (flags&INVERTFILL)
                 xoff = width - xoff;
         }
         else
         {
             h = img->bm.height;
-            yoff = height * end / length;
+            yoff = (int)((uint64_t)height * end / length);
             if (flags&INVERTFILL)
                 yoff = height - yoff;
         }

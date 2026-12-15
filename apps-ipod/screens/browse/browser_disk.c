@@ -434,6 +434,10 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
             (info.attribute & ATTR_HIDDEN))) {
             continue;
         }
+        /* macOS's AppleDouble files, even with all shown: a folder inserted
+         * as a playlist is read with SHOW_ALL */
+        if (entry->d_name[0] == '.' && entry->d_name[1] == '_')
+            continue;
 
         if (*c->dirfilter == SHOW_PLUGINS && (dptr->attr & ATTR_DIRECTORY) &&
             (dptr->attr &

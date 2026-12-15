@@ -970,7 +970,9 @@ static int repeat_offered(void)
 static bool is_playlist_file(const char *name)
 {
     const char *ext = strrchr(name, '.');
-    return ext && (!strcasecmp(ext, ".m3u") || !strcasecmp(ext, ".m3u8"));
+    /* not macOS's AppleDouble "._" beside each one Finder copied */
+    return ext && !(name[0] == '.' && name[1] == '_')
+           && (!strcasecmp(ext, ".m3u") || !strcasecmp(ext, ".m3u8"));
 }
 
 /* Counts the catalogue's playlists, stopping at the nth (from 1) and copying

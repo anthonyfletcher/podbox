@@ -227,7 +227,7 @@ static void plpct_estimate(const struct mp3entry *id3, unsigned long elapsed_ms,
 {
     unsigned long frac = 0;  /* 0..1000 through the current track */
     if (id3->length)
-        frac = MIN(1000UL, 1000UL * elapsed_ms / id3->length);
+        frac = MIN(1000UL, (unsigned long)(1000ULL * elapsed_ms / id3->length));
     *elapsed_s = (unsigned long)(index - 1) * 1000 + frac;
     *total_s   = (unsigned long)amount * 1000;
 }
@@ -583,9 +583,10 @@ const char *get_id3_token(struct wps_token *token, struct mp3entry *id3,
                 {
                     if (limit == TOKEN_VALUE_ONLY)
                         limit = 100; /* make it a percentage */
-                    *intval = limit * elapsed / length + 1;
+                    *intval = (uint64_t)limit * elapsed / length + 1;
                 }
-                snprintf(buf, buf_size, "%lu", 100 * elapsed / length);
+                snprintf(buf, buf_size, "%lu",
+                         (unsigned long)(100ULL * elapsed / length));
                 return buf;
 
             case SKIN_TOKEN_PLAYLIST_ELAPSED_PERCENT:

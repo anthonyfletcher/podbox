@@ -421,6 +421,15 @@ static int sync_control_unlocked(struct playlist_info* playlist)
     return playlist->control_fd >= 0 ? fsync(playlist->control_fd) : 0;
 }
 
+/* An order's line, a shuffle or unshuffle, synced at once in a list already
+ * started; one about to start is synced by playlist_start(). Unsynced, a
+ * reset resumes the list in its old order, the Shuffle setting changed. */
+static void sync_order_unlocked(struct playlist_info* playlist)
+{
+    if (playlist->started)
+        sync_control_unlocked(playlist);
+}
+
 static int update_control_unlocked(struct playlist_info* playlist,
                                    enum playlist_command command, int i1, int i2,
                                    const char* s1, const char* s2, int *seekpos)
@@ -1234,6 +1243,10 @@ static int create_and_play_dir(int direction, bool play_last)
     {
         browser_disk_build_playlist(browser_get_context(), 0);
 
+        /* Before its shuffle: it plays on with no playlist_start() to sync
+         * the order's line */
+        current_playlist.started = true;
+
         if (global_settings.playlist_shuffle)
              playlist_shuffle(0, -1);
 
@@ -1241,8 +1254,6 @@ static int create_and_play_dir(int direction, bool play_last)
             index = current_playlist.amount - 1;
         else
             index = 0;
-
-        current_playlist.started = true;
     }
 
     /* we've overwritten the dircache when getting the next/previous dir,
@@ -1673,6 +1684,7 @@ static int randomise_playlist_unlocked(struct playlist_info* playlist,
     {
         update_control_unlocked(playlist, PLAYLIST_COMMAND_SHUFFLE, seed,
             playlist->first_index, NULL, NULL, NULL);
+        sync_order_unlocked(playlist);
     }
 
     /* A fixed seed leaves rand() repeating its sequence for every user */
@@ -1740,6 +1752,7 @@ static int sort_playlist_unlocked(struct playlist_info* playlist,
         playlist->first_index = 0;
         update_control_unlocked(playlist, PLAYLIST_COMMAND_UNSHUFFLE,
             playlist->first_index, -1, NULL, NULL, NULL);
+        sync_order_unlocked(playlist);
     }
 
     return 0;
@@ -3051,6 +3064,10 @@ static int move_track_unlocked(struct playlist_info* playlist, int index,
                                             new_index, queue, -1);
     if (result == -1)
         goto out;
+    /* Synced, as remove_track_unlocked() syncs the delete's line: unsynced,
+     * a reset resumes the list without the track, or from its top if it was
+     * the one playing */
+    sync_control_unlocked(playlist);
 
     if (current)
     {

@@ -409,7 +409,10 @@ static struct mutex playback_log_mutex SHAREDBSS_ATTR;
 
 #define SCROBBLER_LOG_PATH   "/.scrobbler.log"
 #define SCROBBLER_TIMELESS   ""
-#define SCROBBLER_LISTENED_PCT 50   /* played >= this % of a track => rating 'L' */
+/* Last.fm's rule for a play, rating 'L': a track over 30 s, played to half
+ * its length or to 4 minutes, whichever comes first */
+#define SCROBBLER_MIN_LENGTH_MS 30000
+#define SCROBBLER_LISTENED_MS   240000
 #define SCROBBLER_UNTAGGED     "<UNTAGGED>"
 
 /* The files a play is written to, a bit (1 << mode) each. Last.fm writes
@@ -467,8 +470,9 @@ static int format_playbacklog(char *buf, size_t sz, struct mp3entry *id3,
 {
     if (mode == PLAYBACK_LOG_LASTFM)
     {
-        char rating = (id3->elapsed >= id3->length / 100 * SCROBBLER_LISTENED_PCT)
-                      ? 'L' : 'S';
+        unsigned long need = MIN(id3->length / 2, SCROBBLER_LISTENED_MS);
+        char rating = (id3->length > SCROBBLER_MIN_LENGTH_MS
+                       && id3->elapsed >= need) ? 'L' : 'S';
         const char *artist = (id3->artist && id3->artist[0]) ? id3->artist
                                                              : id3->albumartist;
         const char *slash = strrchr(id3->path, '/');
@@ -4191,6 +4195,12 @@ static void audio_stop_playback(bool allow_fade)
      * one album, not a special case. */
     halt_decoding_track(true);
     pcmbuf_play_stop();
+
+    /* The codec marks a track's end automatic as it decodes it, seconds
+     * before the end sounds: a stop then, short of the playlist's end, cuts
+     * the track short, and must not count it as played through */
+    if (filling != STATE_ENDED)
+        track_event_flags &= ~TEF_AUTO_SKIP;
 
     /* Save resume information  - "filling" might have been set to
        "STATE_ENDED" by caller in order to facilitate end of playlist */
