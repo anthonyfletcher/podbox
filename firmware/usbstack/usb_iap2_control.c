@@ -424,6 +424,7 @@ static struct
     int n, rec, xfer;       /* playlists; the next record, the next tracks */
     uint32_t mask;          /* the item properties the car asked for */
     char rev[24];           /* the revision once all is sent */
+    char held[24];          /* the car's, when it holds these tracks */
 } lib;
 enum { LS_IDLE, LS_ASK, LS_ASKED, LS_RECORDS, LS_TRACKS };
 /* Each playlist's transfer, named in its record */
@@ -837,7 +838,7 @@ static void library_kept(void)
     if (!msg_start(LIBRARY_UPDATE))
         return;
     param_str(0, LIBRARY_ID);
-    param_str(1, lib.rev);
+    param_str(1, lib.held);
     param_u8(7, 100);
     msg_send();
 }
@@ -934,8 +935,10 @@ static void library_start(uint32_t revision, uint32_t mask,
     snprintf(lib.rev, sizeof(lib.rev), "%s.%lu", tracks,
              (unsigned long)current_tick);
     if (car_revision && !strncmp(car_revision, tracks, n) &&
-        (car_revision[n] == '\0' || car_revision[n] == '.'))
+        (car_revision[n] == '\0' || car_revision[n] == '.') &&
+        strlen(car_revision) < sizeof(lib.held))
     {
+        strcpy(lib.held, car_revision);
         owe(OWE_LIBRARY_KEPT, 0);
         lists_start();
         return;
