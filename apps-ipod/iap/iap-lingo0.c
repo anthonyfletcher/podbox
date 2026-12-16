@@ -872,8 +872,10 @@ void iap_handlepkt_mode0(const unsigned int len, const unsigned char *buf)
                 iap_send_tx();
             }
 #endif
-            /* A Display Remote packet: only to one that speaks it */
-            if (DEVICE_LINGO_SUPPORTED(0x03))
+            /* A Display Remote packet, unasked: only to one that speaks it
+             * and identified by IdentifyDeviceLingoes. An IDPS accessory
+             * (a Kokkia i10s) starts identifying again 1.3 s after it. */
+            if (DEVICE_LINGO_SUPPORTED(0x03) && !device.identified_by_idps)
                 iap_set_remote_volume();
 
             break;
