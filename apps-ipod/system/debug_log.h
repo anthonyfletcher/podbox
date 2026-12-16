@@ -48,8 +48,9 @@ void debug_log(enum debug_log_id id, const char *fmt, ...)
     ATTRIBUTE_PRINTF(2, 3);
 
 /* As debug_log(), but on disk before it returns, below whatever was held:
- * for the line before a step that might not come back. */
-void debug_log_sync(enum debug_log_id id, const char *fmt, ...)
+ * for the line before a step that might not come back. False when the
+ * write failed. */
+bool debug_log_sync(enum debug_log_id id, const char *fmt, ...)
     ATTRIBUTE_PRINTF(2, 3);
 
 /* True if this log is currently enabled -- for skipping work that exists

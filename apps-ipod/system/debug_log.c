@@ -454,20 +454,22 @@ static void end_repeats(enum debug_log_id id, int fd)
 
 /* With the log's lock held; below the held lines, so the file stays in
  * order */
-static void write_through_locked(enum debug_log_id id, const char *note,
+static bool write_through_locked(enum debug_log_id id, const char *note,
                                  int note_len, const char *line, int len)
 {
     int fd = open_locked(id);
+    bool ok = true;
 
     if (fd < 0)
-        return;
+        return false;
     if (log_info[id].held)
         flush_into(id, fd);
-    if (note_len)
-        write(fd, note, note_len);
-    if (len)
-        write(fd, line, len);
+    if (note_len && write(fd, note, note_len) != note_len)
+        ok = false;
+    if (len && write(fd, line, len) != len)
+        ok = false;
     close(fd);
+    return ok;
 }
 
 /* With the log's lock held */
@@ -486,12 +488,14 @@ static void hold_locked(enum debug_log_id id, const char *line, int len)
     }
 }
 
-/* One formatted line, written through or held */
-static void log_put(enum debug_log_id id, const char *line, int len,
+/* One formatted line, written through or held; false when a write
+ * through failed */
+static bool log_put(enum debug_log_id id, const char *line, int len,
                     bool sync)
 {
     char note[96];
     int note_len;
+    bool ok = true;
 
     mutex_lock(&logs[id].lock);
     if (repeat_check(id, line, len, note, sizeof note, &note_len))
@@ -500,7 +504,7 @@ static void log_put(enum debug_log_id id, const char *line, int len,
     if (sync || !log_info[id].held)
     {
         if (note_len || len)
-            write_through_locked(id, note, note_len, line, len);
+            ok = write_through_locked(id, note, note_len, line, len);
     }
     else
     {
@@ -510,22 +514,23 @@ static void log_put(enum debug_log_id id, const char *line, int len,
             hold_locked(id, line, len);
     }
     mutex_unlock(&logs[id].lock);
+    return ok;
 }
 
-void debug_log_sync(enum debug_log_id id, const char *fmt, ...)
+bool debug_log_sync(enum debug_log_id id, const char *fmt, ...)
 {
     char line[256];
     int len;
     va_list ap;
 
     if (!ready || !debug_log_enabled(id))
-        return;
+        return true;
     va_start(ap, fmt);
     len = format_line(line, sizeof line, fmt, ap);
     va_end(ap);
     if (len < 0)
-        return;
-    log_put(id, line, len, true);
+        return true;
+    return log_put(id, line, len, true);
 }
 
 void debug_log(enum debug_log_id id, const char *fmt, ...)
@@ -549,62 +554,68 @@ void debug_log_take_fat_reports(void)
 {
     struct fat_report r;
     unsigned int dropped;
+    bool ok = true;
 
-    /* At most a ring's worth: on a failing card each line written adds
-     * reports as fast as they are taken */
-    for (int n = 0; n < FAT_REPORT_HELD && fat_report_take(&r, &dropped);
-         n++)
+    /* At most a ring's worth, and none after a line fails to write: on a
+     * failing card each line written adds reports as fast as they are
+     * taken, and each failed write waits out the driver's retries */
+    for (int n = 0;
+         ok && n < FAT_REPORT_HELD && fat_report_take(&r, &dropped); n++)
     {
         switch (r.what)
         {
         case FAT_REPORT_READ:
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: sector %lu would not read (error %ld)"
-                           " at [%ld]", r.a, r.b, r.tick);
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: sector %lu would not read (error %ld)"
+                                " at [%ld]", r.a, r.b, r.tick);
             break;
         case FAT_REPORT_DIRENTRIES:
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: a file's folder entries only partly cleared"
-                           " (folder at cluster %lu, entry %ld) at [%ld]",
-                           r.a, r.b, r.tick);
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: a file's folder entries only partly"
+                                " cleared (folder at cluster %lu, entry %ld)"
+                                " at [%ld]",
+                                r.a, r.b, r.tick);
             break;
         case FAT_REPORT_ATA_READ:
         case FAT_REPORT_ATA_WRITE:
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: card %s of %ld sectors at %lu failed"
-                           " (error %ld) at [%ld]",
-                           r.what == FAT_REPORT_ATA_WRITE ? "write" : "read",
-                           r.c, r.a, r.b, r.tick);
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: card %s of %ld sectors at %lu failed"
+                                " (error %ld) at [%ld]",
+                                r.what == FAT_REPORT_ATA_WRITE ? "write"
+                                                               : "read",
+                                r.c, r.a, r.b, r.tick);
             break;
         case FAT_REPORT_ATA_RETRIED:
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: retried a sector at a time from %lu: %s"
-                           " (%ld) at [%ld]", r.a,
-                           r.b ? "still failed" : "went through", r.b,
-                           r.tick);
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: retried a sector at a time from %lu: %s"
+                                " (%ld) at [%ld]", r.a,
+                                r.b ? "still failed" : "went through", r.b,
+                                r.tick);
             break;
         case FAT_REPORT_ATA_RESET:
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: card reset: %s (%ld) at [%ld]",
-                           r.b == 0 ? "soft reset" :
-                           r.b == 1 ? "hard reset" : "failed",
-                           r.b, r.tick);
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: card reset: %s (%ld) at [%ld]",
+                                r.b == 0 ? "soft reset" :
+                                r.b == 1 ? "hard reset" : "failed",
+                                r.b, r.tick);
             break;
         case FAT_REPORT_ATA_FLUSH:
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: card would not save its cache (error %ld),"
-                           " kept powered, at [%ld]", r.b, r.tick);
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: card would not save its cache"
+                                " (error %ld), kept powered, at [%ld]",
+                                r.b, r.tick);
             break;
         case FAT_REPORT_ATA_POWER:
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: card powered off and on again to answer:"
-                           " %s (%ld) at [%ld]",
-                           r.b ? "still no answer" : "answered", r.b, r.tick);
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: card powered off and on again to answer:"
+                                " %s (%ld) at [%ld]",
+                                r.b ? "still no answer" : "answered", r.b,
+                                r.tick);
             break;
         }
-        if (dropped)
-            debug_log_sync(DEBUG_LOG_TASKS,
-                           "disk: %u more not kept", dropped);
+        if (ok && dropped)
+            ok = debug_log_sync(DEBUG_LOG_TASKS,
+                                "disk: %u more not kept", dropped);
     }
 }
 
