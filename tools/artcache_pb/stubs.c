@@ -41,6 +41,7 @@
 #include "database/tagcache.h"
 #include "database/sound_index.h"
 #include "metadata/art_cache.h"
+#include "draw/screen_access.h"
 #include "viewers/text_viewer/txt_source.h"
 #include "viewers/text_viewer/ts_io_core.h"
 #include "artcache_pb.h"
@@ -49,6 +50,10 @@ struct user_settings global_settings;
 
 /* tagcache.c reads one phrase, on a path of the thread this tool replaces */
 unsigned char *language_strings[LANG_LAST_INDEX_IN_ARRAY];
+
+/* color.c, linked for the palette extractor's colour arithmetic: its colour
+ * parsing reads the screens, which the tool never calls */
+struct screen screens[NB_SCREENS];
 
 /* ---- progress ---------------------------------------------------------- *
  *

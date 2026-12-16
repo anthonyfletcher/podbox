@@ -59,6 +59,8 @@ SRC := artcache_pb.c stubs.c \
        $(APPS)/draw/webp_load.c \
        $(APPS)/draw/resize.c \
        $(APPS)/draw/bmp.c \
+       $(APPS)/draw/palette_extract.c \
+       $(APPS)/draw/color.c \
        $(APPS)/draw/img_filter.c \
        $(APPS)/files/byte_stream.c \
        $(APPS)/files/inflate.c \

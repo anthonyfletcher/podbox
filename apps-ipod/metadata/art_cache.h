@@ -12,6 +12,7 @@
 #include "system/bg_task.h"
 #include "draw/img_filter.h"  /* struct img_filter, the caller-supplied chain */
 #include "art_sizes.h"       /* enum art_layout, named by the file header */
+#include "draw/palette_extract.h" /* struct found_palette */
 
 struct bitmap;
 
@@ -195,6 +196,13 @@ unsigned int art_cache_dir_hash(const char *dir);
  * the RAM database does not hold, its own folder's. 0 for a path with no
  * folder. */
 unsigned int art_cache_track_key(const char *path);
+
+/* The palette of the coverflow thumbnail under 'key', worked out when the
+ * thumbnail was made: no disk, any thread. False when there is none here;
+ * *known then says whether that means the key has no art, every thumbnail's
+ * palette being kept, or only that this one is not kept yet. */
+bool art_cache_palette(unsigned int key, struct found_palette *out,
+                       bool *known);
 bool art_cache_lookup_hash(unsigned int dir_hash, int size_index,
                            char *out, int out_len, bool *is_fallback);
 

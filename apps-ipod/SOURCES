@@ -98,6 +98,7 @@ draw/img_filter.c
 draw/img_filter_arm.S
 #endif
 draw/line.c
+draw/palette_extract.c
 draw/progress_bar.c
 draw/round_rect.c
 draw/screen_access.c

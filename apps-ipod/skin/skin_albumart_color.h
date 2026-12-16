@@ -118,8 +118,9 @@ struct screen_palette
 void dynamic_colors_screen(struct screen_palette *c);
 
 /* The same pair worked out from the art the cache keeps under `hash` (an
- * album's cover, a person's picture), whatever is playing: one small
- * thumbnail read. False when the cache has none. UI thread only. */
+ * album's cover, a person's picture), whatever is playing: kept by the
+ * cache, or else one small thumbnail read. False when the cache has none.
+ * UI thread only. */
 bool dynamic_colors_palette_of(unsigned int hash, unsigned int *dominant,
                                unsigned int *vivid);
 

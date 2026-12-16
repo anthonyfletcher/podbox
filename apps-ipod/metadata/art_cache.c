@@ -24,6 +24,7 @@
  * Parts, in order:
  *   - the sizes, names and counts the screens ask for
  *   - reading a thumbnail (.aat), and finding one by folder
+ *   - the palettes: each coverflow thumbnail's colours, kept
  *   - purging, orphans and the format version
  *   - the folder table and the stamp file
  *   - making thumbnails: decode, scale, write, placeholders
@@ -73,6 +74,7 @@
 #include "lcd.h"
 #include "draw/bmp.h"
 #include "draw/img_filter.h"
+#include "draw/palette_extract.h"   /* each cover's colours */
 #include "bitmaps/podboxnoart.h" /* shared "no art" placeholder for aa_ensure_fallback */
 #include "draw/image_load.h"
 #include "draw/jpeg_load.h"         /* a check reports a read made again */
@@ -774,6 +776,278 @@ static void aa_stamps_clear(void)
 
 static bool aa_check_abort(void);
 
+/* ---- the palettes ----
+ *
+ * Each coverflow thumbnail's palette, worked out from the bitmap as the
+ * thumbnail is written, so a screen's colours are a lookup rather than a
+ * read of the thumbnail at the moment it is wanted. Resident, open-addressed
+ * by key, and saved whole after a pass, an offer or a check; a completed
+ * pass keeps only the folders it reached, as the stamps do. Complete when
+ * every thumbnail there is has its palette here: a pass that finds it not --
+ * no file, another extractor's, or thumbnails made before palettes were kept
+ * -- reads each coverflow thumbnail lacking one. A record with key 0 holds
+ * that flag in the file. */
+#define AA_PALETTE_FILE    THUMBCACHE_DIR "/palettes.dat"
+#define AA_PALETTE_MAGIC   0x50414c54   /* "PALT" */
+#define AA_PALETTE_VERSION 1            /* the extractor's: a change refills */
+#define AA_PALETTE_SLOTS   8192         /* power of two, filled to 3/4 */
+#define AA_PALETTE_HAS     0x1          /* else its thumbnails have gone */
+#define AA_PALETTE_VIVID   0x2
+#define AA_PALETTE_DONE    0x4          /* the key-0 record: complete */
+
+struct aa_palette
+{
+    uint32_t key;
+    uint16_t dominant, accent, vivid, flags;
+};
+
+static struct aa_palette aa_palettes[AA_PALETTE_SLOTS];
+static struct aa_palette aa_palette_io[64];
+static int aa_palette_used;
+static bool aa_palettes_complete, aa_palettes_full, aa_palettes_dirty;
+
+static bool aa_was_visited(unsigned int h);
+
+static struct aa_palette *aa_palette_slot(unsigned int key, bool claim)
+{
+    unsigned int i = key & (AA_PALETTE_SLOTS - 1);
+    int n;
+
+    if (key == 0)
+        return NULL;
+    for (n = 0; n < AA_PALETTE_SLOTS; n++, i = (i + 1) & (AA_PALETTE_SLOTS - 1))
+    {
+        struct aa_palette *e = &aa_palettes[i];
+
+        if (e->key == key)
+            return e;
+        if (e->key != 0)
+            continue;
+        if (!claim)
+            return NULL;
+        if (aa_palette_used >= AA_PALETTE_SLOTS / 4 * 3)
+        {
+            aa_palettes_full = true;
+            return NULL;
+        }
+        aa_palette_used++;
+        e->key = key;
+        e->flags = 0;
+        return e;
+    }
+    return NULL;
+}
+
+/* The palette of a thumbnail just written under 'key' */
+static void aa_palette_note(unsigned int key, const struct bitmap *bm)
+{
+    struct found_palette p;
+    struct aa_palette *e;
+
+    if (!palette_extract(bm, &p) || !(e = aa_palette_slot(key, true)))
+        return;
+    e->dominant = p.dominant;
+    e->accent = p.accent;
+    e->vivid = p.vivid;
+    e->flags = AA_PALETTE_HAS | (p.has_vivid ? AA_PALETTE_VIVID : 0);
+    aa_palettes_dirty = true;
+}
+
+static void aa_palette_forget(unsigned int key)
+{
+    struct aa_palette *e = aa_palette_slot(key, false);
+
+    if (e && e->flags)
+    {
+        e->flags = 0;
+        aa_palettes_dirty = true;
+    }
+}
+
+static void aa_palette_copy(unsigned int from, unsigned int to)
+{
+    struct aa_palette *f = aa_palette_slot(from, false), *t;
+
+    if (!f || !f->flags)
+        aa_palette_forget(to);
+    else if ((t = aa_palette_slot(to, true)))
+    {
+        *t = *f;
+        t->key = to;
+        aa_palettes_dirty = true;
+    }
+}
+
+/* Every thumbnail gone: none lacks its palette */
+static void aa_palettes_clear(void)
+{
+    memset(aa_palettes, 0, sizeof(aa_palettes));
+    aa_palette_used = 0;
+    aa_palettes_full = false;
+    aa_palettes_complete = true;
+    aa_palettes_dirty = true;
+    remove(AA_PALETTE_FILE);
+}
+
+static void aa_palettes_load(void)
+{
+    struct libfile_header h;
+    uint32_t left;
+    int fd, n, i;
+
+    memset(aa_palettes, 0, sizeof(aa_palettes));
+    aa_palette_used = 0;
+    aa_palettes_complete = aa_palettes_full = aa_palettes_dirty = false;
+    fd = libfile_open(AA_PALETTE_FILE, AA_PALETTE_MAGIC, AA_PALETTE_VERSION,
+                      sizeof(struct aa_palette), &h, NULL);
+    if (fd < 0)
+        return;
+    left = h.count;
+    while (left > 0
+           && (n = read(fd, aa_palette_io, sizeof(aa_palette_io))) > 0)
+    {
+        n = MIN((uint32_t)n / sizeof(aa_palette_io[0]), left);
+        left -= n;
+        for (i = 0; i < n; i++)
+        {
+            struct aa_palette *e;
+
+            if (aa_palette_io[i].key == 0)
+                aa_palettes_complete =
+                    (aa_palette_io[i].flags & AA_PALETTE_DONE) != 0;
+            else if ((e = aa_palette_slot(aa_palette_io[i].key, true)))
+                *e = aa_palette_io[i];
+        }
+    }
+    close(fd);
+}
+
+/* 'reached' keeps only the folders a completed pass reached */
+static void aa_palettes_save(bool reached)
+{
+    struct libfile_writer w;
+    bool ok;
+    int i, n = 0;
+
+    if (!aa_palettes_dirty && !reached)
+        return;
+    if (!libfile_begin(&w, AA_PALETTE_FILE, AA_PALETTE_MAGIC,
+                       AA_PALETTE_VERSION, sizeof(struct aa_palette), NULL))
+    {
+        aa_io_failed = true;
+        return;
+    }
+    memset(&aa_palette_io[0], 0, sizeof(aa_palette_io[0]));
+    aa_palette_io[n++].flags = aa_palettes_complete ? AA_PALETTE_DONE : 0;
+    ok = true;
+    for (i = 0; ok && i < AA_PALETTE_SLOTS; i++)
+    {
+        const struct aa_palette *e = &aa_palettes[i];
+
+        if (!(e->flags & AA_PALETTE_HAS)
+            || (reached && !aa_was_visited(e->key)))
+            continue;
+        aa_palette_io[n++] = *e;
+        if (n == (int)ARRAYLEN(aa_palette_io))
+        {
+            ok = libfile_write(&w, aa_palette_io, sizeof(aa_palette_io), n);
+            n = 0;
+        }
+    }
+    if (ok && n)
+        ok = libfile_write(&w, aa_palette_io, n * sizeof(aa_palette_io[0]), n);
+    if (!libfile_finish(&w, ok))
+        aa_io_failed = true;
+    else
+        aa_palettes_dirty = false;
+}
+
+/* The coverflow thumbnails made before palettes were kept, or by another
+ * extractor: each one lacking its palette read and worked out. 'buf' holds a
+ * thumbnail. False when stopped. */
+static bool aa_palettes_fill(void *buf, size_t size)
+{
+    int s = art_cache_size_index("coverflow");
+    int filled = 0;
+    DIR *d;
+    struct dirent *e;
+    bool stopped = false;
+
+    if (aa_palettes_complete)
+        return true;
+    if (s < 0)
+    {
+        aa_palettes_complete = aa_palettes_dirty = true;
+        return true;
+    }
+    snprintf(aa_check_path, sizeof(aa_check_path), THUMBCACHE_DIR "/%s",
+             art_sizes[s].name);
+    d = opendir(aa_check_path);
+    while (d && (e = readdir(d)) != NULL)
+    {
+        struct art_cache_header hdr;
+        struct bitmap bm;
+        const struct aa_palette *known;
+        unsigned long key;
+        char *end;
+        size_t bytes;
+        int fd;
+
+        if (strlen(e->d_name) != 12 || strcasecmp(e->d_name + 8, ".aat"))
+            continue;
+        key = strtoul(e->d_name, &end, 16);
+        known = aa_palette_slot(key, false);
+        if (end != e->d_name + 8 || (known && (known->flags & AA_PALETTE_HAS)))
+            continue;
+        if (aa_check_abort())
+        {
+            stopped = true;
+            break;
+        }
+        aa_cache_path(aa_out_path, sizeof(aa_out_path), s, key);
+        fd = open(aa_out_path, O_RDONLY);
+        if (fd < 0)
+            continue;
+        if (read(fd, &hdr, sizeof(hdr)) == (ssize_t)sizeof(hdr)
+            && hdr.magic == ART_CACHE_MAGIC
+            && hdr.version == ART_CACHE_FORMAT_VERSION
+            && (bytes = (size_t)hdr.width * hdr.height * FB_DATA_SZ) <= size
+            && read(fd, buf, bytes) == (ssize_t)bytes)
+        {
+            bm.width = hdr.width;
+            bm.height = hdr.height;
+            bm.format = FORMAT_NATIVE;
+            bm.data = buf;
+            aa_palette_note(key, &bm);
+            filled++;
+        }
+        close(fd);
+        yield();
+    }
+    if (d)
+        closedir(d);
+    if (!stopped)
+        aa_palettes_complete = aa_palettes_dirty = true;
+    debug_log(DEBUG_LOG_ARTCACHE, "palettes: %d worked out%s", filled,
+              stopped ? ", stopped" : "");
+    return !stopped;
+}
+
+bool art_cache_palette(unsigned int key, struct found_palette *out,
+                       bool *known)
+{
+    const struct aa_palette *e = aa_palette_slot(key, false);
+
+    *known = aa_palettes_complete && !aa_palettes_full;
+    if (!e || !(e->flags & AA_PALETTE_HAS))
+        return false;
+    out->dominant = e->dominant;
+    out->accent = e->accent;
+    out->vivid = e->vivid;
+    out->has_vivid = (e->flags & AA_PALETTE_VIVID) != 0;
+    return true;
+}
+
 /* Delete every cached thumbnail of every size (the directories themselves stay).
  * Stops for USB or a shutdown, with no stamp file, so the next pass purges the
  * rest; the format is recorded only once every size is empty. */
@@ -793,6 +1067,7 @@ static void aa_purge_thumbs(void)
     remove(AA_NOART_ALBUMS);
     remove(AA_NOART_ARTISTS);
     remove(AA_STAMP_FILE);
+    aa_palettes_clear();
 #ifndef DBTOOL
     art_banner_forget();
 #endif
@@ -964,6 +1239,9 @@ static bool aa_artifact_ok(void)
 
     aa_offer_posted = false;
     if (!aa_format_current())
+        return false;
+    /* A pass works out the palettes the thumbnails lack */
+    if (!aa_palettes_complete && !aa_palettes_full)
         return false;
 
     for (i = 0; i < ART_CACHE_NUM_SIZES; i++)
@@ -1282,6 +1560,7 @@ static void aa_remove_thumbs(unsigned int dh)
     int s;
 
     aa_generation++;
+    aa_palette_forget(dh);
     for (s = 0; s < ART_CACHE_NUM_SIZES; s++)
     {
         aa_cache_path(aa_check_path, sizeof(aa_check_path), s, dh);
@@ -1378,7 +1657,9 @@ static void aa_crop_center(void *buf, int tw, int th, int dim)
 
 /* Write a native (row-major fb_data) bitmap to a .aat file: the shared header
  * followed by the pixels. Removes the file on a short write. */
-static bool aa_write_aat(const char *out_path, struct bitmap *bm, int size_index)
+/* 'key' is the folder's, for its palette: 0 for a placeholder */
+static bool aa_write_aat(const char *out_path, struct bitmap *bm,
+                         int size_index, unsigned int key)
 {
     struct art_cache_header hdr;
     size_t bytes;
@@ -1443,7 +1724,11 @@ static bool aa_write_aat(const char *out_path, struct bitmap *bm, int size_index
         remove(aa_tmp_path);
     }
     else
+    {
         aa_generation++;
+        if (key && size_index == art_cache_size_index("coverflow"))
+            aa_palette_note(key, bm);
+    }
     return ok;
 }
 
@@ -1527,8 +1812,8 @@ static void aa_note_decode(int size_index, const char *what, int retries,
 }
 
 static bool aa_generate_one(const struct aa_src *src, int size_index,
-                            const char *out_path, void *workbuf,
-                            size_t workbuf_sz)
+                            unsigned int dh, const char *out_path,
+                            void *workbuf, size_t workbuf_sz)
 {
     int dim = art_sizes[size_index].dim;
     bool cover = art_sizes[size_index].fit == AA_FIT_COVER && !aa_book;
@@ -1576,7 +1861,7 @@ static bool aa_generate_one(const struct aa_src *src, int size_index,
         bm.height = dim;
     }
 
-    ok = aa_write_aat(out_path, &bm, size_index);
+    ok = aa_write_aat(out_path, &bm, size_index, dh);
     aa_note_decode(size_index, ok ? "ok" : "not saved", retries, refails);
     return ok;
 }
@@ -1666,7 +1951,7 @@ static bool aa_generate_chained(int size_index, unsigned int dh,
         ret = art_cache_load_aat(fd, &bm, (int)workbuf_sz, NULL);
         close(fd);
 
-        if (ret > 0 && aa_write_aat(out_path, &bm, size_index))
+        if (ret > 0 && aa_write_aat(out_path, &bm, size_index, dh))
         {
             char from[16];
 
@@ -1690,7 +1975,7 @@ static void aa_generate_size(const struct aa_src *src, int size_index,
         aa_generate_chained(size_index, dh, out_path, workbuf, workbuf_sz))
         return;
 
-    aa_generate_one(src, size_index, out_path, workbuf, workbuf_sz);
+    aa_generate_one(src, size_index, dh, out_path, workbuf, workbuf_sz);
 }
 
 /* Area-average downscale of a native (fb_data) image. Used only for the
@@ -1748,7 +2033,7 @@ static void aa_render_placeholder(const fb_data *src, int sw, int sh,
         bm.width = dim;
         bm.height = dim;
         bm.format = FORMAT_NATIVE;
-        aa_write_aat(path, &bm, s);
+        aa_write_aat(path, &bm, s, 0);
         yield();
     }
 }
@@ -2527,6 +2812,9 @@ static bool aa_adopt(unsigned int from, unsigned int to, bool move,
                  : !aa_copy_file(aa_check_path, aa_out_path, buf, size))
             return false;
     }
+    aa_palette_copy(from, to);
+    if (move)
+        aa_palette_forget(from);
     return true;
 }
 
@@ -3440,6 +3728,12 @@ static enum bg_result aa_run_pass(void)
     cpu_boost(false); /* balances the boost above (skipped on the goto-out path) */
 
 out:
+    if (!aborted && !failed)
+    {
+        cpu_boost(true);
+        aborted = !aa_palettes_fill(workbuf, worksz);
+        cpu_boost(false);
+    }
     /* What the walk did not visit is not missing when it saw only the
      * added tracks, or could not reach all it saw */
     completed = !aborted && !failed && !aa_io_failed
@@ -3453,8 +3747,11 @@ out:
      * for a USB host writes nothing more: the host is waiting for the disk,
      * and the next pass adopts the thumbnails left unstamped. */
     if (!aborted || !usb_host_wants_storage())
+    {
         aa_stamps_save(completed, aborted || failed || aa_io_failed
                                   ? aa_scheme_began : AA_SCHEME);
+        aa_palettes_save(completed);
+    }
     aa_stamps = NULL;
     aa_visited = NULL;
     core_unpin(wh);
@@ -3598,6 +3895,7 @@ static void aa_handle_offer(void)
      * where the loop stopped short, so the pass makes what is missing. */
     if (aa_thumbs_exist(dh))
         aa_stamp_append(dh, AA_STAMP_EMBEDDED);
+    aa_palettes_save(false);
 
     core_unpin(wh);
     core_free(wh);
@@ -3894,6 +4192,7 @@ out:
         aa_note("\nArtwork could not be saved.");
     else if (aa_chk_track[0] || aa_chk_ebook)
         aa_note("\nNow Playing updates on the next track.");
+    aa_palettes_save(false);
     aa_stamps = NULL;
     aa_visited = NULL;
     core_unpin(wh);
@@ -4128,6 +4427,7 @@ enum bg_result art_cache_tool_run(bool rebuild)
     struct bg_marks covered;
     enum bg_result result;
 
+    aa_palettes_load();
     if (rebuild)
     {
         aa_purge_thumbs();
@@ -4171,6 +4471,7 @@ void art_cache_init(void)
 {
     cache_busy = false;
     mutex_init(&aat_mutex);
+    aa_palettes_load();
 
     /* A header per boot, so each run's lines start from a readable point --
      * and so the file exists from boot however the setting was set. Settings
