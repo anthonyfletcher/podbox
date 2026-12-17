@@ -896,6 +896,11 @@ struct user_settings
      * listed in screens/context_menu.c, saved by the rows' keys. */
 #define CONTEXT_MENU_KINDS 8
     struct layout_state context_layout[CONTEXT_MENU_KINDS];
+    /* The rows above the playlists in Playlists, and Books' top rows: which
+     * are shown and in what order (screens/browse/browser_disk.c,
+     * ebook_shelf.c) */
+    struct layout_state playlists_layout;
+    struct layout_state books_layout;
     /* DB_SORT_ALBUMS_*: how the database browser orders its album lists. The
      * year and artist come from the summary index, not the database. Separate
      * from the carousel's own sort, which offers the same choices. */

@@ -60,9 +60,47 @@ void layout_parse(const struct menu_layout *l, char *value);
 char *layout_format(const struct menu_layout *l, char *buf, int buf_len);
 
 /* Appearance > Menus > Edit Menus: every row, hidden ones too, OK turning
- * one on or off. 'row_name' names a row whose lang_id is -1. Returns
- * MENU_ATTACHED_USB if USB was plugged in, else 0. */
+ * one on or off, hold Select to move one or reset the menu. 'row_name'
+ * names a row whose lang_id is -1. Returns MENU_ATTACHED_USB if USB was
+ * plugged in, else 0. */
 int layout_editor(const struct menu_layout *l, const char *title,
                   const char *(*row_name)(int row));
+
+/* Hold Select on a layout's row where the menu is shown: Move (if the menu
+ * moves) and Hide (unless the row must stay). Hide is saved at once; Move
+ * starts a carry from list position 'pos'. */
+enum { LAYOUT_HOLD_NONE, LAYOUT_HOLD_HIDDEN, LAYOUT_HOLD_MOVE,
+       LAYOUT_HOLD_USB };
+struct gui_synclist;
+int layout_hold(const struct menu_layout *l, int row, int pos,
+                struct gui_synclist *lists);
+
+/* The layout whose row is being carried, or NULL */
+const struct menu_layout *layout_carried(void);
+/* For a simplelist's action callback while a row of it is carried: wheel
+ * steps move the row past its neighbour, OK keeps the order (and saves it),
+ * anything else puts it back. 'row_at' gives the layout row at a list
+ * position, or -1 for a row that is not one; 'rebuild' redoes the list's
+ * rows from the layout. Returns the action left for the list. */
+int layout_carry_action(int action, struct gui_synclist *lists,
+                        int (*row_at)(int pos), void (*rebuild)(void));
+
+/* config.cfg handlers for one layout, named prefix_load_from_cfg and so on,
+ * for its CUSTOM_SETTING */
+#define LAYOUT_CFG_DECLARE(prefix)                                          \
+    void prefix##_load_from_cfg(void *setting, char *value);                \
+    char *prefix##_write_to_cfg(void *setting, char *buf, int buf_len);     \
+    bool prefix##_is_changed(void *setting, void *defaultval);              \
+    void prefix##_set_default(void *setting, void *defaultval)
+#define LAYOUT_CFG_HANDLERS(prefix, layout)                                 \
+    void prefix##_load_from_cfg(void *setting, char *value)                 \
+    { (void)setting; layout_parse(&(layout), value); }                      \
+    char *prefix##_write_to_cfg(void *setting, char *buf, int buf_len)      \
+    { (void)setting; return layout_format(&(layout), buf, buf_len); }       \
+    bool prefix##_is_changed(void *setting, void *defaultval)               \
+    { (void)setting; (void)defaultval;                                      \
+      return !layout_is_default(&(layout)); }                               \
+    void prefix##_set_default(void *setting, void *defaultval)              \
+    { (void)setting; (void)defaultval; layout_reset(&(layout)); }
 
 #endif /* MENU_LAYOUT_H */

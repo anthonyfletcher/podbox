@@ -64,6 +64,8 @@
 #include "screens/context_menu.h"
 #include "playlist/playlist.h"
 #include "screens/browse/browser.h"
+#include "screens/browse/browser_disk.h"     /* playlists layout */
+#include "screens/browse/ebook_shelf.h"      /* books layout */
 #include "metadata/tag_trim.h"     /* tag_trim_init */
 #include "metadata/art_cache.h"    /* enum art_album_source */
 #include "root_menu.h"             /* root_menu_set_audiobooks_row */
@@ -3016,6 +3018,13 @@ const struct settings_list settings[] = {
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_PODCAST, "context hidden podcast"),
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_BOOK,   "context hidden reading"),
 #undef CONTEXT_HIDDEN_SETTING
+#define LAYOUT_SETTING(var, name)                                           \
+    CUSTOM_SETTING(0, var, LANG_EDIT_MENUS, &context_hidden_default, name,  \
+                   var##_load_from_cfg, var##_write_to_cfg,                 \
+                   var##_is_changed, var##_set_default)
+    LAYOUT_SETTING(playlists_layout, "playlists layout"),
+    LAYOUT_SETTING(books_layout, "books layout"),
+#undef LAYOUT_SETTING
 
 
     INT_SETTING(F_TIME_SETTING, resume_rewind, LANG_RESUME_REWIND, 0,

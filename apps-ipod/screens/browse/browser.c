@@ -109,6 +109,24 @@ static int lasttable, lastextra;
 
 static bool reload_dir = false;
 
+/* The Playlists catalogue's row at list position 'pos', or -1 for a playlist
+ * file or any other list */
+static int catalog_row_at(int pos)
+{
+    struct entry *e;
+
+    if (pos < 0 || pos >= tc.special_entry_count)
+        return -1;
+    e = browser_get_entry_at(&tc, pos);
+    return e ? browser_disk_catalog_row(&tc, e->attr) : -1;
+}
+
+/* Its rows come from the layout, so a reload redraws them in its order */
+static void catalog_rebuild(void)
+{
+    reload_dir = true;
+}
+
 static bool start_wps = false;
 static int curr_context = false;/* id3db or tree*/
 
@@ -1756,6 +1774,18 @@ static int dirbrowse(void)
         gui_synclist_do_button(&browser_lists, &button);
         tc.selected_item = gui_synclist_get_sel_pos(&browser_lists);
 
+        /* A Playlists row being moved: each step reloads the directory, whose
+         * rows come in the layout's order */
+        if (layout_carried()
+            && layout_carried() == browser_disk_catalog_layout())
+        {
+            button = layout_carry_action(button, &browser_lists,
+                                         catalog_row_at, catalog_rebuild);
+            if (button == ACTION_REDRAW)
+                button = ACTION_NONE;
+            tc.selected_item = gui_synclist_get_sel_pos(&browser_lists);
+        }
+
         if (list_select_active() && select_unsafe())
             list_select_end();
         switch (list_select_action(button))
@@ -1947,7 +1977,25 @@ static int dirbrowse(void)
                     && file_attr_is_row(
                         get_valid_entry(__func__, &tc, tc.selected_item)->attr
                         & FILE_ATTR_MASK))
+                {
+                    /* What it offers instead, in Playlists, is to be moved
+                     * or hidden, as a menu row is */
+                    int row = catalog_row_at(tc.selected_item);
+
+                    if (row >= 0 && !hotkey)
+                    {
+                        switch (layout_hold(browser_disk_catalog_layout(), row,
+                                            tc.selected_item, &browser_lists))
+                        {
+                            case LAYOUT_HOLD_HIDDEN:
+                                reload_dir = true;
+                                break;
+                            case LAYOUT_HOLD_USB:
+                                return exit_to_new_screen(GO_TO_ROOT);
+                        }
+                    }
                     break;
+                }
 
                 /* A podcast list's rows above its own -- Search, the
                  * episode states, Play Unplayed -- are actions, with nothing

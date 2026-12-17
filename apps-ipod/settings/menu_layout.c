@@ -15,6 +15,7 @@
  * Parts, in order:
  *   - state: reset, read, hide, move
  *   - config.cfg: parse, format
+ *   - moving a row: hold Select's menu, the carry
  *   - the editor
  ****************************************************************************/
 
@@ -202,6 +203,162 @@ char *layout_format(const struct menu_layout *l, char *buf, int buf_len)
     return buf;
 }
 
+/* ---- moving a row ------------------------------------------------------ */
+
+/* The carry is one at a time, whichever list it is in. The title says what
+ * the wheel does meanwhile. */
+static const struct menu_layout *carry;
+static struct layout_state carry_was;
+static int carry_row, carry_pos, carry_from;
+static const char *carry_title;
+static enum themable_icons carry_icon;
+
+const struct menu_layout *layout_carried(void)
+{
+    return carry;
+}
+
+static int position_of(const struct menu_layout *l, int row)
+{
+    for (int i = 0; i < l->count; i++)
+        if (l->state->order[i] == row)
+            return i;
+    return 0;
+}
+
+static void carry_start(const struct menu_layout *l, int row, int pos,
+                        struct gui_synclist *lists)
+{
+    carry = l;
+    carry_was = *l->state;
+    carry_row = row;
+    carry_pos = carry_from = pos;
+    carry_title = lists->title;
+    carry_icon = lists->title_icon;
+    gui_synclist_set_title(lists, str(LANG_MOVE), Icon_NOICON);
+}
+
+static void carry_end(bool keep, struct gui_synclist *lists)
+{
+    if (!keep)
+        *carry->state = carry_was;
+    else if (memcmp(&carry_was, carry->state, sizeof carry_was))
+        settings_save();
+    gui_synclist_set_title(lists, carry_title, carry_icon);
+    carry = NULL;
+}
+
+/* A choice from a menu of the last of a list of strings, numbered as the
+ * whole list counts them; a negative return passes through */
+static int choose(const struct menu_item_ex *menu, int first)
+{
+    int ret = do_menu(menu, NULL, NULL, false);
+
+    return ret >= 0 ? ret + first : ret;
+}
+
+int layout_hold(const struct menu_layout *l, int row, int pos,
+                struct gui_synclist *lists)
+{
+    MENUITEM_STRINGLIST(move_hide, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                        ID2P(LANG_MOVE), ID2P(LANG_HIDE));
+    MENUITEM_STRINGLIST(move_only, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                        ID2P(LANG_MOVE));
+    MENUITEM_STRINGLIST(hide_only, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                        ID2P(LANG_HIDE));
+    bool may_hide = !(l->rows[row].flags & LAYOUT_KEEP);
+    int ret;
+
+    if (l->may_move && may_hide)
+        ret = choose(&move_hide, 0);
+    else if (l->may_move)
+        ret = choose(&move_only, 0);
+    else if (may_hide)
+        ret = choose(&hide_only, 1);
+    else
+        return LAYOUT_HOLD_NONE;
+
+    if (ret == MENU_ATTACHED_USB)
+        return LAYOUT_HOLD_USB;
+    if (ret == 0)
+    {
+        carry_start(l, row, pos, lists);
+        return LAYOUT_HOLD_MOVE;
+    }
+    if (ret == 1)
+    {
+        layout_set_hidden(l, row, true);
+        settings_save();
+        return LAYOUT_HOLD_HIDDEN;
+    }
+    return LAYOUT_HOLD_NONE;
+}
+
+int layout_carry_action(int action, struct gui_synclist *lists,
+                        int (*row_at)(int pos), void (*rebuild)(void))
+{
+    int sel = gui_synclist_get_sel_pos(lists);
+
+    /* A system event -- a charger, a dock -- is not the user's: the carry
+     * goes on, unless USB takes the screen away */
+    if (action & SYS_EVENT)
+    {
+        if (action == SYS_USB_CONNECTED)
+        {
+            carry_end(false, lists);
+            rebuild();
+        }
+        return action;
+    }
+    if (action == ACTION_STD_OK)
+    {
+        carry_end(true, lists);
+        rebuild();
+        return ACTION_REDRAW;
+    }
+    /* The list has already moved the cursor: one step onto a row of the
+     * layout takes the carried row past it; a wrap or a step onto anything
+     * else puts the cursor back */
+    if (sel != carry_pos)
+    {
+        int past = (sel == carry_pos + 1 || sel == carry_pos - 1)
+                 ? row_at(sel) : -1;
+
+        if (past >= 0)
+        {
+            layout_move(carry, position_of(carry, carry_row),
+                        position_of(carry, past));
+            carry_pos = sel;
+            rebuild();
+        }
+        else
+            gui_synclist_select_item(lists, carry_pos);
+        return ACTION_REDRAW;
+    }
+    switch (action)
+    {
+        case ACTION_NONE:
+        case ACTION_UNKNOWN:
+        case ACTION_REDRAW:
+            return action;
+        case ACTION_STD_PREV:
+        case ACTION_STD_PREVREPEAT:
+        case ACTION_STD_NEXT:
+        case ACTION_STD_NEXTREPEAT:
+        /* The hold that opened the menu can still be repeating */
+        case ACTION_STD_CONTEXT:
+            return ACTION_REDRAW;
+    }
+    /* Anything else puts the row back where it was; CANCEL and MENU only
+     * that, the rest then go on as usual */
+    carry_end(false, lists);
+    rebuild();
+    gui_synclist_select_item(lists, carry_from);
+    if (action == ACTION_STD_CANCEL || action == ACTION_STD_MENU)
+        return ACTION_REDRAW;
+    return action;
+}
+
 /* ---- the editor -------------------------------------------------------- */
 
 static const struct menu_layout *ed;
@@ -230,10 +387,22 @@ static enum themable_icons ed_get_icon(int selected_item, void *data)
     return Icon_Config;
 }
 
+static int ed_row_at(int pos)
+{
+    return layout_row_at(ed, pos);
+}
+
+/* The editor's names are read from the order each draw */
+static void ed_rebuild(void)
+{
+}
+
 static int ed_action(int action, struct gui_synclist *lists)
 {
     int sel = gui_synclist_get_sel_pos(lists);
 
+    if (carry == ed)
+        return layout_carry_action(action, lists, ed_row_at, ed_rebuild);
     if (action == ACTION_STD_OK && sel >= 0 && sel < ed->count)
     {
         int row = layout_row_at(ed, sel);
@@ -246,14 +415,23 @@ static int ed_action(int action, struct gui_synclist *lists)
     }
     if (action == ACTION_STD_CONTEXT)
     {
-        MENUITEM_STRINGLIST(menu, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+        MENUITEM_STRINGLIST(move_reset, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                            ID2P(LANG_MOVE), ID2P(LANG_RESET_LAYOUT));
+        MENUITEM_STRINGLIST(reset_only, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
                             ID2P(LANG_RESET_LAYOUT));
-        int ret = do_menu(&menu, NULL, NULL, false);
+        int ret = ed->may_move ? choose(&move_reset, 0)
+                               : choose(&reset_only, 1);
 
         /* Out the way MENU goes, so the caller unwinds to the root */
         if (ret == MENU_ATTACHED_USB)
             return ACTION_STD_MENU;
-        if (ret == 0 && yesno_pop_confirm(ID2P(LANG_RESET_LAYOUT)))
+        if (ret == 0 && sel >= 0 && sel < ed->count)
+        {
+            gui_synclist_set_title(lists, lists->title, lists->title_icon);
+            carry_start(ed, layout_row_at(ed, sel), sel, lists);
+            return ACTION_REDRAW;
+        }
+        if (ret == 1 && yesno_pop_confirm(ID2P(LANG_RESET_LAYOUT)))
             layout_reset(ed);
         gui_synclist_set_title(lists, lists->title, lists->title_icon);
         return ACTION_REDRAW;

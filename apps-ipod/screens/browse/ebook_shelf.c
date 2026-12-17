@@ -56,6 +56,7 @@
 #include "metadata/book_marks.h"     /* the Bookmarks row */
 #include "bitmaps/podbox_icon_artist.h"
 #include "bitmaps/podbox_icon_book.h"
+#include "settings/menu_layout.h"
 #include "ebook_shelf.h"
 
 /* ------------------------------------------------------------------ *
@@ -130,6 +131,49 @@ static const struct
 };
 static int top_kinds[ARRAYLEN(top_row)];
 static int top_ct;
+/* Whether a top row has anything to show, from the last load */
+static bool top_have[ARRAYLEN(top_row)];
+
+/* The same rows as a layout (settings/menu_layout.c): which are shown, and in
+ * what order. Search and By Title are the ways in that always work. */
+static const struct layout_row books_rows[] = {
+    { LAYOUT_KEY("search"),     LANG_DB_SEARCH,               LAYOUT_KEEP },
+    { LAYOUT_KEY("finished"),   LANG_BOOK_SHELF_ROW_FINISHED, 0 },
+    { LAYOUT_KEY("inprogress"), LANG_BOOK_SHELF_ROW_PROGRESS, 0 },
+    { LAYOUT_KEY("new"),        LANG_BOOK_SHELF_ROW_NEW,      0 },
+    { LAYOUT_KEY("bytitle"),    LANG_BY_TITLE,                LAYOUT_KEEP },
+    { LAYOUT_KEY("byauthor"),   LANG_BY_AUTHOR,               0 },
+    { LAYOUT_KEY("bysubject"),  LANG_BY_SUBJECT,              0 },
+    { LAYOUT_KEY("byseries"),   LANG_BY_SERIES,               0 },
+    { LAYOUT_KEY("stats"),      LANG_READING_STATS,           0 },
+};
+_Static_assert(ARRAYLEN(books_rows) == ARRAYLEN(top_row),
+               "a layout row for each top row, in the same order");
+
+static const struct menu_layout books_layout = {
+    books_rows, ARRAYLEN(books_rows), true, &global_settings.books_layout,
+};
+
+LAYOUT_CFG_HANDLERS(books_layout, books_layout)
+
+int ebook_shelf_layout_editor(void)
+{
+    return layout_editor(&books_layout, str(LANG_EBOOKS), NULL);
+}
+
+/* The top level's rows, in the layout's order, leaving out the hidden ones
+ * and those with nothing to show */
+static void build_top(void)
+{
+    top_ct = 0;
+    for (int pos = 0; showing == SHOW_TOP && pos < books_layout.count; pos++)
+    {
+        int k = layout_row_at(&books_layout, pos);
+
+        if (top_have[k] && !layout_hidden(&books_layout, k))
+            top_kinds[top_ct++] = k;
+    }
+}
 
 static bool claim(void)
 {
@@ -418,16 +462,15 @@ static void load(void)
               global_settings.book_sort_by == BOOKS_SORT_AUTHOR_NAME
               && showing != SHOW_AUTHOR ? compare_authors : compare_rows);
 
-    top_ct = 0;
-    for (size_t k = 0; showing == SHOW_TOP && k < ARRAYLEN(top_row); k++)
+    for (size_t k = 0; k < ARRAYLEN(top_row); k++)
     {
         int kind = top_row[k].kind;
 
-        if (kind == SHOW_SUBJECTS ? subjects
-            : kind == SHOW_SERIES_ALL ? series
-            : kind >= SHOW_TITLES ? book_ct > 0 : counts[kind] > 0)
-            top_kinds[top_ct++] = k;
+        top_have[k] = kind == SHOW_SUBJECTS ? subjects
+                    : kind == SHOW_SERIES_ALL ? series
+                    : kind >= SHOW_TITLES ? book_ct > 0 : counts[kind] > 0;
     }
+    build_top();
 }
 
 /* ------------------------------------------------------------------ *
@@ -708,13 +751,36 @@ static bool book_menu(int b)
     return menu_exit != GO_TO_PREVIOUS;
 }
 
+static int top_row_at(int pos)
+{
+    return pos < top_rows() ? top_kinds[pos] : -1;
+}
+
 static int action_cb(int action, struct gui_synclist *lists)
 {
     int n, b;
 
+    if (layout_carried() == &books_layout)
+        return layout_carry_action(action, lists, top_row_at, build_top);
     if (action != ACTION_STD_CONTEXT)
         return action;
     n = gui_synclist_get_sel_pos(lists);
+    /* A top row: moved or hidden, as a menu row is */
+    if (n < top_rows())
+    {
+        switch (layout_hold(&books_layout, top_kinds[n], n, lists))
+        {
+            case LAYOUT_HOLD_HIDDEN:
+                build_top();
+                gui_synclist_set_nb_items(lists, top_rows() + row_ct);
+                gui_synclist_select_item(lists,
+                                         MIN(n, top_rows() + row_ct - 1));
+                break;
+            case LAYOUT_HOLD_USB:
+                return ACTION_STD_MENU;
+        }
+        return ACTION_REDRAW;
+    }
     b = book_at(n);
     if (b < 0 || !book_menu(b))
         return ACTION_REDRAW;

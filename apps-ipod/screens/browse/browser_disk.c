@@ -64,6 +64,7 @@
 #include "draw/viewport.h"
 #include "pathfuncs.h"
 #include "root_menu.h"
+#include "settings/menu_layout.h"
 
 /* The top row a freshly loaded directory wants shown, or -1 for no preference.
  * A list re-chooses its top row when the selection moves, not on a plain draw,
@@ -304,6 +305,52 @@ static int compare(const void* p1, const void* p2)
     return 0; /* never reached */
 }
 
+/* The Playlists catalogue's head rows as a layout (settings/menu_layout.c):
+ * which are shown, and in what order. Search stays. Files' root has the
+ * Search row alone, and the same code draws it. */
+static const struct layout_row playlists_rows[] = {
+    { LAYOUT_KEY("search"),   LANG_DB_SEARCH, LAYOUT_KEEP },
+    { LAYOUT_KEY("onrepeat"), LANG_ON_REPEAT, 0 },
+    { LAYOUT_KEY("radio"),    LANG_RADIO,     0 },
+    { LAYOUT_KEY("moods"),    LANG_MOODS,     0 },
+    { LAYOUT_KEY("journeys"), LANG_JOURNEYS,  0 },
+    { LAYOUT_KEY("decades"),  LANG_DECADES,   0 },
+    { LAYOUT_KEY("genres"),   LANG_GENRES,    0 },
+};
+static const int playlists_attrs[] = {
+    FILE_ATTR_SEARCH, FILE_ATTR_ON_REPEAT, FILE_ATTR_RADIO, FILE_ATTR_MOODS,
+    FILE_ATTR_JOURNEYS, FILE_ATTR_DECADES, FILE_ATTR_GENRES,
+};
+_Static_assert(ARRAYLEN(playlists_attrs) == ARRAYLEN(playlists_rows),
+               "a row type for each catalogue row");
+
+static const struct menu_layout playlists_layout = {
+    playlists_rows, ARRAYLEN(playlists_rows), true,
+    &global_settings.playlists_layout,
+};
+
+LAYOUT_CFG_HANDLERS(playlists_layout, playlists_layout)
+
+int playlists_layout_editor(void)
+{
+    return layout_editor(&playlists_layout, str(LANG_PLAYLISTS), NULL);
+}
+
+const struct menu_layout *browser_disk_catalog_layout(void)
+{
+    return &playlists_layout;
+}
+
+int browser_disk_catalog_row(const struct browser_context *c, int attr)
+{
+    if (*c->dirfilter != SHOW_M3U || c->dirlevel != 0)
+        return -1;
+    for (int k = 0; k < (int)ARRAYLEN(playlists_attrs); k++)
+        if (playlists_attrs[k] == (attr & FILE_ATTR_MASK))
+            return k;
+    return -1;
+}
+
 /* load and sort directory into the tree's cache. returns NULL on failure. */
 int browser_disk_load(struct browser_context* c, const char* tempdir)
 {
@@ -360,52 +407,31 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
     c->special_entry_count = 0;
     if (search_rows)
     {
-        struct { int attr; int lang; } rows[7];
+        struct { int attr; int lang; } rows[ARRAYLEN(playlists_rows)];
         int nrows = 0, n;
+        /* Moods and Journeys, because what they build is a playlist and this
+         * is where the playlists are. Only with an engine switched on and an
+         * index to read: without both they would open on an apology. */
+        bool engine = *c->dirfilter == SHOW_M3U
+                      && global_settings.playlist_engine
+                      && sound_index_exists();
+        /* Which rows can be offered, by playlists_rows[]. On Repeat reads the
+         * playback log, and Decades and Genres the database's tags, so those
+         * are offered without the engine -- each only when it has something
+         * that can fill a playlist. Radio plays the generated playlists as
+         * stations. */
+        const bool have[ARRAYLEN(playlists_rows)] = {
+            true, on_repeat, radio, engine, engine, decades, genres,
+        };
 
-        rows[nrows].attr = FILE_ATTR_SEARCH;
-        rows[nrows++].lang = LANG_DB_SEARCH;
+        for (int pos = 0; pos < playlists_layout.count; pos++)
+        {
+            int k = layout_row_at(&playlists_layout, pos);
 
-        /* On Repeat reads the playback log, not the sound index, so it is
-         * offered without the engine -- but only with something in it */
-        if (on_repeat)
-        {
-            rows[nrows].attr = FILE_ATTR_ON_REPEAT;
-            rows[nrows++].lang = LANG_ON_REPEAT;
-        }
-
-        /* Radio plays the generated playlists as stations */
-        if (radio)
-        {
-            rows[nrows].attr = FILE_ATTR_RADIO;
-            rows[nrows++].lang = LANG_RADIO;
-        }
-
-        /* Moods and Journeys too, because what they build is a playlist and
-         * this is where the playlists are. Only with an engine
-         * switched on and an index to read: without both they would open on
-         * an apology. */
-        if (*c->dirfilter == SHOW_M3U && global_settings.playlist_engine
-            && sound_index_exists())
-        {
-            rows[nrows].attr = FILE_ATTR_MOODS;
-            rows[nrows++].lang = LANG_MOODS;
-            rows[nrows].attr = FILE_ATTR_JOURNEYS;
-            rows[nrows++].lang = LANG_JOURNEYS;
-        }
-
-        /* Decades and Genres read the database's tags, not the index, so
-         * like On Repeat they are offered without the engine -- each only
-         * when it has something that can fill a playlist */
-        if (decades)
-        {
-            rows[nrows].attr = FILE_ATTR_DECADES;
-            rows[nrows++].lang = LANG_DECADES;
-        }
-        if (genres)
-        {
-            rows[nrows].attr = FILE_ATTR_GENRES;
-            rows[nrows++].lang = LANG_GENRES;
+            if (!have[k] || layout_hidden(&playlists_layout, k))
+                continue;
+            rows[nrows].attr = playlists_attrs[k];
+            rows[nrows++].lang = playlists_rows[k].lang_id;
         }
 
         for (n = 0; n < nrows; n++)
