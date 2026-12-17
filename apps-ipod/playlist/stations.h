@@ -25,6 +25,7 @@ enum station_kind
     STATION_MOOD,
     STATION_DECADE,
     STATION_GENRE,
+    STATION_PLAYLIST,    /* one of the listener's own, from the catalogue */
 };
 
 /* The presets, loaded from their file or worked out from the library the
@@ -66,7 +67,8 @@ void stations_remove(int n);
 void stations_reset(void);
 
 /* The stations that could be added: everything with music enough that is
- * not on the band. 'n' counts from 0 to stations_addable()-1. */
+ * not on the band, and the playlists in the catalogue. 'n' counts from 0 to
+ * stations_addable()-1. */
 int  stations_addable(void);
 void stations_addable_name(int n, char *buf, size_t size);
 bool stations_add(int n);
@@ -77,5 +79,11 @@ bool stations_add(int n);
  * it is not one, or -2 when the band is full. */
 int  stations_find(int kind, uint32_t id);
 int  stations_addable_find(int kind, uint32_t id);
+
+/* A playlist of the catalogue's by its file name: the id its station keeps,
+ * and the preset playing it, or -1. The second reads only the stations file,
+ * never the library, so a menu can ask it as it draws. */
+uint32_t stations_playlist_id(const char *file);
+int  stations_find_playlist(const char *file);
 
 #endif /* _STATIONS_H */

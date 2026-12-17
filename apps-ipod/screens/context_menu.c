@@ -113,6 +113,7 @@
 #include "storage.h"
 #include "string-extra.h"
 #include "dir.h"
+#include "playlist/stations.h"
 
 static int context_menu_result = ONPLAY_OK;
 
@@ -2739,6 +2740,78 @@ MENUITEM_FUNCTION(view_playlist_item, 0, ID2P(LANG_VIEW),
                   view_playlist,
                   context_menu_callback, Icon_NOICON);
 
+/* A playlist in the catalogue as a radio station: added, or taken off the
+ * band, as a decade's hold menu does it. The station is named by the file,
+ * so playlists elsewhere are not offered. */
+static int station_on;
+
+static const char *station_file(void)
+{
+    const char *name;
+
+    path_basename(selected_file.path, &name);
+    return name;
+}
+
+static int playlist_station_run(void)
+{
+    const char *file = station_file();
+    int add;
+
+    stations_load();
+    station_on = stations_find_playlist(file);
+    if (station_on >= 0)
+    {
+        if (yesno_pop(str(LANG_REMOVE_STATION)))
+            stations_remove(station_on);
+        return 0;
+    }
+    add = stations_addable_find(STATION_PLAYLIST, stations_playlist_id(file));
+    if (add == -2)
+        splash(HZ, ID2P(LANG_STATIONS_FULL));
+    else if (add >= 0)
+        stations_add(add);
+    return 0;
+}
+
+static char *playlist_station_name(int selected_item, void *data,
+                                   char *buffer, size_t buffer_len)
+{
+    (void)selected_item;
+    (void)data;
+    (void)buffer;
+    (void)buffer_len;
+    return (char *)str(station_on >= 0 ? LANG_REMOVE_AS_STATION
+                                       : LANG_ADD_AS_STATION);
+}
+
+static int playlist_station_callback(int action,
+                                     const struct menu_item_ex *this_item,
+                                     struct gui_synclist *this_list)
+{
+    static char dir[MAX_PATH];         /* off the main stack */
+    const char *in;
+    size_t len;
+
+    (void)this_item;
+    (void)this_list;
+    if (action != ACTION_REQUEST_MENUITEM)
+        return action;
+    if ((selected_file.attr & FILE_ATTR_MASK) != FILE_ATTR_M3U
+        || selected_file.context != CONTEXT_TREE || !stations_offered())
+        return ACTION_EXIT_MENUITEM;
+    catalog_get_directory(dir, sizeof(dir));
+    len = path_dirname(selected_file.path, &in);
+    if (len != strlen(dir) || strncasecmp(in, dir, len))
+        return ACTION_EXIT_MENUITEM;
+    station_on = stations_find_playlist(station_file());
+    return action;
+}
+
+MENUITEM_FUNCTION_DYNTEXT(playlist_station_item, 0, playlist_station_run,
+                          playlist_station_name, NULL, NULL,
+                          playlist_station_callback, Icon_NOICON);
+
 /* Select...: the browser turns the list into a selecting one, starting from
  * the row the menu was opened on */
 static int start_select(void)
@@ -2850,6 +2923,7 @@ MAKE_ONPLAYMENU_TITLED( browser_context_menu,
            &book_marks_item,
            &listen_book_item,
            &view_playlist_item,
+           &playlist_station_item,
            &replace_pl_item, &replace_shuf_pl_item,
            &i_pl_item, &i_first_pl_item, &i_last_pl_item,
            &select_item,

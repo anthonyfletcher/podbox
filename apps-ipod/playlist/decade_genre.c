@@ -396,9 +396,33 @@ static bool belongs(int kind, int which, int idx_id,
     }
 }
 
+/* A third kind beside decades and genres, for draw() alone: the tracks of a
+ * set of keys, sorted, which are taken whatever their length or genre */
+#define DG_SET 3
+static const uint64_t *set_keys;
+static int set_n;
+
+static bool in_set(uint64_t key)
+{
+    int lo = 0, hi = set_n - 1;
+
+    while (lo <= hi)
+    {
+        int mid = (lo + hi) / 2;
+
+        if (set_keys[mid] == key)
+            return true;
+        if (set_keys[mid] < key)
+            lo = mid + 1;
+        else
+            hi = mid - 1;
+    }
+    return false;
+}
+
 /* Draw up to 'want' tracks of decade or genre slot 'which' -- or of all the
- * music -- into keys[], who[] and len[], refusing what 'rules' refuses where
- * given. A reservoir sample of the whole library, so every track that
+ * music, or of the set -- into keys[], who[] and len[], refusing what
+ * 'rules' refuses where given. A reservoir sample of the whole library, so every track that
  * qualifies is as likely as any other; then taken in that random order under
  * the artist rule. The cap on each artist is raised, a track at a time, only
  * for a playlist that cannot be filled under it -- a genre held by few
@@ -420,8 +444,15 @@ static int draw(int kind, int which, uint64_t *keys, uint32_t *who,
 
         if ((n & 255) == 0)
             yield();
-        if (!tagcache_path_slot(n, &key, &idx_id) || idx_id < 0
-            || (g = track_slot(idx_id)) == NULL)
+        if (!tagcache_path_slot(n, &key, &idx_id) || idx_id < 0)
+            continue;
+        if (kind == DG_SET)
+        {
+            if (!in_set(key))
+                continue;
+            g = &none_slot;
+        }
+        else if ((g = track_slot(idx_id)) == NULL)
             continue;
         if (!belongs(kind, which, idx_id, g) || refused(rules, key, idx_id))
             continue;
@@ -824,6 +855,23 @@ int decade_genre_station(int kind, int which, int want,
     n = survey_held() ? draw(kind, which, out->keys, out->who, out->len_ms,
                              MIN(want, SOUND_MIX_MAX), out)
                       : 0;
+    mutex_unlock(&dg_mutex);
+    return n;
+}
+
+int decade_genre_station_set(const uint64_t *set, int set_count, int want,
+                             struct sound_mix_out *out)
+{
+    int n;
+
+    dg_lock();
+    set_keys = set;
+    set_n = set_count;
+    n = survey_held() ? draw(DG_SET, 0, out->keys, out->who, out->len_ms,
+                             MIN(want, SOUND_MIX_MAX), out)
+                      : 0;
+    set_keys = NULL;
+    set_n = 0;
     mutex_unlock(&dg_mutex);
     return n;
 }

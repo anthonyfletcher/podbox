@@ -4,7 +4,8 @@
  * Stations: the generated playlists played as radio.
  *
  * A station is a preset on an FM-like band -- All Music, Around the Clock, a
- * mood, a decade or a genre -- and plays as a playlist that never ends: about
+ * mood, a decade, a genre or one of the listener's own playlists, shuffled --
+ * and plays as a playlist that never ends: about
  * BATCH tracks at a time, the next batch added on the track change two
  * tracks from the end, so it carries on without the stop a Continue Playing
  * extension has. Entries more than a batch behind are trimmed, so the
@@ -29,8 +30,9 @@
  * Parts, in order:
  *   - the presets, the file and the memory checkpoints
  *   - the line-up: which stations, on which frequencies
- *   - building a batch
+ *   - building a batch, a playlist station's from its file
  *   - tuning, live joining and keeping a station going
+ *   - editing the band
  ****************************************************************************/
 
 #include <stdbool.h>
@@ -60,7 +62,10 @@
 #include "playlist/playlist.h"
 #include "playlist/decade_genre.h"
 #include "playlist/stations.h"
+#include "playlist/catalog.h"
+#include "system/strutil.h"
 #include "audio/pcmbuf.h"
+#include "dir.h"
 #include "usb.h"
 
 #define STATIONS_FILE  ROCKBOX_DIR "/stations.dat"
@@ -154,6 +159,8 @@ static int32_t tune_len[LIVE_MAX + BATCH];
 static int rest_from, rest_to;
 
 static struct mutex st_mutex;
+/* The playlist stations' buffers: taken after st_mutex, never before */
+static struct mutex pl_mutex;
 
 /** The presets, the file and the memory checkpoints **/
 
@@ -393,8 +400,8 @@ static int bit_kind(int bit)
 }
 
 /* Where a station sits: each kind has a region, so a station keeps its place
- * as the line-up changes around it. Genres take the first free place on a
- * half-MHz grid. */
+ * as the line-up changes around it. Genres and playlists take the first free
+ * place on a half-MHz grid. */
 static int natural_freq(int kind, uint32_t id)
 {
     switch (kind)
@@ -407,6 +414,8 @@ static int natural_freq(int kind, uint32_t id)
         return 886 + ((int)id * 72 + 7) / 15;
     case STATION_DECADE:
         return 960 + ((int)id - DECADE_FIRST) * 10;
+    case STATION_PLAYLIST:
+        return 1050;
     default:
         return 1025;
     }
@@ -426,11 +435,14 @@ static int place(int kind, uint32_t id, int count)
 {
     int f = natural_freq(kind, id);
 
-    if (kind == STATION_GENRE)
+    if (kind == STATION_GENRE || kind == STATION_PLAYLIST)
     {
         for (; f <= STATION_FREQ_HI - 5 && !freq_free(f, count); f += 5)
             ;
-        return f;
+        if (kind == STATION_GENRE || freq_free(f, count))
+            return f;
+        /* No half-MHz place left: a playlist takes the first free tenth */
+        f = natural_freq(STATION_GENRE, 0);
     }
     /* A decade or mood sits on its own frequency; a hand-added one whose
      * place is taken moves up to the nearest free tenth */
@@ -586,6 +598,7 @@ static void refind_active(int kind, uint32_t id)
 static bool ready;
 static void track_changed(unsigned short id, void *data);
 static void track_skipped(unsigned short id, void *data);
+static void drop_lost_playlists(void);
 
 /* Once, the first time Radio is opened: nothing here matters before a
  * station has played */
@@ -594,6 +607,7 @@ static void init_once(void)
     if (ready)
         return;
     mutex_init(&st_mutex);
+    mutex_init(&pl_mutex);
     add_event(PLAYBACK_EVENT_TRACK_CHANGE, track_changed);
     add_event(PLAYBACK_EVENT_TRACK_SKIP, track_skipped);
     ready = true;
@@ -617,6 +631,7 @@ int stations_load(void)
         refind_active(kind, id);
         save_held();
     }
+    drop_lost_playlists();
     mutex_unlock(&st_mutex);
     return band.count;
 }
@@ -716,6 +731,142 @@ static int refusals(const struct preset *p, uint64_t *excl, int max)
     return n;
 }
 
+/* A playlist station is known by its file's name in the playlist catalogue,
+ * hashed, and plays the tracks of that file the library holds, read again
+ * for each batch so an edit to the playlist is heard. The buffers are shared
+ * by the threads that draw batches and the Add Station list: pl_mutex. */
+#define PLAYLIST_KEYS  2000
+#define PLAYLISTS_MAX  32
+
+static char pl_dir[MAX_PATH], pl_path[MAX_PATH];
+static char pl_line[MAX_PATH], pl_track[MAX_PATH];
+static uint64_t pl_keys[PLAYLIST_KEYS];
+
+static bool is_playlist(const char *name)
+{
+    const char *ext = strrchr(name, '.');
+
+    return ext != NULL
+           && (!strcasecmp(ext, ".m3u8") || !strcasecmp(ext, ".m3u"));
+}
+
+static uint32_t playlist_id(const char *file)
+{
+    uint32_t id = (uint32_t)path_key_fold_hash(file);
+
+    return id != 0 ? id : 1;
+}
+
+/* A playlist's file name as its station's: no extension, and short enough
+ * for a preset's name, cut where a character begins */
+static void station_name_of(const char *file, char *buf, size_t size)
+{
+    size_t len, k;
+
+    strmemccpy(buf, file, size);
+    if (strlen(file) < size)
+    {
+        *strrchr(buf, '.') = '\0';
+        return;
+    }
+    len = strlen(buf);
+    for (k = len; k > 0 && ((unsigned char)buf[k - 1] & 0xc0) == 0x80; k--)
+        ;
+    if (k > 0 && ((unsigned char)buf[k - 1] & 0x80))
+    {
+        unsigned char lead = (unsigned char)buf[k - 1];
+        size_t need = lead >= 0xf0 ? 4 : lead >= 0xe0 ? 3 : 2;
+
+        if (k - 1 + need > len)
+            buf[k - 1] = '\0';
+    }
+}
+
+/* Each playlist file in the catalogue, by 'each' with its file name; stops
+ * when 'each' returns false. pl_mutex held. */
+static void playlists_each(bool (*each)(const char *file, void *data),
+                           void *data)
+{
+    DIR *dir;
+    struct dirent *e;
+
+    catalog_get_directory(pl_dir, sizeof(pl_dir));
+    dir = opendir(pl_dir);
+    if (dir == NULL)
+        return;
+    while ((e = readdir(dir)) != NULL)
+    {
+        if ((dir_get_info(dir, e).attribute & ATTR_DIRECTORY)
+            || !is_playlist((const char *)e->d_name))
+            continue;
+        if (!each((const char *)e->d_name, data))
+            break;
+    }
+    closedir(dir);
+}
+
+static bool find_one(const char *file, void *data)
+{
+    if (playlist_id(file) != *(uint32_t *)data)
+        return true;
+    snprintf(pl_path, sizeof(pl_path), "%s/%s", pl_dir, file);
+    *(uint32_t *)data = 0;
+    return false;
+}
+
+/* The catalogue's playlist with this id into pl_path: false when it is gone.
+ * pl_mutex held. */
+static bool playlist_find(uint32_t id)
+{
+    playlists_each(find_one, &id);
+    return id == 0;
+}
+
+static int compare_key(const void *a, const void *b)
+{
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+
+    return x < y ? -1 : x > y;
+}
+
+/* The keys of pl_path's tracks into pl_keys, sorted, each once: how many.
+ * pl_mutex held. */
+static int playlist_read(void)
+{
+    int fd = open_utf8(pl_path, O_RDONLY);
+    int n = 0, i, kept = 0;
+
+    if (fd < 0)
+        return 0;
+    while (n < PLAYLIST_KEYS && read_line(fd, pl_line, sizeof(pl_line)) > 0)
+    {
+        if (pl_line[0] == '#' || pl_line[0] == '\0'
+            || playlist_line_path(pl_path, pl_line, pl_track,
+                                  sizeof(pl_track)) < 0)
+            continue;
+        pl_keys[n++] = path_key(pl_track);
+    }
+    close(fd);
+    qsort(pl_keys, n, sizeof(pl_keys[0]), compare_key);
+    for (i = 0; i < n; i++)
+        if (kept == 0 || pl_keys[i] != pl_keys[kept - 1])
+            pl_keys[kept++] = pl_keys[i];
+    return kept;
+}
+
+static int playlist_station(uint32_t id, int want, struct sound_mix_out *out)
+{
+    int n = 0;
+
+    mutex_lock(&pl_mutex);
+    if (playlist_find(id))
+        n = playlist_read();
+    if (n > 0)
+        n = decade_genre_station_set(pl_keys, n, want, out);
+    mutex_unlock(&pl_mutex);
+    return n;
+}
+
 static int build_once(const struct preset *p, struct sound_mix_out *out,
                       int want)
 {
@@ -723,6 +874,8 @@ static int build_once(const struct preset *p, struct sound_mix_out *out,
 
     switch (p->kind)
     {
+    case STATION_PLAYLIST:
+        return playlist_station(p->id, want, out);
     case STATION_CLOCK:
         return sound_mix_station(clock_mood(), want, out);
     case STATION_MOOD:
@@ -761,6 +914,13 @@ static int build_with(const struct preset *p, uint64_t *keys, int32_t *len,
     if (n < BATCH / 2 && out.played_floor != LONG_MAX)
     {
         out.played_floor = LONG_MAX;
+        n = build_once(p, &out, BATCH);
+    }
+    /* A short playlist runs out of tracks it has not just played: it plays
+     * them again rather than go quiet */
+    if (n <= 0 && p->kind == STATION_PLAYLIST && out.n_excl > 0)
+    {
+        out.n_excl = 0;
         n = build_once(p, &out, BATCH);
     }
     return n < 0 ? 0 : n;
@@ -1334,22 +1494,42 @@ static void track_skipped(unsigned short id, void *data)
 
 /** Editing the band **/
 
+/* st_mutex held */
+static void remove_held(int n)
+{
+    if (active == n)
+        active = -1;
+    else if (active > n)
+        active--;
+    memmove(&band.p[n], &band.p[n + 1],
+            (band.count - n - 1) * sizeof(band.p[0]));
+    band.count--;
+    band.edited = 1;
+    save_held();
+}
+
 void stations_remove(int n)
 {
     mutex_lock(&st_mutex);
     if (n >= 0 && n < band.count)
-    {
-        if (active == n)
-            active = -1;
-        else if (active > n)
-            active--;
-        memmove(&band.p[n], &band.p[n + 1],
-                (band.count - n - 1) * sizeof(band.p[0]));
-        band.count--;
-        band.edited = 1;
-        save_held();
-    }
+        remove_held(n);
     mutex_unlock(&st_mutex);
+}
+
+/* A playlist deleted from the catalogue takes its station off the band.
+ * Not while the catalogue cannot be read at all. st_mutex held. */
+static void drop_lost_playlists(void)
+{
+    int i;
+
+    mutex_lock(&pl_mutex);
+    catalog_get_directory(pl_dir, sizeof(pl_dir));
+    if (dir_exists(pl_dir))
+        for (i = band.count - 1; i >= 0; i--)
+            if (band.p[i].kind == STATION_PLAYLIST
+                && !playlist_find(band.p[i].id))
+                remove_held(i);
+    mutex_unlock(&pl_mutex);
 }
 
 void stations_reset(void)
@@ -1364,8 +1544,14 @@ void stations_reset(void)
 /* What could be added: All Music, Around the Clock, the moods the engine
  * can play, the decades with frequencies and the genres the lists offer --
  * less what is already on the band */
-struct cand { uint8_t kind; uint32_t id; };
-static struct cand addable[2 + MOOD_COUNT + DECADE_COUNT + GENRE_COUNT];
+struct cand
+{
+    uint8_t  kind;
+    uint32_t id;
+    char     name[32];          /* a playlist's */
+};
+static struct cand addable[2 + MOOD_COUNT + DECADE_COUNT + GENRE_COUNT
+                           + PLAYLISTS_MAX];
 static int n_addable;
 
 int stations_find(int kind, uint32_t id)
@@ -1378,6 +1564,27 @@ int stations_find(int kind, uint32_t id)
     return -1;
 }
 
+uint32_t stations_playlist_id(const char *file)
+{
+    return playlist_id(file);
+}
+
+int stations_find_playlist(const char *file)
+{
+    int n;
+
+    init_once();
+    mutex_lock(&st_mutex);
+    if (!loaded)
+    {
+        read_file();
+        loaded = true;
+    }
+    n = stations_find(STATION_PLAYLIST, playlist_id(file));
+    mutex_unlock(&st_mutex);
+    return n;
+}
+
 static void offer(int kind, uint32_t id)
 {
     if (stations_find(kind, id) < 0 && n_addable < (int)ARRAYLEN(addable))
@@ -1385,6 +1592,18 @@ static void offer(int kind, uint32_t id)
         addable[n_addable].kind = (uint8_t)kind;
         addable[n_addable++].id = id;
     }
+}
+
+static bool offer_playlist(const char *file, void *data)
+{
+    int before = n_addable;
+
+    (void)data;
+    offer(STATION_PLAYLIST, playlist_id(file));
+    if (n_addable > before)
+        station_name_of(file, addable[before].name,
+                      sizeof(addable[before].name));
+    return n_addable < (int)ARRAYLEN(addable);
 }
 
 int stations_addable_find(int kind, uint32_t id)
@@ -1426,6 +1645,9 @@ int stations_addable(void)
         which = decade_genre_offer_at(DECADE_GENRE_GENRES, i);
         offer(STATION_GENRE, decade_genre_id(DECADE_GENRE_GENRES, which));
     }
+    mutex_lock(&pl_mutex);
+    playlists_each(offer_playlist, NULL);
+    mutex_unlock(&pl_mutex);
     return n_addable;
 }
 
@@ -1434,7 +1656,9 @@ void stations_addable_name(int n, char *buf, size_t size)
     char genre[32] = "";
     int which;
 
-    if (addable[n].kind == STATION_GENRE
+    if (addable[n].kind == STATION_PLAYLIST)
+        strmemccpy(genre, addable[n].name, sizeof(genre));
+    else if (addable[n].kind == STATION_GENRE
         && (which = decade_genre_which(DECADE_GENRE_GENRES,
                                        addable[n].id)) >= 0)
         decade_genre_name(DECADE_GENRE_GENRES, which, genre, sizeof(genre));
@@ -1451,6 +1675,9 @@ bool stations_add(int n)
 
     preset_set(&band.p[band.count], addable[n].kind, addable[n].id,
                band.count);
+    if (addable[n].kind == STATION_PLAYLIST)
+        strmemccpy(band.p[band.count].name, addable[n].name,
+                   sizeof(band.p[0].name));
     band.count++;
     band.edited = 1;
     qsort(band.p, band.count, sizeof(band.p[0]), compare_freq);
