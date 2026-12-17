@@ -48,13 +48,19 @@ void debug_log(enum debug_log_id id, const char *fmt, ...)
     ATTRIBUTE_PRINTF(2, 3);
 
 /* As debug_log(), but on disk before it returns, below whatever was held:
- * for the line before a step that might not come back. */
-void debug_log_sync(enum debug_log_id id, const char *fmt, ...)
+ * for the line before a step that might not come back. False when the
+ * write failed. */
+bool debug_log_sync(enum debug_log_id id, const char *fmt, ...)
     ATTRIBUTE_PRINTF(2, 3);
 
 /* True if this log is currently enabled -- for skipping work that exists
  * only to produce a log line. */
 bool debug_log_enabled(enum debug_log_id id);
+
+/* Filesystem failures held by the filesystem (fat_report.h), into the
+ * Background Task Log with the tick each happened at. From a thread with
+ * stack to spare: the database thread calls it each time it wakes. */
+void debug_log_take_fat_reports(void);
 
 /* Append a session header, `what` saying what began it ("started" at boot,
  * "switched on" from the setting). Written whether or not the log is on, so
