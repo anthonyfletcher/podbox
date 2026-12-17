@@ -279,7 +279,7 @@ static void rep_order(uint64_t *keys, int n)
         keys[j] = k;
     }
     if (global_settings.playlist_engine)
-        sound_mix_order_keys(keys, n);
+        sound_mix_order_keys(keys, NULL, n);
 }
 
 int on_repeat_keys(uint64_t *keys, int max, const volatile bool *stop)

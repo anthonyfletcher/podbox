@@ -331,11 +331,14 @@ async function run() {
 }
 
 /* which of the open skin's screens the player is on */
-const skinOf = (path) => (path && /\.wps$/i.test(path) ? 'wps' : path && /\.sbs$/i.test(path) ? 'sbs' : null);
+const skinOf = (path) => (path && /\.(wps|sbs|fms)$/i.test(path) ? path.slice(-3).toLowerCase() : null);
+/* the activities whose skin covers the screen: Now Playing and the radio */
+const ACTIVITY = { wps: 2, fms: 4 };
 ide.onScreen = () => {
     const s = skinOf(ide.current);
     if (!s || !ide.fw) return false;
-    return s === 'wps' ? ide.fw.activity === 2 : ide.fw.activity !== 2;
+    if (s === 'sbs') return ide.fw.activity !== ACTIVITY.wps && ide.fw.activity !== ACTIVITY.fms;
+    return ide.fw.activity === ACTIVITY[s];
 };
 
 let booted = false;
@@ -352,7 +355,7 @@ setInterval(() => {
 }, 400);
 
 /* ---- go to a screen, by the buttons an owner would press ---- */
-const SCREENS = ['menu', 'music', 'albums', 'wps', 'quick'];
+const SCREENS = ['menu', 'music', 'albums', 'wps', 'quick', 'radio'];
 ide.goto = async (where) => {
     if (!SCREENS.includes(where)) throw new Error('the screens are ' + SCREENS.join(', '));
     if (!Player.running()) return;
@@ -360,6 +363,9 @@ ide.goto = async (where) => {
     else if (where === 'music') await Player.sequence(['menu', 'select']);
     else if (where === 'albums') await Player.sequence(['menu', 'select', 'select']);
     else if (where === 'quick') await Player.sequence([['menu', 1300]]);
+    else if (where === 'radio') {
+        if ((Player.viewports('sbs') || {}).activity !== ACTIVITY.fms) await Player.radio();
+    }
     else if (where === 'wps') {
         if (((Player.viewports('sbs') || {}).audio & 1) === 0) { await Player.play(albumDir(LIBRARY[6])); await wait(900); }
         if ((Player.viewports('sbs') || {}).activity !== 2) await Player.sequence(['play']);
@@ -371,8 +377,9 @@ async function showScreenOf(path) {
     const s = skinOf(path);
     const fw = Player.viewports('sbs');
     if (!s || !fw) return;
-    if (s === 'wps' && fw.activity !== 2) await ide.goto('wps');
-    if (s === 'sbs' && fw.activity === 2) await ide.goto('menu');
+    if (s === 'wps' && fw.activity !== ACTIVITY.wps) await ide.goto('wps');
+    if (s === 'fms' && fw.activity !== ACTIVITY.fms) await ide.goto('radio');
+    if (s === 'sbs' && (fw.activity === ACTIVITY.wps || fw.activity === ACTIVITY.fms)) await ide.goto('menu');
 }
 
 /* zoom: the screen as large as the panel has room for, in half steps */
@@ -459,7 +466,7 @@ overlay.addEventListener('pointerup', () => {
     const go = document.createElement('select');
     go.title = 'Show a screen on the player';
     for (const [v, t] of [['', 'Go to…'], ['menu', 'Main menu'], ['music', 'Music'], ['albums', 'Albums'],
-                          ['wps', 'Now Playing'], ['quick', 'Quick Settings']]) {
+                          ['wps', 'Now Playing'], ['quick', 'Quick Settings'], ['radio', 'Radio']]) {
         const o = document.createElement('option');
         o.value = v;
         o.textContent = t;

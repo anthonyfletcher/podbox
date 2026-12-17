@@ -48,6 +48,11 @@ static const struct tag_info custom_tags[] =
      * themes still work, with searching added after: 0 off, 1 on, 2
      * connected, 3 streaming, 4 searching. 0 on a player without it. */
     TAG(SKIN_TOKEN_BLUETOOTH_STATUS,   "Bt", "",     SKIN_REFRESH_DYNAMIC),
+    /* %tP(x, y, width, height[, image]): a mark at each radio station's
+     * frequency across the box, on the FM screen only. A drawing tag like
+     * %Sb, so DYNAMIC: it draws again each time the %pb under it does. */
+    TAG(SKIN_TOKEN_STATION_MARKS,      "tP", "[IP][IP][ip][ip]|s",
+        SKIN_REFRESH_DYNAMIC),
     /* The wrap argument is lowercase 's' for the same reason as the filter
      * chain after it: upstream's 'S' would make the arguments past it
      * reachable only by also writing wrap or nowrap.

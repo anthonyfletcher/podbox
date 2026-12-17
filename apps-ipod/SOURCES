@@ -43,6 +43,11 @@ database/sound_mood.c
 database/sound_cal.c
 playlist/mood_screen.c
 playlist/on_repeat.c
+playlist/decade_genre.c
+playlist/stations.c
+playlist/mix_menu.c
+audio/radio_static.c
+screens/playback/radio_tuner.c
 database/db_featured.c
 database/db_featured_parse.c
 database/db_names.c
@@ -397,6 +402,7 @@ skin/skin_backdrops.c
 skin/skin_display.c
 skin/skin_engine.c
 skin/skin_parser.c
+skin/skin_radio.c
 skin/skin_render.c
 skin/skin_tokens.c
 skin/statusbar.c

@@ -57,6 +57,11 @@
 #define FILE_ATTR_GAME     0x1d00
 /* The catalogue's On Repeat row, synthetic like the Moods row */
 #define FILE_ATTR_ON_REPEAT 0x1e00
+/* The catalogue's Decades and Genres rows, synthetic like the Moods row */
+#define FILE_ATTR_DECADES  0x1f00
+#define FILE_ATTR_GENRES   0x2000
+/* The catalogue's Radio row, which opens the tuner */
+#define FILE_ATTR_RADIO    0x2100
 #define FILE_ATTR_MASK  0xFF00 /* which bits tree.c uses for file types */
 
 /* The rows the browser invents rather than reads off the disk. They name an
@@ -69,7 +74,9 @@
 static inline bool file_attr_is_row(int masked)
 {
     return masked == FILE_ATTR_SEARCH || masked == FILE_ATTR_MOODS ||
-           masked == FILE_ATTR_JOURNEYS || masked == FILE_ATTR_ON_REPEAT;
+           masked == FILE_ATTR_JOURNEYS || masked == FILE_ATTR_ON_REPEAT ||
+           masked == FILE_ATTR_DECADES || masked == FILE_ATTR_GENRES ||
+           masked == FILE_ATTR_RADIO;
 }
 
 long filetype_get_voiceclip(int attr);

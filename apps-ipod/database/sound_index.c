@@ -1058,6 +1058,8 @@ int sound_index_reader_open(struct sound_index_reader *r)
     off_t room;
 
     r->next = -1;
+    r->buf = NULL;
+    r->buf_size = r->buf_first = r->buf_n = 0;
 
     r->fd = open(SOUND_FILE, O_RDONLY);
     if (r->fd < 0)
@@ -1093,11 +1095,52 @@ void sound_index_reader_close(struct sound_index_reader *r)
     r->next = -1;
 }
 
+void sound_index_reader_buffer(struct sound_index_reader *r,
+                               struct sound_record *buf, int size)
+{
+    r->buf = buf;
+    r->buf_size = size;
+    r->buf_first = r->buf_n = 0;
+}
+
 bool sound_index_read(struct sound_index_reader *r, int n,
                       struct sound_record *out)
 {
     if (r->fd < 0 || n < 0 || n >= r->count)
         return false;
+
+    if (r->buf != NULL)
+    {
+        if (n < r->buf_first || n >= r->buf_first + r->buf_n)
+        {
+            int want = MIN(r->buf_size, r->count - n);
+            ssize_t got;
+
+            if (n != r->next)
+            {
+                off_t at = (off_t)sizeof (struct sound_header)
+                           + (off_t)n * (off_t)sizeof (*out);
+
+                if (lseek(r->fd, at, SEEK_SET) != at)
+                {
+                    r->next = -1;
+                    return false;
+                }
+            }
+            got = read(r->fd, r->buf, want * sizeof (*out));
+            if (got < (ssize_t)sizeof (*out))
+            {
+                r->next = -1;
+                r->buf_n = 0;
+                return false;
+            }
+            r->buf_first = n;
+            r->buf_n = got / sizeof (*out);
+            r->next = got % sizeof (*out) ? -1 : n + r->buf_n;
+        }
+        *out = r->buf[n - r->buf_first];
+        return true;
+    }
 
     /* Seek only when the file is not already there. A whole-index walk asks
      * for record after record, and an absolute seek resolves the offset

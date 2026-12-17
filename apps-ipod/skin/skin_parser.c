@@ -942,6 +942,33 @@ static int parse_viewporttextstyle(struct skin_element *element,
     return 0;
 }
 
+/* %tP: a box as %dr's, and the label of an %xl image to mark with */
+static int parse_station_marks(struct skin_element *element,
+                               struct wps_token *token,
+                               struct wps_data *wps_data)
+{
+    (void)wps_data;
+    struct skin_tag_parameter *param;
+    struct station_marks *marks = skin_buffer_alloc(sizeof(*marks));
+
+    if (!marks)
+        return -1;
+    marks->x = percent_parse_param(get_param(element, 0), curr_vp->vp.width);
+    marks->y = percent_parse_param(get_param(element, 1), curr_vp->vp.height);
+    param = get_param(element, 2);
+    marks->width = isdefault(param) ? curr_vp->vp.width - marks->x
+                   : percent_parse_param(param, curr_vp->vp.width);
+    param = get_param(element, 3);
+    marks->height = isdefault(param) ? curr_vp->vp.height - marks->y
+                    : percent_parse_param(param, curr_vp->vp.height);
+    marks->label = PTRTOSKINOFFSET(skin_buffer, NULL);
+    if (element->params_count > 4 && !isdefault(get_param(element, 4)))
+        marks->label = PTRTOSKINOFFSET(skin_buffer,
+                                       get_param_text(element, 4));
+    token->value.data = PTRTOSKINOFFSET(skin_buffer, marks);
+    return 0;
+}
+
 static int parse_drawrectangle( struct skin_element *element,
                                 struct wps_token *token,
                                 struct wps_data *wps_data)
@@ -1186,6 +1213,13 @@ static int parse_setting_and_lang(struct skin_element *element,
     else
     {
         const struct settings_list *setting = find_setting_by_cfgname(temp);
+        /* A tuner chip's setting, which skins made for FM players test: no
+         * such setting here, so always off */
+        if (!setting && !strcmp(temp, "force fm mono"))
+        {
+            token->type = SKIN_TOKEN_UNKNOWN;
+            return 0;
+        }
         if (!setting) {
             DEBUGF("Invalid setting [%s]\n", temp);
             return WPS_ERROR_INVALID_PARAM;
@@ -1449,6 +1483,7 @@ static int parse_progressbar_tag(struct skin_element* element,
     pb->nofill = false;
     pb->noborder = false;
     pb->nobar = false;
+    pb->track = false;
     pb->hold = false;
     pb->hold_size = 1;
     pb->level = pb->hold_pos = 0;
@@ -1538,7 +1573,7 @@ static int parse_progressbar_tag(struct skin_element* element,
     {
         eINVERT = 0, eNOFILL, eNOBORDER, eNOBAR, eSLIDER, eIMAGE,
         eBACKDROP, eVERTICAL, eHORIZONTAL, eNOTOUCH, eSETTING, eSETTING_OFFSET,
-        eHOLD, e_PB_TAG_COUNT
+        eHOLD, eTRACK, e_PB_TAG_COUNT
     };
 
     static const char *pb_options[e_PB_TAG_COUNT + 1] = {[eINVERT] = "invert",
@@ -1547,6 +1582,7 @@ static int parse_progressbar_tag(struct skin_element* element,
                  [eVERTICAL] = "vertical", [eHORIZONTAL] = "horizontal",
                  [eNOTOUCH] = "notouch", [eSETTING] = "setting",
                  [eSETTING_OFFSET] = "soffset", [eHOLD] = "hold",
+                 [eTRACK] = "track",
                  [e_PB_TAG_COUNT] = NULL};
     int pb_op;
 
@@ -1565,6 +1601,8 @@ static int parse_progressbar_tag(struct skin_element* element,
             pb->noborder = true;
         else if (pb_op == eNOBAR)
             pb->nobar = true;
+        else if (pb_op == eTRACK)
+            pb->track = true;
         else if (pb_op == eHOLD)
         {
             pb->hold = true;
@@ -2192,7 +2230,7 @@ static bool check_feature_tag(const int type)
         case SKIN_TOKEN_HAVE_RECORDING:
             return false;
         case SKIN_TOKEN_HAVE_TUNER:
-            return false;
+            return true;
         case SKIN_TOKEN_HAVE_TOUCH:
             return false;
 
@@ -2858,6 +2896,9 @@ static int skin_element_callback(struct skin_element* element, void* data)
                 case SKIN_TOKEN_DRAWRECTANGLE:
                     function = parse_drawrectangle;
                     break;
+                case SKIN_TOKEN_STATION_MARKS:
+                    function = parse_station_marks;
+                    break;
                 case SKIN_TOKEN_FILE_DIRECTORY:
                     token->value.i = get_param(element, 0)->data.number;
                     break;
@@ -3224,7 +3265,7 @@ bool skin_data_load(enum skinnable_screens skin, enum screen_type screen,
 
     if (debug_log_enabled(DEBUG_LOG_SKIN))
         debug_log(DEBUG_LOG_SKIN, "%s %s: %s, skin %lu bytes, images %lu",
-                  skin == WPS ? "wps" : "sbs",
+                  skin == WPS ? "wps" : skin == FM_SCREEN ? "fms" : "sbs",
                   isfile ? buf : "built-in",
                   !ok ? "FAILED" : wps_data->wps_loaded ? "loaded" : "blank",
                   (unsigned long)stats->browser_size,

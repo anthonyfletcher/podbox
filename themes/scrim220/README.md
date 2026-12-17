@@ -17,6 +17,12 @@ Scrim 220 P is the other playing screen: the cover centred near the top, the
 title and sub-line under it, and the progress along the foot with the times
 either side, over a blurred copy of the cover.
 
+`Playlists > Radio` has Scrim's own tuner, the same for both: the album's
+colours as a dark gradient with a soft glow behind a dial on a frosted panel,
+the station and its frequency above it, the title and artist below with the
+progress bar, and five small bars top right showing how near a station the
+needle is, or a pause sign while the station is paused.
+
 ## Fonts
 
 - Noto Sans (`14`/`16`/`18`/`22-noto-sans*`)

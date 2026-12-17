@@ -751,12 +751,8 @@ int check_filetype(const char *ext, enum skinnable_screens *skin,
     }
     else if (!strcmp(ext, "fms"))
     {
-#if CONFIG_TUNER
         *skin = FM_SCREEN;
         *screen = SCREEN_MAIN;
-#else
-        return 1;
-#endif
     }
     else if (!strcmp(ext, "wrs"))
     {

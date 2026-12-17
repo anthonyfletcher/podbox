@@ -20,6 +20,7 @@
 enum skinnable_screens {
     CUSTOM_STATUSBAR,
     WPS,
+    FM_SCREEN,          /* the radio tuner's, from the theme's .fms */
 
     SKINNABLE_SCREENS_COUNT
 };

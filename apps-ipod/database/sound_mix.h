@@ -149,6 +149,37 @@ int sound_mix_from_mood(int mood, int want);
  * way, so the change is heard across the playlist rather than at a join. */
 int sound_mix_journey(int from, int to, int want);
 
+/* What a station's build refuses, and where its choice goes: the keys of
+ * the tracks chosen, in running order, with each one's length and artist
+ * key. A track last played at a serial above 'played_floor' is refused, and
+ * so is any key in excl[]. */
+struct sound_mix_out
+{
+    const uint64_t *excl;
+    int n_excl;
+    long played_floor;
+    uint64_t *keys;
+    int32_t *len_ms;
+    uint32_t *who;
+};
+
+/* Choose up to 'want' tracks in one mood for a station, into 'out', and
+ * leave the playlist alone. Always as Variable. Returns how many, or one of
+ * the codes above. Callable from any thread. */
+int sound_mix_station(int mood, int want, struct sound_mix_out *out);
+
+/* The list a mood ('from' equal to 'to') or a journey would play, into
+ * 'out', leaving the playlist alone: as Mood Playlist varies it, so on
+ * Predictable or Weekly the same list playing it gives. Returns how many,
+ * or one of the codes above. */
+int sound_mix_mood_keys(int from, int to, int want, struct sound_mix_out *out);
+
+/* Makes the stored pools, each mood's candidates, when they are missing or
+ * older than the index or the calibration; nothing when they are current.
+ * A pass over the index for every mood, so seconds to a minute: the
+ * background thread's. A one-mood pick is fast only with them made. */
+void sound_mix_pools_make(void);
+
 /* Either of the two, for a caller with no screen to ask on: a mood when
  * 'from' and 'to' are the same mood. The playlist is replaced without the
  * erase warning. The build stops, leaving the playlist alone, once *stop
@@ -195,13 +226,17 @@ int sound_mix_continue(int want);
  * none: a playlist being reordered under a playing track passes that track's
  * position, since putting it in order must not change what is playing.
  *
+ * 'who' is one artist per track, 0 where unknown, or NULL. Given, the chain
+ * keeps an artist from coming round again within three tracks wherever any
+ * other track can go next.
+ *
  * Anything with no usable record keeps the order it arrived in, at the end.
  * Returns how many positions were written, which is 'n' unless 'n' is out of
  * range -- at most SOUND_MIX_MAX, because the caller has to hold one
  * struct sound_axes per track for the whole pass and re-reading them from the
  * index instead would be a seek per pair. */
 int sound_mix_chain(const struct sound_axes *ax, const uint8_t *have,
-                    int n, int start, int16_t *order);
+                    const uint32_t *who, int n, int start, int16_t *order);
 
 /* Put one playlist into that order, in place. NULL is the playlist now
  * playing, and then the track playing leads it.
@@ -212,10 +247,11 @@ int sound_mix_chain(const struct sound_axes *ax, const uint8_t *have,
  * is refused rather than reordered in part. */
 int sound_mix_reorder(struct playlist_info *playlist);
 
-/* Put a list of path_key()s into that order, in place, led by keys[0]. At
- * most SOUND_MIX_MAX; a longer list, or one the index has nothing for, is
- * left as it was. Returns how many were placed by how they sound. */
-int sound_mix_order_keys(uint64_t *keys, int n);
+/* Put a list of path_key()s into that order, in place, led by keys[0], with
+ * 'who' as sound_mix_chain() takes it -- read, not reordered. At most
+ * SOUND_MIX_MAX; a longer list, or one the index has nothing for, is left as
+ * it was. Returns how many were placed by how they sound. */
+int sound_mix_order_keys(uint64_t *keys, const uint32_t *who, int n);
 
 /* Forget what built the current playlist. Called where a playlist is created,
  * which is the moment the terms behind the old one stop applying. */

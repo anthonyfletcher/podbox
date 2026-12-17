@@ -47,6 +47,9 @@ void wps_do_action(enum wps_do_action_type, bool updatewps);
 #define wps_do_playpause(update) wps_do_action(WPS_PLAYPAUSE, update)
 
 struct wps_state *get_wps_state(void);
+/* The track the skin tags read, from what is playing now and kept up to
+ * date from here on: for a skinned screen shown before Now Playing has been */
+void wps_state_init(void);
 
 /* A remote's seek, shown on the progress bar without drawing from the
  * caller's thread. A NULL track clears it. Position in milliseconds. */

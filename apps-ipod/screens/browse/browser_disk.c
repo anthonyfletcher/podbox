@@ -38,6 +38,9 @@
 #include "files/filetypes.h"
 #include "database/sound_index.h"
 #include "playlist/mood_screen.h"
+#include "playlist/decade_genre.h"
+#include "playlist/stations.h"
+#include "screens/playback/radio_tuner.h"
 #include "playlist/on_repeat.h"
 #include "speech/talk.h"
 #include "playlist/playlist.h"
@@ -320,12 +323,15 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
      * may mean reading the playback log */
     bool search_rows = !tempdir && c->dirlevel == 0 && c->browse
                        && (c->browse->flags & BROWSE_SEARCH_ROW);
-    bool on_repeat = false;
+    bool on_repeat = false, decades = false, genres = false, radio = false;
     if (search_rows && *c->dirfilter == SHOW_M3U)
     {
         if (!on_repeat_known())
             splash(0, ID2P(LANG_WAIT));
         on_repeat = on_repeat_offered(true);
+        decades = decade_genre_offered(DECADE_GENRE_DECADES);
+        genres = decade_genre_offered(DECADE_GENRE_GENRES);
+        radio = stations_offered();
     }
 
     if (tempdir)
@@ -354,7 +360,7 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
     c->special_entry_count = 0;
     if (search_rows)
     {
-        struct { int attr; int lang; } rows[4];
+        struct { int attr; int lang; } rows[7];
         int nrows = 0, n;
 
         rows[nrows].attr = FILE_ATTR_SEARCH;
@@ -368,6 +374,13 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
             rows[nrows++].lang = LANG_ON_REPEAT;
         }
 
+        /* Radio plays the generated playlists as stations */
+        if (radio)
+        {
+            rows[nrows].attr = FILE_ATTR_RADIO;
+            rows[nrows++].lang = LANG_RADIO;
+        }
+
         /* Moods and Journeys too, because what they build is a playlist and
          * this is where the playlists are. Only with an engine
          * switched on and an index to read: without both they would open on
@@ -379,6 +392,20 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
             rows[nrows++].lang = LANG_MOODS;
             rows[nrows].attr = FILE_ATTR_JOURNEYS;
             rows[nrows++].lang = LANG_JOURNEYS;
+        }
+
+        /* Decades and Genres read the database's tags, not the index, so
+         * like On Repeat they are offered without the engine -- each only
+         * when it has something that can fill a playlist */
+        if (decades)
+        {
+            rows[nrows].attr = FILE_ATTR_DECADES;
+            rows[nrows++].lang = LANG_DECADES;
+        }
+        if (genres)
+        {
+            rows[nrows].attr = FILE_ATTR_GENRES;
+            rows[nrows++].lang = LANG_GENRES;
         }
 
         for (n = 0; n < nrows; n++)
@@ -692,6 +719,16 @@ int browser_disk_enter(struct browser_context* c)
 
             case FILE_ATTR_ON_REPEAT:
                 return on_repeat_play();
+
+            case FILE_ATTR_RADIO:
+                return radio_tuner();
+
+            case FILE_ATTR_DECADES:
+            case FILE_ATTR_GENRES:
+                return decade_genre_pick((file_attr & FILE_ATTR_MASK)
+                                         == FILE_ATTR_DECADES
+                                         ? DECADE_GENRE_DECADES
+                                         : DECADE_GENRE_GENRES);
 
             case FILE_ATTR_M3U:
                 play = browser_disk_play_playlist(c->currdir, file->name);

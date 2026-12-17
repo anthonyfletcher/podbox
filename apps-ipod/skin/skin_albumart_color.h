@@ -124,5 +124,11 @@ void dynamic_colors_screen(struct screen_palette *c);
 bool dynamic_colors_palette_of(unsigned int hash, unsigned int *dominant,
                                unsigned int *vivid);
 
+/* The colours of the track at `path`, put up now rather than when it starts
+ * playing: for a screen that has just chosen what plays, as the radio's tune
+ * has, whose track starts half a second later. Only from the art cache's
+ * palettes, so nothing is read; false when it keeps none. UI thread only. */
+bool dynamic_colors_show_next(const char *path);
+
 
 #endif /* SKIN_ALBUMART_COLOR_H */

@@ -16,6 +16,11 @@ The playing screen has the cover on the left, the song's title and four rows
 of your choosing centred beside it, shuffle and repeat under the battery, and
 a two-tone progress bar with the times either side.
 
+`Playlists > Radio` has a grey dial card: the station and its frequency,
+ON AIR while it plays or OFF AIR while it is paused, and the band with a mark at each station under the
+needle. The title, artist and the track's progress show under it once a
+station comes in.
+
 It draws in the screen's four greys, black on white, so nothing but the
 covers is dithered. For the iPod 4G only.
 

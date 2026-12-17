@@ -87,6 +87,7 @@
 #include "screens/playback/wps.h"
 #include "screens/browse/book_shelf.h"  /* %prb, %pbp */
 #include "screens/playback/quick_screen.h"  /* %Qkt, %Qkl, %Qkr, %Qkb */
+#include "skin_radio.h"             /* %tf, %Tn, ... */
 #ifdef HAVE_BLUETOOTH
 #include "bluetooth/bt.h"            /* %Bt */
 #endif
@@ -2328,7 +2329,7 @@ const char *get_token_value(struct gui_wps *gwps,
             goto gtv_ret_numeric_tag_info;
         }
         case SKIN_TOKEN_HAVE_TUNER:
-            return NULL;
+            return "t";   /* the radio's stations */
         case SKIN_TOKEN_HAVE_RECORDING:
             return NULL;
 
@@ -2376,6 +2377,10 @@ const char *get_token_value(struct gui_wps *gwps,
             {
                 return get_rtc_token_value(token, buf, buf_size, intval);
             }
+            if (token->type >= SKIN_TOKEN_TUNER_TUNED
+                && token->type <= SKIN_TOKEN_RDS_TEXT)
+                return radio_skin_token(token, offset, buf, buf_size, limit,
+                                        intval);
             /* Anything left must use the current id3 if not found returns NULL */
             return try_id3_token(token, offset, buf, buf_size, limit, intval);
         }

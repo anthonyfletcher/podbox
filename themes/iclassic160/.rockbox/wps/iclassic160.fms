@@ -1,0 +1,135 @@
+#-----------------------------------------------#
+#iclassic160
+#(CC-BY-SA 3.0) after iClassic Square by Humberto Santana
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+# The radio's tuner, as iClassic Square's is, on the 4G in its four greys:
+# a dial card, and the track and its progress below once a station locks,
+# or the volume while the wheel turns it.
+#
+#--- Fonts ---#
+#
+%Fl(2,12x12-icons.fnt)
+%Fl(3,10-Galmuri7.fnt)
+%Fl(4,12-Galmuri9.fnt)
+#
+# The needle: one bit, so it takes its viewport's colour
+%xl(needle,dial_needle.bmp,0,0)
+#
+#--- Background layer ---#
+#
+%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)
+#
+# Title bar rule, the dial card, and the progress track while a station
+# plays or the volume shows
+%dr(0,15,160,1,555555)
+%dr(4,20,152,48,!555555,-,15,4)
+%?tt<%dr(35,107,90,8,aaaaaa)%dr(35,115,90,1,b8b8b8)%dr(35,116,90,1,c8c8c8)%dr(35,117,90,1,d4d4d4)%dr(35,118,90,1,e0e0e0)%dr(35,119,90,1,ececec)%dr(35,120,90,1,f6f6f6)|%?mv(3)<%dr(35,107,90,8,aaaaaa)%dr(35,115,90,1,b8b8b8)%dr(35,116,90,1,c8c8c8)%dr(35,117,90,1,d4d4d4)%dr(35,118,90,1,e0e0e0)%dr(35,119,90,1,ececec)%dr(35,120,90,1,f6f6f6)|>>
+#
+# The scale: a short tick every MHz and a tall white one every 4 MHz, the
+# band's numbers under the tall ones
+%V(14,48,132,8,-)%VB%Vb(!555555)
+%dr(3,0,1,8,!ffffff)%dr(10,4,1,4,!aaaaaa)%dr(16,4,1,4,!aaaaaa)%dr(22,4,1,4,!aaaaaa)%dr(29,0,1,8,!ffffff)%dr(35,4,1,4,!aaaaaa)%dr(42,4,1,4,!aaaaaa)%dr(48,4,1,4,!aaaaaa)%dr(54,0,1,8,!ffffff)%dr(61,4,1,4,!aaaaaa)%dr(67,4,1,4,!aaaaaa)%dr(73,4,1,4,!aaaaaa)%dr(80,0,1,8,!ffffff)%dr(86,4,1,4,!aaaaaa)%dr(93,4,1,4,!aaaaaa)%dr(99,4,1,4,!aaaaaa)%dr(105,0,1,8,!ffffff)%dr(112,4,1,4,!aaaaaa)%dr(118,4,1,4,!aaaaaa)%dr(125,4,1,4,!aaaaaa)%dr(131,0,1,8,!ffffff)
+#
+#--- Foreground layer ---#
+#
+# Disable the status bar, and the switches: the volume while the wheel
+# turns it, else the track while a station is locked; ON AIR while it
+# plays, OFF AIR while Play has paused it. 1x1 because a flip clears its
+# line
+%V(159,127,1,1,-)
+%wd
+%?mv(3)<%Vd(Volume)|%?tt<%Vd(Track)|>>%?ts<%Vd(AirOn)|%?tt<%?mp<%Vd(AirOff)|%Vd(AirOff)|%Vd(AirPaused)|%Vd(AirOff)|%Vd(AirOff)>|%Vd(AirOff)>>
+#
+# Title: Radio
+%V(4,1,120,13,-)%Vf(000000)
+%Sx(Radio)
+#
+# Battery
+%V(146,2,12,12,2)%Vf(000000)
+%?bc<%?bl<·|·|¸|¸|¸|¸|¹|º>|%?bl<1|1|2|3|4|5|6|7>>
+#
+# The band's numbers, under the tall ticks, on the card
+%V(5,57,24,11,3)%Vf(!aaaaaa)
+%ac88
+%V(31,57,24,11,3)%Vf(!aaaaaa)
+%ac92
+%V(56,57,24,11,3)%Vf(!aaaaaa)
+%ac96
+%V(82,57,24,11,3)%Vf(!aaaaaa)
+%ac100
+%V(107,57,24,11,3)%Vf(!aaaaaa)
+%ac104
+%V(133,57,24,11,3)%Vf(!aaaaaa)
+%ac108
+#
+# The station, or the frequency alone between stations
+%V(9,21,104,13,4)%Vf(!ffffff)
+%s%?tt<%ty|%tf FM>
+%V(9,32,104,11,3)%Vf(!aaaaaa)
+%?tt<%tf MHz|>
+#
+# ON AIR
+%Vl(AirOn,114,24,38,11,3)%Vf(!ffffff)
+%arON AIR
+%Vl(AirOff,114,24,38,11,3)%Vf(!aaaaaa)
+%arON AIR
+%Vl(AirPaused,114,24,38,11,3)%Vf(!ffffff)
+%arOFF AIR
+#
+# The needle and a mark at each station. Three left, so the needle's
+# middle sits on its frequency
+%V(11,44,138,12,-)%Vf(!ffffff)
+%pb(0,0,131,12,nobar,noborder,slider,needle)%tP(3,0,132,2)
+#
+# Track
+%Vl(Track,4,74,152,13,4)%Vf(000000)
+%s%ac%?it<%it|%fn>
+%Vl(Track,4,88,152,11,3)%Vf(555555)
+%s%ac%ia
+#
+# Progress: the time gone, the bar, the time left. Two-tone, dark over black
+%Vl(Track,0,106,32,11,3)%Vf(000000)
+%ar%pc
+%Vl(Track,35,107,90,4,-)%Vf(555555)
+%pb(0,0,-,-,noborder,track)
+%Vl(Track,35,111,90,4,-)%Vf(000000)
+%pb(0,0,-,-,noborder,track)
+#- Its reflection, fading into the page as the track's does
+%Vl(Track,35,115,90,1,-)%Vf(3a3a3a)
+%pb(0,0,-,-,noborder,track)
+%Vl(Track,35,116,90,1,-)%Vf(666666)
+%pb(0,0,-,-,noborder,track)
+%Vl(Track,35,117,90,1,-)%Vf(8e8e8e)
+%pb(0,0,-,-,noborder,track)
+%Vl(Track,35,118,90,1,-)%Vf(b4b4b4)
+%pb(0,0,-,-,noborder,track)
+%Vl(Track,35,119,90,1,-)%Vf(d6d6d6)
+%pb(0,0,-,-,noborder,track)
+%Vl(Track,35,120,90,1,-)%Vf(f0f0f0)
+%pb(0,0,-,-,noborder,track)
+%Vl(Track,128,106,32,11,3)%Vf(000000)
+%al-%pr
+#
+# Volume, in the progress bar's place
+%Vl(Volume,18,105,12,12,2)%Vf(000000)
+%?pv<M|N|N>
+%Vl(Volume,35,107,90,4,-)%Vf(555555)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,111,90,4,-)%Vf(000000)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,115,90,1,-)%Vf(3a3a3a)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,116,90,1,-)%Vf(666666)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,117,90,1,-)%Vf(8e8e8e)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,118,90,1,-)%Vf(b4b4b4)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,119,90,1,-)%Vf(d6d6d6)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,35,120,90,1,-)%Vf(f0f0f0)
+%pv(0,0,-,-,noborder)
+%Vl(Volume,130,105,12,12,2)%Vf(000000)
+O

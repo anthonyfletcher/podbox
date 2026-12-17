@@ -17,6 +17,11 @@ Scrim 160 P is the other playing screen: the cover centred on white, the
 title and artist under it, and the progress along the foot with the times
 either side.
 
+`Playlists > Radio` has Scrim's own tuner, the same for both: a black dial
+with white ticks, the station and its frequency above it, the title and
+artist below with the progress bar, and five small bars top right showing how
+near a station the needle is, or a pause sign while the station is paused.
+
 ## Fonts
 
 - Galmuri (`10-Galmuri7`, `12-Galmuri9`)

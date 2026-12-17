@@ -7565,16 +7565,13 @@
   desc: in button bar and radio screen / menu
   user: core
   <source>
-    *: none
-    radio: "Preset"
+    *: "Preset"
   </source>
   <dest>
-    *: none
-    radio: "预设"
+    *: "预设"
   </dest>
   <voice>
-    *: none
-    radio: "预设"
+    *: "预设"
   </voice>
 </phrase>
 <phrase>
@@ -10943,16 +10940,13 @@
   desc: in radio screen
   user: core
   <source>
-    *: none
-    radio: "Station:"
+    *: "Station:"
   </source>
   <dest>
-    *: none
-    radio: "广播频道:"
+    *: "广播频道:"
   </dest>
   <voice>
-    *: none
-    radio: ""
+    *: ""
   </voice>
 </phrase>
 <phrase>
@@ -32427,5 +32421,313 @@
   </dest>
   <voice>
     *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADES
+  desc: playlist catalogue row: playlists of one decade each
+  user: core
+  <source>
+    *: "Decades"
+  </source>
+  <dest>
+    *: "年代"
+  </dest>
+  <voice>
+    *: "年代"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_GENRES
+  desc: playlist catalogue row: playlists of one genre each
+  user: core
+  <source>
+    *: "Genres"
+  </source>
+  <dest>
+    *: "流派"
+  </dest>
+  <voice>
+    *: "流派"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADE_NAME
+  desc: a decade in the Decades list; %d is its first year, such as 1990
+  user: core
+  <source>
+    *: "%ds"
+  </source>
+  <dest>
+    *: "%d年代"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADE_GENRE_PLAYLIST
+  desc: in Playback - Playlists, whether a decade's or genre's playlist changes between runs
+  user: core
+  <source>
+    *: "Decades and Genres"
+  </source>
+  <dest>
+    *: "年代与流派"
+  </dest>
+  <voice>
+    *: "年代与流派"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADE_GENRE_LENGTH
+  desc: in Playback - Playlists, how many tracks a decade's or genre's playlist holds
+  user: core
+  <source>
+    *: "Decades and Genres Length"
+  </source>
+  <dest>
+    *: "年代与流派长度"
+  </dest>
+  <voice>
+    *: "年代与流派长度"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RADIO
+  desc: playlist catalogue row and the tuner's title: generated playlists played as radio stations
+  user: core
+  <source>
+    *: "Radio"
+  </source>
+  <dest>
+    *: "收音机"
+  </dest>
+  <voice>
+    *: "收音机"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ALL_MUSIC
+  desc: Radio station that plays the whole music library
+  user: core
+  <source>
+    *: "All Music"
+  </source>
+  <dest>
+    *: "全部音乐"
+  </dest>
+  <voice>
+    *: "全部音乐"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_AROUND_THE_CLOCK
+  desc: Radio station whose mood follows the time of day
+  user: core
+  <source>
+    *: "Around the Clock"
+  </source>
+  <dest>
+    *: "全天候"
+  </dest>
+  <voice>
+    *: "全天候"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ADD_STATION
+  desc: Radio presets list: add a station to the band
+  user: core
+  <source>
+    *: "Add Station"
+  </source>
+  <dest>
+    *: "添加电台"
+  </dest>
+  <voice>
+    *: "添加电台"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESET_STATIONS
+  desc: Radio presets list: put back the stations chosen from the library
+  user: core
+  <source>
+    *: "Reset Stations"
+  </source>
+  <dest>
+    *: "重置电台"
+  </dest>
+  <voice>
+    *: "重置电台"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMOVE_STATION
+  desc: Radio presets list: question before taking a station off the band
+  user: core
+  <source>
+    *: "Remove Station?"
+  </source>
+  <dest>
+    *: "删除电台？"
+  </dest>
+  <voice>
+    *: "删除电台？"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATIONS_FULL
+  desc: Radio presets list: nothing more can be added
+  user: core
+  <source>
+    *: "The band is full"
+  </source>
+  <dest>
+    *: "频段已满"
+  </dest>
+  <voice>
+    *: "频段已满"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ADD_AS_STATION
+  desc: Holding Select on a decade, genre or mood: put it on the radio
+  user: core
+  <source>
+    *: "Add as Station"
+  </source>
+  <dest>
+    *: "添加为电台"
+  </dest>
+  <voice>
+    *: "添加为电台"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMOVE_AS_STATION
+  desc: Holding Select on a decade, genre or mood: take its station off the radio
+  user: core
+  <source>
+    *: "Remove Station"
+  </source>
+  <dest>
+    *: "删除电台"
+  </dest>
+  <voice>
+    *: "删除电台"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SAVE_AS_PLAYLIST
+  desc: Holding Select on a decade, genre, mood or journey: save the list it plays
+  user: core
+  <source>
+    *: "Save as Playlist"
+  </source>
+  <dest>
+    *: "存为播放列表"
+  </dest>
+  <voice>
+    *: "存为播放列表"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MIX_SAVED
+  desc: splash after saving a decade, genre, mood or journey as a playlist; %d is how many songs, %s the playlist's name
+  user: core
+  <source>
+    *: "Saved %d songs as %s"
+  </source>
+  <dest>
+    *: "已将 %d 首歌曲存为 %s"
+  </dest>
+  <voice>
+    *: "已保存"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY
+  desc: in Playback - Playlists, how long a Radio station refuses a track that has played
+  user: core
+  <source>
+    *: "Station Memory"
+  </source>
+  <dest>
+    *: "电台记忆"
+  </dest>
+  <voice>
+    *: "电台记忆"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_DAY
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "1 Day"
+  </source>
+  <dest>
+    *: "1天"
+  </dest>
+  <voice>
+    *: "1天"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_3DAYS
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "3 Days"
+  </source>
+  <dest>
+    *: "3天"
+  </dest>
+  <voice>
+    *: "3天"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_WEEK
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "1 Week"
+  </source>
+  <dest>
+    *: "1周"
+  </dest>
+  <voice>
+    *: "1周"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_2WEEKS
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "2 Weeks"
+  </source>
+  <dest>
+    *: "2周"
+  </dest>
+  <voice>
+    *: "2周"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_MONTH
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "1 Month"
+  </source>
+  <dest>
+    *: "1个月"
+  </dest>
+  <voice>
+    *: "1个月"
   </voice>
 </phrase>

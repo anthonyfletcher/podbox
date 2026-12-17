@@ -57,6 +57,8 @@
 #include "files/book_index.h"
 #include "screens/playback/wps.h"
 #include "playlist/playlist.h"
+#include "playlist/stations.h"
+#include "screens/playback/radio_tuner.h"
 #include "database/sound_mix.h"
 #include "playlist/viewer.h"
 #include "playlist/catalog.h"
@@ -689,8 +691,18 @@ static int wpsscrn(void* param)
     if (audstatus)
     {
         talk_shutup();
-        ret_val = gui_wps_show();
+        /* A station on air is the radio's to show; paused, Now Playing's,
+         * which can play it again. Party Mode keeps the radio shut. */
+        if (stations_playing() >= 0 && !(audstatus & AUDIO_STATUS_PAUSE)
+            && !global_settings.party_mode)
+            ret_val = radio_tuner();
+        else
+            ret_val = gui_wps_show();
     }
+    /* A station stopped -- by its own Stop or a theme change -- is tuned in
+     * again by the radio, live */
+    else if (stations_playing() >= 0 && !global_settings.party_mode)
+        ret_val = radio_tuner();
     else if (global_status.resume_index != -1)
     {
         DEBUGF("Resume index %d crc32 %lX offset %lX\n",

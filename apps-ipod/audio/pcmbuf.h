@@ -25,6 +25,10 @@ size_t pcmbuf_init(void *bufend);
 void pcmbuf_play_start(void);
 void pcmbuf_play_stop(void);
 void pcmbuf_pause(bool pause);
+/* The next start plays after a quarter second's fill, the codec ahead of
+ * the screen meanwhile: for a station tuned in, which someone is waiting to
+ * hear */
+void pcmbuf_quick_start(void);
 
 /* Track change */
 

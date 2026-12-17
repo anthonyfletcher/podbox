@@ -116,15 +116,15 @@ const UPSTREAM = {
   ra:["","Auto score from the database"],
   rg:["","Replaygain value in use"], xf:["","Set while crossfade is enabled"],
 
-  tp:["","Set when the player has a tuner"], tt:["","Set when the station is tuned"],
-  tm:["","Set while in scan mode"], ts:["","Set when receiving stereo"],
-  ta:["","Lowest tunable frequency"], tb:["","Highest tunable frequency"],
-  tf:["","Current frequency"],
-  tr:["?[iP][iP][iP][iP]|s*","Signal strength bar",["x","y","width","height"]],
-  tl:["","Minimum signal strength"], th:["","Maximum signal strength"],
-  Ti:["","Preset number"], Tn:["","Preset name"], Tf:["","Preset frequency"],
-  Tc:["","Number of presets"],
-  tx:["","Set when RDS is available"], ty:["","RDS station name"], tz:["","RDS text"],
+  tp:["","Always set: the player has radio stations"], tt:["","Set when the needle has locked on a station"],
+  tm:["","Set while scanning"], ts:["","Set while the station tuned is playing: the stereo light"],
+  ta:["","Bottom of the band, 87.5"], tb:["","Top of the band, 108.0"],
+  tf:["","The needle's frequency"],
+  tr:["?[iP][iP][iP][iP]|s*","How near a station the needle is, as a bar or a made-up dBuV figure",["x","y","width","height"]],
+  tl:["","Lowest signal figure"], th:["","Highest signal figure"],
+  Ti:["","Station number"], Tn:["","Station name"], Tf:["","Station frequency"],
+  Tc:["","Number of stations"],
+  tx:["","Always set: the station's name and what it plays are known"], ty:["","Station name"], tz:["","What the station is playing: title - artist"],
 
   s:["","Scroll this line if it is too wide"],
   t:["D|d","How long this subline stays on screen",["seconds"]],
@@ -213,6 +213,7 @@ const CUSTOM = {
   Qkr:["","The button for the quickscreen's right side, as %Qkt"],
   Qkb:["","The button for the quickscreen's bottom side, as %Qkt"],
   Bt:["","Bluetooth: 0 off, 1 on, 2 connected, 3 streaming, 4 searching; always 0 on a player without it"],
+  tP:["[IP][IP][ip][ip]|s","Mark each radio station on the band, across the box (the FM screen only)",["x","y","width","height","image"]],
   prb:["","Time left in the playing audiobook, at Spoken Word Speed; empty for anything else"],
   pbp:["","How much of the playing audiobook is heard, 0–100; empty for anything else"],
   bsp:["","Sleep timer left, 0–100 of the length it started from"],
@@ -460,6 +461,7 @@ const ARG_HELP = {
   "Sb:5": "colour of the peak caps. Left out they take the viewport foreground, the same as the bars. Follows the dynamic-colour palette like any other skin colour; '!rrggbb' pins it.",
   "Sb:6": "segment height in pixels. Left out, or 0, the bars are continuous. Each bar shows whole segments counted up from the baseline (out from the middle when centred), so its top always lands on a segment boundary, and the caps snap to the same grid.",
   "Sb:7": "pixels between segments; 1 if left out. Nothing is drawn in the gaps, so what is behind the viewport shows through.",
+  "tP:4": "label of an %xl image, centred on each station's frequency: its first frame marks a station, a second frame the one tuned. Left out, each mark is a one-pixel line the box's height in the foreground colour.",
 
   /* strings and arithmetic */
   "tw:0": "the text to measure.",
@@ -517,6 +519,7 @@ const BAR_OPTIONS = {
   setting: "bind to a setting; the next argument names it",
   soffset: "offset within that setting",
   hold: "peak meter bars (%pL, %pR): fall back slowly and mark the held peak; an optional number after it is the mark's thickness in pixels",
+  track: "%pb on the radio's .fms: the track's progress, not the tuner's needle",
 };
 
 /* Every tag using BAR_PARAMS — x,y,w,h then any number of option words. */

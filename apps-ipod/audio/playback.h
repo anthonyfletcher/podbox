@@ -29,6 +29,10 @@ int playback_current_aa_hid(int slot);
 /* The current track's art is loading: playback_current_aa_hid() still gives
  * the last track's */
 bool playback_art_pending(void);
+/* For a screen that draws no art and wants the music heard first, the radio:
+ * the current track's art waits ART_FILL_LATE past its codec's start rather
+ * than for the first audio. False again lets waiting art in at once. */
+void playback_art_late(bool late);
 #ifdef USB_ENABLE_AUDIO
 /* Album art for Now Playing's Line In: the picture while show, else none */
 void audio_show_line_in_art(bool show);

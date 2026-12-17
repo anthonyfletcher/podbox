@@ -93,6 +93,9 @@
 /* After a manual skip, where the wait is heard: the decoder fills faster than
    it plays, so the rest of LOW_DATA follows while it does */
 #define QUICK_START_DATA    DATA_LEVEL(2)
+/* A station tuned in: a quarter of a second, the rest following while it
+   plays, with the codec's priority raised as a fill that low raises it */
+#define TUNE_START_DATA     DATA_LEVEL(1)
 
 /* Describes each audio packet - keep it small since there are many of them */
 struct chunkdesc
@@ -130,8 +133,10 @@ static size_t chunk_transidx;
 static size_t pcmbuf_watermark = 0;
 
 static bool low_latency_mode = false;
-/* A manual skip's track starts at QUICK_START_DATA rather than LOW_DATA */
+/* A manual skip's track starts at QUICK_START_DATA rather than LOW_DATA,
+   and a tuned station's at TUNE_START_DATA */
 static bool quick_start = false;
+static bool tune_start = false;
 
 static bool pcmbuf_sync_position = false;
 
@@ -520,7 +525,8 @@ void * pcmbuf_request_buffer(int *count)
 
         /* If pre-buffered to the watermark, start playback */
         if (pcmbuf_unplayed_bytes() >=
-            (quick_start ? QUICK_START_DATA : LOW_DATA))
+            (tune_start ? TUNE_START_DATA :
+             quick_start ? QUICK_START_DATA : LOW_DATA))
             start_audio_playback();
     }
 
@@ -870,13 +876,18 @@ void pcmbuf_play_start(void)
             .sampr_changed = pcmbuf_sampr_callback,
         };
         mixer_channel_play_data(PCM_MIXER_CHAN_PLAYBACK, &cbs, NULL, 0);
-        quick_start = false;
+        quick_start = tune_start = false;
 #if defined(HAVE_CS42L55)
         /* Power up codec DAC after I2S/MCLK is running —
          * CS42L55 needs MCLK to properly exit PDN_CODEC */
         audiohw_idle_powerup();
 #endif
     }
+}
+
+void pcmbuf_quick_start(void)
+{
+    quick_start = tune_start = true;
 }
 
 /* Stop channel, empty and reset buffer */

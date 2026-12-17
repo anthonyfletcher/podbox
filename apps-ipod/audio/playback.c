@@ -2428,6 +2428,7 @@ static void art_log_result(int hid)
  * audio handle, which is placed after the art, and the disk to itself. n is 0
  * when nothing waits. */
 #define ART_FILL_WAIT (HZ*4/10)
+#define ART_FILL_LATE (HZ*3)
 static struct
 {
     int n;
@@ -2439,6 +2440,7 @@ static struct
     bool refill;                        /* a Q_AUDIO_FILL_BUFFER held back */
 } art_fill;
 static volatile bool art_fill_wait_pcm; /* the codec's first audio posts */
+static volatile bool art_fill_late;     /* playback_art_late() */
 
 /* Whether hid is reserved art not yet filled, which no track may be given */
 static bool art_fill_waiting(int hid)
@@ -2672,7 +2674,7 @@ void audio_pcmbuf_data_written(void)
  * audio is out or it is due */
 static void art_fill_check(void)
 {
-    if (art_fill.n && (!art_fill_wait_pcm ||
+    if (art_fill.n && ((!art_fill_wait_pcm && !art_fill_late) ||
                        TIME_AFTER(current_tick, art_fill.due)))
         art_fill_now(NULL);
 }
@@ -3542,7 +3544,8 @@ static void audio_on_finish_load_track(int id3_hid)
 
     if (art_fill.n)
     {
-        art_fill.due = current_tick + ART_FILL_WAIT;
+        art_fill.due = current_tick + (art_fill_late ? ART_FILL_LATE
+                                                     : ART_FILL_WAIT);
         art_fill_wait_pcm = true;
     }
 
@@ -5363,6 +5366,13 @@ void audio_flush_and_reload_tracks(void)
 bool playback_art_pending(void)
 {
     return art_fill.n != 0;
+}
+
+void playback_art_late(bool late)
+{
+    art_fill_late = late;
+    if (!late && art_fill.n)
+        audio_queue_post(Q_AUDIO_ART_FILL, 0);
 }
 
 /* Return which album art handle is current for the user in the given slot */

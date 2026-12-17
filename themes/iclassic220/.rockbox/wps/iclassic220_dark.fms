@@ -1,0 +1,173 @@
+#-----------------------------------------------#
+#iclassic220_dark
+#(CC-BY-SA 3.0) by Humberto Santana
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+# The radio's tuner, as iClassic Square's is, on the photo: a glossy dial
+# card with its reflection under it, and the title, artist and progress
+# below once a station locks, or the volume while the wheel turns it.
+#
+#Status bar off
+%wd
+#
+#Preload fonts
+%Fl(2,24x24-icons.fnt)
+%Fl(3,18-noto-sans-bold.fnt)
+%Fl(4,16-noto-sans-bold.fnt)
+%Fl(5,14-noto-sans.fnt)
+%Fl(7,14-noto-sans-medium.fnt)
+#
+#Battery: a frame per charge level, and the same while charging
+%xl(battery,battery.bmp,0,4,8)
+%xl(charging,battery_charging.bmp,0,4,8)
+#The dial's needle and ON AIR light: one bit each, so they take their
+#viewport's colours
+%xl(needle,dial_needle.bmp,0,0)
+%xl(light,dial_light.bmp,0,0)
+#
+#Background layer
+#
+#- Title bar
+%V(0,0,-,-,-)%VB%Vb(!000000)%Vf(!ffffff)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_title_bar:),=,yes)<%dr(0,0,220,19,vivid<40:0056a5,vivid<40.50:002b52)|%dr(0,0,220,19,!4a4a4a,!161616)>
+%dr(0,19,220,1,!505050)
+#
+#
+#- The dial card, glossed across its top
+%dr(8,28,204,68,!2a2a2a,-,15,6)
+%dr(10,30,200,34,!ffffff,-,2)
+#
+#- Progress track: a light upper half over a darker lower one. Here, not
+#  %Vb: %pb clears to the backdrop
+%?tt<%dr(42,153,136,4,!343434)%dr(42,157,136,4,!1c1c1c)%dr(42,161,136,1,!0c0c0c)%dr(42,162,136,1,!0b0b0b)%dr(42,163,136,1,!090909)%dr(42,164,136,1,!080808)%dr(42,165,136,1,!060606)%dr(42,166,136,1,!050505)%dr(42,167,136,1,!030303)%dr(42,168,136,1,!020202)|%?mv(3)<%dr(42,153,136,4,!343434)%dr(42,157,136,4,!1c1c1c)%dr(42,161,136,1,!0c0c0c)%dr(42,162,136,1,!0b0b0b)%dr(42,163,136,1,!090909)%dr(42,164,136,1,!080808)%dr(42,165,136,1,!060606)%dr(42,166,136,1,!050505)%dr(42,167,136,1,!030303)%dr(42,168,136,1,!020202)|>>
+#
+#- The scale: a short tick every MHz and a tall bright one every 4 MHz,
+#  in one viewport so a redraw never paints one over the other; the band's
+#  numbers centred under the tall ones
+%V(20,70,180,10,-)%VB%Vb(!2a2a2a)%Vf(!808080)
+%dr(13,6,1,4)%dr(22,6,1,4)%dr(31,6,1,4)%dr(48,6,1,4)%dr(57,6,1,4)%dr(65,6,1,4)%dr(83,6,1,4)%dr(92,6,1,4)%dr(100,6,1,4)%dr(118,6,1,4)%dr(127,6,1,4)%dr(135,6,1,4)%dr(153,6,1,4)%dr(162,6,1,4)%dr(170,6,1,4)
+%dr(4,0,1,10,!e8e8e8)%dr(39,0,1,10,!e8e8e8)%dr(74,0,1,10,!e8e8e8)%dr(109,0,1,10,!e8e8e8)%dr(144,0,1,10,!e8e8e8)%dr(179,0,1,10,!e8e8e8)
+#
+#- The card's reflection, fading into the page
+%V(8,96,204,6,-)%VB%Vb(!000000)
+%dr(0,0,204,1,!2a2a2a,-,5)
+%dr(0,1,204,1,!2a2a2a,-,4)
+%dr(0,2,204,1,!2a2a2a,-,3)
+%dr(0,3,204,1,!2a2a2a,-,2)
+%dr(0,4,204,1,!2a2a2a,-,2)
+%dr(0,5,204,1,!2a2a2a,-,1)
+#
+#Foreground layer
+#
+#- The volume while the wheel turns it, else the track while a station is
+#  locked; ON AIR lit while it plays, OFF AIR while Play has paused it.
+#  1x1 because a flip clears its line
+%V(219,175,1,1,-)
+%?mv(3)<%Vd(Volume)|%?tt<%Vd(Track)|>>%?ts<%Vd(AirOn)|%?tt<%?mp<%Vd(AirOff)|%Vd(AirOff)|%Vd(AirPaused)|%Vd(AirOff)|%Vd(AirOff)>|%Vd(AirOff)>>
+#
+#- Title: Radio
+%V(8,1,150,17,4)%Vf(!000000)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_title_text:),=,yes)<%Vf(vivid>50:2e7cc6)|>%al%Sx(Radio)
+#
+#- Battery
+%V(192,0,26,19,-)
+%?bc<%xd(charging,%bl)|%xd(battery,%bl)>
+#
+#- The band's numbers, centred under the tall ticks, on the card
+%V(9,80,30,15,7)%Vf(!d0d0d0)
+%ac88
+%V(44,80,30,15,7)%Vf(!d0d0d0)
+%ac92
+%V(79,80,30,15,7)%Vf(!d0d0d0)
+%ac96
+%V(114,80,30,15,7)%Vf(!d0d0d0)
+%ac100
+%V(149,80,30,15,7)%Vf(!d0d0d0)
+%ac104
+%V(184,80,30,15,7)%Vf(!d0d0d0)
+%ac108
+#
+#- The station, or the frequency alone between stations
+%V(16,31,136,20,3)%Vf(!ffffff)
+%s%?tt<%ty|%tf FM>
+%V(16,47,136,16,5)%Vf(!b8b8b8)
+%?tt<%tf MHz|>
+#
+#- ON AIR
+%Vl(AirOn,152,39,6,6,-)%Vf(!ff3b30)
+%xd(light)
+%Vl(AirOn,160,33,48,16,7)%Vf(!ffffff)
+ON AIR
+%Vl(AirOff,152,39,6,6,-)%Vf(!555555)
+%xd(light)
+%Vl(AirOff,160,33,48,16,7)%Vf(!707070)
+ON AIR
+%Vl(AirPaused,152,39,6,6,-)%Vf(!555555)
+%xd(light)
+%Vl(AirPaused,160,33,48,16,7)%Vf(!ffffff)
+OFF AIR
+#
+#- The needle and a mark at each station, clear of the frequency above.
+#  Four left, so the needle's middle sits on its frequency
+%V(16,64,188,16,-)%Vf(!ff3b30)
+%pb(0,0,179,16,nobar,noborder,slider,needle)%tP(4,0,180,2)
+#
+#Track
+%Vl(Track,6,107,208,19,3)%Vf(!ffffff)
+%s%ac%?it<%it|%fn>
+%Vl(Track,6,126,208,17,4)%Vf(!c8c8c8)
+%s%ac%ia
+#
+#Progress, glass
+%Vl(Track,6,149,36,15,7)%Vf(!ffffff)
+%al%pc
+%Vl(Track,42,153,136,4,-)%Vf(vivid>40:186dbd)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!e6e6e6)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,157,136,4,-)%Vf(vivid>40.75:12528e)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!bfbfbf)|>%pb(0,0,-,-,noborder,track)
+#- Its reflection, fading into the page
+%Vl(Track,42,161,136,1,-)%Vf(vivid>40.90~00000060:092744)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!535353)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,162,136,1,-)%Vf(vivid>40.90~00000065:08223c)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!484848)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,163,136,1,-)%Vf(vivid>40.90~00000070:071d33)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!3e3e3e)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,164,136,1,-)%Vf(vivid>40.90~00000075:06182a)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!343434)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,165,136,1,-)%Vf(vivid>40.90~00000080:041422)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!292929)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,166,136,1,-)%Vf(vivid>40.90~00000085:030f1a)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!1f1f1f)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,167,136,1,-)%Vf(vivid>40.90~00000090:020a11)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!151515)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,42,168,136,1,-)%Vf(vivid>40.90~00000095:010508)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_progress_bar:),=,no)<%Vf(!0a0a0a)|>%pb(0,0,-,-,noborder,track)
+%Vl(Track,178,149,36,15,7)%Vf(!ffffff)
+%ar-%pr
+#
+#Volume
+%Vl(Volume,16,145,24,24,2)%Vf(vivid>50:2e7cc6)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_icons:),=,no)<%Vf(!ffffff)|>N
+%Vl(Volume,42,153,136,4,-)%Vf(vivid>40:186dbd)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!e6e6e6)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,157,136,4,-)%Vf(vivid>40.75:12528e)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!bfbfbf)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,161,136,1,-)%Vf(vivid>40.90~00000060:092744)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!535353)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,162,136,1,-)%Vf(vivid>40.90~00000065:08223c)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!484848)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,163,136,1,-)%Vf(vivid>40.90~00000070:071d33)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!3e3e3e)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,164,136,1,-)%Vf(vivid>40.90~00000075:06182a)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!343434)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,165,136,1,-)%Vf(vivid>40.90~00000080:041422)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!292929)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,166,136,1,-)%Vf(vivid>40.90~00000085:030f1a)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!1f1f1f)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,167,136,1,-)%Vf(vivid>40.90~00000090:020a11)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!151515)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,42,168,136,1,-)%Vf(vivid>40.90~00000095:010508)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_bar:),=,no)<%Vf(!0a0a0a)|>%pv(0,0,-,-,noborder)
+%Vl(Volume,180,145,24,24,2)%Vf(vivid>50:2e7cc6)
+%?if(%ft(themes/iclassic220_dark.preferences,vivid_volume_icons:),=,no)<%Vf(!ffffff)|>O

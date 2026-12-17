@@ -5,6 +5,17 @@
 - Created by: Anthony Fletcher
 - License: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.en)
 
+## Radio
+
+`Playlists > Radio` has Scrim's own tuner. It shows no cover, so a station
+starts without waiting for one: the album's colours become a dark gradient
+with a soft glow behind a tall dial on a frosted panel, with a mark at each
+station and the needle in the album's brightest colour. The station and its
+frequency sit centred above the dial, the title and artist below with Now
+Playing's progress bar, and five small bars top right show how near a
+station the needle is, or a pause sign while the station is paused. `scrim` and `scrim_p` share
+the same tuner.
+
 ## Fonts
 
 Scrim ships with the firmware, so its fonts land in `/.rockbox/fonts/` on the

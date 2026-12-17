@@ -226,13 +226,14 @@ static enum themable_icons browser_get_fileicon(int selected_item, void * data)
             return (*local_tc->dirfilter == SHOW_M3U) ? Icon_Playlist
                                                       : Icon_Folder;
 
-        /* The Moods, Journeys and On Repeat rows are not file types either.
-         * Moods and Journeys open a list and On Repeat plays at once, as a
-         * saved playlist does; all three take the playlist icon, which the
-         * themes that draw a chevron key it on. Scrim and Scrim_p override
-         * the glyph by name. */
+        /* The Moods, Journeys, Decades, Genres and On Repeat rows are not
+         * file types either. All but On Repeat open a list, and On Repeat
+         * plays at once, as a saved playlist does; all take the playlist
+         * icon, which the themes that draw a chevron key it on. Scrim and
+         * Scrim_p override the glyph by name. */
         if (masked == FILE_ATTR_MOODS || masked == FILE_ATTR_JOURNEYS
-            || masked == FILE_ATTR_ON_REPEAT)
+            || masked == FILE_ATTR_ON_REPEAT || masked == FILE_ATTR_DECADES
+            || masked == FILE_ATTR_GENRES || masked == FILE_ATTR_RADIO)
             return Icon_Playlist;
 
         return filetype_get_icon(entry->attr);

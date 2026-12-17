@@ -4529,16 +4529,13 @@
   desc: in button bar and radio screen / menu
   user: core
   <source>
-    *: none
-    radio: "Preset"
+    *: "Preset"
   </source>
   <dest>
-    *: none
-    radio: "Kanaler"
+    *: "Kanaler"
   </dest>
   <voice>
-    *: none
-    radio: "Kanaler"
+    *: "Kanaler"
   </voice>
 </phrase>
 <phrase>
@@ -10803,16 +10800,13 @@
   desc: in radio screen
   user: core
   <source>
-    *: none
-    radio: "Station:"
+    *: "Station:"
   </source>
   <dest>
-    *: none
-    radio: "~Station:"
+    *: "~Station:"
   </dest>
   <voice>
-    *: none
-    radio: ""
+    *: ""
   </voice>
 </phrase>
 <phrase>
@@ -32427,5 +32421,313 @@
   </dest>
   <voice>
     *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADES
+  desc: playlist catalogue row: playlists of one decade each
+  user: core
+  <source>
+    *: "Decades"
+  </source>
+  <dest>
+    *: "Decennier"
+  </dest>
+  <voice>
+    *: "Decennier"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_GENRES
+  desc: playlist catalogue row: playlists of one genre each
+  user: core
+  <source>
+    *: "Genres"
+  </source>
+  <dest>
+    *: "Genrer"
+  </dest>
+  <voice>
+    *: "Genrer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADE_NAME
+  desc: a decade in the Decades list; %d is its first year, such as 1990
+  user: core
+  <source>
+    *: "%ds"
+  </source>
+  <dest>
+    *: "%d-talet"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADE_GENRE_PLAYLIST
+  desc: in Playback - Playlists, whether a decade's or genre's playlist changes between runs
+  user: core
+  <source>
+    *: "Decades and Genres"
+  </source>
+  <dest>
+    *: "Decennier och genrer"
+  </dest>
+  <voice>
+    *: "Decennier och genrer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DECADE_GENRE_LENGTH
+  desc: in Playback - Playlists, how many tracks a decade's or genre's playlist holds
+  user: core
+  <source>
+    *: "Decades and Genres Length"
+  </source>
+  <dest>
+    *: "Längd för Decennier och genrer"
+  </dest>
+  <voice>
+    *: "Längd för Decennier och genrer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RADIO
+  desc: playlist catalogue row and the tuner's title: generated playlists played as radio stations
+  user: core
+  <source>
+    *: "Radio"
+  </source>
+  <dest>
+    *: "Radio"
+  </dest>
+  <voice>
+    *: "Radio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ALL_MUSIC
+  desc: Radio station that plays the whole music library
+  user: core
+  <source>
+    *: "All Music"
+  </source>
+  <dest>
+    *: "All musik"
+  </dest>
+  <voice>
+    *: "All musik"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_AROUND_THE_CLOCK
+  desc: Radio station whose mood follows the time of day
+  user: core
+  <source>
+    *: "Around the Clock"
+  </source>
+  <dest>
+    *: "Dygnet runt"
+  </dest>
+  <voice>
+    *: "Dygnet runt"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ADD_STATION
+  desc: Radio presets list: add a station to the band
+  user: core
+  <source>
+    *: "Add Station"
+  </source>
+  <dest>
+    *: "Lägg till station"
+  </dest>
+  <voice>
+    *: "Lägg till station"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESET_STATIONS
+  desc: Radio presets list: put back the stations chosen from the library
+  user: core
+  <source>
+    *: "Reset Stations"
+  </source>
+  <dest>
+    *: "Återställ stationer"
+  </dest>
+  <voice>
+    *: "Återställ stationer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMOVE_STATION
+  desc: Radio presets list: question before taking a station off the band
+  user: core
+  <source>
+    *: "Remove Station?"
+  </source>
+  <dest>
+    *: "Ta bort station?"
+  </dest>
+  <voice>
+    *: "Ta bort station?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATIONS_FULL
+  desc: Radio presets list: nothing more can be added
+  user: core
+  <source>
+    *: "The band is full"
+  </source>
+  <dest>
+    *: "Bandet är fullt"
+  </dest>
+  <voice>
+    *: "Bandet är fullt"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_ADD_AS_STATION
+  desc: Holding Select on a decade, genre or mood: put it on the radio
+  user: core
+  <source>
+    *: "Add as Station"
+  </source>
+  <dest>
+    *: "Lägg till som station"
+  </dest>
+  <voice>
+    *: "Lägg till som station"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMOVE_AS_STATION
+  desc: Holding Select on a decade, genre or mood: take its station off the radio
+  user: core
+  <source>
+    *: "Remove Station"
+  </source>
+  <dest>
+    *: "Ta bort station"
+  </dest>
+  <voice>
+    *: "Ta bort station"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SAVE_AS_PLAYLIST
+  desc: Holding Select on a decade, genre, mood or journey: save the list it plays
+  user: core
+  <source>
+    *: "Save as Playlist"
+  </source>
+  <dest>
+    *: "Spara som spellista"
+  </dest>
+  <voice>
+    *: "Spara som spellista"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MIX_SAVED
+  desc: splash after saving a decade, genre, mood or journey as a playlist; %d is how many songs, %s the playlist's name
+  user: core
+  <source>
+    *: "Saved %d songs as %s"
+  </source>
+  <dest>
+    *: "Sparade %d låtar som %s"
+  </dest>
+  <voice>
+    *: "Sparade"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY
+  desc: in Playback - Playlists, how long a Radio station refuses a track that has played
+  user: core
+  <source>
+    *: "Station Memory"
+  </source>
+  <dest>
+    *: "Stationsminne"
+  </dest>
+  <voice>
+    *: "Stationsminne"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_DAY
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "1 Day"
+  </source>
+  <dest>
+    *: "1 dag"
+  </dest>
+  <voice>
+    *: "1 dag"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_3DAYS
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "3 Days"
+  </source>
+  <dest>
+    *: "3 dagar"
+  </dest>
+  <voice>
+    *: "3 dagar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_WEEK
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "1 Week"
+  </source>
+  <dest>
+    *: "1 vecka"
+  </dest>
+  <voice>
+    *: "1 vecka"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_2WEEKS
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "2 Weeks"
+  </source>
+  <dest>
+    *: "2 veckor"
+  </dest>
+  <voice>
+    *: "2 veckor"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATION_MEMORY_MONTH
+  desc: Station Memory value
+  user: core
+  <source>
+    *: "1 Month"
+  </source>
+  <dest>
+    *: "1 månad"
+  </dest>
+  <voice>
+    *: "1 månad"
   </voice>
 </phrase>

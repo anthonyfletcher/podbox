@@ -667,6 +667,7 @@ struct user_settings
 
     unsigned char wps_file[MAX_FILENAME+1];  /* last wps */
     unsigned char sbs_file[MAX_FILENAME+1];  /* last statusbar skin */
+    unsigned char fms_file[MAX_FILENAME+1];  /* the radio tuner's skin */
     /* The theme itself, as against the pieces above: the name of the last
      * .cfg loaded that described a look. Nothing reads it as a setting -- it
      * exists so an appearance tweak knows which theme's overlay to be written
@@ -784,6 +785,9 @@ struct user_settings
 
     int on_repeat;            /* ON_REPEAT_* */
     int on_repeat_length;     /* tracks in the On Repeat playlist */
+    int decade_genre_playlist; /* MIX_VARY_* */
+    int decade_genre_length;  /* tracks in a decade's or genre's playlist */
+    int station_memory;       /* Off, 1 day, 3 days, 1 week, 2 weeks, 1 month */
 
     unsigned char backdrop_file[MAX_PATHNAME+1];  /* backdrop bitmap file */
     unsigned char usb_image_file[MAX_PATHNAME+1]; /* the USB screen's image */

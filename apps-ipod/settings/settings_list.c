@@ -1630,6 +1630,22 @@ const struct settings_list settings[] = {
                    ID2P(LANG_ON_REPEAT_ROLLING)),
     INT_SETTING(0, on_repeat_length, LANG_ON_REPEAT_LENGTH, 30,
                 "on repeat length", UNIT_INT, 5, 100, 5, NULL, NULL, NULL),
+    CHOICE_SETTING(0, decade_genre_playlist, LANG_DECADE_GENRE_PLAYLIST,
+                   MIX_VARY_WEEKLY, "decade genre playlist",
+                   "predictable,weekly,variable", NULL, 3,
+                   ID2P(LANG_MIX_PREDICTABLE), ID2P(LANG_MIX_WEEKLY),
+                   ID2P(LANG_MIX_VARIABLE)),
+    INT_SETTING(0, decade_genre_length, LANG_DECADE_GENRE_LENGTH, 40,
+                "decade genre length", UNIT_INT, 5, SOUND_MIX_MAX, 5, NULL,
+                NULL, NULL),
+    CHOICE_SETTING(0, station_memory, LANG_STATION_MEMORY, 3,
+                   "station memory",
+                   "off,1 day,3 days,1 week,2 weeks,1 month", NULL, 6,
+                   ID2P(LANG_OFF), ID2P(LANG_STATION_MEMORY_DAY),
+                   ID2P(LANG_STATION_MEMORY_3DAYS),
+                   ID2P(LANG_STATION_MEMORY_WEEK),
+                   ID2P(LANG_STATION_MEMORY_2WEEKS),
+                   ID2P(LANG_STATION_MEMORY_MONTH)),
     /* peak meter */
     TABLE_SETTING_LIST(F_TIME_SETTING | F_ALLOW_ARBITRARY_VALS, peak_meter_clip_hold,
                   LANG_PM_CLIP_HOLD, 60, "peak meter clip hold", "eternal",
@@ -2357,6 +2373,8 @@ const struct settings_list settings[] = {
                      DEFAULT_WPSNAME, WPS_DIR "/", ".wps"),
     TEXT_SETTING(F_THEMESETTING|F_NEEDAPPLY,sbs_file, "sbs",
                      DEFAULT_SBSNAME, SBS_DIR "/", ".sbs"),
+    TEXT_SETTING(F_THEMESETTING|F_NEEDAPPLY,fms_file, "fms",
+                     "-", WPS_DIR "/", ".fms"),
     /* Deliberately neither F_THEMESETTING nor F_THEMERESET: this records
      * *which* theme is loaded, so a theme .cfg must not be able to set it and
      * loading one must not clear it before it can be written. */

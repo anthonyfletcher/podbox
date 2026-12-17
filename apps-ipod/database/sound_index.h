@@ -263,10 +263,19 @@ struct sound_index_reader
     int fd;
     int count;
     int next;       /* Record the file position already sits at, or -1 */
+    struct sound_record *buf;   /* sound_index_reader_buffer()'s, or NULL */
+    int buf_size, buf_first, buf_n;
 };
 
 int  sound_index_reader_open(struct sound_index_reader *r);
 void sound_index_reader_close(struct sound_index_reader *r);
+
+/* For a walk over every record: reads 'size' records at a time into 'buf',
+ * the caller's, rather than one. Each read() costs far more than the
+ * sixty-four bytes it brings, so a walk one record at a time spends seconds
+ * on a library a buffered one reads in a fraction of that. */
+void sound_index_reader_buffer(struct sound_index_reader *r,
+                               struct sound_record *buf, int size);
 
 /* Record n of r->count. */
 bool sound_index_read(struct sound_index_reader *r, int n,

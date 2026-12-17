@@ -73,6 +73,7 @@
 #include "screens/browse/browser.h"   /* %LH(art) */
 #include "draw/text_wrap.h"
 #include "draw/grey_art.h"
+#include "skin_radio.h"                /* %tP */
 #include "scroll_engine.h"
 
 #define MAX_LINE 1024
@@ -151,6 +152,15 @@ static bool backdrop_flipped;
 /* ...and outside the WPS, that repaint owes the ground between the viewports
  * a clear, which nothing else there gives it */
 static bool flip_clear_owed;
+
+/* A screen whose skin covers the whole display: Now Playing, or the tuner
+ * with its .fms */
+static bool whole_screen_activity(void)
+{
+    enum current_activity now = get_current_activity();
+
+    return now == ACTIVITY_WPS || now == ACTIVITY_FM;
+}
 /* That repaint is one pass deep: a backdrop conditional the pass itself
  * flips again would otherwise recurse until the stack runs out */
 static bool flip_repainting;
@@ -700,6 +710,15 @@ static bool do_non_text_tags(struct gui_wps *gwps, struct skin_draw_info *info,
                             rect->height);
                     skin_vp->vp.fg_pattern = backup;
                 }
+            }
+            break;
+        case SKIN_TOKEN_STATION_MARKS:
+            if (do_refresh)
+            {
+                struct station_marks *marks =
+                        SKINOFFSETTOPTR(skin_buffer, token->value.data);
+                if (marks)
+                    radio_skin_marks(gwps, data, marks);
             }
             break;
         case SKIN_TOKEN_PEAKMETER_LEFTBAR:
@@ -1567,8 +1586,15 @@ bool skin_render_viewport(struct skin_element* viewport, struct gui_wps *gwps,
             if (needs_update)
                 update_all = true;
         }
-        /* only update if the line needs to be, and there is something to write */
-        if (refresh_type && (needs_update || update_all))
+        /* only update if the line needs to be, and there is something to
+         * write. A %VB line with no text is not cleared: its strip would wipe
+         * what the lines above it drew into the layer, and the layer needs
+         * none -- a full pass clears the viewport first, and a branch
+         * changed in a partial one repaints in full (backdrop_flipped). */
+        if (refresh_type && (needs_update || update_all)
+            && !(skin_viewport->output_to_backdrop_buffer
+                 && !linebuf[0] && !(align->center && *align->center)
+                 && !(align->right && *align->right)))
         {
             if (info.force_redraw)
             {
@@ -2188,11 +2214,14 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
         skin_mark_dirty(display->screen_type);
         /* should already be the default buffer */
         struct viewport * first_vp = display->set_viewport_ex(NULL, 0);
-        if (get_current_activity() == ACTIVITY_WPS)
+        if (whole_screen_activity())
         {
             bool dirty = (first_vp->flags & VP_FLAG_VP_SET_CLEAN)
                           == VP_FLAG_VP_DIRTY;
-            bool is_wps = gwps == skin_get_gwps(WPS, display->screen_type);
+            /* The tuner's .fms stands in for the WPS skin */
+            bool is_wps = gwps == skin_get_gwps(WPS, display->screen_type)
+                || gwps == skin_get_gwps_loaded(FM_SCREEN,
+                                                display->screen_type);
             /* A %VB skin always owes it: gwps_enter_wps()'s clear_display()
              * marks the screen clean, but what it copied was the .sbs's
              * layer, and whatever no foreground viewport covers keeps it.
@@ -2428,7 +2457,7 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
         /* A changed backdrop shows only where something clears to it. The
          * WPS's full pass clears the ground between its viewports; nothing
          * else does, so elsewhere the repaint is told to. */
-        flip_clear_owed = get_current_activity() != ACTIVITY_WPS;
+        flip_clear_owed = !whole_screen_activity();
         if (flip_clear_owed
             || (old_refresh_mode&SKIN_REFRESH_ALL) != SKIN_REFRESH_ALL)
         {

@@ -134,6 +134,9 @@ struct progressbar {
     bool nofill;
     bool noborder;
     bool nobar;
+    /* %pb(..., track): the track's progress even on the FM screen, where a
+     * bare %pb is the tuner's needle */
+    bool track;
     /* peak meter bars: fall back at the peak release rate and mark the
      * held peak */
     bool hold;
@@ -144,6 +147,16 @@ struct progressbar {
 
     OFFSETTYPE(struct gui_img *) backdrop;
     const struct settings_list *setting;
+};
+
+/* %tP: where the radio's station marks go, and the %xl image to draw them
+ * with, or none for a line */
+struct station_marks {
+    int16_t x;
+    int16_t y;
+    int16_t width;
+    int16_t height;
+    OFFSETTYPE(char *) label;
 };
 
 struct draw_rectangle {

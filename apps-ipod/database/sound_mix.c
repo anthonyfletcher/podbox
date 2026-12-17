@@ -34,7 +34,8 @@
  *   - the axes, and what they are worth against each other
  *   - distance between two tracks, the harmony axis included
  *   - the candidate pool, the sampling and the artist rules
- *   - the goal, the two passes and the chain
+ *   - the goal, pass one and the stored pools that stand in for it, the
+ *     database pass and the chain
  *   - continuing a playlist that has run out
  *   - putting a set the listener already chose into an order
  ****************************************************************************/
@@ -55,6 +56,11 @@
 #include "database/sound_mix.h"
 #include "database/sound_mood.h"
 #include "database/tagcache.h"
+#include "database/libfile.h"
+#include "system/library_files.h"
+#include "dir.h"
+#include "usb.h"
+#include "system/debug_log.h"
 #include "playlist/playlist.h"
 #include "audio.h"
 #include "system/app_util.h"
@@ -618,6 +624,10 @@ struct pick
     int      d;         /* To the goal, at whichever step it suits best */
 };
 
+/* The candidates themselves, beside cand_ax: filled by pass one or from a
+ * stored pool, and read back by the stored pools' maker */
+static struct pick mix_cand[MIX_CAND];
+
 /* Keep the nearest MIX_CAND of them, and nothing about their order.
  *
  * Unordered on purpose. Nothing downstream reads the candidates in order --
@@ -892,6 +902,17 @@ static uint32_t mix_artist_ram(struct tagcache_search *tcs, int idx_id,
     return artist_key(path);
 }
 
+/* A station's build (sound_mix_station()): what it refuses, and where the
+ * choice goes in place of the playlist. NULL for every other build. */
+static struct sound_mix_out *mix_out;
+
+/* Whether a track last played at serial 'played' falls inside the station's
+ * memory, and so is refused */
+static bool mix_too_recent(long played)
+{
+    return mix_out != NULL && played > mix_out->played_floor;
+}
+
 /* Pass two through the database's path index: a lookup a candidate rather
  * than a walk of the library, with the same answers. False, having done
  * nothing, when the database is not in RAM. */
@@ -928,6 +949,14 @@ static bool mix_resolve_ram(struct tagcache_search *tcs, char *buf,
         if (idx_id < 0 || !tagcache_entry_numeric(idx_id, tag_length, &len)
             || len < MIX_MIN_LENGTH_MS)
             continue;
+        if (mix_out != NULL)
+        {
+            long played;
+
+            if (tagcache_entry_numeric(idx_id, tag_lastplayed, &played)
+                && mix_too_recent(played))
+                continue;
+        }
 
         c->artist = mix_artist_ram(tcs, idx_id, NULL, buf, bufsz);
         c->len = (int32_t)len;
@@ -985,76 +1014,22 @@ static void mix_progress(bool ask, int half, int done, int total)
                         2 * MIX_PROGRESS_HALF, "%s", str(LANG_WAIT));
 }
 
-/* 'ask' is also what says someone is waiting, so it is what shows progress:
- * the unasked builds run from an accessory's thread or unwatched. With
- * target_ms above zero the playlist is filled to that much music rather than
- * to 'want' tracks, which is then only a ceiling. */
-static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
-                          const char *seed_path, int want, int vary,
-                          bool append, bool ask, long target_ms)
+/* What pass one reads the index through, under mix_mutex */
+static struct sound_record scan_buf[32];
+
+/* Pass one over an open index: every record scored against every step of
+ * the goal, the nearest MIX_CAND kept in mix_cand and cand_ax. 'excl' and
+ * 'skip_key' are refused. Returns how many are held. */
+static int mix_scan(struct sound_index_reader *r, const struct mix_goal *g,
+                    uint64_t skip_key, const uint64_t *excl, int n_excl,
+                    bool ask)
 {
-    static struct pick cand[MIX_CAND];
-    static int cost[MIX_CAND];         /* the chain cost, this slot */
-    static int16_t elig[MIX_CAND];     /* which candidates passed the rules */
-    static uint8_t take[MIX_CAND];
-    static int order[SOUND_MIX_MAX];   /* chosen, in running order */
-    struct sound_index_reader r;
     struct sound_record rec;
     struct sound_axes ta;
-    struct tagcache_search tcs;
-    struct playlist_insert_context context;
-    char buf[MAX_PATH];
-    static uint64_t excl[MIX_EXCLUDE];
-    uint32_t seed_artist = seed_path != NULL ? artist_key(seed_path) : 0;
-    int n_excl = append ? mix_playlist_keys(excl, MIX_EXCLUDE - MIX_SKIPPED)
-                        : 0;
-    int32_t seed_len = 0;
-    int64_t filled_ms = 0;
-    int held = 0, worst = 0, walked = 0;
-    int base = 0;
-    int chosen = 0, added = 0;
-    int tau = mix_vary_begin(vary);
-    int i, s;
+    int held = 0, worst = 0, i, s;
 
-    /* Skips are refused alongside the history, with room reserved above so a
-     * long playlist cannot crowd them out -- which is the only thing they are
-     * here for. See MIX_SKIP_MS. */
-    if (append)
-    {
-        for (i = 0; i < n_skipped && n_excl < MIX_EXCLUDE; i++)
-            excl[n_excl++] = skipped[i];
-    }
-
-    if (sound_index_reader_open(&r) != SOUND_OK)
-        return SOUND_MIX_NO_INDEX;
-
-    /* Boosted across both passes, not just the database walk. Pass one is the
-     * expensive half: a seek and a read per record, and a scoring with an
-     * integer square root in it, done once per step of the goal -- which for
-     * a journey is a hundred times over every record in the index. */
-    cpu_boost(true);
-    if (ask)
-        splash_progress_set_delay(HZ / 2);
-    goal_points_set(g);
-
-    /* Pass one: every record, scored against every step of the goal and kept
-     * at whichever step suits it best.
-     *
-     * One pool, and not a bucket per step of a journey.
-     *
-     * Trap: a bucket per step divides MIX_CAND by the length of the run --
-     * seven candidates a step for a journey of forty -- and fills each one
-     * whether the library holds anything suitable at that point or not.
-     * Worse, a track near two steps occupies a slot in both, and the mark
-     * that says it has been taken is per slot, so a journey built that way
-     * returns every track twice.
-     *
-     * The chain below scores each candidate again against the step of the
-     * slot it is offered for, so what a candidate is worth at a point in the
-     * run is decided where that matters and the pool has only to hold the
-     * best of the library. Borrowing from later steps goes with the
-     * buckets. */
-    for (i = 0; i < r.count; i++)
+    sound_index_reader_buffer(r, scan_buf, ARRAYLEN(scan_buf));
+    for (i = 0; i < r->count; i++)
     {
         int bestd = -1;
 
@@ -1070,9 +1045,9 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
                 break;
         }
 
-        mix_progress(ask, 0, i, r.count);
+        mix_progress(ask, 0, i, r->count);
 
-        if (!sound_index_read(&r, i, &rec))
+        if (!sound_index_read(r, i, &rec))
             break;
 
         if (rec.key == skip_key || !sound_record_usable(&rec))
@@ -1106,10 +1081,317 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
         if (bestd < 0 || bestd > MIX_MAX_DISTANCE)
             continue;
 
-        held = mix_insert(cand, cand_ax, held, rec.key, bestd, &ta, &worst);
+        held = mix_insert(mix_cand, cand_ax, held, rec.key, bestd, &ta,
+                          &worst);
     }
 
-    sound_index_reader_close(&r);
+    return held;
+}
+
+/** The stored pools **/
+
+/* A mood's pass one depends only on the index and the calibration, so each
+ * mood's is kept in LIB_SOUND_POOLS_FILE: MIX_CAND slots a mood, each a key,
+ * its distance and its coordinates, an unused one keyed 0. A pick from one
+ * mood reads its own slots instead of scoring every record, which is what a
+ * station would otherwise wait seconds for. The file's tail is the stamp of
+ * the two files it was made from, their sizes and times, read once; after
+ * that each pick compares only the stamp.
+ *
+ * Kept without the refusals, so a pick that refuses some has that many
+ * fewer candidates than pass one would find: a station refuses a few dozen of
+ * three hundred. */
+#define POOL_MAGIC   0x53504f4c     /* "SPOL" */
+#define POOL_VERSION 1
+#define POOL_CHUNK   16
+
+struct pool_slot
+{
+    uint64_t key;
+    int32_t d;
+    struct sound_axes ax;
+};
+
+struct pool_stamp
+{
+    uint32_t index_size, index_time, cal_size, cal_time;
+};
+
+/* Under mix_mutex, as the candidate arrays are */
+static struct pool_slot pool_slots[POOL_CHUNK];
+static struct pool_stamp pool_good;     /* the file's, once read */
+static bool pool_read_once;
+
+/* The index's and the calibration's sizes and times now. False with no
+ * index. */
+static bool pool_stamp_now(struct pool_stamp *st)
+{
+    const char *index = strrchr(LIB_SOUND_FILE, '/') + 1;
+    const char *cal = strrchr(LIB_SOUND_CAL_FILE, '/') + 1;
+    struct dirent *e;
+    bool found = false;
+    DIR *dir = opendir(LIB_DIR);
+
+    memset(st, 0, sizeof(*st));
+    if (dir == NULL)
+        return false;
+    while ((e = readdir(dir)) != NULL)
+    {
+        bool is_index = !strcasecmp(e->d_name, index);
+
+        if (is_index || !strcasecmp(e->d_name, cal))
+        {
+            struct dirinfo info = dir_get_info(dir, e);
+
+            if (is_index)
+            {
+                st->index_size = (uint32_t)info.size;
+                st->index_time = (uint32_t)info.mtime;
+                found = true;
+            }
+            else
+            {
+                st->cal_size = (uint32_t)info.size;
+                st->cal_time = (uint32_t)info.mtime;
+            }
+        }
+    }
+    closedir(dir);
+    return found;
+}
+
+/* Whether the file holds the pools of the index and calibration there now */
+static bool pool_current(void)
+{
+    struct pool_stamp now;
+
+    if (!pool_stamp_now(&now))
+        return false;
+    if (!pool_read_once)
+    {
+        struct libfile_header h;
+        off_t at = (off_t)sizeof(h)
+                   + (off_t)MOOD_COUNT * MIX_CAND * sizeof(struct pool_slot);
+        int fd = -1;
+
+        /* The header and the stamp only, read once: checking the whole file
+         * reads half a megabyte while every mix waits. It is written whole
+         * and renamed into place, so a torn one does not arise. */
+        pool_read_once = true;
+        memset(&pool_good, 0, sizeof(pool_good));
+        if (libfile_peek(LIB_SOUND_POOLS_FILE, POOL_MAGIC, POOL_VERSION, &h)
+            && h.record_size == sizeof(struct pool_slot)
+            && h.count == MOOD_COUNT * MIX_CAND
+            && (fd = open(LIB_SOUND_POOLS_FILE, O_RDONLY)) >= 0
+            && (lseek(fd, at, SEEK_SET) != at
+                || read(fd, &pool_good, sizeof(pool_good))
+                   != (ssize_t)sizeof(pool_good)))
+            memset(&pool_good, 0, sizeof(pool_good));
+        if (fd >= 0)
+            close(fd);
+    }
+    return memcmp(&now, &pool_good, sizeof(now)) == 0;
+}
+
+/* Pass one for a goal of one mood, from its stored pool: the candidates in
+ * mix_cand and cand_ax, refusing 'excl' and 'skip_key'. -1 when the goal is
+ * not one mood or the pools are not current. */
+static int pool_read(const struct mix_goal *g, uint64_t skip_key,
+                     const uint64_t *excl, int n_excl)
+{
+    int fd, held = 0, worst = 0, i, k, s;
+    off_t at;
+
+    if (g->seed != NULL || g->steps != 1 || g->mood_from != g->mood_to
+        || g->mood_from < 0 || g->mood_from >= MOOD_COUNT || !pool_current())
+        return -1;
+    fd = open(LIB_SOUND_POOLS_FILE, O_RDONLY);
+    if (fd < 0)
+        return -1;
+    at = (off_t)sizeof(struct libfile_header)
+         + (off_t)g->mood_from * MIX_CAND * sizeof(struct pool_slot);
+    if (lseek(fd, at, SEEK_SET) != at)
+    {
+        close(fd);
+        return -1;
+    }
+    for (i = 0; i < MIX_CAND; i += POOL_CHUNK)
+    {
+        int n = MIN(POOL_CHUNK, MIX_CAND - i);
+
+        if (read(fd, pool_slots, n * sizeof(pool_slots[0]))
+            != (ssize_t)(n * sizeof(pool_slots[0])))
+        {
+            close(fd);
+            return -1;
+        }
+        for (k = 0; k < n; k++)
+        {
+            const struct pool_slot *p = &pool_slots[k];
+
+            if (p->key == 0 || p->key == skip_key)
+                continue;
+            for (s = 0; s < n_excl && excl[s] != p->key; s++)
+                ;
+            if (s == n_excl)
+                held = mix_insert(mix_cand, cand_ax, held, p->key, p->d,
+                                  &p->ax, &worst);
+        }
+    }
+    close(fd);
+    return held;
+}
+
+void sound_mix_pools_make(void)
+{
+    static struct libfile_writer w;
+    struct sound_index_reader r;
+    struct pool_stamp st, after;
+    struct mix_goal g = { NULL, 0, 0, 1 };
+    bool ok;
+    int m, i, k;
+
+    long began = current_tick;
+
+    mix_lock();
+    ok = !pool_current() && pool_stamp_now(&st);
+    mutex_unlock(&mix_mutex);
+    if (!ok || !libfile_begin(&w, LIB_SOUND_POOLS_FILE, POOL_MAGIC,
+                              POOL_VERSION, sizeof(struct pool_slot), NULL))
+        return;
+
+    /* A mood at a time, so a mix asked for meanwhile waits for one pass
+     * rather than all of them */
+    for (m = 0; ok && m < MOOD_COUNT; m++)
+    {
+        int held = 0;
+
+        ok = !usb_host_wants_storage();
+        mix_lock();
+        g.mood_from = g.mood_to = m;
+        if (ok && sound_index_reader_open(&r) == SOUND_OK)
+        {
+            cpu_boost(true);
+            held = mix_scan(&r, &g, 0, NULL, 0, false);
+            cpu_boost(false);
+            sound_index_reader_close(&r);
+        }
+        else
+            ok = false;
+        for (i = 0; ok && i < MIX_CAND; i += POOL_CHUNK)
+        {
+            int n = MIN(POOL_CHUNK, MIX_CAND - i);
+
+            memset(pool_slots, 0, sizeof(pool_slots));
+            for (k = 0; k < n && i + k < held; k++)
+            {
+                pool_slots[k].key = mix_cand[i + k].key;
+                pool_slots[k].d = mix_cand[i + k].d;
+                pool_slots[k].ax = cand_ax[i + k];
+            }
+            ok = libfile_write(&w, pool_slots, n * sizeof(pool_slots[0]), n);
+        }
+        mutex_unlock(&mix_mutex);
+    }
+
+    /* Made from what is there still, or it is stale already */
+    ok = ok && pool_stamp_now(&after) && !memcmp(&after, &st, sizeof(st))
+         && libfile_write(&w, &st, sizeof(st), 0);
+    mix_lock();
+    ok = libfile_finish(&w, ok) && ok;
+    if (ok)
+    {
+        pool_good = st;
+        pool_read_once = true;
+    }
+    debug_log(DEBUG_LOG_TASKS, "sound pools: %s after %ld ms",
+              ok ? "made" : "stopped",
+              (current_tick - began) * 1000 / HZ);
+    mutex_unlock(&mix_mutex);
+}
+
+/* 'ask' is also what says someone is waiting, so it is what shows progress:
+ * the unasked builds run from an accessory's thread or unwatched. With
+ * target_ms above zero the playlist is filled to that much music rather than
+ * to 'want' tracks, which is then only a ceiling. */
+static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
+                          const char *seed_path, int want, int vary,
+                          bool append, bool ask, long target_ms)
+{
+    struct pick *cand = mix_cand;
+    static int cost[MIX_CAND];         /* the chain cost, this slot */
+    static int16_t elig[MIX_CAND];     /* which candidates passed the rules */
+    static uint8_t take[MIX_CAND];
+    static int order[SOUND_MIX_MAX];   /* chosen, in running order */
+    struct sound_index_reader r;
+    struct tagcache_search tcs;
+    struct playlist_insert_context context;
+    char buf[MAX_PATH];
+    static uint64_t excl[MIX_EXCLUDE];
+    uint32_t seed_artist = seed_path != NULL ? artist_key(seed_path) : 0;
+    int n_excl = append ? mix_playlist_keys(excl, MIX_EXCLUDE - MIX_SKIPPED)
+                        : 0;
+    int32_t seed_len = 0;
+    int64_t filled_ms = 0;
+    int held, walked = 0;
+    int base = 0;
+    int chosen = 0, added = 0;
+    int tau = mix_vary_begin(vary);
+    int i;
+
+    /* Skips are refused alongside the history, with room reserved above so a
+     * long playlist cannot crowd them out -- which is the only thing they are
+     * here for. See MIX_SKIP_MS. */
+    if (append)
+    {
+        for (i = 0; i < n_skipped && n_excl < MIX_EXCLUDE; i++)
+            excl[n_excl++] = skipped[i];
+    }
+
+    /* A station refuses its own recent tracks and skips, which it keeps */
+    if (mix_out != NULL)
+    {
+        for (i = 0; i < mix_out->n_excl && n_excl < MIX_EXCLUDE; i++)
+            excl[n_excl++] = mix_out->excl[i];
+    }
+
+    /* A goal of one mood reads its stored pool, when that is current, in
+     * place of pass one */
+    held = pool_read(g, skip_key, excl, n_excl);
+    if (held < 0 && sound_index_reader_open(&r) != SOUND_OK)
+        return SOUND_MIX_NO_INDEX;
+
+    /* Boosted across both passes, not just the database walk. Pass one is the
+     * expensive half: a seek and a read per record, and a scoring with an
+     * integer square root in it, done once per step of the goal -- which for
+     * a journey is a hundred times over every record in the index. */
+    cpu_boost(true);
+    if (ask)
+        splash_progress_set_delay(HZ / 2);
+    goal_points_set(g);
+
+    /* Pass one: every record, scored against every step of the goal and kept
+     * at whichever step suits it best.
+     *
+     * One pool, and not a bucket per step of a journey.
+     *
+     * Trap: a bucket per step divides MIX_CAND by the length of the run --
+     * seven candidates a step for a journey of forty -- and fills each one
+     * whether the library holds anything suitable at that point or not.
+     * Worse, a track near two steps occupies a slot in both, and the mark
+     * that says it has been taken is per slot, so a journey built that way
+     * returns every track twice.
+     *
+     * The chain below scores each candidate again against the step of the
+     * slot it is offered for, so what a candidate is worth at a point in the
+     * run is decided where that matters and the pool has only to hold the
+     * best of the library. Borrowing from later steps goes with the
+     * buckets. */
+    if (held < 0)
+    {
+        held = mix_scan(&r, g, skip_key, excl, n_excl, ask);
+        sound_index_reader_close(&r);
+    }
 
     if (mix_stopped())
     {
@@ -1163,7 +1445,10 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
             continue;
         }
 
-        if (len < MIX_MIN_LENGTH_MS)
+        if (len < MIX_MIN_LENGTH_MS
+            || (mix_out != NULL
+                && mix_too_recent(tagcache_get_numeric(&tcs,
+                                                       tag_lastplayed))))
             continue;
 
         for (i = 0; i < held; i++)
@@ -1309,6 +1594,19 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
     {
         cpu_boost(false);
         return 0;
+    }
+
+    /* A station puts the tracks in the playlist itself, at its own time */
+    if (mix_out != NULL)
+    {
+        for (i = 0; i < chosen; i++)
+        {
+            mix_out->keys[i] = cand[order[i]].key;
+            mix_out->len_ms[i] = cand[order[i]].len;
+            mix_out->who[i] = cand[order[i]].artist;
+        }
+        cpu_boost(false);
+        return chosen;
     }
 
     bool keep = false;
@@ -1535,6 +1833,45 @@ int sound_mix_mood_unasked(int from, int to, int want,
     return added;
 }
 
+int sound_mix_mood_keys(int from, int to, int want, struct sound_mix_out *out)
+{
+    struct mix_goal g;
+    int chosen;
+
+    want = clamp_want(want, from == to ? 1 : 2);
+    g.seed = NULL;
+    g.mood_from = from;
+    g.mood_to = to;
+    g.steps = from == to ? 1 : want;
+
+    mix_lock();
+    mix_out = out;
+    chosen = mix_build_held(&g, 0, NULL, want, global_settings.mood_playlist,
+                            false, false, 0);
+    mix_out = NULL;
+    mutex_unlock(&mix_mutex);
+    return chosen;
+}
+
+int sound_mix_station(int mood, int want, struct sound_mix_out *out)
+{
+    struct mix_goal g;
+    int chosen;
+
+    g.seed = NULL;
+    g.mood_from = mood;
+    g.mood_to = mood;
+    g.steps = 1;
+
+    mix_lock();
+    mix_out = out;
+    chosen = mix_build_held(&g, 0, NULL, clamp_want(want, 1),
+                            MIX_VARY_VARIABLE, false, false, 0);
+    mix_out = NULL;
+    mutex_unlock(&mix_mutex);
+    return chosen;
+}
+
 /** Carrying on **/
 
 void sound_mix_forget(void)
@@ -1663,8 +2000,23 @@ int sound_mix_continue(int want)
 
 /** Putting a set the listener already chose into an order **/
 
+/* Whether candidate i would put an artist within MIX_ARTIST_GAP of their
+ * last appearance, 'who' being one artist per candidate, 0 for unknown */
+static bool chain_too_close(const uint32_t *who, const int16_t *order,
+                            int chosen, int i)
+{
+    int j;
+
+    if (who == NULL || who[i] == 0)
+        return false;
+    for (j = chosen - 1; j >= 0 && j >= chosen - MIX_ARTIST_GAP; j--)
+        if (who[order[j]] == who[i])
+            return true;
+    return false;
+}
+
 int sound_mix_chain(const struct sound_axes *ax, const uint8_t *have,
-                    int n, int start, int16_t *order)
+                    const uint32_t *who, int n, int start, int16_t *order)
 {
     uint8_t taken[SOUND_MIX_MAX];
     int chosen = 0;
@@ -1693,6 +2045,7 @@ int sound_mix_chain(const struct sound_axes *ax, const uint8_t *have,
     while (chosen < n)
     {
         int cap = MIX_ENERGY_STEP;
+        bool spaced = who != NULL;
         int best = -1, best_d = 0;
 
         for (;;)
@@ -1702,6 +2055,9 @@ int sound_mix_chain(const struct sound_axes *ax, const uint8_t *have,
                 int d;
 
                 if (taken[i] || !have[i])
+                    continue;
+
+                if (spaced && chain_too_close(who, order, chosen, i))
                     continue;
 
                 if (prev >= 0 && cap > 0)
@@ -1721,14 +2077,18 @@ int sound_mix_chain(const struct sound_axes *ax, const uint8_t *have,
                 }
             }
 
-            if (best >= 0 || cap == 0)
+            if (best >= 0 || (cap == 0 && !spaced))
                 break;
 
             /* A step nobody can take shortens the step rather than the
              * chain. mix_build() relaxes the cap the same way and for a
              * weaker reason: there a refused candidate can be left out, here
-             * every track is going to be played whatever the cap says. */
-            cap = 0;
+             * every track is going to be played whatever the cap says. The
+             * artist spacing goes last, being the listener's to notice. */
+            if (cap > 0)
+                cap = 0;
+            else
+                spaced = false;
         }
 
         if (best < 0)
@@ -1815,7 +2175,7 @@ static int reorder_held(struct playlist_info *playlist)
     /* The chain leads with the track playing, which is the same seat a
      * shuffle gives it and the only arrangement in which putting a playlist
      * in order does not change what is coming out of the headphones. */
-    if (sound_mix_chain(cand_ax, have, n, start, order) != n)
+    if (sound_mix_chain(cand_ax, have, NULL, n, start, order) != n)
         return SOUND_MIX_NO_PLAYLIST;
 
     if (playlist_reorder(playlist, order, n) < 0)
@@ -1839,7 +2199,7 @@ int sound_mix_reorder(struct playlist_info *playlist)
     return missed;
 }
 
-int sound_mix_order_keys(uint64_t *keys, int n)
+int sound_mix_order_keys(uint64_t *keys, const uint32_t *who, int n)
 {
     static uint8_t  have[SOUND_MIX_MAX];
     static int16_t  order[SOUND_MIX_MAX];
@@ -1867,7 +2227,8 @@ int sound_mix_order_keys(uint64_t *keys, int n)
         }
         sound_index_reader_close(&r);
 
-        if (placed > 0 && sound_mix_chain(cand_ax, have, n, 0, order) == n)
+        if (placed > 0
+            && sound_mix_chain(cand_ax, have, who, n, 0, order) == n)
         {
             memcpy(was, keys, n * sizeof (*keys));
             for (i = 0; i < n; i++)

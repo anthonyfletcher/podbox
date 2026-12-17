@@ -1,0 +1,149 @@
+#-----------------------------------------------#
+#scrim220
+#by Anthony Fletcher for PodBox
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+# The radio's tuner, as Scrim's is on the photo. No cover, so a station
+# starts without waiting for one.
+#
+#--- Fonts ---#
+#
+%Fl(2,22-noto-sans-medium.fnt)
+%Fl(3,14-noto-sans.fnt)
+%Fl(4,16-noto-sans-bold.fnt)
+%Fl(5,12x12-icons.fnt)
+#
+#--- Images ---#
+#
+# The needle: one bit, so it takes its viewport's colour
+%xl(needle,dial_needle.bmp,0,0)
+#
+#--- Background layer ---#
+#
+%V(0,0,-,-,-)%VB%Vf(000000)
+%dr(0,0,4,74,dominant<26,dominant<36~vivid3)%dr(0,74,4,102,dominant<36~vivid3,dominant<18)%dr(4,0,4,74,dominant<26,dominant<36~vivid3)%dr(4,74,4,102,dominant<36~vivid3,dominant<18)%dr(8,0,4,74,dominant<26,dominant<36~vivid3)%dr(8,74,4,102,dominant<36~vivid3,dominant<18)%dr(12,0,4,74,dominant<26,dominant<36~vivid6)%dr(12,74,4,102,dominant<36~vivid6,dominant<18)%dr(16,0,4,74,dominant<26,dominant<36~vivid6)%dr(16,74,4,102,dominant<36~vivid6,dominant<18)%dr(20,0,4,74,dominant<26,dominant<36~vivid6)%dr(20,74,4,102,dominant<36~vivid6,dominant<18)%dr(24,0,4,74,dominant<26,dominant<36~vivid9)%dr(24,74,4,102,dominant<36~vivid9,dominant<18)%dr(28,0,4,74,dominant<26,dominant<36~vivid9)%dr(28,74,4,102,dominant<36~vivid9,dominant<18)
+%dr(32,0,4,74,dominant<26,dominant<36~vivid9)%dr(32,74,4,102,dominant<36~vivid9,dominant<18)%dr(36,0,4,74,dominant<26,dominant<36~vivid12)%dr(36,74,4,102,dominant<36~vivid12,dominant<18)%dr(40,0,4,74,dominant<26,dominant<36~vivid12)%dr(40,74,4,102,dominant<36~vivid12,dominant<18)%dr(44,0,4,74,dominant<26,dominant<36~vivid15)%dr(44,74,4,102,dominant<36~vivid15,dominant<18)%dr(48,0,4,74,dominant<26,dominant<36~vivid18)%dr(48,74,4,102,dominant<36~vivid18,dominant<18)%dr(52,0,4,74,dominant<26,dominant<36~vivid18)%dr(52,74,4,102,dominant<36~vivid18,dominant<18)%dr(56,0,4,74,dominant<26,dominant<36~vivid21)%dr(56,74,4,102,dominant<36~vivid21,dominant<18)%dr(60,0,4,74,dominant<26,dominant<36~vivid21)%dr(60,74,4,102,dominant<36~vivid21,dominant<18)
+%dr(64,0,4,74,dominant<26,dominant<36~vivid24)%dr(64,74,4,102,dominant<36~vivid24,dominant<18)%dr(68,0,4,74,dominant<26,dominant<36~vivid27)%dr(68,74,4,102,dominant<36~vivid27,dominant<18)%dr(72,0,4,74,dominant<26,dominant<36~vivid27)%dr(72,74,4,102,dominant<36~vivid27,dominant<18)%dr(76,0,4,74,dominant<26,dominant<36~vivid30)%dr(76,74,4,102,dominant<36~vivid30,dominant<18)%dr(80,0,4,74,dominant<26,dominant<36~vivid30)%dr(80,74,4,102,dominant<36~vivid30,dominant<18)%dr(84,0,4,74,dominant<26,dominant<36~vivid33)%dr(84,74,4,102,dominant<36~vivid33,dominant<18)%dr(88,0,4,74,dominant<26,dominant<36~vivid33)%dr(88,74,4,102,dominant<36~vivid33,dominant<18)%dr(92,0,4,74,dominant<26,dominant<36~vivid33)%dr(92,74,4,102,dominant<36~vivid33,dominant<18)
+%dr(96,0,4,74,dominant<26,dominant<36~vivid36)%dr(96,74,4,102,dominant<36~vivid36,dominant<18)%dr(100,0,4,74,dominant<26,dominant<36~vivid36)%dr(100,74,4,102,dominant<36~vivid36,dominant<18)%dr(104,0,4,74,dominant<26,dominant<36~vivid36)%dr(104,74,4,102,dominant<36~vivid36,dominant<18)%dr(108,0,4,74,dominant<26,dominant<36~vivid36)%dr(108,74,4,102,dominant<36~vivid36,dominant<18)%dr(112,0,4,74,dominant<26,dominant<36~vivid36)%dr(112,74,4,102,dominant<36~vivid36,dominant<18)%dr(116,0,4,74,dominant<26,dominant<36~vivid36)%dr(116,74,4,102,dominant<36~vivid36,dominant<18)%dr(120,0,4,74,dominant<26,dominant<36~vivid36)%dr(120,74,4,102,dominant<36~vivid36,dominant<18)%dr(124,0,4,74,dominant<26,dominant<36~vivid33)%dr(124,74,4,102,dominant<36~vivid33,dominant<18)
+%dr(128,0,4,74,dominant<26,dominant<36~vivid33)%dr(128,74,4,102,dominant<36~vivid33,dominant<18)%dr(132,0,4,74,dominant<26,dominant<36~vivid33)%dr(132,74,4,102,dominant<36~vivid33,dominant<18)%dr(136,0,4,74,dominant<26,dominant<36~vivid30)%dr(136,74,4,102,dominant<36~vivid30,dominant<18)%dr(140,0,4,74,dominant<26,dominant<36~vivid30)%dr(140,74,4,102,dominant<36~vivid30,dominant<18)%dr(144,0,4,74,dominant<26,dominant<36~vivid27)%dr(144,74,4,102,dominant<36~vivid27,dominant<18)%dr(148,0,4,74,dominant<26,dominant<36~vivid27)%dr(148,74,4,102,dominant<36~vivid27,dominant<18)%dr(152,0,4,74,dominant<26,dominant<36~vivid24)%dr(152,74,4,102,dominant<36~vivid24,dominant<18)%dr(156,0,4,74,dominant<26,dominant<36~vivid21)%dr(156,74,4,102,dominant<36~vivid21,dominant<18)
+%dr(160,0,4,74,dominant<26,dominant<36~vivid21)%dr(160,74,4,102,dominant<36~vivid21,dominant<18)%dr(164,0,4,74,dominant<26,dominant<36~vivid18)%dr(164,74,4,102,dominant<36~vivid18,dominant<18)%dr(168,0,4,74,dominant<26,dominant<36~vivid18)%dr(168,74,4,102,dominant<36~vivid18,dominant<18)%dr(172,0,4,74,dominant<26,dominant<36~vivid15)%dr(172,74,4,102,dominant<36~vivid15,dominant<18)%dr(176,0,4,74,dominant<26,dominant<36~vivid12)%dr(176,74,4,102,dominant<36~vivid12,dominant<18)%dr(180,0,4,74,dominant<26,dominant<36~vivid12)%dr(180,74,4,102,dominant<36~vivid12,dominant<18)%dr(184,0,4,74,dominant<26,dominant<36~vivid9)%dr(184,74,4,102,dominant<36~vivid9,dominant<18)%dr(188,0,4,74,dominant<26,dominant<36~vivid9)%dr(188,74,4,102,dominant<36~vivid9,dominant<18)
+%dr(192,0,4,74,dominant<26,dominant<36~vivid9)%dr(192,74,4,102,dominant<36~vivid9,dominant<18)%dr(196,0,4,74,dominant<26,dominant<36~vivid6)%dr(196,74,4,102,dominant<36~vivid6,dominant<18)%dr(200,0,4,74,dominant<26,dominant<36~vivid6)%dr(200,74,4,102,dominant<36~vivid6,dominant<18)%dr(204,0,4,74,dominant<26,dominant<36~vivid6)%dr(204,74,4,102,dominant<36~vivid6,dominant<18)%dr(208,0,4,74,dominant<26,dominant<36~vivid3)%dr(208,74,4,102,dominant<36~vivid3,dominant<18)%dr(212,0,4,74,dominant<26,dominant<36~vivid3)%dr(212,74,4,102,dominant<36~vivid3,dominant<18)%dr(216,0,4,74,dominant<26,dominant<36~vivid3)%dr(216,74,4,102,dominant<36~vivid3,dominant<18)
+%?tt<%?mp<%dr(200,14,2,2,dominant<26~ffffff35)%dr(203,12,2,4,dominant<26~ffffff35)%dr(206,10,2,6,dominant<26~ffffff35)%dr(209,8,2,8,dominant<26~ffffff35)%dr(212,6,2,10,dominant<26~ffffff35)|%dr(200,14,2,2,dominant<26~ffffff35)%dr(203,12,2,4,dominant<26~ffffff35)%dr(206,10,2,6,dominant<26~ffffff35)%dr(209,8,2,8,dominant<26~ffffff35)%dr(212,6,2,10,dominant<26~ffffff35)|%dr(202,6,3,10,!ffffff)%dr(208,6,3,10,!ffffff)|%dr(200,14,2,2,dominant<26~ffffff35)%dr(203,12,2,4,dominant<26~ffffff35)%dr(206,10,2,6,dominant<26~ffffff35)%dr(209,8,2,8,dominant<26~ffffff35)%dr(212,6,2,10,dominant<26~ffffff35)|%dr(200,14,2,2,dominant<26~ffffff35)%dr(203,12,2,4,dominant<26~ffffff35)%dr(206,10,2,6,dominant<26~ffffff35)%dr(209,8,2,8,dominant<26~ffffff35)%dr(212,6,2,10,dominant<26~ffffff35)>|%dr(200,14,2,2,dominant<26~ffffff35)%dr(203,12,2,4,dominant<26~ffffff35)%dr(206,10,2,6,dominant<26~ffffff35)%dr(209,8,2,8,dominant<26~ffffff35)%dr(212,6,2,10,dominant<26~ffffff35)>
+# The progress bar's track, while a station plays or the volume shows
+%?tt<%dr(40,160,140,3,!ffffff,-,6)|%?mv(3)<%dr(40,160,140,3,!ffffff,-,6)|>>
+%dr(8,34,204,72,!000000,-,8,10)
+#
+# The ticks, a viewport each over the panel: drawn beside it they would be
+# tinted with it
+%V(24,60,1,28,-)%VB%Vb(!f0f0f0)
+%dr(0,0,1,28,!f0f0f0)
+%V(33,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(42,71,1,17,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,17,!b0b0b0)
+%V(51,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(59,60,1,28,-)%VB%Vb(!f0f0f0)
+%dr(0,0,1,28,!f0f0f0)
+%V(68,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(77,71,1,17,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,17,!b0b0b0)
+%V(85,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(94,60,1,28,-)%VB%Vb(!f0f0f0)
+%dr(0,0,1,28,!f0f0f0)
+%V(103,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(112,71,1,17,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,17,!b0b0b0)
+%V(120,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(129,60,1,28,-)%VB%Vb(!f0f0f0)
+%dr(0,0,1,28,!f0f0f0)
+%V(138,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(147,71,1,17,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,17,!b0b0b0)
+%V(155,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(164,60,1,28,-)%VB%Vb(!f0f0f0)
+%dr(0,0,1,28,!f0f0f0)
+%V(173,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(182,71,1,17,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,17,!b0b0b0)
+%V(190,80,1,8,-)%VB%Vb(!b0b0b0)
+%dr(0,0,1,8,!b0b0b0)
+%V(199,60,1,28,-)%VB%Vb(!f0f0f0)
+%dr(0,0,1,28,!f0f0f0)
+#
+#--- Foreground layer ---#
+#
+%V(0,0,-,-,-)
+#
+# Disable the status bar
+%wd
+#
+# What shows, from a viewport of one pixel, as a change clears its line:
+# what a station plays while one is tuned in; under it the volume while the
+# wheel turns it, else the track's progress; and the signal's bars lit by
+# how near a station the needle is
+%V(219,175,1,1,-)
+%?tt<%Vd(On)|>%?mv(3)<%Vd(Vol)|%?tt<%Vd(Bar)|>>%?tt<%?mp<%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>|%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>||%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>|%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>>|%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>>
+#
+# The signal's bars, a viewport each, over their faint ones
+%Vl(S1,200,14,2,2,-)%Vf(!ffffff)
+%dr(0,0,2,2,!ffffff)
+%Vl(S2,203,12,2,4,-)%Vf(!ffffff)
+%dr(0,0,2,4,!ffffff)
+%Vl(S3,206,10,2,6,-)%Vf(!ffffff)
+%dr(0,0,2,6,!ffffff)
+%Vl(S4,209,8,2,8,-)%Vf(!ffffff)
+%dr(0,0,2,8,!ffffff)
+%Vl(S5,212,6,2,10,-)%Vf(!ffffff)
+%dr(0,0,2,10,!ffffff)
+#
+# The station and the frequency, centred, or the frequency alone between
+# stations
+%V(26,4,168,25,2)%Vf(!ffffff)
+%s%ac%?tt<%ty  %tf|%tf>
+#
+# The band's numbers, over their ticks
+%V(9,39,30,16,3)%Vf(!ffffff)
+%ac88
+%V(44,39,30,16,3)%Vf(!ffffff)
+%ac92
+%V(79,39,30,16,3)%Vf(!ffffff)
+%ac96
+%V(114,39,30,16,3)%Vf(!ffffff)
+%ac100
+%V(149,39,30,16,3)%Vf(!ffffff)
+%ac104
+%V(184,39,30,16,3)%Vf(!ffffff)
+%ac108
+#
+# The needle and a mark at each station. One left, so the three-pixel
+# needle's middle sits on its frequency
+%V(19,52,182,46,-)%Vf(vivid>60)
+%pb(0,0,179,46,nobar,noborder,slider,needle)%tP(1,42,180,3)
+#
+# What the station plays, centred, the title over the artist, and its
+# progress as on Now Playing
+%Vl(On,8,115,204,17,4)%Vf(!ffffff)
+%s%ac%it
+%Vl(On,8,133,204,15,3)%Vf(!ffffff)
+%s%ac%ia
+%Vl(Bar,6,154,32,15,3)%Vf(!ffffff)
+%al%pc
+%Vl(Bar,40,160,140,3,-)%Vf(vivid>60:ffffff)
+%pb(0,0,-,-,noborder,track)
+%Vl(Bar,182,154,32,15,3)%Vf(!ffffff)
+%ar%pr
+#
+# The volume, on the same track, as Now Playing shows it
+%Vl(Vol,22,155,176,12,5)%Vf(!ffffff)
+%?pv<M|N|N>%arO
+%Vl(Vol,40,160,140,3,-)%Vf(vivid>60:ffffff)
+%pv(0,0,-,-,noborder)

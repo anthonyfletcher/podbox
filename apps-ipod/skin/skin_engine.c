@@ -57,6 +57,10 @@ static const struct gui_skin_helper * const skin_helpers[SKINNABLE_SCREENS_COUNT
     &empty_skin_helper,
     [CUSTOM_STATUSBAR] = SKH(sb_process, sb_create_from_settings, true),
     [WPS] =  SKH(dummy_process, wps_default_skin, true),
+    /* Loaded with the others, while the audio buffer is released: opened
+     * during playback, it would be pinned at the top of the pool. A theme
+     * with no .fms has none, and the tuner draws its own. */
+    [FM_SCREEN] = SKH(dummy_process, NULL, true),
 };
 
 static struct gui_skin {
@@ -246,6 +250,12 @@ static char* get_skin_filename(char *buf, size_t buf_size,
                 ext = "wps";
             }
             break;
+        case FM_SCREEN:
+            {
+                setting = global_settings.fms_file;
+                ext = "fms";
+            }
+            break;
         default:
             return NULL;
     }
@@ -291,8 +301,9 @@ bool skin_do_full_update(enum skinnable_screens skin,
 {
     struct viewport *vp = *(screens[screen].current_viewport);
 
+    enum current_activity now = get_current_activity();
     bool vp_is_dirty = ((vp->flags & VP_FLAG_VP_SET_CLEAN) == VP_FLAG_VP_DIRTY) &&
-                       get_current_activity() == ACTIVITY_WPS;
+                       (now == ACTIVITY_WPS || now == ACTIVITY_FM);
 
     bool ret = (skins[skin][screen].needs_full_update || vp_is_dirty);
     skins[skin][screen].needs_full_update = false;

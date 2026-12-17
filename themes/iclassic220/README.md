@@ -19,6 +19,12 @@ With `Settings > Playback > Now Playing Screen > Select Action` set to
 `Scrub`, Select turns the progress bar into the iPod's scrubber: the bare
 track with a diamond that the wheel moves through the song.
 
+`Playlists > Radio` has a glossy dial card, coloured from the album playing
+(grey in Dark and Light) and reflected in the page: the station and its
+frequency, an ON AIR light while it plays and OFF AIR while it is paused, and the band with a mark at each
+station under a red needle. The title, artist and the track's progress show
+under it once a station comes in.
+
 Three versions come with PodBox:
 
 - `iclassic220` - the original look.

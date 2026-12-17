@@ -524,6 +524,28 @@ static bool palette_from_cache(void)
     return false;
 }
 
+bool dynamic_colors_show_next(const char *path)
+{
+    struct found_palette p;
+    unsigned int cand[2];
+    bool known;
+    int n, i;
+
+    if (!global_settings.dynamic_colors)
+        return false;
+    n = palette_candidates(path, 0, cand);
+    for (i = 0; i < n; i++)
+    {
+        if (cand[i] != 0 && art_cache_palette(cand[i], &p, &known))
+        {
+            apply_found(&p);
+            global_status.resume_art_hash = cand[i];
+            return true;
+        }
+    }
+    return false;
+}
+
 /* ---------------------------------------------------------------------- *
  * The %Cl filter chain                                                    *
  * ---------------------------------------------------------------------- */

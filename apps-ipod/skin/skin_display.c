@@ -63,6 +63,7 @@
 #include "skin_display.h"
 #include "skin_albumart_color.h"
 #include "draw/grey_art.h"
+#include "skin_radio.h"                /* %pb on the FM screen */
 
 void skin_render(struct gui_wps *gwps, unsigned refresh_mode);
 
@@ -500,6 +501,10 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
         length = count - 1;
         end = val;
     }
+    else if (((pb->type == SKIN_TOKEN_PROGRESSBAR && !pb->track)
+              || pb->type == SKIN_TOKEN_TUNER_RSSI_BAR)
+             && radio_skin_bar(pb->type, &length, &end))
+        ;   /* the tuner's needle, or how near a station it is */
     else if (id3 && id3->length)
     {
         length = id3->length;

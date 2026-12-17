@@ -8,10 +8,11 @@
  * even when the .cfg is unchanged (an edit to a skin file changes nothing
  * settings_load_config() can see), and theme_ide_settings() for a few of the
  * player's settings, the IDE's State panel, which leaves the skins alone.
- * theme_ide_play() plays a folder. theme_ide_viewports() reads what the
- * player shows, for the IDE's outlines.
+ * theme_ide_play() plays a folder and theme_ide_radio() opens the radio's
+ * tuner. theme_ide_viewports() reads what the player shows, for the IDE's
+ * outlines.
  *
- * The first three arrive while the module sleeps, outside any Rockbox
+ * The first four arrive while the module sleeps, outside any Rockbox
  * thread, so each only notes its path and posts SYS_THEME_IDE; the UI thread
  * does the work when the screen it is on hands the event to
  * default_event_handler(), as every screen does with an event it does not
@@ -36,9 +37,10 @@
 #include "database/tagcache.h"
 #include "audio.h"
 #include "metadata.h"
+#include "screens/playback/radio_tuner.h"
 
 /* what SYS_THEME_IDE asks for, in its data */
-enum { IDE_SETTINGS, IDE_THEME, IDE_PLAY, IDE_KINDS };
+enum { IDE_SETTINGS, IDE_THEME, IDE_PLAY, IDE_RADIO, IDE_KINDS };
 
 /* One path per kind, so a request does not overwrite another's that the UI
  * thread has yet to take; and one event per kind in the queue at a time. */
@@ -74,6 +76,13 @@ EMSCRIPTEN_KEEPALIVE void theme_ide_play(const char *dir);
 EMSCRIPTEN_KEEPALIVE void theme_ide_play(const char *dir)
 {
     post(dir, IDE_PLAY);
+}
+
+/* The tuner, as Playlists > Radio opens it, over whatever is on screen */
+EMSCRIPTEN_KEEPALIVE void theme_ide_radio(void);
+EMSCRIPTEN_KEEPALIVE void theme_ide_radio(void)
+{
+    post("", IDE_RADIO);
 }
 
 static void play_folder(const char *dir)
@@ -142,6 +151,15 @@ void theme_ide_event(intptr_t what)
     strlcpy(path, theme_ide_path[what], sizeof path);
     pending &= ~(1u << what);
 
+    /* The tuner runs until it is left, and the theme's edits reach it
+     * meanwhile, so it is not a job the others wait for */
+    if (what == IDE_RADIO)
+    {
+        if (get_current_activity() != ACTIVITY_FM)
+            radio_tuner();
+        return;
+    }
+
     busy = true;
     if (what == IDE_PLAY)
         play_folder(path);
@@ -182,8 +200,8 @@ static int json_string(char *out, int size, const char *s, int max)
 /* The viewports of one loaded skin as the engine resolved them, as JSON:
  * { "activity": n, "audio": AUDIO_STATUS_*, "library": 0|1, "viewports":
  * [{ label, x, y, w, h, font, line, ui, hideable, hidden, never }] }, line
- * counting from 1. skin is 0 for the statusbar skin (.sbs) and 1 for Now
- * Playing (.wps); activity is what the player is showing, which says whether
+ * counting from 1. skin is 0 for the statusbar skin (.sbs), 1 for Now
+ * Playing (.wps) and 2 for the radio (.fms); activity is what the player is showing, which says whether
  * that skin is on screen. library is 1 once the database can be browsed.
  * Read while the module sleeps, so nothing is half drawn; a skin that is not
  * loaded has no viewports. */
@@ -197,8 +215,10 @@ EMSCRIPTEN_KEEPALIVE const char *theme_ide_viewports(int skin)
                      "\"viewports\":[",
                      (int)get_current_activity(), audio_status(),
                      tagcache_is_usable() && tagcache_search_ready());
-    struct gui_wps *gwps = skin_get_gwps_loaded(skin ? WPS : CUSTOM_STATUSBAR,
-                                                SCREEN_MAIN);
+    static const enum skinnable_screens which[] =
+        { CUSTOM_STATUSBAR, WPS, FM_SCREEN };
+    struct gui_wps *gwps = skin_get_gwps_loaded(
+        which[skin >= 0 && skin < 3 ? skin : 0], SCREEN_MAIN);
     struct wps_data *data = gwps ? gwps->data : NULL;
     char *buf = data && data->wps_loaded ? get_skin_buffer(data) : NULL;
     struct skin_element *vp = buf ? SKINOFFSETTOPTR(buf, data->tree) : NULL;

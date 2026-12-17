@@ -58,6 +58,7 @@
 
 #define LIB_COVERS_FILE     LIB_CACHE_DIR "/covers.cfg"
 #define LIB_NAMES_FILE      LIB_CACHE_DIR "/names.dat"
+#define LIB_SOUND_POOLS_FILE LIB_CACHE_DIR "/sound_pools.dat"
 #define LIB_REPORT_INDEX_FILE LIB_CACHE_DIR "/report_index.dat"
 #define LIB_REPORT_MOVES_FILE LIB_CACHE_DIR "/report_moves.dat"
 #define LIB_DOCUMENTS_FILE  LIB_CACHE_DIR "/documents.dat"

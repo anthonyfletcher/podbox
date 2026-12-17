@@ -209,6 +209,13 @@ export const Player = {
         Module.ccall('theme_ide_play', null, ['string'], [dir]);
     },
 
+    /* the radio's tuner, from wherever the player is */
+    async radio() {
+        if (!this.running()) return;
+        await this.libraryReady();
+        Module.ccall('theme_ide_radio', null, [], []);
+    },
+
     async libraryReady() {
         for (let i = 0; i < 400; i++) {
             const fw = this.viewports('sbs');
@@ -219,11 +226,13 @@ export const Player = {
         if (this.busy) this.set(this.state, this.note, '');
     },
 
-    /* the firmware's viewports for the statusbar skin ('sbs') or Now
-       Playing ('wps'), and the activity on screen; see theme_ide.c */
+    /* the firmware's viewports for the statusbar skin ('sbs'), Now Playing
+       ('wps') or the radio ('fms'), and the activity on screen; see
+       theme_ide.c */
     viewports(skin) {
         if (!this.running()) return null;
-        try { return JSON.parse(Module.ccall('theme_ide_viewports', 'string', ['number'], [skin === 'wps' ? 1 : 0])); }
+        const n = { sbs: 0, wps: 1, fms: 2 }[skin] || 0;
+        try { return JSON.parse(Module.ccall('theme_ide_viewports', 'string', ['number'], [n])); }
         catch (e) { return null; }
     },
 

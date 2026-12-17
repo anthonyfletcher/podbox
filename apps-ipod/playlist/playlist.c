@@ -383,9 +383,15 @@ static int convert_m3u_name(char* buf, int buf_len, int buf_max, char* temp)
 /*
  * create control file for playlist
  */
+/* See playlist_defer_sync() */
+static bool sync_deferred;
+
 static void create_control_unlocked(struct playlist_info* playlist)
 {
-    if (playlist == &current_playlist && file_exists(PLAYLIST_CONTROL_FILE))
+    /* No .old kept while syncs are held back: nothing reads it, and the
+     * rename is two more writes the caller is waiting on */
+    if (playlist == &current_playlist && !sync_deferred
+        && file_exists(PLAYLIST_CONTROL_FILE))
         rename(PLAYLIST_CONTROL_FILE, PLAYLIST_CONTROL_FILE".old");
 
     playlist->control_fd = open(playlist->control_filename,
@@ -418,7 +424,14 @@ static int rotate_index(const struct playlist_info* playlist, int index)
 
 static int sync_control_unlocked(struct playlist_info* playlist)
 {
+    if (sync_deferred && playlist == &current_playlist)
+        return 0;
     return playlist->control_fd >= 0 ? fsync(playlist->control_fd) : 0;
+}
+
+void playlist_defer_sync(bool defer)
+{
+    sync_deferred = defer;
 }
 
 /* An order's line, a shuffle or unshuffle, synced at once in a list already
