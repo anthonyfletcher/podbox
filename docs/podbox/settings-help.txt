@@ -655,6 +655,27 @@ The most tracks On Repeat holds; a quiet week gives fewer. They play in a new
 order each time, shuffled -- or with the Playlist Engine on and Shuffle off,
 from a random first track with each followed by one that sounds like it.
 
+[decade genre playlist]
+Whether a decade's or a genre's playlist changes between runs. Predictable
+gives the same playlist every time, until the library changes. Weekly gives the
+same one all week and a new one next week, when the Weekly moods change.
+Variable draws a new one every time.
+
+Decades and Genres are on the Playlists screen, whenever the library has a
+decade or genre with enough music, by enough artists, to fill one.
+
+[decade genre length]
+The most tracks a decade's or a genre's playlist holds. No artist plays twice
+within three tracks, so one held by few artists can give fewer.
+
+[station memory]
+How long a Radio station keeps a track off the air once it has played, so a
+station you listen to every day does not keep coming back to the same songs.
+A station with too little music to keep it all off plays the least recently
+heard instead of going quiet.
+
+Radio is on the Playlists screen.
+
 [warn when erasing dynamic playlist]
 Asks before replacing a queue you have built up by hand, which is otherwise
 easy to lose with one Select. Choosing one track while the queue plays offers
