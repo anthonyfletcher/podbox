@@ -61,7 +61,7 @@ static struct gui_synclist *current_list;
  * and skinlist_set_cfg() retires the lines when that changes. A layout with
  * more viewports than slots shares the last one among the overflow, which then
  * has that fault. */
-#define SKINLIST_SEL_VPS 12
+#define SKINLIST_SEL_VPS 24
 static struct skin_viewport selected_vps[NB_SCREENS][SKINLIST_SEL_VPS];
 
 static void skinlist_stop_selected_scroll(enum screen_type screen)
