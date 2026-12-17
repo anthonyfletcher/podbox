@@ -99,6 +99,7 @@
 #include "playlist/catalog.h"
 #include "crc32.h"
 #include "widgets/list_memory.h"
+#include "settings/menu_layout.h"
 #include <ctype.h>
 #include <limits.h>
 
@@ -2040,8 +2041,12 @@ static bool add_builtin_menus(void)
     return true;
 }
 
+static void unbind_tagnavi_layouts(void);
+static void bind_tagnavi_layouts(void);
+
 static bool initialize_browser_db(void) /* also used when user selects 'Reload' in 'custom menu'*/
 {
+    unbind_tagnavi_layouts();
     menu_parses++;
     max_history_level = 0;
     format_count = 0;
@@ -2093,6 +2098,7 @@ static bool initialize_browser_db(void) /* also used when user selects 'Reload' 
 
     if (!add_builtin_menus())
         logf("built-in menus failed");
+    bind_tagnavi_layouts();
 
     add_event(PLAYBACK_EVENT_TRACK_BUFFER, browser_db_buffer_event);
     add_event(PLAYBACK_EVENT_TRACK_FINISH, browser_db_track_finish_event);
@@ -4030,12 +4036,7 @@ static int root_row_signature(bool shown)
     return (int)(h & 0x7fffffff);
 }
 
-int browser_db_root_row_signature(void)
-{
-    return root_row_signature(false);
-}
-
-uint32_t browser_db_root_hidden_mask(void)
+static uint32_t old_music_mask(void)
 {
     int sig = global_settings.music_menu_sig;
 
@@ -4046,71 +4047,227 @@ uint32_t browser_db_root_hidden_mask(void)
     return (uint32_t)global_settings.music_menu_hidden;
 }
 
-int browser_db_root_row_count(void)
+/* ---- Music, Audiobooks and Podcasts as layouts ---------------------------
+ *
+ * Their rows come from tagnavi.config (or the owner's tagnavi_user.config) and
+ * the built-in lines above, so a layout (settings/menu_layout.c) is bound to
+ * them each time the files are parsed. A row is keyed by its name as the file
+ * writes it, untranslated: up to twelve characters as they are, a longer name
+ * its first eight, '~' and three hex digits of a hash of the whole, and a name
+ * used twice in one menu "#2" and on. Adding, moving or dropping a row in the
+ * file leaves the others' places and visibility alone; a renamed row starts
+ * over as a new one. Search, By Title and By Show stay. */
+
+enum { TAGNAVI_MUSIC, TAGNAVI_AUDIOBOOKS, TAGNAVI_PODCASTS, TAGNAVI_LAYOUTS };
+
+_Static_assert(TAGMENU_MAX_ITEMS <= LAYOUT_MAX_ROWS,
+               "every row of a tagnavi menu fits a layout");
+
+static struct tagnavi_layout {
+    struct menu_layout layout;
+    struct layout_row rows[TAGMENU_MAX_ITEMS];
+    char keys[TAGMENU_MAX_ITEMS][LAYOUT_KEY_MAX + 1];
+    char pending[SETTINGS_MAX_LINE];
+    int menu;                   /* bound to menus[menu], or -1 */
+} tagnavi_layouts[TAGNAVI_LAYOUTS];
+
+#define TAGNAVI_LAYOUT(k, var)                                              \
+    [k] = { .layout = { .may_move = true, .state = &global_settings.var,    \
+                        .pending = tagnavi_layouts[k].pending,              \
+                        .pending_size = SETTINGS_MAX_LINE },                \
+            .menu = -1 }
+
+static struct tagnavi_layout tagnavi_layouts[TAGNAVI_LAYOUTS] = {
+    TAGNAVI_LAYOUT(TAGNAVI_MUSIC, music_layout),
+    TAGNAVI_LAYOUT(TAGNAVI_AUDIOBOOKS, audiobooks_layout),
+    TAGNAVI_LAYOUT(TAGNAVI_PODCASTS, podcasts_layout),
+};
+#undef TAGNAVI_LAYOUT
+
+LAYOUT_CFG_HANDLERS(music_layout, tagnavi_layouts[TAGNAVI_MUSIC].layout)
+LAYOUT_CFG_HANDLERS(audiobooks_layout,
+                    tagnavi_layouts[TAGNAVI_AUDIOBOOKS].layout)
+LAYOUT_CFG_HANDLERS(podcasts_layout, tagnavi_layouts[TAGNAVI_PODCASTS].layout)
+
+static const char *const keep_rows[] = { "Search", "By Title", "By Show" };
+
+static void row_key(const char *name, char *key)
 {
-    struct menu_root *root = parsed_root_menu();
-    int i, count = 0;
-
-    if (root == NULL)
-        return 0;
-
-    for (i = 0; i < root->itemcount; i++)
+    if (strlen(name) <= LAYOUT_KEY_MAX)
+        strcpy(key, name);
+    else
     {
-        if (root_row_drawable(root->items[i]))
-            count++;
+        uint32_t h = FNV1A_BASIS;
+        int cut = 8;
+
+        for (const char *c = name; *c; c++)
+            h = fnv1a_byte(h, (unsigned char)*c);
+        /* Not inside a character: back to its first byte */
+        while (cut > 0 && ((unsigned char)name[cut] & 0xc0) == 0x80)
+            cut--;
+        snprintf(key, LAYOUT_KEY_MAX + 1, "%.*s~%03x", cut, name,
+                 (unsigned)(h & 0xfff));
     }
-    return count;
+    /* Not config.cfg's separator, nor its mark for a hidden row */
+    for (char *c = key; *c; c++)
+        if (*c == ',')
+            *c = ';';
+    if (key[0] == '!')
+        key[0] = '?';
 }
 
-bool browser_db_get_root_row(int n, int *out_index,
-                             const unsigned char **out_name)
+static void bind_tagnavi_layout(int k, int menu_index)
 {
-    struct menu_root *root = parsed_root_menu();
-    int i, count = 0;
+    struct tagnavi_layout *t = &tagnavi_layouts[k];
+    struct menu_root *m = menu_index >= 0 && menu_index < menu_count
+                        ? menus[menu_index] : NULL;
+    int n = m ? MIN(m->itemcount, TAGMENU_MAX_ITEMS) : 0;
 
-    if (root == NULL)
-        return false;
-
-    for (i = 0; i < root->itemcount; i++)
+    for (int i = 0; i < n; i++)
     {
-        if (!root_row_drawable(root->items[i]))
-            continue;
-        if (count++ != n)
-            continue;
+        const char *name = m->items[i]->_name;
+        int same = 0;
 
-        if (out_index)
-            *out_index = i;
-        if (out_name)
+        row_key(name, t->keys[i]);
+        for (int j = 0; j < i; j++)
+            if (!strcmp(m->items[j]->_name, name))
+                same++;
+        if (same)
         {
-            /* A built-in row draws its own translated name, not the label
-             * beside its id in the config -- so the screen must show the same
-             * one, or the row you turn off is not the row you read. */
-            *out_name = root->items[i]->type == menu_builtin
-                      ? ID2P(builtin_rows[root->items[i]->link].lang_id)
-                      : root->items[i]->name;
+            char base[LAYOUT_KEY_MAX + 1];
+
+            strcpy(base, t->keys[i]);
+            snprintf(t->keys[i], sizeof t->keys[i], "%.*s#%d",
+                     LAYOUT_KEY_MAX - 3, base, same + 1);
         }
-        return true;
+        t->rows[i].key = t->keys[i];
+        t->rows[i].lang_id = -1;
+        t->rows[i].flags = 0;
+        for (size_t j = 0; j < ARRAYLEN(keep_rows); j++)
+            if (!strcmp(name, keep_rows[j]))
+                t->rows[i].flags = LAYOUT_KEEP;
     }
-    return false;
+    t->menu = m ? menu_index : -1;
+    layout_bind(&t->layout, t->rows, n);
 }
 
-bool browser_db_root_row_is_hidden(int index)
+/* Rows hidden from Music before it was a layout: a mask of positions in the
+ * root menu, meaningful while its signature still matches. Read once into the
+ * layout, when no layout line has been saved, then cleared. */
+static void migrate_music_mask(void)
 {
-    uint32_t mask = browser_db_root_hidden_mask();
+    const struct menu_layout *l = &tagnavi_layouts[TAGNAVI_MUSIC].layout;
+    uint32_t mask = old_music_mask();
 
-    return mask != 0 && (mask & row_hide_bit(index)) != 0;
+    for (int i = 0; i < l->count && i < ROW_HIDE_BITS; i++)
+        if (mask & row_hide_bit(i))
+            layout_set_hidden(l, i, true);
+    global_settings.music_menu_hidden = 0;
+    global_settings.music_menu_sig = 0;
 }
 
-/* Each Music menu row's position in tagnavi.config's root menu, as the root
- * was last loaded: what a hidden row is keyed on. Only the rows the mask can
- * describe are recorded. */
-static int8_t root_row_item[31];
+static void unbind_tagnavi_layouts(void)
+{
+    for (int k = 0; k < TAGNAVI_LAYOUTS; k++)
+    {
+        layout_unbind(&tagnavi_layouts[k].layout);
+        tagnavi_layouts[k].menu = -1;
+    }
+}
+
+static void bind_tagnavi_layouts(void)
+{
+    bool saved = tagnavi_layouts[TAGNAVI_MUSIC].pending[0] != '\0';
+
+    bind_tagnavi_layout(TAGNAVI_MUSIC, rootmenu);
+    bind_tagnavi_layout(TAGNAVI_AUDIOBOOKS,
+                        menu_index(BROWSER_DB_MENU_AUDIOBOOKS));
+    bind_tagnavi_layout(TAGNAVI_PODCASTS, menu_index(BROWSER_DB_MENU_PODCASTS));
+    if (!saved)
+        migrate_music_mask();
+}
+
+static struct tagnavi_layout *layout_of_menu(int menu_index)
+{
+    for (int k = 0; k < TAGNAVI_LAYOUTS; k++)
+        if (menu_index >= 0 && tagnavi_layouts[k].menu == menu_index
+            && tagnavi_layouts[k].layout.count > 0)
+            return &tagnavi_layouts[k];
+    return NULL;
+}
+
+/* The menu row behind each list row of the menu last loaded */
+static int8_t list_row_item[TAGMENU_MAX_ITEMS];
+static int list_row_menu = -1;
+
+const struct menu_layout *browser_db_menu_layout(
+                                            const struct browser_context *c)
+{
+    struct tagnavi_layout *t;
+
+    if (c->currtable != TABLE_ROOT)
+        return NULL;
+    t = layout_of_menu(c->currextra);
+    return t ? &t->layout : NULL;
+}
+
+int browser_db_layout_row_at(const struct browser_context *c, int pos)
+{
+    if (!browser_db_menu_layout(c) || c->currextra != list_row_menu
+        || pos < 0 || pos >= current_entry_count || pos >= TAGMENU_MAX_ITEMS)
+        return -1;
+    return list_row_item[pos];
+}
+
+/* Edit Menus > Music, Audiobooks or Podcasts */
+static struct tagnavi_layout *editing;
+
+static const char *editing_row_name(int row)
+{
+    const struct menu_entry *item = menus[editing->menu]->items[row];
+
+    /* A built-in row draws its own translated name, not the label beside its
+     * id in the config, so the editor shows that one too */
+    if (item->type == menu_builtin)
+        return str(builtin_rows[item->link].lang_id);
+    return P2STR((unsigned char *)item->name);
+}
+
+static bool editing_row_offered(int row)
+{
+    const struct menu_entry *item = menus[editing->menu]->items[row];
+
+    if (!root_row_drawable(item))
+        return false;
+    /* The Audiobooks row lives in Music but is drawn on the main menu */
+    return !(editing->menu == rootmenu && item->type == menu_load
+             && menu_mentions_spoken(menus[item->link]));
+}
+
+int browser_db_layout_editor(void *param)
+{
+    int which = (intptr_t)param;
+
+    static const short titles[TAGNAVI_LAYOUTS] = {
+        LANG_MUSIC_BROWSER, LANG_AUDIOBOOKS, LANG_PODCASTS,
+    };
+
+    editing = &tagnavi_layouts[which];
+    if (editing->layout.count == 0)
+    {
+        /* No database, or a tagnavi.config that parsed into nothing */
+        splash(HZ * 2, ID2P(LANG_TAGCACHE_BUSY));
+        return 0;
+    }
+    return layout_editor(&editing->layout, str(titles[which]),
+                         editing_row_name, editing_row_offered);
+}
 
 static int load_root(struct browser_context *c)
 {
     struct tagentry *dptr = core_get_data(c->cache.entries_handle);
-    uint32_t hide_mask = 0;
-    int i, rows = 0;
+    struct tagnavi_layout *lay;
+    int pos, i, rows = 0;
 
     tc = c;
     c->currtable = TABLE_ROOT;
@@ -4147,21 +4304,22 @@ static int load_root(struct browser_context *c)
     if (menu->itemcount > c->cache.max_entries)
             panicf("%s browser_cache too small", __func__);
 
-    /* Only the root menu is offered in the Music settings, so only it can
-     * have rows turned off; a submenu's positions are not what the mask
-     * describes. Not applied while a shortcut is being resolved -- see
-     * loading_for_shortcut. */
-    if (c->currextra == rootmenu && !loading_for_shortcut)
-        hide_mask = browser_db_root_hidden_mask();
+    /* Music, Audiobooks and Podcasts in their layouts' order, less the rows
+     * turned off there. Not while a shortcut is being resolved -- see
+     * loading_for_shortcut: the row it looks for may be one turned off. */
+    lay = loading_for_shortcut ? NULL : layout_of_menu(c->currextra);
+    if (lay && lay->layout.count != menu->itemcount)
+        lay = NULL;
+    list_row_menu = c->currextra;
 
-    for (i = 0; i < menu->itemcount; i++)
+    for (pos = 0; pos < menu->itemcount; pos++)
     {
+        i = lay ? layout_row_at(&lay->layout, pos) : pos;
+
         if (!root_row_drawable(menu->items[i]))
             continue;
 
-        /* Turned off in the Music settings. Only the root menu is offered
-         * there, and only while the mask still describes this row set. */
-        if (hide_mask && (hide_mask & row_hide_bit(i)))
+        if (lay && layout_hidden(&lay->layout, i))
             continue;
 
         if (menu->items[i]->type == menu_next
@@ -4234,8 +4392,8 @@ static int load_root(struct browser_context *c)
             }
         }
 
-        if (c->currextra == rootmenu && rows < (int)ARRAYLEN(root_row_item))
-            root_row_item[rows] = i;
+        if (rows < (int)ARRAYLEN(list_row_item))
+            list_row_item[rows] = i;
         dptr++;
         rows++;
     }
@@ -4244,15 +4402,6 @@ static int load_root(struct browser_context *c)
     current_entry_count = rows;
 
     return rows;
-}
-
-int browser_db_selected_root_row(void)
-{
-    if (!tc || tc->currtable != TABLE_ROOT || tc->currextra != rootmenu
-        || tc->selected_item < 0 || tc->selected_item >= current_entry_count
-        || tc->selected_item >= (int)ARRAYLEN(root_row_item))
-        return -1;
-    return root_row_item[tc->selected_item];
 }
 
 /* Set by browser_db_enter_by_tag_on_next_load(); consumed the next time

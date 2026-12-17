@@ -22,5 +22,5 @@ int context_menu_config(void *param)
     int kind = (intptr_t)param;
 
     return layout_editor(context_menu_kind_layout(kind),
-                         str(context_menu_kind_label(kind)), NULL);
+                         str(context_menu_kind_label(kind)), NULL, NULL);
 }

@@ -901,6 +901,11 @@ struct user_settings
      * ebook_shelf.c) */
     struct layout_state playlists_layout;
     struct layout_state books_layout;
+    /* Music's, Audiobooks' and Podcasts' rows, from tagnavi.config and the
+     * built-in menus (screens/browse/browser_db.c) */
+    struct layout_state music_layout;
+    struct layout_state audiobooks_layout;
+    struct layout_state podcasts_layout;
     /* DB_SORT_ALBUMS_*: how the database browser orders its album lists. The
      * year and artist come from the summary index, not the database. Separate
      * from the carousel's own sort, which offers the same choices. */

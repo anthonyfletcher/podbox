@@ -345,25 +345,28 @@ bool browser_db_enter_main_menu_row_on_next_load(int index);
 void browser_db_enter_menu_on_next_load(const char *menu_id);
 void browser_db_enter_menu_row_on_next_load(const char *menu_id,
                                             const char *label);
-/* The Music menu's rows, for the screen that turns them on and off
- * (screens/music_menu_config.c). Only rows the menu would actually draw are
- * enumerated, so one already hidden for another reason -- an empty submenu, or
- * Search while the database is not in RAM -- is not offered as a choice.
- *
- * 'index' is the row's position in tagnavi.config's root menu, which is what
- * global_settings.music_menu_hidden is keyed on. That mask only means anything
- * for the row set it was chosen against, so it is stored alongside
- * browser_db_root_row_signature() and discarded when the two disagree. */
-int browser_db_root_row_count(void);
-bool browser_db_get_root_row(int n, int *out_index,
-                             const unsigned char **out_name);
-int browser_db_root_row_signature(void);
-/* The saved hidden mask, or 0 when it was chosen against another row set */
-uint32_t browser_db_root_hidden_mask(void);
-bool browser_db_root_row_is_hidden(int index);
-/* The selected Music menu row's position in tagnavi.config's root menu, or
- * -1 when the browser is not on the Music menu itself */
-int browser_db_selected_root_row(void);
+/* Music, Audiobooks and Podcasts are layouts (settings/menu_layout.c): the
+ * layout of the menu list c shows, or NULL for any other list, and the row of
+ * it at list position 'pos', or -1 */
+struct menu_layout;
+const struct menu_layout *browser_db_menu_layout(
+                                            const struct browser_context *c);
+int browser_db_layout_row_at(const struct browser_context *c, int pos);
+/* Edit Menus > Music (0), Audiobooks (1) or Podcasts (2), as a pointer */
+int browser_db_layout_editor(void *which);
+/* config.cfg's "music menu layout", "audiobooks layout", "podcasts layout" */
+void music_layout_load_from_cfg(void *setting, char *value);
+char *music_layout_write_to_cfg(void *setting, char *buf, int buf_len);
+bool music_layout_is_changed(void *setting, void *defaultval);
+void music_layout_set_default(void *setting, void *defaultval);
+void audiobooks_layout_load_from_cfg(void *setting, char *value);
+char *audiobooks_layout_write_to_cfg(void *setting, char *buf, int buf_len);
+bool audiobooks_layout_is_changed(void *setting, void *defaultval);
+void audiobooks_layout_set_default(void *setting, void *defaultval);
+void podcasts_layout_load_from_cfg(void *setting, char *value);
+char *podcasts_layout_write_to_cfg(void *setting, char *buf, int buf_len);
+bool podcasts_layout_is_changed(void *setting, void *defaultval);
+void podcasts_layout_set_default(void *setting, void *defaultval);
 
 int browser_db_get_filename(struct browser_context* c, char *buf, int buflen);
 int browser_db_get_custom_action(struct browser_context* c);

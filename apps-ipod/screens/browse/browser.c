@@ -90,7 +90,6 @@
 #include "widgets/list_select.h"
 #include "widgets/splash.h"
 #include "files/file_ops.h"   /* the ticked rows' Delete */
-#include "screens/music_menu_config.h"
 #include "screens/playback/quick_screen.h"
 #include "screens/shortcuts.h"
 #include "system/appevents.h"
@@ -121,8 +120,18 @@ static int catalog_row_at(int pos)
     return e ? browser_disk_catalog_row(&tc, e->attr) : -1;
 }
 
-/* Its rows come from the layout, so a reload redraws them in its order */
-static void catalog_rebuild(void)
+/* The row being carried: the catalogue's, or Music's, Audiobooks' or
+ * Podcasts' (browser_db.c) */
+static int carried_row_at(int pos)
+{
+    if (layout_carried() == browser_disk_catalog_layout())
+        return catalog_row_at(pos);
+    return browser_db_layout_row_at(&tc, pos);
+}
+
+/* Both lists' rows come from their layouts, so a reload redraws them in its
+ * order */
+static void carried_rebuild(void)
 {
     reload_dir = true;
 }
@@ -1439,24 +1448,23 @@ bool browser_left_by_menu(void)
     return left_by_menu;
 }
 
-/* A Music menu row's long press. Hide is all it has: the row is not music. */
+/* A Music, Audiobooks or Podcasts menu row's long press: moved or hidden, as
+ * a menu row is. The row is not music, so there is nothing else to offer. */
 static int music_row_menu(void)
 {
-    int index = browser_db_selected_root_row();
+    const struct menu_layout *l = browser_db_menu_layout(&tc);
+    int row = browser_db_layout_row_at(&tc, tc.selected_item);
     int ret;
-    MENUITEM_STRINGLIST(menu, ID2P(LANG_MUSIC_BROWSER), NULL, ID2P(LANG_HIDE));
 
-    if (index < 0)
+    if (!l || row < 0)
         return 0;
 
     push_current_activity(ACTIVITY_CONTEXTMENU);
-    ret = do_menu(&menu, NULL, NULL, false);
+    ret = layout_hold(l, row, tc.selected_item, &browser_lists);
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)
         pop_current_activity();
 
-    if (ret == 0)
-        music_menu_hide_row(index);
-    return ret;
+    return ret == LAYOUT_HOLD_USB ? MENU_ATTACHED_USB : 0;
 }
 
 /** Selecting **/
@@ -1774,13 +1782,14 @@ static int dirbrowse(void)
         gui_synclist_do_button(&browser_lists, &button);
         tc.selected_item = gui_synclist_get_sel_pos(&browser_lists);
 
-        /* A Playlists row being moved: each step reloads the directory, whose
-         * rows come in the layout's order */
+        /* A Playlists or Music menu row being moved: each step reloads the
+         * list, whose rows come in the layout's order */
         if (layout_carried()
-            && layout_carried() == browser_disk_catalog_layout())
+            && (layout_carried() == browser_disk_catalog_layout()
+                || layout_carried() == browser_db_menu_layout(&tc)))
         {
             button = layout_carry_action(button, &browser_lists,
-                                         catalog_row_at, catalog_rebuild);
+                                         carried_row_at, carried_rebuild);
             if (button == ACTION_REDRAW)
                 button = ACTION_NONE;
             tc.selected_item = gui_synclist_get_sel_pos(&browser_lists);

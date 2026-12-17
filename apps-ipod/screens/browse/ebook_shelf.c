@@ -152,13 +152,14 @@ _Static_assert(ARRAYLEN(books_rows) == ARRAYLEN(top_row),
 
 static const struct menu_layout books_layout = {
     books_rows, ARRAYLEN(books_rows), true, &global_settings.books_layout,
+    NULL, 0,
 };
 
 LAYOUT_CFG_HANDLERS(books_layout, books_layout)
 
 int ebook_shelf_layout_editor(void)
 {
-    return layout_editor(&books_layout, str(LANG_EBOOKS), NULL);
+    return layout_editor(&books_layout, str(LANG_EBOOKS), NULL, NULL);
 }
 
 /* The top level's rows, in the layout's order, leaving out the hidden ones

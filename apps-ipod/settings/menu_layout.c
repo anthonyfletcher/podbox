@@ -15,6 +15,7 @@
  * Parts, in order:
  *   - state: reset, read, hide, move
  *   - config.cfg: parse, format
+ *   - a menu built from a file: bind, unbind
  *   - moving a row: hold Select's menu, the carry
  *   - the editor
  ****************************************************************************/
@@ -25,6 +26,7 @@
 #include "config.h"
 #include "lang.h"
 #include "misc.h"               /* skip_whitespace */
+#include "string-extra.h"       /* strmemccpy */
 #include "settings/settings.h"
 #include "input/action.h"
 #include "widgets/list.h"
@@ -48,6 +50,8 @@ static uint64_t default_hidden(const struct menu_layout *l)
 
 void layout_reset(const struct menu_layout *l)
 {
+    if (l->pending)
+        l->pending[0] = '\0';
     l->state->hidden = default_hidden(l);
     for (int i = 0; i < l->count; i++)
         l->state->order[i] = i;
@@ -63,6 +67,8 @@ static bool moved(const struct menu_layout *l)
 
 bool layout_is_default(const struct menu_layout *l)
 {
+    if (l->count == 0)
+        return !l->pending || !l->pending[0];
     return l->state->hidden == default_hidden(l) && !moved(l);
 }
 
@@ -109,6 +115,14 @@ static int find_key(const struct menu_layout *l, const char *key)
 void layout_parse(const struct menu_layout *l, char *value)
 {
     unsigned char *order = l->state->order;
+
+    /* Rows not known yet: kept as it is, for layout_bind() */
+    if (l->count == 0)
+    {
+        if (l->pending)
+            strmemccpy(l->pending, value, l->pending_size);
+        return;
+    }
     bool placed[LAYOUT_MAX_ROWS] = { false };
     uint64_t hidden = default_hidden(l);
     char *save, *tok;
@@ -174,6 +188,12 @@ char *layout_format(const struct menu_layout *l, char *buf, int buf_len)
     int len = 0;
 
     buf[0] = '\0';
+    if (l->count == 0)
+    {
+        if (l->pending)
+            strmemccpy(buf, l->pending, buf_len);
+        return buf;
+    }
     if (moved(l))
     {
         bool fits = true;
@@ -201,6 +221,33 @@ char *layout_format(const struct menu_layout *l, char *buf, int buf_len)
             break;
     }
     return buf;
+}
+
+/* ---- a menu built from a file ------------------------------------------ */
+
+/* The kept text, copied out: parsing writes into what it reads */
+static char bind_text[SETTINGS_MAX_LINE];
+
+void layout_bind(struct menu_layout *l, const struct layout_row *rows,
+                 int count)
+{
+    bool kept = l->pending && l->pending[0];
+
+    if (kept)
+        strmemccpy(bind_text, l->pending, sizeof bind_text);
+    l->rows = rows;
+    l->count = count;
+    layout_reset(l);
+    if (kept)
+        layout_parse(l, bind_text);
+}
+
+void layout_unbind(struct menu_layout *l)
+{
+    if (l->count > 0 && l->pending)
+        layout_format(l, l->pending, l->pending_size);
+    l->count = 0;
+    l->rows = NULL;
 }
 
 /* ---- moving a row ------------------------------------------------------ */
@@ -363,11 +410,15 @@ int layout_carry_action(int action, struct gui_synclist *lists,
 
 static const struct menu_layout *ed;
 static const char *(*ed_row_name)(int row);
+static bool (*ed_row_offered)(int row);
+/* The rows listed, in order: the layout's, less those not offered */
+static unsigned char ed_rows[LAYOUT_MAX_ROWS];
+static int ed_count;
 
 static const char *ed_get_name(int selected_item, void *data,
                                char *buffer, size_t buffer_len)
 {
-    int row = layout_row_at(ed, selected_item);
+    int row = ed_rows[selected_item];
     const char *name = ed->rows[row].lang_id >= 0
                      ? (const char *)str(ed->rows[row].lang_id)
                      : ed_row_name(row);
@@ -389,12 +440,19 @@ static enum themable_icons ed_get_icon(int selected_item, void *data)
 
 static int ed_row_at(int pos)
 {
-    return layout_row_at(ed, pos);
+    return pos < ed_count ? ed_rows[pos] : -1;
 }
 
-/* The editor's names are read from the order each draw */
 static void ed_rebuild(void)
 {
+    ed_count = 0;
+    for (int pos = 0; pos < ed->count; pos++)
+    {
+        int row = layout_row_at(ed, pos);
+
+        if (!ed_row_offered || ed_row_offered(row))
+            ed_rows[ed_count++] = row;
+    }
 }
 
 static int ed_action(int action, struct gui_synclist *lists)
@@ -403,9 +461,9 @@ static int ed_action(int action, struct gui_synclist *lists)
 
     if (carry == ed)
         return layout_carry_action(action, lists, ed_row_at, ed_rebuild);
-    if (action == ACTION_STD_OK && sel >= 0 && sel < ed->count)
+    if (action == ACTION_STD_OK && sel >= 0 && sel < ed_count)
     {
-        int row = layout_row_at(ed, sel);
+        int row = ed_rows[sel];
 
         layout_set_hidden(ed, row, !layout_hidden(ed, row));
         if (global_settings.talk_menu)
@@ -425,14 +483,17 @@ static int ed_action(int action, struct gui_synclist *lists)
         /* Out the way MENU goes, so the caller unwinds to the root */
         if (ret == MENU_ATTACHED_USB)
             return ACTION_STD_MENU;
-        if (ret == 0 && sel >= 0 && sel < ed->count)
+        if (ret == 0 && sel >= 0 && sel < ed_count)
         {
             gui_synclist_set_title(lists, lists->title, lists->title_icon);
-            carry_start(ed, layout_row_at(ed, sel), sel, lists);
+            carry_start(ed, ed_rows[sel], sel, lists);
             return ACTION_REDRAW;
         }
         if (ret == 1 && yesno_pop_confirm(ID2P(LANG_RESET_LAYOUT)))
+        {
             layout_reset(ed);
+            ed_rebuild();
+        }
         gui_synclist_set_title(lists, lists->title, lists->title_icon);
         return ACTION_REDRAW;
     }
@@ -440,7 +501,8 @@ static int ed_action(int action, struct gui_synclist *lists)
 }
 
 int layout_editor(const struct menu_layout *l, const char *title,
-                  const char *(*row_name)(int row))
+                  const char *(*row_name)(int row),
+                  bool (*row_offered)(int row))
 {
     struct simplelist_info info;
     struct layout_state was = *l->state;
@@ -448,7 +510,9 @@ int layout_editor(const struct menu_layout *l, const char *title,
 
     ed = l;
     ed_row_name = row_name;
-    simplelist_info_init(&info, (char *)title, l->count, NULL);
+    ed_row_offered = row_offered;
+    ed_rebuild();
+    simplelist_info_init(&info, (char *)title, ed_count, NULL);
     info.get_name = ed_get_name;
     info.get_icon = ed_get_icon;
     info.action_callback = ed_action;

@@ -66,6 +66,7 @@
 #include "screens/browse/browser.h"
 #include "screens/browse/browser_disk.h"     /* playlists layout */
 #include "screens/browse/ebook_shelf.h"      /* books layout */
+#include "screens/browse/browser_db.h"       /* music menu layout */
 #include "metadata/tag_trim.h"     /* tag_trim_init */
 #include "metadata/art_cache.h"    /* enum art_album_source */
 #include "root_menu.h"             /* root_menu_set_audiobooks_row */
@@ -3024,6 +3025,9 @@ const struct settings_list settings[] = {
                    var##_is_changed, var##_set_default)
     LAYOUT_SETTING(playlists_layout, "playlists layout"),
     LAYOUT_SETTING(books_layout, "books layout"),
+    LAYOUT_SETTING(music_layout, "music menu layout"),
+    LAYOUT_SETTING(audiobooks_layout, "audiobooks layout"),
+    LAYOUT_SETTING(podcasts_layout, "podcasts layout"),
 #undef LAYOUT_SETTING
 
 

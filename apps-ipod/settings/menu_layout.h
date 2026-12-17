@@ -10,8 +10,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Rows a layout can hold. A row's hidden bit is its index in a uint64_t. */
-#define LAYOUT_MAX_ROWS 48
+/* Rows a layout can hold: a tagnavi menu's most (TAGMENU_MAX_ITEMS). A row's
+ * hidden bit is its index in a uint64_t. */
+#define LAYOUT_MAX_ROWS 64
 
 /* Longest key: config.cfg names a row by it, forever */
 #define LAYOUT_KEY_MAX 12
@@ -41,9 +42,20 @@ struct menu_layout {
     int count;
     bool may_move;
     struct layout_state *state;
+    /* A menu whose rows come from a file, known only once it is parsed:
+     * config.cfg's text is kept here until layout_bind() */
+    char *pending;
+    int pending_size;
 };
 
 void layout_reset(const struct menu_layout *l);
+
+/* A file-built menu's rows, once parsed: the kept text is read against them.
+ * Unbound first, before the file is parsed again, so the choices are kept as
+ * text over the parse. */
+void layout_bind(struct menu_layout *l, const struct layout_row *rows,
+                 int count);
+void layout_unbind(struct menu_layout *l);
 bool layout_is_default(const struct menu_layout *l);
 
 bool layout_hidden(const struct menu_layout *l, int row);
@@ -61,10 +73,12 @@ char *layout_format(const struct menu_layout *l, char *buf, int buf_len);
 
 /* Appearance > Menus > Edit Menus: every row, hidden ones too, OK turning
  * one on or off, hold Select to move one or reset the menu. 'row_name'
- * names a row whose lang_id is -1. Returns MENU_ATTACHED_USB if USB was
- * plugged in, else 0. */
+ * names a row whose lang_id is -1; 'row_offered', if given, leaves out the
+ * rows it refuses (one the menu never draws). Returns MENU_ATTACHED_USB if
+ * USB was plugged in, else 0. */
 int layout_editor(const struct menu_layout *l, const char *title,
-                  const char *(*row_name)(int row));
+                  const char *(*row_name)(int row),
+                  bool (*row_offered)(int row));
 
 /* Hold Select on a layout's row where the menu is shown: Move (if the menu
  * moves) and Hide (unless the row must stay). Hide is saved at once; Move

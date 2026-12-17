@@ -3802,7 +3802,7 @@ static const struct layout_row book_rows[] = {
 
 #define KIND(k, label, rows)                                                 \
     [k] = { label, { rows, ARRAYLEN(rows), false,                            \
-                     &global_settings.context_layout[k] } }
+                     &global_settings.context_layout[k], NULL, 0 } }
 
 static const struct {
     int lang_id;

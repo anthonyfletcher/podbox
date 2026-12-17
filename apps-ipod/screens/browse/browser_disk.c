@@ -326,14 +326,14 @@ _Static_assert(ARRAYLEN(playlists_attrs) == ARRAYLEN(playlists_rows),
 
 static const struct menu_layout playlists_layout = {
     playlists_rows, ARRAYLEN(playlists_rows), true,
-    &global_settings.playlists_layout,
+    &global_settings.playlists_layout, NULL, 0,
 };
 
 LAYOUT_CFG_HANDLERS(playlists_layout, playlists_layout)
 
 int playlists_layout_editor(void)
 {
-    return layout_editor(&playlists_layout, str(LANG_PLAYLISTS), NULL);
+    return layout_editor(&playlists_layout, str(LANG_PLAYLISTS), NULL, NULL);
 }
 
 const struct menu_layout *browser_disk_catalog_layout(void)

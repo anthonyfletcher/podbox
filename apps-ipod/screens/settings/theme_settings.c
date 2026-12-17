@@ -44,6 +44,7 @@
 #include "screens/context_menu_config.h"
 #include "screens/browse/browser_disk.h"   /* playlists_layout_editor */
 #include "screens/browse/ebook_shelf.h"    /* ebook_shelf_layout_editor */
+#include "screens/browse/browser_db.h"     /* browser_db_layout_editor */
 
 /**
 * Menu to clear the backdrop image
@@ -730,11 +731,19 @@ MENUITEM_FUNCTION(playlists_layout_item, MENU_FUNC_CHECK_RETVAL,
 MENUITEM_FUNCTION(books_layout_item, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_EBOOKS), ebook_shelf_layout_editor, NULL,
                   Icon_NOICON);
+MENUITEM_FUNCTION_W_PARAM(audiobooks_layout_item, MENU_FUNC_CHECK_RETVAL,
+                          ID2P(LANG_AUDIOBOOKS), browser_db_layout_editor,
+                          (void *)1, NULL, Icon_NOICON);
+MENUITEM_FUNCTION_W_PARAM(podcasts_layout_item, MENU_FUNC_CHECK_RETVAL,
+                          ID2P(LANG_PODCASTS), browser_db_layout_editor,
+                          (void *)2, NULL, Icon_NOICON);
 
 /* Every menu whose rows can be hidden or moved, one editor each */
 MAKE_MENU(edit_menus_menu, ID2P(LANG_EDIT_MENUS), NULL, Icon_NOICON,
             &main_menu_config_item,
             &music_menu_config_item,
+            &audiobooks_layout_item,
+            &podcasts_layout_item,
             &playlists_layout_item,
             &books_layout_item,
             &context_menus_menu);
