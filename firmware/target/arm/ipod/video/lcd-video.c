@@ -1315,6 +1315,10 @@ bool lcd_active(void)
 #ifdef HAVE_LCD_SHUTDOWN
 void lcd_shutdown(void)
 {
+    /* Dark first: the BCM's power-down shows a garbled frame on a lit panel */
+    _backlight_led_off();
+    _backlight_hw_enable(false);
+    sleep(HZ/50);
     lcd_sleep();
 }
 #endif /* HAVE_LCD_SHUTDOWN */

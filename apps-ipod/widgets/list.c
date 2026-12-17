@@ -1081,7 +1081,12 @@ int list_do_action_timeout(struct gui_synclist *lists, int timeout)
 /* Returns the lowest of timeout or the delay until a postponed
    scheduled announcement is due (if any). */
 {
-    if (dynamic_colors_needs_repaint() || dynamic_colors_pending())
+    /* Both caps below only keep a visible screen moving, so they hold only
+     * while the panel is on. The press that wakes it ends the wait, and the
+     * next pass caps it again. */
+    bool visible = lcd_active();
+
+    if (visible && (dynamic_colors_needs_repaint() || dynamic_colors_pending()))
     {
         int recolour_timeout = HZ / 20;
         if (timeout > recolour_timeout)
@@ -1093,6 +1098,7 @@ int list_do_action_timeout(struct gui_synclist *lists, int timeout)
      * An idle list would otherwise block on input and freeze it, so mirror the
      * recolouring case above and cap the wait to the spinner's frame rate for
      * as long as any such work is busy. */
+    if (visible)
     {
         bool ui_busy = sb_show_working();
         ui_busy = ui_busy || (global_settings.show_background_tasks

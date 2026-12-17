@@ -43,6 +43,7 @@
 #include "skin/skin_albumart_color.h" /* dynamic_colors_screen */
 #include "viewers/text_viewer/text_viewer.h" /* text_viewer_places_changed */
 #include "screens/shortcuts.h"  /* shortcuts_file_changed */
+#include "database/sound_index.h" /* sound_index_file_changed */
 
 int usb_keypad_mode;
 static bool usb_hid;
@@ -447,6 +448,7 @@ void gui_usb_screen_run(bool early_usb, intptr_t seqnum)
 
     text_viewer_places_changed();
     shortcuts_file_changed();
+    sound_index_file_changed();
     if(!early_usb)
     {
         font_enable_all();

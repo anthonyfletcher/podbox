@@ -20,8 +20,27 @@
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
+#if NUM_CORES > 1
+#include "../../../kernel/thread-internal.h"
+#endif
 
 #if !defined(BOOTLOADER) || defined(HAVE_BOOTLOADER_USB_MODE)
+#if NUM_CORES > 1
+/* Whether the tick has work for the COP: a runnable thread, or a timeout
+ * that is due. A thread made runnable from this core wakes it there
+ * (core_schedule_wakeup()), so only timeouts need the tick, and an idle COP
+ * otherwise stays asleep. The core table is in IRAM, which neither core
+ * caches, so its state is current here. */
+static inline bool cop_tick_due(void)
+{
+    struct core_entry *corep = __core_id_entry(COP);
+
+    return !RTR_EMPTY(&corep->rtr)
+        || (TMO_THREAD_FIRST(&corep->tmo) != NULL
+            && !TIME_BEFORE(current_tick, corep->next_tmo_check));
+}
+#endif
+
 void TIMER1(void)
 {
     /* Run through the list of tick tasks (using main core) */
@@ -33,7 +52,8 @@ void TIMER1(void)
 
 #if NUM_CORES > 1
     /* Pulse the COP */
-    core_wake(COP);
+    if (cop_tick_due())
+        core_wake(COP);
 #endif /* NUM_CORES */
 }
 #endif

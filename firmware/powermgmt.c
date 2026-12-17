@@ -782,7 +782,21 @@ static inline void power_thread_step(void)
             || charger_input_state == CHARGER
 #endif
     ) {
-        average_step(false);
+        /* With the panel off, on battery and well clear of empty, the PMU is
+         * read every fourth step (2 s) rather than every one. The status
+         * update still runs each step: the time estimate counts one per. */
+        static unsigned int idle_steps;
+        bool slow =
+#if defined(HAVE_LCD_ENABLE) || defined(HAVE_LCD_SLEEP)
+            !lcd_active() &&
+#endif
+#if CONFIG_CHARGING >= CHARGING_MONITOR
+            charger_input_state != CHARGER &&
+#endif
+            !usb_inserted() && percent_now >= 15;
+
+        if (!slow || (++idle_steps & 3) == 0)
+            average_step(false);
         battery_status_update();
     }
     else if (percent_now < 8) {

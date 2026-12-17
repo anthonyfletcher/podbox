@@ -980,6 +980,7 @@ int sound_index_finish(bool prune)
      * not be able to destroy the previous index by failing near the end. */
     if (rename(SOUND_FILE ".new", SOUND_FILE) < 0)
         return SOUND_ERR_IO;
+    sound_index_file_changed();
 
     sound_index_close();
     remove(SOUND_PART);
@@ -1044,9 +1045,19 @@ void sound_index_discard_part(void)
     remove(SOUND_PART);
 }
 
+/* -1 until the disk has been asked */
+static signed char index_on_disk = -1;
+
 bool sound_index_exists(void)
 {
-    return file_exists(SOUND_FILE);
+    if (index_on_disk < 0)
+        index_on_disk = file_exists(SOUND_FILE);
+    return index_on_disk;
+}
+
+void sound_index_file_changed(void)
+{
+    index_on_disk = -1;
 }
 
 

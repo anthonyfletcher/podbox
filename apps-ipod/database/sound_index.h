@@ -250,8 +250,13 @@ bool sound_index_partial(int *done, bool *update);
 void sound_index_discard_part(void);
 
 /* Whether there is a finished index to read. Cheap enough for a menu item to
- * ask on every draw, which is what it is for. */
+ * ask on every draw, which is what it is for: the disk is asked once and the
+ * answer kept until a scan finishes or sound_index_file_changed(). */
 bool sound_index_exists(void);
+
+/* The disk was the computer's, which may have added or deleted the index:
+ * the next sound_index_exists() looks again. */
+void sound_index_file_changed(void);
 
 /* ---- reading ---- */
 
