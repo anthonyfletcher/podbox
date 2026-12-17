@@ -32837,3 +32837,31 @@
     *: "1 Month"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_RESTARTING
+  desc: shown while the firmware file is loaded and started
+  user: core
+  <source>
+    *: "Restarting..."
+  </source>
+  <dest>
+    *: "Restarting..."
+  </dest>
+  <voice>
+    *: "Restarting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESTART_FAILED
+  desc: heading of the dialog when the firmware file would not load
+  user: core
+  <source>
+    *: "Could Not Restart"
+  </source>
+  <dest>
+    *: "Could Not Restart"
+  </dest>
+  <voice>
+    *: "Could not restart"
+  </voice>
+</phrase>

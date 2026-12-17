@@ -123,9 +123,42 @@ void rolo_restart_cop(void)
 #endif /* NUM_CORES > 1 */
 #endif /* CPU_PP */
 
-static void rolo_error(const char *text)
+void __attribute__((weak)) rolo_show_stage(enum rolo_stage stage)
 {
-    rolo_handle = core_free(rolo_handle);
+    switch (stage)
+    {
+    case ROLO_LOADING:
+        lcd_clear_display();
+        lcd_puts(0, 0, "ROLO");
+        lcd_puts(0, 1, "Loading...");
+#ifdef HAVE_REMOTE_LCD
+        lcd_remote_clear_display();
+        lcd_remote_puts(0, 0, "ROLO");
+        lcd_remote_puts(0, 1, "Loading...");
+        lcd_remote_update();
+#endif
+        break;
+    case ROLO_WAITING_COP:
+        lcd_puts(0, 2, "Waiting for coprocessor...");
+        break;
+    case ROLO_FLUSHING:
+        lcd_puts(0, 1, "Flushing storage buffers...");
+        break;
+    case ROLO_EXECUTING:
+        lcd_clear_display();
+        lcd_puts(0, 0, "ROLO");
+        lcd_puts(0, 1, "Executing...");
+#ifdef HAVE_REMOTE_LCD
+        lcd_remote_puts(0, 1, "Executing...");
+        lcd_remote_update();
+#endif
+        break;
+    }
+    lcd_update();
+}
+
+void __attribute__((weak)) rolo_show_error(const char *text)
+{
     lcd_clear_display();
     lcd_puts(0, 0, "ROLO error:");
     lcd_puts_scroll(0, 1, text);
@@ -134,6 +167,12 @@ static void rolo_error(const char *text)
     button_get(true);
     button_get(true);
     lcd_scroll_stop();
+}
+
+static void rolo_error(const char *text)
+{
+    rolo_handle = core_free(rolo_handle);
+    rolo_show_error(text);
 }
 
 #if CONFIG_CPU == IMX31L || CONFIG_CPU == RK27XX || CONFIG_CPU == X1000 \
@@ -239,16 +278,7 @@ int rolo_load(const char* filename)
     size_t filebuf_size;
     int err, length;
 
-    lcd_clear_display();
-    lcd_puts(0, 0, "ROLO");
-    lcd_puts(0, 1, "Loading...");
-    lcd_update();
-#ifdef HAVE_REMOTE_LCD
-    lcd_remote_clear_display();
-    lcd_remote_puts(0, 0, "ROLO");
-    lcd_remote_puts(0, 1, "Loading...");
-    lcd_remote_update();
-#endif
+    rolo_show_stage(ROLO_LOADING);
 
     /* get the system buffer. release only in case of error, otherwise
      * we don't return anyway */
@@ -300,15 +330,10 @@ int rolo_load(const char* filename)
         length = err;
 
 #if defined(CPU_PP) && NUM_CORES > 1
-    lcd_puts(0, 2, "Waiting for coprocessor...");
-    lcd_update();
+    rolo_show_stage(ROLO_WAITING_COP);
     rolo_restart_cop();
     /* Wait for COP to be in safe code */
     while(cpu_reply != 1);
-    lcd_clear_display();
-    lcd_puts(0, 0, "ROLO");
-    lcd_puts(0, 1, "Loading...");
-    lcd_update();
 #endif
 
 #if defined(IPOD_6G) && defined(IPOD_ACCESSORY_PROTOCOL)
@@ -321,20 +346,11 @@ int rolo_load(const char* filename)
 #endif
 
 #ifdef HAVE_STORAGE_FLUSH
-    lcd_puts(0, 1, "Flushing storage buffers...");
-    lcd_update();
+    rolo_show_stage(ROLO_FLUSHING);
     storage_flush();
-    lcd_clear_display();
-    lcd_puts(0, 0, "ROLO");
-    lcd_update();
 #endif
 
-    lcd_puts(0, 1, "Executing...");
-    lcd_update();
-#ifdef HAVE_REMOTE_LCD
-    lcd_remote_puts(0, 1, "Executing...");
-    lcd_remote_update();
-#endif
+    rolo_show_stage(ROLO_EXECUTING);
 
 #if defined(FIIO_M3K) || defined(SONY_NWZE370)
     /* Avoids the LCD backlight ramping down & up weirdly */

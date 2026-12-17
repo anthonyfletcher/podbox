@@ -460,6 +460,7 @@ draw/color.c
 audio/sound_feedback.c
 system/format_time.c
 system/shutdown.c
+system/rolo_screen.c
 system/output_pause.c
 #ifdef HAVE_LCD_COLOUR_MODE
 system/screen_colour.c

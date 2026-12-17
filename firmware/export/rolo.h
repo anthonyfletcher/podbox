@@ -26,6 +26,19 @@
 
 int rolo_load(const char* file);
 
+/* What rolo_load() shows as it goes, and when the file will not load. The
+ * firmware's own are plain text; an application may define both to draw its
+ * own. rolo_show_error() is called with the buffer free again. */
+enum rolo_stage
+{
+    ROLO_LOADING,
+    ROLO_WAITING_COP,
+    ROLO_FLUSHING,
+    ROLO_EXECUTING,
+};
+void rolo_show_stage(enum rolo_stage stage);
+void rolo_show_error(const char *text);
+
 #ifdef CPU_PP
 void rolo_restart_cop(void);
 #endif
