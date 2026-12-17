@@ -169,6 +169,9 @@ $(CODECDIR)/kss.codec : $(CODECDIR)/libkss.a $(CODECDIR)/libemu2413.a
 $(CODECDIR)/opus.codec : $(CODECDIR)/libopus.a $(TLSFLIB)
 $(CODECDIR)/sid.codec : $(CODECDIR)/cRSID.a
 $(CODECDIR)/aac_bsf.codec : $(CODECDIR)/libfaad.a
+ifeq ($(ARCH),arch_arm)
+$(CODECDIR)/dsd.codec : $(CODECDIR)/dsd_arm.o
+endif
 
 $(CODECS): $(CODEC_LIBS) # this must be last in codec dependency list
 

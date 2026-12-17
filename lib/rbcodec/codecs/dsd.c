@@ -33,18 +33,23 @@ CODEC_HEADER
 #endif
 
 static int32_t pcm[PCM_FRAMES * 2] IBSS_ATTR;  /* 4KB */
-static unsigned char left_block[DSF_BLOCK];
-static unsigned char right_block[DSF_BLOCK];
+/* DSF: a left block then a right block. DFF and ISO: bytes interleaved
+ * left, right, read or gathered into here. */
+static unsigned char dsd_buf[DSF_BLOCK * 2];
 static unsigned char iso_sector[ISO_SECTOR];
 static unsigned char dst_frame[65536 + 8]; /* 64KB */
 static unsigned char dst_output[DST_FRAME_BYTES * 2] IBSS_ATTR_LARGE; /* 9K */
 static struct dst_decoder dst_state IBSS_ATTR; /* 2K */
-static int16_t cic_table[2][256][3] IBSS_ATTR; /* 3K */
+/* For each byte, in this file's bit order: its sum, then what it adds to the
+ * first and second integrators; the fourth word pads entries to 16 bytes. */
+static int32_t cic_table[256][4] IBSS_ATTR; /* 4K */
 
+/* Three integrators by 64, then three combs. The output fits in 19 bits, so
+ * 32-bit registers that wrap give it exactly. dsd_arm.S reads this layout. */
 struct cic_state
 {
-    uint64_t integrator[3];
-    uint64_t delay[3];
+    uint32_t integrator[3];
+    uint32_t delay[3];
 };
 
 static struct cic_state left_cic;
@@ -78,52 +83,73 @@ static void reset_filter(void)
     ci->memset(&right_cic, 0, sizeof(right_cic));
 }
 
-static void init_cic_table(void)
+static void init_cic_table(bool lsb_first)
 {
-    for (int order = 0; order < 2; ++order)
+    for (int value = 0; value < 256; ++value)
     {
-        for (int value = 0; value < 256; ++value)
+        int sum = 0;
+        int first = 0;
+        int second = 0;
+        for (int bit = 0; bit < 8; ++bit)
         {
-            int sum = 0;
-            int first = 0;
-            int second = 0;
-            for (int bit = 0; bit < 8; ++bit)
-            {
-                int shift = order ? bit : 7 - bit;
-                int sample = (value & (1 << shift)) ? 1 : -1;
-                int remaining = 8 - bit;
-                sum += sample;
-                first += remaining * sample;
-                second += remaining * (remaining + 1) / 2 * sample;
-            }
-            cic_table[order][value][0] = sum;
-            cic_table[order][value][1] = first;
-            cic_table[order][value][2] = second;
+            int shift = lsb_first ? bit : 7 - bit;
+            int sample = (value & (1 << shift)) ? 1 : -1;
+            int remaining = 8 - bit;
+            sum += sample;
+            first += remaining * sample;
+            second += remaining * (remaining + 1) / 2 * sample;
         }
+        cic_table[value][0] = sum;
+        cic_table[value][1] = first;
+        cic_table[value][2] = second;
+        cic_table[value][3] = 0;
     }
 }
 
-static int32_t __attribute__((optimize("O3")))
-decimate64(struct cic_state *state, const unsigned char *p, bool lsb_first)
+/* count samples of one channel, each from 8 bytes taken stride apart, into
+ * every second word of out. */
+#ifdef CPU_ARM
+void dsd_decimate(struct cic_state *state, const unsigned char *src,
+                  int stride, int32_t *out, int count,
+                  const int32_t (*table)[4]);
+#else
+static void dsd_decimate(struct cic_state *state, const unsigned char *src,
+                         int stride, int32_t *out, int count,
+                         const int32_t (*table)[4])
 {
-    for (int byte = 0; byte < 8; ++byte)
+    uint32_t i0 = state->integrator[0];
+    uint32_t i1 = state->integrator[1];
+    uint32_t i2 = state->integrator[2];
+    while (count-- > 0)
     {
-        const int16_t *entry = cic_table[lsb_first][p[byte]];
-        uint64_t first = state->integrator[0];
-        uint64_t second = state->integrator[1];
-        state->integrator[2] += second * 8 + first * 36 + entry[2];
-        state->integrator[1] += first * 8 + entry[1];
-        state->integrator[0] += entry[0];
+        for (int byte = 0; byte < 8; ++byte, src += stride)
+        {
+            const int32_t *entry = table[*src];
+            i2 += i1 * 8 + i0 * 36 + entry[2];
+            i1 += i0 * 8 + entry[1];
+            i0 += entry[0];
+        }
+        uint32_t v1 = i2 - state->delay[0];
+        uint32_t v2 = v1 - state->delay[1];
+        uint32_t v3 = v2 - state->delay[2];
+        state->delay[0] = i2;
+        state->delay[1] = v1;
+        state->delay[2] = v2;
+        *out = (int32_t)(v3 << 10);
+        out += 2;
     }
+    state->integrator[0] = i0;
+    state->integrator[1] = i1;
+    state->integrator[2] = i2;
+}
+#endif
 
-    uint64_t value = state->integrator[2];
-    for (int stage = 0; stage < 3; ++stage)
-    {
-        uint64_t next = value - state->delay[stage];
-        state->delay[stage] = value;
-        value = next;
-    }
-    return (int32_t)(uint32_t)value * 1024;
+/* frames stereo samples from interleaved bytes, 16 to a sample */
+static void decimate_interleaved(const unsigned char *src, int32_t *out,
+                                 int frames)
+{
+    dsd_decimate(&left_cic, src, 2, out, frames, cic_table);
+    dsd_decimate(&right_cic, src + 1, 2, out + 1, frames, cic_table);
 }
 
 static bool read_exact(void *dst, size_t size)
@@ -174,14 +200,15 @@ static enum codec_status decode_dsf(void)
     intptr_t param = ci->id3->elapsed;
     long action = CODEC_ACTION_NULL;
 
+    reset_filter();
+    init_cic_table(lsb_first);
+
     if (param) {
         action = CODEC_ACTION_SEEK_TIME;
         goto seek;
     } else if (ci->id3->offset) {
         /* TODO: Work out target param */
     }
-
-    reset_filter();
 
     while (remaining >= DSF_BLOCK * 2 && frames_done < total_frames)
     {
@@ -201,16 +228,12 @@ static enum codec_status decode_dsf(void)
             reset_filter();
             ci->seek_complete();
         }
-        if (!read_exact(left_block, DSF_BLOCK) || !read_exact(right_block, DSF_BLOCK))
+        if (!read_exact(dsd_buf, DSF_BLOCK * 2))
             break;
         int frames = MIN((uint64_t)PCM_FRAMES, total_frames - frames_done);
-        for (int i = 0; i < frames; ++i)
-        {
-            pcm[i * 2] = decimate64(&left_cic, left_block + i * 8,
-                                    lsb_first);
-            pcm[i * 2 + 1] = decimate64(&right_cic, right_block + i * 8,
-                                        lsb_first);
-        }
+        dsd_decimate(&left_cic, dsd_buf, 1, pcm, frames, cic_table);
+        dsd_decimate(&right_cic, dsd_buf + DSF_BLOCK, 1, pcm + 1, frames,
+                     cic_table);
         ci->pcmbuf_insert(pcm, NULL, frames);
         frames_done += frames;
         remaining -= DSF_BLOCK * 2;
@@ -274,8 +297,8 @@ static enum codec_status decode_dff(void)
         return CODEC_ERROR;
 
     reset_filter();
+    init_cic_table(false);
     uint64_t frames_done = 0;
-    unsigned char packed[16];
 
     if (param) {
         action = CODEC_ACTION_SEEK_TIME;
@@ -284,7 +307,7 @@ static enum codec_status decode_dff(void)
         /* TODO: Work out target param */
     }
 
-    while (data_size >= sizeof(packed))
+    while (data_size >= 16)
     {
         action  = ci->get_command(&param);
         if (action == CODEC_ACTION_HALT)
@@ -303,20 +326,13 @@ static enum codec_status decode_dff(void)
             reset_filter();
             ci->seek_complete();
         }
-        int frames = 0;
-        while (frames < PCM_FRAMES && data_size >= sizeof(packed) &&
-               read_exact(packed, sizeof(packed)))
-        {
-            for (int i = 0; i < 8; ++i)
-            {
-                left_block[i] = packed[i * 2];
-                right_block[i] = packed[i * 2 + 1];
-            }
-            pcm[frames * 2] = decimate64(&left_cic, left_block, false);
-            pcm[frames * 2 + 1] = decimate64(&right_cic, right_block, false);
-            ++frames;
-            data_size -= sizeof(packed);
-        }
+        size_t want = MIN((uint64_t)PCM_FRAMES * 16, data_size) & ~15u;
+        size_t got = ci->read_filebuf(dsd_buf, want) & ~15u;
+        if (!got)
+            break;
+        int frames = got / 16;
+        decimate_interleaved(dsd_buf, pcm, frames);
+        data_size -= got;
         ci->pcmbuf_insert(pcm, NULL, frames);
         frames_done += frames;
         ci->set_elapsed(frames_done * 1000 / pcm_rate);
@@ -354,25 +370,24 @@ static bool find_iso_area(uint32_t *start, uint32_t *end,
     return false;
 }
 
-static int output_dsd(const unsigned char *data, size_t size, int *frames)
+/* Decimates the whole 16-byte groups of data; returns the bytes used */
+static size_t output_dsd(const unsigned char *data, size_t size, int *frames)
 {
-    size &= ~(size_t)15;
-    for (size_t offset = 0; offset < size; offset += 16)
+    int left = size / 16;
+    while (left > 0)
     {
-        for (int i = 0; i < 8; ++i)
-        {
-            left_block[i] = data[offset + i * 2];
-            right_block[i] = data[offset + i * 2 + 1];
-        }
-        pcm[*frames * 2] = decimate64(&left_cic, left_block, false);
-        pcm[*frames * 2 + 1] = decimate64(&right_cic, right_block, false);
-        if (++*frames == PCM_FRAMES)
+        int run = MIN(left, PCM_FRAMES - *frames);
+        decimate_interleaved(data, pcm + *frames * 2, run);
+        data += run * 16;
+        left -= run;
+        *frames += run;
+        if (*frames == PCM_FRAMES)
         {
             ci->pcmbuf_insert(pcm, NULL, *frames);
             *frames = 0;
         }
     }
-    return 0;
+    return size & ~(size_t)15;
 }
 
 static int output_dst_frame(size_t frame_size, int *frames)
@@ -381,7 +396,8 @@ static int output_dst_frame(size_t frame_size, int *frames)
     int decoded = dst_decode(&dst_state, dst_frame, frame_size, dst_output);
     if (decoded != DST_FRAME_BYTES * 2)
         return -1;
-    return output_dsd(dst_output, decoded, frames);
+    output_dsd(dst_output, decoded, frames);
+    return 0;
 }
 
 static enum codec_status decode_iso(void)
@@ -393,14 +409,13 @@ static enum codec_status decode_iso(void)
         return CODEC_ERROR;
 
     uint32_t lsn = start;
-    unsigned char channel_bytes[2][8];
-    int channel_fill = 0;
-    int pending_left = -1;
+    size_t staged = 0; /* plain DSD bytes in dsd_buf, short of a group */
     int frames = 0;
     size_t dst_size = 0;
     bool dst_started = false;
     int dst_sectors = 0;
     reset_filter();
+    init_cic_table(false);
     if (!ci->seek_buffer((size_t)start * ISO_SECTOR))
         return CODEC_ERROR;
 
@@ -424,8 +439,7 @@ static enum codec_status decode_iso(void)
         {
             uint64_t span = (uint64_t)end - start + 1;
             lsn = start + MIN(span - 1, span * (uint64_t)param / duration_ms);
-            channel_fill = 0;
-            pending_left = -1;
+            staged = 0;
             frames = 0;
             dst_size = 0;
             dst_started = false;
@@ -493,29 +507,13 @@ static enum codec_status decode_iso(void)
                     offset += length;
                     continue;
                 }
-                for (unsigned i = 0; i < length; ++i)
+                ci->memcpy(dsd_buf + staged, iso_sector + offset, length);
+                staged += length;
+                size_t used = output_dsd(dsd_buf, staged, &frames);
+                if (used)
                 {
-                    if (pending_left < 0)
-                    {
-                        pending_left = iso_sector[offset + i];
-                        continue;
-                    }
-                    channel_bytes[0][channel_fill] = pending_left;
-                    channel_bytes[1][channel_fill++] = iso_sector[offset + i];
-                    pending_left = -1;
-                    if (channel_fill == 8)
-                    {
-                        pcm[frames * 2] = decimate64(&left_cic,
-                                                     channel_bytes[0], false);
-                        pcm[frames * 2 + 1] = decimate64(&right_cic,
-                                                         channel_bytes[1], false);
-                        channel_fill = 0;
-                        if (++frames == PCM_FRAMES)
-                        {
-                            ci->pcmbuf_insert(pcm, NULL, frames);
-                            frames = 0;
-                        }
-                    }
+                    ci->memcpy(dsd_buf, dsd_buf + used, staged - used);
+                    staged -= used;
                 }
             }
             offset += length;
@@ -545,7 +543,6 @@ enum codec_status codec_run(void)
     if (codec_init())
         return CODEC_ERROR;
     codec_set_replaygain(ci->id3);
-    init_cic_table();
     ci->configure(DSP_SET_FREQUENCY, ci->id3->frequency);
     ci->configure(DSP_SET_STEREO_MODE, STEREO_INTERLEAVED);
     if (!ci->seek_buffer(0) || !read_exact(magic, sizeof(magic)))
