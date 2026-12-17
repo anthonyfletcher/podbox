@@ -264,9 +264,37 @@ static void usb_image_draw(struct screen *screen)
     screen->set_viewport(last);
 }
 
+/* The screen filled with the background, then sent whole once the box is on
+ * it. Trap: the box alone over the screen it came from shows a band of
+ * cleared ground round it -- the theme is off, so the framebuffer no longer
+ * holds what the LCD still shows. */
+static void usb_ground(bool send)
+{
+    FOR_NB_SCREENS(i)
+    {
+        struct screen *screen = &screens[i];
+        struct viewport vp, *last;
+        struct screen_palette pal;
+
+        vp.buffer = NULL;
+        vp.flags  = VP_DEFAULT_FLAGS;
+        viewport_set_fullscreen(&vp, screen->screen_type);
+        last = screen->set_viewport(&vp);
+        if (send)
+            screen->update();
+        else
+        {
+            dynamic_colors_screen(&pal);
+            screen->set_drawmode(DRMODE_SOLID);
+            screen->set_foreground(pal.bg);
+            screen->fillrect(0, 0, vp.width, vp.height);
+        }
+        screen->set_viewport(last);
+    }
+}
+
 /* Without an image, the message in a centred box, the same one every other
- * modal in the UI uses, drawn over whatever was on screen: a device left
- * plugged in wakes with fragments of the screen it came from around it.
+ * modal in the UI uses, on the background.
  *
  * Plain fill, bitmap and text drawing, never the skin engine or the disk, so
  * this is safe to repeat after the storage handover. */
@@ -283,12 +311,17 @@ static void usb_screens_draw(void)
         volume_shown = VOLUME_NONE;     /* painted over; the splash is not */
 #endif
     }
-    else if (usb_mode_name())
-        splashf(0, "%s\n%s\n%s", str(LANG_USB_CONNECTED),
-                str(LANG_USB_EJECT_BEFORE_DISCONNECT), usb_mode_name());
     else
-        splashf(0, "%s\n%s", str(LANG_USB_CONNECTED),
-                             str(LANG_USB_EJECT_BEFORE_DISCONNECT));
+    {
+        usb_ground(false);
+        if (usb_mode_name())
+            splashf(0, "%s\n%s\n%s", str(LANG_USB_CONNECTED),
+                    str(LANG_USB_EJECT_BEFORE_DISCONNECT), usb_mode_name());
+        else
+            splashf(0, "%s\n%s", str(LANG_USB_CONNECTED),
+                                 str(LANG_USB_EJECT_BEFORE_DISCONNECT));
+        usb_ground(true);
+    }
 }
 
 void gui_usb_screen_run(bool early_usb, intptr_t seqnum)
