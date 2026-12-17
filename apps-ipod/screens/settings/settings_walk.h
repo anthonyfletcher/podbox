@@ -41,6 +41,12 @@ typedef bool (*settings_walk_fn)(const struct menu_item_ex *item,
 
 void settings_walk(settings_walk_fn visit, void *ctx);
 
+/* The same walk, handing back each submenu instead -- its row, which opens it
+ * with do_menu(), and the menu it sits in */
+typedef bool (*settings_walk_menu_fn)(const struct menu_item_ex *menu,
+                                      const char *parent, void *ctx);
+void settings_walk_menus(settings_walk_menu_fn visit, void *ctx);
+
 /* The label a menu or a setting row shows, which for a setting given its own
  * wording in a menu is not the setting's own name. */
 const char *settings_walk_menu_label(const struct menu_item_ex *menu);

@@ -53,7 +53,8 @@ const char *settings_walk_item_label(const struct menu_item_ex *item,
 }
 
 static bool walk(const struct menu_item_ex *menu, const char *parent,
-                 settings_walk_fn visit, void *ctx, int depth)
+                 settings_walk_fn visit, settings_walk_menu_fn visit_menu,
+                 void *ctx, int depth)
 {
     int count = MENU_GET_COUNT(menu->flags);
 
@@ -75,15 +76,18 @@ static bool walk(const struct menu_item_ex *menu, const char *parent,
             if (is_second_copy(item))
                 continue;
 
+            if (visit_menu && !visit_menu(item, parent, ctx))
+                return false;
             /* Only MT_MENU carries submenus. A string list keeps its item
              * count in the same bits but holds strings in the union, so
              * recursing into one would walk whatever those pointers happen
              * to be. */
-            if (!walk(item, settings_walk_menu_label(item), visit, ctx,
-                      depth + 1))
+            if (!walk(item, settings_walk_menu_label(item), visit, visit_menu,
+                      ctx, depth + 1))
                 return false;
         }
-        else if (type == MT_SETTING || type == MT_SETTING_W_TEXT)
+        else if (visit
+                 && (type == MT_SETTING || type == MT_SETTING_W_TEXT))
         {
             const struct settings_list *setting = find_setting(item->variable);
 
@@ -101,5 +105,12 @@ static bool walk(const struct menu_item_ex *menu, const char *parent,
 
 void settings_walk(settings_walk_fn visit, void *ctx)
 {
-    walk(&main_menu_, settings_walk_menu_label(&main_menu_), visit, ctx, 0);
+    walk(&main_menu_, settings_walk_menu_label(&main_menu_), visit, NULL,
+         ctx, 0);
+}
+
+void settings_walk_menus(settings_walk_menu_fn visit, void *ctx)
+{
+    walk(&main_menu_, settings_walk_menu_label(&main_menu_), NULL, visit,
+         ctx, 0);
 }

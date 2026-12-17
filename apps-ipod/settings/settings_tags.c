@@ -635,6 +635,11 @@ static bool word_prefix_match(const char *text, const char *query)
     return false;
 }
 
+bool settings_tags_text_match(const char *text, const char *query)
+{
+    return text && query && *query && word_prefix_match(text, query);
+}
+
 bool settings_tags_match(const struct settings_list *setting,
                          const char *query)
 {

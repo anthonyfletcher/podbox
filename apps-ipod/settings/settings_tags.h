@@ -63,6 +63,8 @@ uint16_t settings_tags_get(const struct settings_list *setting);
  * that would have to be kept in step. */
 bool settings_tags_match(const struct settings_list *setting,
                          const char *query);
+/* The same test on one piece of text: a screen's name */
+bool settings_tags_text_match(const char *text, const char *query);
 
 /* The English name of a single topic tag, for a menu title or a search hit --
  * NULL if `tag` is not exactly one topic. Not translated: the tags are a

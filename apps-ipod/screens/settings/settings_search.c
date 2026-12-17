@@ -1,9 +1,10 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * Text search across the settings tree: type, and the settings whose name,
- * cfg name, topic or search words match appear, each saying which menu it
- * lives in. Selecting one opens it in place and returns to the results.
+ * Text search across the settings tree: type, and the screens whose name
+ * matches, then the settings whose name, cfg name, topic or search words do,
+ * each saying which menu it lives in. Selecting one opens it in place and
+ * returns to the results.
  *
  * The box is widgets/search_dialog.c and the scan is a settings_walk() over
  * the menu tree -- see settings_walk.h for why the tree and not settings[].
@@ -39,6 +40,7 @@
 static struct hit {
     const struct menu_item_ex *item;    /* the row it was found through */
     const char                *parent;  /* the menu that row sits in */
+    bool                       screen;  /* a submenu, opened with do_menu() */
 } hits[MAX_HITS];
 
 static int hit_count;
@@ -49,7 +51,7 @@ static int hit_count;
 static bool already_hit(const void *variable)
 {
     for (int i = 0; i < hit_count; i++)
-        if (hits[i].item->variable == variable)
+        if (!hits[i].screen && hits[i].item->variable == variable)
             return true;
     return false;
 }
@@ -66,6 +68,24 @@ static bool collect_match(const struct menu_item_ex *item,
     {
         hits[hit_count].item = item;
         hits[hit_count].parent = parent;
+        hits[hit_count].screen = false;
+        hit_count++;
+    }
+
+    return hit_count < MAX_HITS;
+}
+
+/* A screen by its name: Edit Menus for "menus", Backlight for "back" */
+static bool collect_screen(const struct menu_item_ex *menu,
+                           const char *parent, void *ctx)
+{
+    const char *query = ctx;
+
+    if (settings_tags_text_match(settings_walk_menu_label(menu), query))
+    {
+        hits[hit_count].item = menu;
+        hits[hit_count].parent = parent;
+        hits[hit_count].screen = true;
         hit_count++;
     }
 
@@ -85,7 +105,9 @@ static int settings_scan(const char *query, void *ctx)
     if ((int)strlen(query) < MIN_LETTERS)
         return 0;
 
-    settings_walk(collect_match, (void*)query);
+    settings_walk_menus(collect_screen, (void*)query);
+    if (hit_count < MAX_HITS)
+        settings_walk(collect_match, (void*)query);
 
     return hit_count;
 }
@@ -99,6 +121,12 @@ static const char *settings_row_text(int i, void *ctx)
 
     (void)ctx;
 
+    if (hits[i].screen)
+    {
+        snprintf(buf, sizeof(buf), "%s  (%s)",
+                 settings_walk_menu_label(hits[i].item), hits[i].parent);
+        return buf;
+    }
     setting = find_setting(hits[i].item->variable);
     if (!setting)
         return "";
@@ -138,7 +166,16 @@ int settings_search_run(void)
         if (chosen < 0)
             return 0;
 
-        do_setting_from_menu_standalone(hits[chosen].item, NULL);
+        if (hits[chosen].screen)
+        {
+            int ret = do_menu(hits[chosen].item, NULL, NULL, false);
+
+            /* MENU in it goes to the root menu, as it does everywhere */
+            if (ret == MENU_ATTACHED_USB || ret == GO_TO_ROOT)
+                return GO_TO_ROOT;
+        }
+        else
+            do_setting_from_menu_standalone(hits[chosen].item, NULL);
 
         /* The hits point at the const menu tables, so they outlive the
          * change; the dialog scans again anyway on reopen, since it reopens
