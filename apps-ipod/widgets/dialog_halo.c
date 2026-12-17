@@ -195,6 +195,11 @@ void dialog_halo_close(struct dialog_halo *h, struct screen *s)
     arena_top = h->base;
 }
 
+void dialog_halo_forget(struct dialog_halo *h)
+{
+    h->valid = false;
+}
+
 struct dialog_halo *dialog_halo_transient(void)
 {
     return &transient;

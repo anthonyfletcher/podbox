@@ -141,6 +141,7 @@ widgets/list_skinned.c
 widgets/list_select.c
 widgets/menu.c
 widgets/option_select.c
+widgets/choice_card.c
 widgets/rating_dialog.c
 audio/peak_meter.c
 audio/spectrum_meter.c

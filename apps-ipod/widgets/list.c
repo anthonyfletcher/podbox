@@ -58,6 +58,7 @@
 #include "database/tagcache.h"
 #include "metadata/art_cache.h"
 #include "draw/transition.h"
+#include "choice_card.h"
 
 /* The minimum number of pending button events in queue before starting
  * to limit list drawing interval.
@@ -399,8 +400,17 @@ void gui_synclist_layout(struct gui_synclist *gui_list)
     }
 }
 
+/* Compared, never followed: the list it named may be gone */
+static const struct gui_synclist *last_drawn;
+
+bool gui_synclist_drawn_last(const struct gui_synclist *list)
+{
+    return list == last_drawn;
+}
+
 void gui_synclist_draw(struct gui_synclist *gui_list)
 {
+    last_drawn = gui_list;
     /* First, as it can move the UI viewport the layout is taken from */
     FOR_NB_SCREENS(i)
         skinlist_settle(i, gui_list);
@@ -1275,7 +1285,10 @@ bool simplelist_show_list(struct simplelist_info *info)
         if (info->action_callback)
         {
             bool stdok = action==ACTION_STD_OK;
+            /* A choice it opens is a card over this list */
+            struct gui_synclist *over = choice_card_over(&lists);
             action = info->action_callback(action, &lists);
+            choice_card_over(over);
             if (stdok && action == ACTION_STD_CANCEL)
             {
                 /* callback asked us to exit */

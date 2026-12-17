@@ -182,6 +182,14 @@ void dialog_draw_button_row(struct screen *screen,
                             int width, int y, const char *left,
                             const char *right, int selected);
 
+/* A style colour, DIALOG_COLOR_* included, as the box draws it; and the
+ * colour a button's label takes, normal or selected. For a caller's own
+ * marks inside the content viewport, on a colour screen. */
+unsigned dialog_color(struct screen *screen, unsigned color);
+unsigned dialog_button_text_color(struct screen *screen,
+                                  const struct dialog_style *style,
+                                  bool selected);
+
 /* A well for text being typed, at (x, y, w, h) in the active viewport: the
  * box's fill a little toward its text, rounded as the buttons are. Returns
  * the viewport for the text inside it, inset by the field's padding, with
@@ -337,6 +345,10 @@ int dialog_heading_height(const struct dialog *d);
 void dialog_init(struct dialog *d, int context, const char *title,
                  const struct dialog_style *style,
                  const struct dialog_callbacks *cb, void *data);
+
+/* Draw an open dialog again at once, outside its loop's own pass: for an
+ * event handler that has just drawn the screen under it again. */
+void dialog_redraw(struct dialog *d);
 
 /* Enable the theme, then loop: repaint the box, inhibit the skin flush, get one
  * action (with `poll_ticks` timeout - HZ/2 for a countdown, TIMEOUT_BLOCK for

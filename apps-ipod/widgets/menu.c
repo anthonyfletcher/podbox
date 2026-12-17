@@ -47,6 +47,7 @@
 #include "settings/settings_list.h"
 #include "settings/settings_tags.h"
 #include "option_select.h"
+#include "choice_card.h"
 #include "speech/talk.h"
 #include "lang.h"
 #include "speech/language.h"            /* lang_id_to_english */
@@ -1192,6 +1193,8 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                 case MT_FUNCTION_CALL:
                 {
                     int return_value;
+                    /* A choice it opens is a card over this list */
+                    struct gui_synclist *over = choice_card_over(&lists);
                     if (type == MT_FUNCTION_CALL_W_PARAM)
                     {
                         return_value = temp->function_param->function_w_param(
@@ -1201,6 +1204,7 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                     {
                         return_value = temp->function->function();
                     }
+                    choice_card_over(over);
                     if (!(menu->flags&MENU_EXITAFTERTHISMENU) ||
                             (temp->flags&MENU_EXITAFTERTHISMENU))
                     {
@@ -1221,10 +1225,12 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                 case MT_SETTING:
                 case MT_SETTING_W_TEXT:
                 {
-                    /* The choices are a screen of their own, laid out by the
-                     * theme: a menu's own viewports (Time & Date shares the
-                     * screen with its clock) would draw over the theme's */
+                    /* The choices are a card over this list. Not drawn in the
+                     * menu's own viewports: Time & Date shares the screen
+                     * with its clock. */
+                    struct gui_synclist *over = choice_card_over(&lists);
                     do_setting_from_menu(temp, NULL);
+                    choice_card_over(over);
                     init_menu_lists(menu, &lists, selected, false, vps, buf, sizeof buf);
                     redraw_lists = true;
 

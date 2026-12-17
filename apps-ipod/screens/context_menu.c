@@ -63,6 +63,7 @@
 #include "settings/settings.h"
 #include "settings/settings_list.h"
 #include "widgets/rating_dialog.h"
+#include "widgets/choice_card.h"
 #include "playlist/viewer.h"
 #include "speech/talk.h"
 #include "context_menu.h"
@@ -3382,11 +3383,16 @@ static enum themable_icons hotkey_get_icon(int selected_item, void *data)
     return hk_menu[selected_item]->icon;
 }
 
-static enum list_row_kind hotkey_option_kind(int selected_item, void *data)
+static const char *hotkey_choice_name(int item, void *data, char *buf,
+                                      int len)
 {
-    (void)selected_item;
-    (void)data;
-    return LIST_ROW_OPTION;
+    return P2STR((const unsigned char *)
+                 hotkey_get_name(item, data, buf, len));
+}
+
+static void hotkey_choice_speak(int item, void *data)
+{
+    hotkey_get_talk(item, data);
 }
 
 /* hotkey_run_menu(), with the title and whether Off is offered set apart */
@@ -3428,37 +3434,32 @@ static int hotkey_list(intptr_t flag, bool execute, int current_action,
         }
     }
 
+    /* Choosing the button's action looks as every setting's choice does */
+    if (!execute)
+    {
+        static const struct choice_card_ops ops = {
+            .name  = hotkey_choice_name,
+            .speak = hotkey_choice_speak,
+        };
+        int chosen = choice_card_run(title, count, selected,
+                                     global_settings.list_wraparound, false,
+                                     &ops, (void *)hk_menu);
+
+        return chosen >= 0 ? hk_menu[chosen]->action : -1;
+    }
+
     simplelist_info_init(&info, title, count, (void*)&hk_menu);
     info.get_name = hotkey_get_name;
     info.get_talk = hotkey_get_talk;
     info.selection = selected;
-    /* Choosing the setting's value looks as every setting's picker does */
-    if (execute)
-        info.get_icon = hotkey_get_icon;
-    else
-    {
-        info.get_kind = hotkey_option_kind;
-        info.title_icon = Icon_Questionmark;
-        push_current_activity(ACTIVITY_OPTIONSELECT);
-    }
+    info.get_icon = hotkey_get_icon;
     bool to_root = simplelist_show_list(&info);
-    if (!execute)
-        pop_current_activity();
 
-    if (execute)
-    {
-        if (to_root)
-            return ONPLAY_MAINMENU;
-        if (info.selection < 0) /* canceled */
-            return ONPLAY_RELOAD_DIR;
-        return execute_hotkey(hk_menu[info.selection]->action);
-    }
-    else
-    {
-        if (info.selection < 0) /* canceled */
-            return -1;
-        return hk_menu[info.selection]->action;
-    }
+    if (to_root)
+        return ONPLAY_MAINMENU;
+    if (info.selection < 0) /* canceled */
+        return ONPLAY_RELOAD_DIR;
+    return execute_hotkey(hk_menu[info.selection]->action);
 }
 
 int hotkey_run_menu(intptr_t flag, bool execute, int current_action)

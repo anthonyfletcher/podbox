@@ -733,12 +733,12 @@ A number saying what choosing the row does:
 | `6` | container: a library item that lists its contents | an artist, album, genre, book or folder |
 | `7` | track: something that plays | a database track, a playlist entry, an audio file, a chapter |
 | `8` | file: any other file | an image, a text file, a playlist file |
-| `9` | option: one of a setting's values | Off, One and All in Repeat's list |
+| `9` | option: never comes up in this build | a setting's values, a theme option's and a button's actions are chosen from a card, not a list |
 | `10` | custom: one of the player owner's own views, from `tagnavi_custom.config` | its row in Custom menu, or on the main menu |
 | `11` | custom menu: opens one of the owner's own menus | Custom menu, and a menu written inside it |
 
 The menus, the settings, the database and file browsers, the playlist viewer,
-a setting's list of values, the equalizer's band lists, chapter lists, the
+the equalizer's band lists, chapter lists, the
 Audiobooks shelf and Featured Artists all answer. Every other list's rows are `0`. The numbers never change;
 a new kind is given the next one.
 
@@ -1396,7 +1396,7 @@ upstream does not. The numbers never change; a new screen gets the next one.
 3, 4, 9, 11, 14, 34 and 39 never come up in this build. A skin may test them; it will
 never match.
 
-Two are worth knowing about before you write a branch for them:
+Three are worth knowing about before you write a branch for them:
 
 - **21, the USB screen, is never reached.** The firmware draws that screen
   itself and your `.sbs` is not rendered at all while the cable is in. A theme
@@ -1404,6 +1404,10 @@ Two are worth knowing about before you write a branch for them:
 - **22, the album covers carousel, draws only your status bar** — and only
   while `Settings > Appearance > Carousel > Status Bar` is on. The rest of the screen is the
   carousel's, coloured from the `.cfg` rather than from your skin.
+- **12, the option chooser, is not a setting's values.** Those, a theme
+  option's and a button's actions open as a card over the screen they were
+  chosen from, and `%cs` keeps that screen's number while the card is open.
+  12 is the lists of Moods, Journeys, Decades and the radio's presets.
 
 ---
 

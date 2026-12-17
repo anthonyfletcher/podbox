@@ -5,9 +5,9 @@
  * Copyright (C) 2007 by Jonathan Gordon
  * GNU General Public License (version 2+)
  *
- * Edits one setting's value: renders it as text or a chooser list, speaks
- * it, and applies the result. The bridge between settings_list.c and the
- * menu.
+ * Edits one setting's value: renders it as text, or chooses it from a card
+ * of its values over the screen it was opened from, speaks it, and applies
+ * the result. The bridge between settings_list.c and the menu.
  ****************************************************************************/
 #include <stdlib.h>
 #include "string-extra.h"
@@ -26,7 +26,7 @@
 #include "system/format_time.h"
 #include "system/shutdown.h"
 #include "system/volume.h"
-#include "splash.h"
+#include "choice_card.h"
 #include "menu.h"
 #include "screens/playback/quick_screen.h"
 
@@ -203,14 +203,6 @@ void option_talk_value(const struct settings_list *setting, int value, bool enqu
     }
 }
 
-static int option_talk(int selected_item, void * data)
-{
-    struct settings_list *setting = (struct settings_list *)data;
-    int temp_var = selection_to_val(setting, selected_item);
-    option_talk_value(setting, temp_var, false);
-    return 0;
-}
-
    /* only the quickscreen and recording trigger needs this */
 void option_select_next_val(const struct settings_list *setting,
                             bool previous, bool apply)
@@ -376,22 +368,6 @@ static int selection_to_val(const struct settings_list *setting, int selection)
     return max- (selection * step);
 }
 
-static const char * value_setting_get_name_cb(int selected_item,
-                                              void * data,
-                                              char *buffer,
-                                              size_t buffer_len)
-{
-    selected_item = selection_to_val(data, selected_item);
-    return option_get_valuestring(data, buffer, buffer_len, selected_item);
-}
-
-static enum list_row_kind option_kind(int selected_item, void * data)
-{
-    (void)selected_item;
-    (void)data;
-    return LIST_ROW_OPTION;
-}
-
 /* wrapper to convert from int param to bool param in option_screen */
 static void (*boolfunction)(bool);
 static void bool_funcwrapper(int value)
@@ -477,161 +453,177 @@ static void val_to_selection(const struct settings_list *setting, int oldvalue,
     }
 }
 
+/* ---- the chooser: a card of the setting's values ------------------------ */
+
+struct option_pick
+{
+    const struct settings_list *setting;
+    void (*function)(int);
+    int *variable;
+    int temp_var, oldvalue, var_type;
+    bool use_temp_var, cb_on_select_only, cb_on_changed;
+};
+
+static void opt_callback(struct option_pick *o)
+{
+    if (o->cb_on_select_only || !o->function)
+        return;
+    if (o->cb_on_changed && *o->variable == o->oldvalue)
+        return;
+    o->function(*o->variable);
+    /* if the volume is changing we need to let the skins know */
+    if (o->function == sound_get_fn(SOUND_VOLUME))
+        global_status.last_volume_change = current_tick;
+}
+
+/* Where a bool that is not on a temp var is kept: written on every change */
+static void opt_store_bool(struct option_pick *o)
+{
+    if (o->var_type == F_T_BOOL && !o->use_temp_var)
+        *(bool*)o->setting->setting = (*o->variable == 1);
+}
+
+static const char *opt_name(int item, void *data, char *buf, int len)
+{
+    struct option_pick *o = data;
+
+    return option_get_valuestring(o->setting, buf, len,
+                                  selection_to_val(o->setting, item));
+}
+
+/* Applied as the cursor moves, so the change is heard or seen as it is made */
+static void opt_moved(int item, void *data)
+{
+    struct option_pick *o = data;
+
+    *o->variable = selection_to_val(o->setting, item);
+    opt_store_bool(o);
+    opt_callback(o);
+}
+
+static bool opt_action(int action, int *item, void *data)
+{
+    struct option_pick *o = data;
+    int count;
+
+    switch (action)
+    {
+        case ACTION_STD_CONTEXT:
+            /* reset setting to default */
+            reset_setting(o->setting, o->variable);
+            val_to_selection(o->setting, *o->variable, &count, item,
+                             &o->function);
+            opt_store_bool(o);
+            opt_callback(o);
+            return true;
+
+        case ACTION_LIST_VOLUP:
+        case ACTION_LIST_VOLDOWN:
+            /* A remote's volume moved global_status.volume; the Volume
+             * setting's card follows it, and Cancel is not to undo it */
+            if (o->function != sound_get_fn(SOUND_VOLUME))
+                return false;
+            adjust_volume(action == ACTION_LIST_VOLUP ? 1 : -1);
+            *o->variable = o->oldvalue = *(int*)o->setting->setting;
+            val_to_selection(o->setting, *o->variable, &count, item,
+                             &o->function);
+            return true;
+    }
+    return false;
+}
+
+static void opt_speak(int item, void *data)
+{
+    struct option_pick *o = data;
+
+    option_talk_value(o->setting, selection_to_val(o->setting, item), false);
+}
+
 bool option_screen(const struct settings_list *setting,
                    struct viewport parent[NB_SCREENS],
                    bool use_temp_var, const unsigned char* option_title)
 {
-    int action;
-    bool done = false;
-    struct gui_synclist lists;
-    int oldvalue, nb_items = 0, selected = 0, temp_var;
-    int *variable;
-    bool allow_wrap = (!HASFLAG(setting, F_NO_WRAP));
-    bool cb_on_select_only = HASFLAG(setting, F_CB_ON_SELECT_ONLY);
-    bool cb_on_changed = HASFLAG(setting, F_CB_ONLY_IF_CHANGED);
-
-    int var_type = setting->flags&F_T_MASK;
-    void (*function)(int) = NULL;
+    static const struct choice_card_ops ops = {
+        .name   = opt_name,
+        .moved  = opt_moved,
+        .action = opt_action,
+        .speak  = opt_speak,
+    };
+    struct option_pick o;
     const char *title = NULL;
-    if (var_type == F_T_INT || var_type == F_T_UINT)
-    {
-        variable = use_temp_var ? &temp_var: (int*)setting->setting;
-        temp_var = oldvalue = *(int*)setting->setting;
-    }
-    else if (var_type == F_T_BOOL)
-    {
-        /* bools always use the temp variable...
-        if use_temp_var is false it will be copied to setting->setting every change */
-        variable = &temp_var;
-        temp_var = oldvalue = *(bool*)setting->setting?1:0;
-    }
-    else return false; /* only int/bools can go here */
-    push_current_activity(ACTIVITY_OPTIONSELECT);
-    gui_synclist_init(&lists, value_setting_get_name_cb,
-                      (void*)setting, false, 1, parent);
-    if (setting->lang_id == -1)
-    {
-        title = setting_get_cfgvals(setting);
-    }
+    int nb_items = 0, selected = 0, res;
 
+    (void)parent;   /* the card is centred on the screen, as every dialog */
+
+    o.setting = setting;
+    o.var_type = setting->flags&F_T_MASK;
+    o.use_temp_var = use_temp_var;
+    o.cb_on_select_only = HASFLAG(setting, F_CB_ON_SELECT_ONLY);
+    o.cb_on_changed = HASFLAG(setting, F_CB_ONLY_IF_CHANGED);
+    o.function = NULL;
+    if (o.var_type == F_T_INT || o.var_type == F_T_UINT)
+    {
+        o.variable = use_temp_var ? &o.temp_var : (int*)setting->setting;
+        o.temp_var = o.oldvalue = *(int*)setting->setting;
+    }
+    else if (o.var_type == F_T_BOOL)
+    {
+        /* bools always use the temp variable; if use_temp_var is false it
+         * is copied to setting->setting on every change */
+        o.variable = &o.temp_var;
+        o.temp_var = o.oldvalue = *(bool*)setting->setting ? 1 : 0;
+    }
+    else
+        return false; /* only int/bools can go here */
+
+    val_to_selection(setting, o.oldvalue, &nb_items, &selected, &o.function);
+
+    if (setting->lang_id == -1)
+        title = setting_get_cfgvals(setting);
     if (!title)
         title = P2STR(option_title);
+    /* A scroll setting's title comes repeated so that it scrolls, which a
+     * dialog's status bar does not: the card is headed by the name once */
+    if (HASFLAG(setting, F_PADTITLE) && setting->lang_id != -1)
+        title = str(setting->lang_id);
 
-    gui_synclist_set_title(&lists, title, Icon_Questionmark);
-    gui_synclist_set_row_callbacks(&lists, option_kind, NULL, NULL);
-    if(global_settings.talk_menu)
-        gui_synclist_set_voice_callback(&lists, option_talk);
+    res = choice_card_run(title, nb_items, selected,
+                          !HASFLAG(setting, F_NO_WRAP) &&
+                          global_settings.list_wraparound,
+                          HASFLAG(setting, F_THEMESETTING), &ops, &o);
+    if (res == CHOICE_USB)
+        return true;
 
-    val_to_selection(setting, oldvalue, &nb_items, &selected, &function);
-    gui_synclist_set_nb_items(&lists, nb_items);
-    gui_synclist_select_item(&lists, selected);
-
-    /* The most-opened list in the firmware, and the one behind every setting
-     * row, so it inherits whatever the menu left the conditionals at. */
-    gui_synclist_draw_settled(&lists);
-    /* talk the item */
-    gui_synclist_speak_item(&lists);
-    while (!done)
+    if (res >= 0)
     {
-        /* override user wraparound setting; used mainly by EQ settings.
-         * Not sure this is justified? */
-        if (!allow_wrap)
-            lists.wraparound = false;
-
-        /* HZ so the status bar redraws */
-        bool handled = list_do_action(CONTEXT_LIST, HZ, &lists, &action);
-        if (handled
-            && (action == ACTION_LIST_VOLUP || action == ACTION_LIST_VOLDOWN))
+        /* store now if it used a temp var */
+        if (use_temp_var)
         {
-            /* A remote's volume moved global_status.volume, not the
-             * selection; the Volume setting's selection follows it */
-            val_to_selection(setting, *variable, &nb_items,
-                             &selected, &function);
-            gui_synclist_select_item(&lists, selected);
-            gui_synclist_draw(&lists);
-            /* The remote has set the volume already, and Cancel is not to
-             * undo it */
-            if (function == sound_get_fn(SOUND_VOLUME))
-                oldvalue = *variable;
-            continue;
+            if (o.var_type == F_T_BOOL)
+                *(bool*)setting->setting = (*o.variable == 1);
+            else
+                *(int*)setting->setting = *o.variable;
         }
-        else if (handled)
-        {
-            /* setting changed */
-            selected = gui_synclist_get_sel_pos(&lists);
-            *variable = selection_to_val(setting, selected);
-            if (var_type == F_T_BOOL && !use_temp_var)
-                *(bool*)setting->setting = (*variable==1);
-        }
-        else if (action == ACTION_NONE)
-            continue;
-        else if (action == ACTION_STD_CANCEL || action == ACTION_STD_MENU)
-        {
-            /* setting canceled, restore old value if changed */
-            if (*variable != oldvalue)
-            {
-                *variable = oldvalue;
-                if (var_type == F_T_BOOL && !use_temp_var)
-                    *(bool*)setting->setting = (oldvalue==1);
-                splash(HZ/2, ID2P(LANG_CANCEL));
-            }
-            done = true;
-        }
-        else if (action == ACTION_STD_CONTEXT)
-        {
-            /* reset setting to default */
-            reset_setting(setting, variable);
-            if (var_type == F_T_BOOL && !use_temp_var)
-                *(bool*)setting->setting = (*variable==1);
-            val_to_selection(setting, *variable, &nb_items,
-                                &selected, &function);
-            gui_synclist_select_item(&lists, selected);
-            gui_synclist_draw(&lists);
-            gui_synclist_speak_item(&lists);
-        }
-        else if (action == ACTION_STD_OK)
-        {
-            /* setting accepted, store now if it used a temp var */
-            if (use_temp_var)
-            {
-                if (var_type == F_T_INT || var_type == F_T_UINT)
-                    *(int*)setting->setting = *variable;
-                else
-                    *(bool*)setting->setting = (*variable==1);
-            }
-            settings_save();
-            done = true;
-            cb_on_select_only = false; /* unset the flag so callback can be called */
-        }
-        else if(default_event_handler(action) == SYS_USB_CONNECTED)
-        {
-            pop_current_activity();
-            return true;
-        }
-
-        /* callback */
-        if (!cb_on_select_only && function)
-        {
-            if (!cb_on_changed || (*variable != oldvalue))
-            {
-                function(*variable);
-                /* if the volume is changing we need to let the skins know */
-                if (function == sound_get_fn(SOUND_VOLUME))
-                    global_status.last_volume_change = current_tick;
-            }
-        }
-
+        settings_save();
+        o.cb_on_select_only = false;
+        opt_callback(&o);
     }
-    pop_current_activity();
+    else if (*o.variable != o.oldvalue)
+    {
+        /* setting canceled, restore old value */
+        *o.variable = o.oldvalue;
+        opt_store_bool(&o);
+        opt_callback(&o);
+    }
 
     /* A value the user moved here is a tweak. If it describes the look, it
      * belongs in the current theme's overlay so the next theme load does not
      * silently discard it; the mark ignores everything else. Compared against
      * the setting rather than `variable`, which for a temp-var setting is not
      * where the committed value ends up. */
-    if (var_type == F_T_BOOL
-        ? (*(bool*)setting->setting ? 1 : 0) != oldvalue
-        : *(int*)setting->setting != oldvalue)
+    if (o.var_type == F_T_BOOL
+        ? (*(bool*)setting->setting ? 1 : 0) != o.oldvalue
+        : *(int*)setting->setting != o.oldvalue)
         settings_mark_user_tweak(setting);
 
     return false;

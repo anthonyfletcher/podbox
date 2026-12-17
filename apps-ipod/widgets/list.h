@@ -311,6 +311,9 @@ extern int gui_synclist_get_nb_items(struct gui_synclist * lists);
 extern int  gui_synclist_get_sel_pos(struct gui_synclist * lists);
 
 extern void gui_synclist_draw(struct gui_synclist * lists);
+/* Whether `list` was the last list drawn: still on screen, unless something
+ * that is not a list has been drawn over it since */
+bool gui_synclist_drawn_last(const struct gui_synclist *list);
 /* The opening draw of a list screen: draws twice so the shared skin
    conditionals are settled, with the first pass never reaching the panel.
    Use it wherever a list is first shown; plain gui_synclist_draw() for the

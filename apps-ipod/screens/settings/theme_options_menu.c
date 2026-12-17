@@ -28,6 +28,7 @@
 #include "widgets/list.h"
 #include "widgets/menu.h"
 #include "widgets/keyboard.h"
+#include "widgets/choice_card.h"
 #include "widgets/splash.h"
 #include "widgets/dialog_prose.h"
 #include "widgets/yesno.h"
@@ -111,37 +112,29 @@ static bool show_help(const char *title, const char *help)
 
 static const struct theme_option *picking;
 
-static const char *choice_name(int item, void *data, char *buf, size_t len)
+static const char *choice_name(int item, void *data, char *buf, int len)
 {
     (void)data; (void)buf; (void)len;
     return picking->choices[item].label;
 }
 
-static enum list_row_kind choice_kind(int item, void *data)
-{
-    (void)item; (void)data;
-    return LIST_ROW_OPTION;
-}
-
 /* True to leave for the root menu */
 static bool pick(int n)
 {
-    struct simplelist_info info;
-    bool to_root;
+    static const struct choice_card_ops ops = { .name = choice_name };
+    int selected = 0, chosen;
 
     picking = &f.opts[n];
-    simplelist_info_init(&info, (char *)picking->name, picking->count, NULL);
-    info.get_name = choice_name;
-    info.get_kind = choice_kind;
-    info.selection = 0;
     for (int i = 0; i < picking->count; i++)
         if (!strcmp(picking->choices[i].value, f.values[n]))
-            info.selection = i;
+            selected = i;
 
-    to_root = simplelist_show_list(&info);
-    if (!to_root && info.selection >= 0)
-        set_value(n, picking->choices[info.selection].value);
-    return to_root;
+    chosen = choice_card_run(picking->name, picking->count, selected,
+                             global_settings.list_wraparound, false, &ops,
+                             NULL);
+    if (chosen >= 0)
+        set_value(n, picking->choices[chosen].value);
+    return chosen == CHOICE_USB;
 }
 
 /* --- text ---------------------------------------------------------------- */

@@ -11,6 +11,10 @@
   the box, and the colours of the built-in screens such as the EQ. **Yes** is
   now the right-hand button and **No** the left, as **OK** and **Cancel**
   already were. A theme that sets its own dialog colours keeps them.
+- Choosing a setting's value, a theme option or a button's action now opens
+  a small card over the menu, with a dot on the one it was at, instead of a
+  screen of its own. **Select** keeps the value you scroll to and **Menu**
+  puts the old one back, as before.
 - `database_pb.exe` now joins accents to their letters the way the player
   does. If a library built on a computer shows an artist or album twice, the
   same name spelled two ways, run `database_pb.exe --rebuild` once.

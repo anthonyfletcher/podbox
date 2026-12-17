@@ -18,6 +18,8 @@ enum {
     LIST_ORDER_ASCENDING  = 1,
 };
 
+/* Choose a setting's value from a card over the current screen. True when
+ * USB was plugged in meanwhile. `parent` is not used. */
 bool option_screen(const struct settings_list *setting,
                    struct viewport parent[NB_SCREENS],
                    bool use_temp_var, const unsigned char* option_title);

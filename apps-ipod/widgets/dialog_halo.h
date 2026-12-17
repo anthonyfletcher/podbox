@@ -46,6 +46,10 @@ struct dialog_halo
 void dialog_halo_open(struct dialog_halo *h);
 void dialog_halo_close(struct dialog_halo *h, struct screen *s);
 
+/* The screen under an open box was drawn again: the next draw takes a new
+ * copy rather than putting the old one back. */
+void dialog_halo_forget(struct dialog_halo *h);
+
 /* Whether `h` still holds what is under its box, so the next draw takes no
  * new copy. */
 bool dialog_halo_current(const struct dialog_halo *h);

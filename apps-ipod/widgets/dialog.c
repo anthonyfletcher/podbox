@@ -327,6 +327,15 @@ static const unsigned char *corner_mask(unsigned char *mask, int *built, int r)
     return mask;
 }
 
+/* Button masks, kept apart from the card's: their radius is the buttons'.
+ * A grey panel keeps hard corners, as its card does. */
+#if defined(HAVE_LCD_COLOR) && !defined(HAVE_LCD_SHADOW_GREY)
+#define DIALOG_SOFT_CORNERS
+static unsigned char mask_btn[2 * DIALOG_MAX_RADIUS * DIALOG_MAX_RADIUS];
+static unsigned char mask_btn_inner[2 * DIALOG_MAX_RADIUS * DIALOG_MAX_RADIUS];
+static int mask_btn_r = -1, mask_btn_inner_r = -1;
+#endif
+
 /* The card with smooth corners, over a halo already put back. The border is
  * the outer shape in its colour with the fill laid inside it, so the inner
  * edge is as smooth as the outer. */
@@ -620,10 +629,43 @@ void dialog_draw_button_ex(struct screen *screen,
         text   = grey_exact_apart(text, fill);
 
         screen->set_drawmode(DRMODE_FG);
-        screen->set_foreground(fill);
-        fill_round_rect(screen, x, y, w, h, r);
-        screen->set_foreground(border);
-        draw_round_rect(screen, x, y, w, h, r, bw);
+#ifdef DIALOG_SOFT_CORNERS
+        /* Smooth, as the card is. A button is only ever drawn inside a card
+         * repainted whole on each pass, so its corners blend with the card's
+         * fresh fill and never with their own last frame. */
+        if (r > 0 && r <= DIALOG_MAX_RADIUS && 2 * r <= MIN(w, h))
+        {
+            int ri = MAX(r - bw, 0);
+
+            if (bw > 0 && 2 * bw < MIN(w, h))
+            {
+                screen->set_foreground(border);
+                fill_round_rect_aa(screen, x, y, w, h, r,
+                                   corner_mask(mask_btn, &mask_btn_r, r),
+                                   LCD_BLEND_OPAQUE);
+                screen->set_foreground(fill);
+                fill_round_rect_aa(screen, x + bw, y + bw, w - 2 * bw,
+                                   h - 2 * bw, ri,
+                                   corner_mask(mask_btn_inner,
+                                               &mask_btn_inner_r, ri),
+                                   LCD_BLEND_OPAQUE);
+            }
+            else
+            {
+                screen->set_foreground(fill);
+                fill_round_rect_aa(screen, x, y, w, h, r,
+                                   corner_mask(mask_btn, &mask_btn_r, r),
+                                   LCD_BLEND_OPAQUE);
+            }
+        }
+        else
+#endif
+        {
+            screen->set_foreground(fill);
+            fill_round_rect(screen, x, y, w, h, r);
+            screen->set_foreground(border);
+            draw_round_rect(screen, x, y, w, h, r, bw);
+        }
     }
     else if (selected)
     {
@@ -645,6 +687,24 @@ void dialog_draw_button_ex(struct screen *screen,
 
     if (style->button_font != DIALOG_FONT_INHERIT)
         screen->setfont(old_font);
+}
+
+unsigned dialog_color(struct screen *screen, unsigned color)
+{
+    return resolve_fg(screen, color);
+}
+
+unsigned dialog_button_text_color(struct screen *screen,
+                                  const struct dialog_style *style,
+                                  bool selected)
+{
+    unsigned fill = selected ? resolve_fg(screen, style->button_bg_selected)
+                             : resolve_bg(screen, style->button_bg);
+    unsigned text = selected ? resolve_bg(screen, style->button_fg_selected)
+                             : resolve_fg(screen, style->button_fg);
+
+    (void)fill;     /* read only on a grey panel */
+    return grey_exact_apart(text, fill);
 }
 
 void dialog_draw_button(struct screen *screen,
@@ -843,6 +903,12 @@ static void dialog_draw_one(struct dialog *d, struct screen *s, int screen_nr)
     s->set_viewport(outer);
     if (d->fb)
         d->present();
+}
+
+void dialog_redraw(struct dialog *d)
+{
+    FOR_NB_SCREENS(i)
+        dialog_draw_one(d, &screens[i], i);
 }
 
 int dialog_run(struct dialog *d, int poll_ticks)
