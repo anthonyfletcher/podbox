@@ -1004,6 +1004,8 @@ static bool aa_palettes_fill(void *buf, size_t size)
             stopped = true;
             break;
         }
+        /* What Background Tasks shows in place of the folder being walked */
+        snprintf(aa_dir, sizeof(aa_dir), "Album colours: %d", filled);
         aa_cache_path(aa_out_path, sizeof(aa_out_path), s, key);
         fd = open(aa_out_path, O_RDONLY);
         if (fd < 0)
