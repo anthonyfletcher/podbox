@@ -20,6 +20,7 @@
 #include "i2c.h"
 #include "power.h"
 #include "powermgmt.h"
+#include "tick.h"
 #include "serial.h"
 #ifdef HAVE_HARDWARE_CLICK
 #include "piezo.h"
@@ -40,12 +41,18 @@ void adc_init(void)
 /* A simulator runs on whatever the host is plugged into, and has no battery
  * to flatten. Saying so matters because work that refuses to start on battery
  * -- the library sound analysis -- would otherwise refuse here, where the
- * reason for the rule does not exist. powermgmt-sim.c only ever sets this
- * when its simulated battery runs down, so without this it reads NO_CHARGER
- * from startup. */
-void power_init(void)
+ * reason for the rule does not exist. powermgmt-sim.c reads NO_CHARGER from
+ * startup, and its simulated battery unplugs the charger again each time it
+ * finishes charging, so this holds it plugged every tick. */
+static void stay_plugged(void)
 {
     charger_input_state = CHARGER_PLUGGED;
+}
+
+void power_init(void)
+{
+    stay_plugged();
+    tick_add_task(stay_plugged);
 }
 
 void serial_setup(void)
