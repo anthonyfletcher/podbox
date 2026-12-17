@@ -1013,6 +1013,9 @@ target/mips/atj213x/iriver-e150/lcd-e150.c
 /* USB Stack */
 #if defined(HAVE_USBSTACK) && (!defined(BOOTLOADER) || defined(HAVE_BOOTLOADER_USB_MODE))
 usbstack/usb_core.c
+#if CONFIG_STORAGE_HAS(SD)
+usbstack/usb_sd_serial.c
+#endif
 #ifndef BOOTLOADER
 usbstack/usb_log.c
 #endif

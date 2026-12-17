@@ -78,6 +78,8 @@
 #include "cryptomem-sansaconnect.h"
 #elif CONFIG_STORAGE_HAS(ATA)
 #include "ata.h"
+#elif CONFIG_STORAGE_HAS(SD)
+#include "usb_sd_serial.h"
 #endif
 
 #ifndef USB_MAX_CURRENT
@@ -512,6 +514,12 @@ static void set_serial_descriptor(void)
         *p++ = hex[(2 * i + 1) & 0xF];
     }
     usb_string_iSerial.bLength = 68;
+}
+#elif CONFIG_STORAGE_HAS(SD)
+static void set_serial_descriptor(void)
+{
+    int n = usb_sd_serial(&usb_string_iSerial.wString[1]);
+    usb_string_iSerial.bLength = 2 + 2 * (1 + n);
 }
 #else
 static void set_serial_descriptor(void)
