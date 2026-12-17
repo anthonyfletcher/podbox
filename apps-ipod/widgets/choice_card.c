@@ -103,8 +103,7 @@ static struct gui_synclist *list_on_screen(void)
 }
 
 /* The list under the card, drawn again without reaching the screen: the card
- * goes over it before anything is flushed. A list puts its own title in the
- * status bar as it draws, so the card's goes back. */
+ * goes over it before anything is flushed */
 static void draw_list(struct card *c)
 {
     c->redrawing = true;
@@ -112,8 +111,6 @@ static void draw_list(struct card *c)
     gui_synclist_draw(c->beneath);
     gui_synclist_inhibit_flush(false);
     c->redrawing = false;
-    FOR_NB_SCREENS(i)
-        sb_set_persistent_title(c->dlg->title, Icon_NOICON, i);
 }
 
 /* A choice that changes how the list looks is shown on the list, so the list
@@ -129,8 +126,8 @@ static void redraw_beneath(struct card *c)
     c->flush_all = true;
 }
 
-/* The status bar was drawn whole -- a dialog's title does it as the card
- * opens -- and took the list with it. The list redraws itself on this event
+/* The status bar was drawn whole -- waking the backlight does it, and the
+ * theme coming on as the card opens -- and took the list with it. The list redraws itself on this event
  * only while it is the one reading the buttons, so it is drawn here, and the
  * card over it. */
 static void ui_update(unsigned short id, void *event_data, void *user_data)
@@ -142,8 +139,8 @@ static void ui_update(unsigned short id, void *event_data, void *user_data)
     /* Drawing the list renders the status bar, which sends this again */
     if (c->redrawing)
         return;
-    /* Setting the dialog's title sends this before the card has a viewport
-     * to be drawn in: the list is drawn before the card's first frame */
+    /* The theme coming on sends this before the card has a viewport to be
+     * drawn in: the list is drawn before the card's first frame */
     if (!c->drawn)
     {
         c->list_stale = true;
@@ -177,13 +174,43 @@ static int choices_width(const struct card *c, struct screen *display)
     return widest + 3 * LABEL_PAD + MARK;
 }
 
-/* Whole rows, as many as fit less one -- the search sheet's rule, so a long
- * range still reads as a card over the list -- and no more than there are */
+/* Where the card may go. Over a list it stays inside the list's own area,
+ * shadow and all, so drawing the list again takes all of it away and nothing
+ * else on the screen need be drawn. Otherwise the screen, clear of its top
+ * and bottom edges. */
+static void card_area(const struct card *c, const struct dialog *d,
+                      struct screen *display, struct viewport *area)
+{
+    struct viewport *ui = c->beneath
+                          ? sb_skin_get_info_vp(display->screen_type) : NULL;
+    int size = d->style.box_shadow_size, dy = (size + 1) / 2;
+
+    if (ui)
+    {
+        area->x = ui->x + size;
+        area->y = ui->y + MAX(size - dy, 0);
+        area->width = ui->width - 2 * size;
+        area->height = ui->height - MAX(size - dy, 0) - (size + dy);
+    }
+    else
+    {
+        area->x = 0;
+        area->y = CARD_EDGE_Y;
+        area->width = display->lcdwidth;
+        area->height = display->lcdheight - 2 * CARD_EDGE_Y;
+    }
+}
+
+/* Whole rows, as many as fit and no more than there are. Over the whole
+ * screen, one row less -- the search sheet's rule, so a long range still
+ * reads as a card over what is under it; a list's area leaves the list
+ * showing already. */
 static void card_measure(struct dialog *d, struct screen *display,
                          struct viewport *box, void *data)
 {
     struct card *c = data;
     struct dialog_insets in;
+    struct viewport area;
     int row_h = row_height(display);
     int chrome, rows, content_w, box_h;
 
@@ -200,11 +227,11 @@ static void card_measure(struct dialog *d, struct screen *display,
     if (c->choices_w < 0)
         c->choices_w = choices_width(c, display);
 
+    card_area(c, d, display, &area);
     dialog_get_insets(&d->style, &in);
     chrome = in.top + in.bottom + dialog_heading_height(d);
-    rows = (display->lcdheight - 2 * CARD_EDGE_Y - chrome + ROW_GAP)
-           / (row_h + ROW_GAP);
-    if (rows > MIN_ROWS)
+    rows = (area.height - chrome + ROW_GAP) / (row_h + ROW_GAP);
+    if (!c->beneath && rows > MIN_ROWS)
         rows--;
     rows = MAX(MIN(rows, c->count), 1);
     c->visible_rows = rows;
@@ -223,12 +250,12 @@ static void card_measure(struct dialog *d, struct screen *display,
     }
 
     box_h = MIN(chrome + rows * (row_h + ROW_GAP) - ROW_GAP,
-                display->lcdheight);
-    box->width = dialog_compact_width(&d->style, content_w,
-                                      display->lcdwidth);
+                area.height);
+    box->width = MIN(dialog_compact_width(&d->style, content_w,
+                                          display->lcdwidth), area.width);
     box->height = box_h;
-    box->x = (display->lcdwidth - box->width) / 2;
-    box->y = (display->lcdheight - box_h) / 2;
+    box->x = area.x + (area.width - box->width) / 2;
+    box->y = area.y + (area.height - box_h) / 2;
 }
 
 static void fill_pill(struct screen *display, unsigned color,
@@ -452,11 +479,19 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
     speak(&c);
 
     dialog_init(&d, CONTEXT_LIST, title, &style, &cb, &c);
+    d.redraws_beneath = c.beneath != NULL;
     if (c.beneath)
         add_event_ex(GUI_EVENT_NEED_UI_UPDATE, false, ui_update, &c);
     res = dialog_run(&d, TIMEOUT_BLOCK);
     if (c.beneath)
+    {
         remove_event_ex(GUI_EVENT_NEED_UI_UPDATE, ui_update, &c);
+        /* The list takes back all the card covered, shadow included, and
+         * the panel has it in one frame */
+        draw_list(&c);
+        FOR_NB_SCREENS(i)
+            screens[i].update();
+    }
 
     if (res == DIALOG_ACCEPT)
         return c.selected;

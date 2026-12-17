@@ -332,6 +332,11 @@ struct dialog
     /* The buttons turned with it: a keymap for get_custom_action(), in
      * place of `context`. NULL reads `context`. */
     const struct button_mapping *(*keymap)(int context);
+    /* Set by a box that draws the screen under it again itself once closed,
+     * and so is kept within what it can draw: closing then leaves the
+     * status bar alone, and the panel goes from the box to that screen in
+     * one frame. */
+    bool redraws_beneath;
 };
 
 /* The height the heading takes at the top of the box: the title in the

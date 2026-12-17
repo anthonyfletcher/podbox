@@ -160,6 +160,32 @@ void viewportmanager_theme_enable(enum screen_type screen, bool enable,
         viewport_set_defaults(viewport, screen);
 }
 
+void viewportmanager_theme_undo_over(enum screen_type screen)
+{
+    bool was = viewportmanager_theme_enabled(screen);
+
+    if (--theme_stack_top[screen] < 0)
+        panicf("Stack underflow... viewportmanager");
+    if (viewportmanager_theme_enabled(screen) != was)
+        toggle_theme(screen, false);
+}
+
+void viewportmanager_theme_enable_over(enum screen_type screen,
+                                       struct viewport *viewport)
+{
+    bool was = viewportmanager_theme_enabled(screen);
+    int top = ++theme_stack_top[screen];
+
+    if (top >= VPSTACK_DEPTH-1)
+        panicf("Stack overflow... viewportmanager");
+    theme_stack[screen][top].enabled = true;
+    theme_stack[screen][top].vp = viewport;
+    if (!was)
+        toggle_theme(screen, false);
+    if (viewport)
+        viewport_set_defaults(viewport, screen);
+}
+
 void viewportmanager_theme_undo(enum screen_type screen, bool force_redraw)
 {
     int top = --theme_stack_top[screen];

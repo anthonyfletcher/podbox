@@ -42,6 +42,14 @@ void viewportmanager_init(void) INIT_ATTR;
 
 void viewportmanager_theme_enable(enum screen_type screen, bool enable,
                                  struct viewport *viewport);
+/* Theme on, for a box drawn over the screen: where the theme was already on,
+ * the screen under it is left as it is rather than drawn again whole, which
+ * would wipe a skinned list. Undone by viewportmanager_theme_undo(), or by
+ * viewportmanager_theme_undo_over() where the box puts back what it covered
+ * itself: that too draws nothing while the theme stays on. */
+void viewportmanager_theme_enable_over(enum screen_type screen,
+                                       struct viewport *viewport);
+void viewportmanager_theme_undo_over(enum screen_type screen);
 /* Force will cause a redraw even if the theme was previously and
  * currently enabled (i,e the undo doing nothing).
  * Should almost always be set to false except coming out of fully skinned screens */

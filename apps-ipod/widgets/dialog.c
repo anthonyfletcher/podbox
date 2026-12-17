@@ -852,6 +852,7 @@ void dialog_init(struct dialog *d, int context, const char *title,
     d->fb = NULL;
     d->present = NULL;
     d->keymap = NULL;
+    d->redraws_beneath = false;
 }
 
 /* Frame + draw the dialog on one screen. The theme parent viewport supplies the
@@ -920,12 +921,14 @@ int dialog_run(struct dialog *d, int poll_ticks)
     d->poll_ticks = poll_ticks;
     dialog_halo_open(&d->halo);
 
+    /* The status bar is left as it is: its title is the screen's, the
+     * dialog's is the heading in the box. Drawing the bar again whole would
+     * wipe a skinned list under the box. */
     skin_hold_scrolling(true);
     FOR_NB_SCREENS(i)
     {
         screens[i].scroll_stop();
-        sb_set_persistent_title(d->title, Icon_NOICON, i);
-        viewportmanager_theme_enable(i, true, &d->parent[i]);
+        viewportmanager_theme_enable_over(i, &d->parent[i]);
     }
 
     /* eat any stray keypresses from before the dialog opened */
@@ -964,7 +967,8 @@ int dialog_run(struct dialog *d, int poll_ticks)
     }
 
     /* Before on_close, which may draw over the screen the shadow lies on */
-    dialog_halo_close(&d->halo, d->fb ? NULL : &screens[SCREEN_MAIN]);
+    dialog_halo_close(&d->halo, d->fb || d->redraws_beneath
+                                ? NULL : &screens[SCREEN_MAIN]);
 
     if (d->cb->on_close)
         d->cb->on_close(d, d->data);
@@ -972,8 +976,10 @@ int dialog_run(struct dialog *d, int poll_ticks)
     FOR_NB_SCREENS(i)
     {
         screens[i].scroll_stop_viewport(&d->parent[i]);
-        sb_set_persistent_title(d->title, Icon_NOICON, i);
-        viewportmanager_theme_undo(i, false);
+        if (d->redraws_beneath)
+            viewportmanager_theme_undo_over(i);
+        else
+            viewportmanager_theme_undo(i, false);
     }
 
     /* A held line was drawn static and only redraws when its text changes,
