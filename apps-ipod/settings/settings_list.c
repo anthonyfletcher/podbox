@@ -3002,7 +3002,7 @@ const struct settings_list settings[] = {
      * Context Menus is the UI -- so the lang ids here are only there because
      * the table wants one. */
 #define CONTEXT_HIDDEN_SETTING(kind, name)                                    \
-    CUSTOM_SETTING(0, context_hidden[kind], LANG_CONTEXT_MENUS,               \
+    CUSTOM_SETTING(0, context_layout[kind], LANG_CONTEXT_MENUS,               \
                    &context_hidden_default, name,                            \
                    context_hidden_load_from_cfg, context_hidden_write_to_cfg, \
                    context_hidden_is_changed, context_hidden_set_default)

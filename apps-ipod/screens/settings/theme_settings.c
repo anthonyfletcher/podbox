@@ -699,7 +699,7 @@ extern const struct menu_item_ex main_menu_config_item;   /* main_menu.c */
 extern const struct menu_item_ex music_menu_config_item;  /* general_settings.c */
 
 /* Menus: what each one shows. The rows a context menu can hide are listed by
-   kind, a screen each. */
+   kind, a screen each, under Edit Menus with the other menus' editors. */
 #define CONTEXT_MENU_ITEM(name, label, kind)                                \
     MENUITEM_FUNCTION_W_PARAM(name, MENU_FUNC_CHECK_RETVAL, ID2P(label),    \
                               context_menu_config, (void *)(kind),          \
@@ -722,15 +722,19 @@ MAKE_MENU(context_menus_menu, ID2P(LANG_CONTEXT_MENUS), NULL, Icon_NOICON,
             &ctxmenu_artist_item, &ctxmenu_folder_item,
             &ctxmenu_audiobook_item, &ctxmenu_podcast_item, &ctxmenu_book_item);
 
+/* Every menu whose rows can be hidden or moved, one editor each */
+MAKE_MENU(edit_menus_menu, ID2P(LANG_EDIT_MENUS), NULL, Icon_NOICON,
+            &main_menu_config_item,
+            &music_menu_config_item,
+            &context_menus_menu);
+
 MENUITEM_SETTING(remember_list_positions,
                  &global_settings.remember_list_positions, NULL);
 MENUITEM_SETTING(menu_returns_to_top,
                  &global_settings.menu_returns_to_top, NULL);
 
 MAKE_MENU(menus_menu, ID2P(LANG_MENUS), NULL, Icon_NOICON,
-            &main_menu_config_item,
-            &music_menu_config_item,
-            &context_menus_menu,
+            &edit_menus_menu,
             &remember_list_positions,
             &menu_returns_to_top);
 

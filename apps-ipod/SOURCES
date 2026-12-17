@@ -420,6 +420,7 @@ skin/skin_albumart_color.c
 settings/settings.c
 settings/settings_list.c
 settings/settings_tags.c
+settings/menu_layout.c
 
 input/action.c
 input/core_keymap.c

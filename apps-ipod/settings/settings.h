@@ -20,6 +20,7 @@
 #include "skin/statusbar.h" /* for the statusbar values */
 #include "screens/playback/quick_screen.h"
 #include "skin/theme_options.h" /* THEME_OPTION_KEY_MAX */
+#include "settings/menu_layout.h" /* struct layout_state */
 #include "button.h"
 #include "audio.h"
 #include "dsp_proc_settings.h"
@@ -891,10 +892,10 @@ struct user_settings
      * whose signature is stored beside it. See browser_db.h. */
     int  music_menu_hidden;
     int  music_menu_sig;
-    /* Rows hidden from each kind of context menu: a bit per row of the kind's
-     * list in screens/context_menu.c, saved by the rows' names. */
+    /* Which rows each kind of context menu shows: a layout per kind, its rows
+     * listed in screens/context_menu.c, saved by the rows' keys. */
 #define CONTEXT_MENU_KINDS 8
-    uint32_t context_hidden[CONTEXT_MENU_KINDS];
+    struct layout_state context_layout[CONTEXT_MENU_KINDS];
     /* DB_SORT_ALBUMS_*: how the database browser orders its album lists. The
      * year and artist come from the summary index, not the database. Separate
      * from the carousel's own sort, which offers the same choices. */

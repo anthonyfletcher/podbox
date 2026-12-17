@@ -939,16 +939,17 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                         (type == MT_SETTING_W_TEXT || type == MT_SETTING) ?
                             find_setting(temp->variable) : NULL;
 
-                /* A context menu's own row offers only to be hidden */
+                /* A context menu's own row offers to be hidden first, then
+                   whatever else it offers */
                 bool hide_row = type != -1 && row_hiding
                                 && (menu->flags & MENU_EXITAFTERTHISMENU)
                                 && row_hiding->hideable(temp);
 
-                if (hide_row)
+                if (hide_row && !ctx_setting)
                 {
                     MENUITEM_STRINGLIST(row_op_menu,
                                         ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
-                                        ID2P(LANG_HIDE_THIS_ROW));
+                                        ID2P(LANG_HIDE));
 
                     if (do_menu(&row_op_menu, NULL, NULL, false) == 0)
                         row_hiding->hide(temp);
@@ -983,13 +984,45 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                     { .strings = settings_op_menu_},
                     {.callback_and_desc = &settings_op_menu__}};
 
+                    /* The same with Hide before them, for a setting that is a
+                       context menu's row; its choices then count from 1 */
+                    MENUITEM_STRINGLIST(hide_settings_op_menu,
+                                        ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                        ID2P(LANG_HIDE),
+                                        ID2P(LANG_EXPLAIN),
+                                        ID2P(LANG_RESET_SETTING),
+                                        ID2P(LANG_TOP_QS_ITEM),
+                                        ID2P(LANG_LEFT_QS_ITEM),
+                                        ID2P(LANG_BOTTOM_QS_ITEM),
+                                        ID2P(LANG_RIGHT_QS_ITEM),
+                                        ID2P(LANG_ADD_CURRENT_TO_FAVES),
+                                        ID2P(LANG_ADD_TO_FAVES));
+                    static const struct menu_item_ex hide_non_quickscreen_op_menu =
+                    {MT_RETURN_ID|MENU_HAS_DESC|MENU_ITEM_COUNT(3),
+                    { .strings = hide_settings_op_menu_},
+                    {.callback_and_desc = &hide_settings_op_menu__}};
+                    bool hidden = false;
+
                     if (is_setting_quickscreenable(setting))
-                        context_menu = &settings_op_menu;
+                        context_menu = hide_row ? &hide_settings_op_menu
+                                                : &settings_op_menu;
                     else
                     {
-                        context_menu = &non_quickscreen_op_menu;
+                        context_menu = hide_row ? &hide_non_quickscreen_op_menu
+                                                : &non_quickscreen_op_menu;
                     }
                     int msel = do_menu(context_menu, NULL, NULL, false);
+
+                    if (hide_row && msel == 0)
+                    {
+                        row_hiding->hide(temp);
+                        /* Built again below, without the row */
+                        current_submenus_menu = NULL;
+                        hidden = true;
+                        msel = GO_TO_PREVIOUS;
+                    }
+                    else if (hide_row && msel > 0)
+                        msel--;
 
                     switch (msel)
                     {
@@ -1031,7 +1064,7 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                             shortcuts_add(SHORTCUT_SETTING, (void*)setting);
                             break;
                     } /* switch(do_menu()) */
-                    if (menu->flags & MENU_EXITAFTERTHISMENU)
+                    if ((menu->flags & MENU_EXITAFTERTHISMENU) && !hidden)
                         done = true; /* in case context_menu_show menu contains setting */
                     redraw_lists = true;
                 }

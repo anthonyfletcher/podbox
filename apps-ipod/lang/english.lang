@@ -32865,3 +32865,31 @@
     *: "Could not restart"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_RESET_LAYOUT
+  desc: in a menu editor's context menu: the menu's own rows and order again
+  user: core
+  <source>
+    *: "Reset to Default"
+  </source>
+  <dest>
+    *: "Reset to Default"
+  </dest>
+  <voice>
+    *: "Reset to default"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_MENUS
+  desc: in Settings > Appearance > Menus: the list of menus whose rows can be hidden or moved
+  user: core
+  <source>
+    *: "Edit Menus"
+  </source>
+  <dest>
+    *: "Edit Menus"
+  </dest>
+  <voice>
+    *: "Edit menus"
+  </voice>
+</phrase>

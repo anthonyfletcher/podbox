@@ -34,6 +34,7 @@
  *     rows in slots of its own
  *   - context_menu_show(), which runs the browser's and Now Playing's
  ****************************************************************************/
+#include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -3706,121 +3707,132 @@ MAKE_ONPLAYMENU_TITLED( item_menu,
 
 /* ---- rows hidden from each kind of menu ----------------------------------
  *
- * A row is named by its label, so the same row can be hidden from an album's
- * menu and left on a track's, and a screen's own rows can be hidden as the
- * browser's are. What cannot be hidden is what keeps a menu from emptying:
- * the Info row and the rows that play. Each kind's rows are listed in the
- * order its editor shows them; a row's place in its list is its bit in
- * global_settings.context_hidden[], which is saved by name. The rows in
- * hidden_by_default[] start hidden. */
+ * Each kind is a layout (settings/menu_layout.c), hide only. A row is named by
+ * its key, so the same row can be hidden from an album's menu and left on a
+ * track's, and a screen's own rows can be hidden as the browser's are. What
+ * cannot be hidden is what keeps a menu from emptying -- the Info row and the
+ * rows that play -- so those are not listed. Each kind's rows are in the order
+ * its editor shows them. A row is found in the menu by its label. */
 
-static const short now_playing_rows[] = {
-    LANG_SHUFFLE, LANG_REPEAT, LANG_MENU_SET_RATING, LANG_GO_TO_ALBUM,
-    LANG_GO_TO_ARTIST, LANG_GO_TO_PODCAST, LANG_GO_TO_AUDIOBOOK,
-    LANG_GO_TO_AUTHOR, LANG_LYRICS, LANG_NOTES_LINER_NOTES,
-    LANG_NOTES_BIOGRAPHY, LANG_SLEEP_TIMER, LANG_SOUND_MIX,
-    LANG_CURRENT_PLAYLIST, LANG_ADD_TO_PL, LANG_THEME_OPTIONS,
-    LANG_SHOW_IN_FILES,
-    LANG_VIEW_ALBUMART, LANG_WINDDOWN, LANG_BOOKMARK_MENU, LANG_BROWSE_CUESHEET,
-    LANG_BROWSE_CHAPTERS, LANG_EQUALIZER, LANG_SOUND_SETTINGS, LANG_PLAYBACK,
-    LANG_DELETE,
+#define ROW(key, lang) { LAYOUT_KEY(key), lang, 0 }
+
+static const struct layout_row now_playing_rows[] = {
+    ROW("shuffle", LANG_SHUFFLE), ROW("repeat", LANG_REPEAT),
+    ROW("rating", LANG_MENU_SET_RATING), ROW("gotoalbum", LANG_GO_TO_ALBUM),
+    ROW("gotoartist", LANG_GO_TO_ARTIST),
+    ROW("gotopodcast", LANG_GO_TO_PODCAST),
+    ROW("gotobook", LANG_GO_TO_AUDIOBOOK), ROW("gotoauthor", LANG_GO_TO_AUTHOR),
+    ROW("lyrics", LANG_LYRICS), ROW("linernotes", LANG_NOTES_LINER_NOTES),
+    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("sleeptimer", LANG_SLEEP_TIMER),
+    ROW("soundmix", LANG_SOUND_MIX), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
+    ROW("addtolist", LANG_ADD_TO_PL),
+    /* Shown only while the theme has options that change without a reload */
+    { LAYOUT_KEY("themeoptions"), LANG_THEME_OPTIONS, LAYOUT_OFF },
+    ROW("showinfiles", LANG_SHOW_IN_FILES), ROW("viewart", LANG_VIEW_ALBUMART),
+    ROW("winddown", LANG_WINDDOWN), ROW("bookmarks", LANG_BOOKMARK_MENU),
+    ROW("cuesheet", LANG_BROWSE_CUESHEET), ROW("chapters", LANG_BROWSE_CHAPTERS),
+    ROW("equalizer", LANG_EQUALIZER), ROW("sound", LANG_SOUND_SETTINGS),
+    ROW("playback", LANG_PLAYBACK), ROW("delete", LANG_DELETE),
 };
-static const short track_rows[] = {
-    LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_SOUND_MIX, LANG_WINDDOWN,
-    LANG_MENU_SET_RATING, LANG_GO_TO_ALBUM, LANG_GO_TO_ARTIST, LANG_GO_TO_PODCAST,
-    LANG_GO_TO_AUDIOBOOK, LANG_GO_TO_AUTHOR, LANG_PASTE, LANG_QUEUE_MENU,
-    LANG_SHOW_IN_FILES, LANG_ADD_TO_FAVES, LANG_RENAME, LANG_CUT, LANG_COPY,
-    LANG_DELETE, LANG_CREATE_DIR, LANG_SELECT_MANY,
+static const struct layout_row track_rows[] = {
+    ROW("addtolist", LANG_ADD_TO_PL), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
+    ROW("soundmix", LANG_SOUND_MIX), ROW("winddown", LANG_WINDDOWN),
+    ROW("rating", LANG_MENU_SET_RATING), ROW("gotoalbum", LANG_GO_TO_ALBUM),
+    ROW("gotoartist", LANG_GO_TO_ARTIST),
+    ROW("gotopodcast", LANG_GO_TO_PODCAST),
+    ROW("gotobook", LANG_GO_TO_AUDIOBOOK), ROW("gotoauthor", LANG_GO_TO_AUTHOR),
+    ROW("paste", LANG_PASTE), ROW("queue", LANG_QUEUE_MENU),
+    ROW("showinfiles", LANG_SHOW_IN_FILES), ROW("shortcut", LANG_ADD_TO_FAVES),
+    ROW("rename", LANG_RENAME), ROW("cut", LANG_CUT), ROW("copy", LANG_COPY),
+    ROW("delete", LANG_DELETE), ROW("newfolder", LANG_CREATE_DIR),
+    ROW("selectmany", LANG_SELECT_MANY),
 };
-static const short album_rows[] = {
-    LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_SOUND_MIX,
-    LANG_MENU_SET_ALBUM_RATING, LANG_GO_TO_ARTIST, LANG_NOTES_LINER_NOTES, LANG_NOTES_BIOGRAPHY,
-    LANG_NOTES_MENTIONS, LANG_ADD_SHUFFLED, LANG_PLAY_LAST_SHUFFLED,
-    LANG_QUEUE_MENU, LANG_SOUND_ALBUM, LANG_LISTEN_PROGRESS,
-    LANG_SHOW_IN_FILES,
+static const struct layout_row album_rows[] = {
+    ROW("addtolist", LANG_ADD_TO_PL), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
+    ROW("soundmix", LANG_SOUND_MIX), ROW("rating", LANG_MENU_SET_ALBUM_RATING),
+    ROW("gotoartist", LANG_GO_TO_ARTIST),
+    ROW("linernotes", LANG_NOTES_LINER_NOTES),
+    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("mentions", LANG_NOTES_MENTIONS),
+    ROW("addshuffled", LANG_ADD_SHUFFLED),
+    ROW("lastshuffled", LANG_PLAY_LAST_SHUFFLED), ROW("queue", LANG_QUEUE_MENU),
+    ROW("soundalbum", LANG_SOUND_ALBUM), ROW("progress", LANG_LISTEN_PROGRESS),
+    ROW("showinfiles", LANG_SHOW_IN_FILES),
 };
-static const short artist_rows[] = {
-    LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_NOTES_BIOGRAPHY,
-    LANG_NOTES_MENTIONS, LANG_ADD_SHUFFLED, LANG_PLAY_LAST_SHUFFLED,
-    LANG_QUEUE_MENU, LANG_LISTEN_PROGRESS, LANG_SHOW_IN_FILES,
+static const struct layout_row artist_rows[] = {
+    ROW("addtolist", LANG_ADD_TO_PL), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
+    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("mentions", LANG_NOTES_MENTIONS),
+    ROW("addshuffled", LANG_ADD_SHUFFLED),
+    ROW("lastshuffled", LANG_PLAY_LAST_SHUFFLED), ROW("queue", LANG_QUEUE_MENU),
+    ROW("progress", LANG_LISTEN_PROGRESS), ROW("showinfiles", LANG_SHOW_IN_FILES),
 };
-static const short folder_rows[] = {
-    LANG_VIEW, LANG_ADD_TO_PL, LANG_CURRENT_PLAYLIST, LANG_SOUND_MIX,
-    LANG_SOUND_ALBUM, LANG_PASTE,
-    LANG_ADD_SHUFFLED, LANG_PLAY_LAST_SHUFFLED, LANG_QUEUE_MENU,
-    LANG_ADD_TO_FAVES, LANG_RENAME, LANG_CUT, LANG_COPY, LANG_DELETE,
-    LANG_DELETE_DIR, LANG_CREATE_DIR, LANG_SET_AS_BACKDROP, LANG_SET_AS,
-    LANG_SELECT_MANY,
+static const struct layout_row folder_rows[] = {
+    ROW("view", LANG_VIEW), ROW("addtolist", LANG_ADD_TO_PL),
+    ROW("curplaylist", LANG_CURRENT_PLAYLIST), ROW("soundmix", LANG_SOUND_MIX),
+    ROW("soundalbum", LANG_SOUND_ALBUM), ROW("paste", LANG_PASTE),
+    ROW("addshuffled", LANG_ADD_SHUFFLED),
+    ROW("lastshuffled", LANG_PLAY_LAST_SHUFFLED), ROW("queue", LANG_QUEUE_MENU),
+    ROW("shortcut", LANG_ADD_TO_FAVES), ROW("rename", LANG_RENAME),
+    ROW("cut", LANG_CUT), ROW("copy", LANG_COPY), ROW("delete", LANG_DELETE),
+    ROW("deletedir", LANG_DELETE_DIR), ROW("newfolder", LANG_CREATE_DIR),
+    ROW("backdrop", LANG_SET_AS_BACKDROP), ROW("setas", LANG_SET_AS),
+    ROW("selectmany", LANG_SELECT_MANY),
 };
-static const short audiobook_rows[] = {
-    LANG_BOOK_MARK_AS, LANG_LISTENING_STATS, LANG_ADD_TO_PL,
-    LANG_CURRENT_PLAYLIST, LANG_QUEUE_MENU, LANG_SHOW_IN_FILES,
+static const struct layout_row audiobook_rows[] = {
+    ROW("markas", LANG_BOOK_MARK_AS), ROW("liststats", LANG_LISTENING_STATS),
+    ROW("addtolist", LANG_ADD_TO_PL), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
+    ROW("queue", LANG_QUEUE_MENU), ROW("showinfiles", LANG_SHOW_IN_FILES),
 };
-static const short podcast_rows[] = {
-    LANG_BOOK_MARK_AS, LANG_PODCAST_MARK_OLDER, LANG_PODCAST_MARK_ALL,
-    LANG_PODCAST_DELETE_PLAYED, LANG_LISTENING_STATS, LANG_ADD_TO_PL,
-    LANG_CURRENT_PLAYLIST, LANG_QUEUE_MENU, LANG_SHOW_IN_FILES,
-    LANG_PODCAST_DELETE_ALL_PLAYED,
+static const struct layout_row podcast_rows[] = {
+    ROW("markas", LANG_BOOK_MARK_AS), ROW("markolder", LANG_PODCAST_MARK_OLDER),
+    ROW("markall", LANG_PODCAST_MARK_ALL),
+    ROW("delplayed", LANG_PODCAST_DELETE_PLAYED),
+    ROW("liststats", LANG_LISTENING_STATS), ROW("addtolist", LANG_ADD_TO_PL),
+    ROW("curplaylist", LANG_CURRENT_PLAYLIST), ROW("queue", LANG_QUEUE_MENU),
+    ROW("showinfiles", LANG_SHOW_IN_FILES),
+    ROW("delallplayed", LANG_PODCAST_DELETE_ALL_PLAYED),
 };
 /* Books' own menu, in ebook_shelf.c: Book Info is the row that stays */
-static const short book_rows[] = {
-    LANG_BOOK_MARK_AS, LANG_BROWSE_CHAPTERS, LANG_READING_STATS,
-    LANG_SHOW_IN_FILES, LANG_BOOKMARK_MENU,
+static const struct layout_row book_rows[] = {
+    ROW("markas", LANG_BOOK_MARK_AS), ROW("chapters", LANG_BROWSE_CHAPTERS),
+    ROW("readstats", LANG_READING_STATS),
+    ROW("showinfiles", LANG_SHOW_IN_FILES), ROW("bookmarks", LANG_BOOKMARK_MENU),
 };
+#undef ROW
+
+#define KIND(k, label, rows)                                                 \
+    [k] = { label, { rows, ARRAYLEN(rows), false,                            \
+                     &global_settings.context_layout[k] } }
 
 static const struct {
     int lang_id;
-    const short *rows;
-    int count;
+    struct menu_layout layout;
 } kinds[CONTEXT_KINDS] = {
-    [CONTEXT_KIND_NOW_PLAYING] = { LANG_NOW_PLAYING_MENU, now_playing_rows,
-                                   ARRAYLEN(now_playing_rows) },
-    [CONTEXT_KIND_TRACK]  = { LANG_TRACK_MENU,  track_rows,
-                              ARRAYLEN(track_rows) },
-    [CONTEXT_KIND_ALBUM]  = { LANG_ALBUM_MENU,  album_rows,
-                              ARRAYLEN(album_rows) },
-    [CONTEXT_KIND_ARTIST] = { LANG_ARTIST_MENU, artist_rows,
-                              ARRAYLEN(artist_rows) },
-    [CONTEXT_KIND_FOLDER] = { LANG_FOLDER_MENU, folder_rows,
-                              ARRAYLEN(folder_rows) },
-    [CONTEXT_KIND_AUDIOBOOK] = { LANG_AUDIOBOOK_MENU, audiobook_rows,
-                                 ARRAYLEN(audiobook_rows) },
-    [CONTEXT_KIND_PODCAST] = { LANG_PODCAST_MENU, podcast_rows,
-                               ARRAYLEN(podcast_rows) },
-    [CONTEXT_KIND_BOOK]   = { LANG_BOOK_MENU,   book_rows,
-                              ARRAYLEN(book_rows) },
+    KIND(CONTEXT_KIND_NOW_PLAYING, LANG_NOW_PLAYING_MENU, now_playing_rows),
+    KIND(CONTEXT_KIND_TRACK, LANG_TRACK_MENU, track_rows),
+    KIND(CONTEXT_KIND_ALBUM, LANG_ALBUM_MENU, album_rows),
+    KIND(CONTEXT_KIND_ARTIST, LANG_ARTIST_MENU, artist_rows),
+    KIND(CONTEXT_KIND_FOLDER, LANG_FOLDER_MENU, folder_rows),
+    KIND(CONTEXT_KIND_AUDIOBOOK, LANG_AUDIOBOOK_MENU, audiobook_rows),
+    KIND(CONTEXT_KIND_PODCAST, LANG_PODCAST_MENU, podcast_rows),
+    KIND(CONTEXT_KIND_BOOK, LANG_BOOK_MENU, book_rows),
 };
+#undef KIND
 
 _Static_assert(CONTEXT_KINDS == CONTEXT_MENU_KINDS,
-               "one hidden-row mask per kind of context menu");
-
-/* Rows that start hidden, wherever they are listed. config.cfg names such a
- * row with a '+' once it is shown, so a line saved before it existed still
- * leaves it hidden. */
-static const short hidden_by_default[] = {
-    LANG_THEME_OPTIONS,
-};
-
-static uint32_t default_mask(int kind)
-{
-    uint32_t mask = 0;
-
-    for (int i = 0; i < kinds[kind].count; i++)
-        for (unsigned j = 0; j < ARRAYLEN(hidden_by_default); j++)
-            if (kinds[kind].rows[i] == hidden_by_default[j])
-                mask |= 1u << i;
-    return mask;
-}
+               "one layout per kind of context menu");
+_Static_assert(ARRAYLEN(now_playing_rows) <= LAYOUT_MAX_ROWS
+               && ARRAYLEN(track_rows) <= LAYOUT_MAX_ROWS
+               && ARRAYLEN(folder_rows) <= LAYOUT_MAX_ROWS,
+               "a kind's rows must fit a layout");
 
 int context_menu_kind_label(int kind)
 {
     return kinds[kind].lang_id;
 }
 
-int context_menu_kind_rows(int kind, const short **rows)
+const struct menu_layout *context_menu_kind_layout(int kind)
 {
-    *rows = kinds[kind].rows;
-    return kinds[kind].count;
+    return &kinds[kind].layout;
 }
 
 /* The kind of the menu that is up, or -1 */
@@ -3886,9 +3898,9 @@ static int row_bit(int kind, const struct menu_item_ex *row)
     if (kind < 0)
         return -1;
     lang_id = row_lang_id(row);
-    for (int i = 0; i < kinds[kind].count; i++)
+    for (int i = 0; i < kinds[kind].layout.count; i++)
     {
-        if (kinds[kind].rows[i] == lang_id)
+        if (kinds[kind].layout.rows[i].lang_id == lang_id)
             return i;
     }
     return -1;
@@ -3896,9 +3908,11 @@ static int row_bit(int kind, const struct menu_item_ex *row)
 
 bool context_menu_row_hidden(int kind, int lang_id)
 {
-    for (int i = 0; i < kinds[kind].count; i++)
-        if (kinds[kind].rows[i] == lang_id)
-            return global_settings.context_hidden[kind] & (1u << i);
+    const struct menu_layout *l = &kinds[kind].layout;
+
+    for (int i = 0; i < l->count; i++)
+        if (l->rows[i].lang_id == lang_id)
+            return layout_hidden(l, i);
     return false;
 }
 
@@ -3917,7 +3931,7 @@ static bool row_hidden(const struct menu_item_ex *row)
         return false;
     bit = row_bit(ctx_kind, row);
 
-    return bit >= 0 && (global_settings.context_hidden[ctx_kind] & (1u << bit));
+    return bit >= 0 && layout_hidden(&kinds[ctx_kind].layout, bit);
 }
 
 static bool row_hideable(const struct menu_item_ex *row)
@@ -3928,9 +3942,7 @@ static bool row_hideable(const struct menu_item_ex *row)
 /* Only ever called for a row row_hideable() has passed */
 static void row_hide(const struct menu_item_ex *row)
 {
-    int bit = row_bit(ctx_kind, row);
-
-    global_settings.context_hidden[ctx_kind] |= 1u << bit;
+    layout_set_hidden(&kinds[ctx_kind].layout, row_bit(ctx_kind, row), true);
     settings_save();
 }
 
@@ -3953,20 +3965,22 @@ static void hiding_end(void)
     ctx_kind = -1;
 }
 
-/* config.cfg: one line per kind, its hidden rows by their English labels,
- * so that adding or moving a row does not move the others */
-static int setting_kind(void *setting)
+/* config.cfg: one line per kind, a layout (settings/menu_layout.c). A line
+ * with a capital letter or a '+' is in the form written before rows had keys:
+ * the hidden rows' English labels, '+' for one shown against its default. It
+ * is read as such, and written back with keys. */
+static const struct menu_layout *setting_layout(void *setting)
 {
-    return (uint32_t *)setting - global_settings.context_hidden;
+    return &kinds[(struct layout_state *)setting
+                  - global_settings.context_layout].layout;
 }
 
-void context_hidden_load_from_cfg(void *setting, char *value)
+static void load_labels(const struct menu_layout *l, char *value)
 {
-    int kind = setting_kind(setting);
-    uint32_t mask = default_mask(kind);
-    char *save, *name = strtok_r(value, ",", &save);
+    char *save, *name;
 
-    while (name)
+    for (name = strtok_r(value, ",", &save); name;
+         name = strtok_r(NULL, ",", &save))
     {
         bool shown;
 
@@ -3974,50 +3988,43 @@ void context_hidden_load_from_cfg(void *setting, char *value)
         shown = (*name == '+');
         if (shown)
             name++;
-        for (int i = 0; i < kinds[kind].count; i++)
-        {
-            if (strcasecmp(name, lang_id_to_english(kinds[kind].rows[i])))
-                continue;
-            if (shown)
-                mask &= ~(1u << i);
-            else
-                mask |= 1u << i;
-        }
-        name = strtok_r(NULL, ",", &save);
+        for (int i = 0; i < l->count; i++)
+            if (!strcasecmp(name, lang_id_to_english(l->rows[i].lang_id)))
+                layout_set_hidden(l, i, !shown);
     }
-    *(uint32_t *)setting = mask;
+}
+
+void context_hidden_load_from_cfg(void *setting, char *value)
+{
+    const struct menu_layout *l = setting_layout(setting);
+
+    for (const char *c = value; *c; c++)
+    {
+        if (*c == '+' || isupper((unsigned char)*c))
+        {
+            layout_reset(l);
+            load_labels(l, value);
+            return;
+        }
+    }
+    layout_parse(l, value);
 }
 
 char *context_hidden_write_to_cfg(void *setting, char *buf, int buf_len)
 {
-    int kind = setting_kind(setting);
-    uint32_t mask = *(uint32_t *)setting;
-    uint32_t def = default_mask(kind);
-    int len = 0;
-
-    buf[0] = '\0';
-    for (int i = 0; i < kinds[kind].count && len < buf_len; i++)
-    {
-        uint32_t bit = 1u << i;
-
-        if ((mask & bit) != (def & bit))
-            len += snprintf(buf + len, buf_len - len, "%s%s%s",
-                            len ? ", " : "", (mask & bit) ? "" : "+",
-                            lang_id_to_english(kinds[kind].rows[i]));
-    }
-    return buf;
+    return layout_format(setting_layout(setting), buf, buf_len);
 }
 
 bool context_hidden_is_changed(void *setting, void *defaultval)
 {
     (void)defaultval;
-    return *(uint32_t *)setting != default_mask(setting_kind(setting));
+    return !layout_is_default(setting_layout(setting));
 }
 
 void context_hidden_set_default(void *setting, void *defaultval)
 {
     (void)defaultval;
-    *(uint32_t *)setting = default_mask(setting_kind(setting));
+    layout_reset(setting_layout(setting));
 }
 
 

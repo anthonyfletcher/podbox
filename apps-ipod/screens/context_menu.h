@@ -133,13 +133,13 @@ enum context_menu_kind {
 /* Whether the row labelled 'lang_id' is hidden from 'kind's menu */
 bool context_menu_row_hidden(int kind, int lang_id);
 
-/* For the screen that turns rows back on: a kind's name, and the labels of
- * the rows it can hide, in order -- row i is bit i of
- * global_settings.context_hidden[kind]. */
+/* For the screen that turns rows back on: a kind's name, and its layout,
+ * the rows it can hide */
+struct menu_layout;
 int context_menu_kind_label(int kind);
-int context_menu_kind_rows(int kind, const short **rows);
+const struct menu_layout *context_menu_kind_layout(int kind);
 
-/* config.cfg handlers for global_settings.context_hidden[] */
+/* config.cfg handlers for global_settings.context_layout[] */
 void context_hidden_load_from_cfg(void *setting, char *value);
 char *context_hidden_write_to_cfg(void *setting, char *buf, int buf_len);
 bool context_hidden_is_changed(void *setting, void *defaultval);
