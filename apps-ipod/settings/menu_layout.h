@@ -81,16 +81,28 @@ int layout_editor(const struct menu_layout *l, const char *title,
                   bool (*row_offered)(int row));
 
 /* Hold Select on a layout's row where the menu is shown: Move (if the menu
- * moves) and Hide (unless the row must stay). Hide is saved at once; Move
+ * moves) and Hide (unless the row must stay), then 'more_lang' if it is not
+ * -1 -- the row's own choice, such as Explain. Hide is saved at once; Move
  * starts a carry from list position 'pos'. */
 enum { LAYOUT_HOLD_NONE, LAYOUT_HOLD_HIDDEN, LAYOUT_HOLD_MOVE,
-       LAYOUT_HOLD_USB };
+       LAYOUT_HOLD_MORE, LAYOUT_HOLD_USB };
 struct gui_synclist;
 int layout_hold(const struct menu_layout *l, int row, int pos,
-                struct gui_synclist *lists);
+                struct gui_synclist *lists, int more_lang);
+/* A carry of row 'row', at list position 'pos', started from a hold menu of
+ * the list's own */
+void layout_carry_begin(const struct menu_layout *l, int row, int pos,
+                        struct gui_synclist *lists);
 
-/* The layout whose row is being carried, or NULL */
+/* The layout of a static menu (MAKE_MENU) whose rows are laid out by one --
+ * row i being its submenus[i] -- or NULL */
+struct menu_item_ex;
+const struct menu_layout *menu_layout_of(const struct menu_item_ex *menu);
+
+/* The layout whose row is being carried, or NULL; and the row carried last,
+ * which a list keeps its cursor on */
 const struct menu_layout *layout_carried(void);
+int layout_carry_row(void);
 /* For a simplelist's action callback while a row of it is carried: wheel
  * steps move the row past its neighbour, OK keeps the order (and saves it),
  * anything else puts it back. 'row_at' gives the layout row at a list

@@ -265,6 +265,11 @@ const struct menu_layout *layout_carried(void)
     return carry;
 }
 
+int layout_carry_row(void)
+{
+    return carry_row;
+}
+
 static int position_of(const struct menu_layout *l, int row)
 {
     for (int i = 0; i < l->count; i++)
@@ -305,40 +310,78 @@ static int choose(const struct menu_item_ex *menu, int first)
 }
 
 int layout_hold(const struct menu_layout *l, int row, int pos,
-                struct gui_synclist *lists)
+                struct gui_synclist *lists, int more_lang)
 {
-    MENUITEM_STRINGLIST(move_hide, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
-                        ID2P(LANG_MOVE), ID2P(LANG_HIDE));
-    MENUITEM_STRINGLIST(move_only, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
-                        ID2P(LANG_MOVE));
-    MENUITEM_STRINGLIST(hide_only, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
-                        ID2P(LANG_HIDE));
-    bool may_hide = !(l->rows[row].flags & LAYOUT_KEEP);
-    int ret;
+    static const struct menu_callback_with_desc title = {
+        NULL, ID2P(LANG_ONPLAY_MENU_TITLE), Icon_NOICON,
+    };
+    const char *strings[3];
+    int choices[3], n = 0, ret;
+    struct menu_item_ex menu;
 
-    if (l->may_move && may_hide)
-        ret = choose(&move_hide, 0);
-    else if (l->may_move)
-        ret = choose(&move_only, 0);
-    else if (may_hide)
-        ret = choose(&hide_only, 1);
-    else
+    if (l->may_move)
+    {
+        strings[n] = ID2P(LANG_MOVE);
+        choices[n++] = LAYOUT_HOLD_MOVE;
+    }
+    if (!(l->rows[row].flags & LAYOUT_KEEP))
+    {
+        strings[n] = ID2P(LANG_HIDE);
+        choices[n++] = LAYOUT_HOLD_HIDDEN;
+    }
+    if (more_lang >= 0)
+    {
+        strings[n] = ID2P(more_lang);
+        choices[n++] = LAYOUT_HOLD_MORE;
+    }
+    if (n == 0)
         return LAYOUT_HOLD_NONE;
+
+    menu.flags = MT_RETURN_ID | MENU_HAS_DESC | MENU_ITEM_COUNT(n);
+    menu.strings = strings;
+    menu.callback_and_desc = &title;
+    ret = do_menu(&menu, NULL, NULL, false);
 
     if (ret == MENU_ATTACHED_USB)
         return LAYOUT_HOLD_USB;
-    if (ret == 0)
-    {
+    if (ret < 0 || ret >= n)
+        return LAYOUT_HOLD_NONE;
+    if (choices[ret] == LAYOUT_HOLD_MOVE)
         carry_start(l, row, pos, lists);
-        return LAYOUT_HOLD_MOVE;
-    }
-    if (ret == 1)
+    else if (choices[ret] == LAYOUT_HOLD_HIDDEN)
     {
         layout_set_hidden(l, row, true);
         settings_save();
-        return LAYOUT_HOLD_HIDDEN;
     }
-    return LAYOUT_HOLD_NONE;
+    return choices[ret];
+}
+
+void layout_carry_begin(const struct menu_layout *l, int row, int pos,
+                        struct gui_synclist *lists)
+{
+    carry_start(l, row, pos, lists);
+}
+
+/* ---- static menus laid out by a layout --------------------------------- */
+
+extern const struct menu_item_ex info_menu, moods_menu, journeys_menu;
+extern const struct menu_layout system_layout, moods_layout, journeys_layout;
+
+static const struct {
+    const struct menu_item_ex *menu;
+    const struct menu_layout *layout;
+} laid_out[] = {
+    { &info_menu,     &system_layout },
+    { &moods_menu,    &moods_layout },
+    { &journeys_menu, &journeys_layout },
+};
+
+const struct menu_layout *menu_layout_of(const struct menu_item_ex *menu)
+{
+    for (size_t i = 0; i < ARRAYLEN(laid_out); i++)
+        if (laid_out[i].menu == menu)
+            return laid_out[i].layout;
+    return NULL;
 }
 
 int layout_carry_action(int action, struct gui_synclist *lists,

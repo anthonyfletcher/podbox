@@ -1460,7 +1460,7 @@ static int music_row_menu(void)
         return 0;
 
     push_current_activity(ACTIVITY_CONTEXTMENU);
-    ret = layout_hold(l, row, tc.selected_item, &browser_lists);
+    ret = layout_hold(l, row, tc.selected_item, &browser_lists, -1);
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)
         pop_current_activity();
 
@@ -1994,7 +1994,8 @@ static int dirbrowse(void)
                     if (row >= 0 && !hotkey)
                     {
                         switch (layout_hold(browser_disk_catalog_layout(), row,
-                                            tc.selected_item, &browser_lists))
+                                            tc.selected_item, &browser_lists,
+                                            -1))
                         {
                             case LAYOUT_HOLD_HIDDEN:
                                 reload_dir = true;

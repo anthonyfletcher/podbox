@@ -45,6 +45,7 @@
 #include "screens/browse/browser_disk.h"   /* playlists_layout_editor */
 #include "screens/browse/ebook_shelf.h"    /* ebook_shelf_layout_editor */
 #include "screens/browse/browser_db.h"     /* browser_db_layout_editor */
+#include "playlist/mood_screen.h"          /* moods_layout_editor */
 
 /**
 * Menu to clear the backdrop image
@@ -737,6 +738,14 @@ MENUITEM_FUNCTION_W_PARAM(audiobooks_layout_item, MENU_FUNC_CHECK_RETVAL,
 MENUITEM_FUNCTION_W_PARAM(podcasts_layout_item, MENU_FUNC_CHECK_RETVAL,
                           ID2P(LANG_PODCASTS), browser_db_layout_editor,
                           (void *)2, NULL, Icon_NOICON);
+MENUITEM_FUNCTION(moods_layout_item, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_MOODS_MENU), moods_layout_editor, NULL,
+                  Icon_NOICON);
+MENUITEM_FUNCTION(journeys_layout_item, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_JOURNEYS), journeys_layout_editor, NULL,
+                  Icon_NOICON);
+MENUITEM_FUNCTION(system_layout_item, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_SYSTEM), system_layout_editor, NULL, Icon_NOICON);
 
 /* Every menu whose rows can be hidden or moved, one editor each */
 MAKE_MENU(edit_menus_menu, ID2P(LANG_EDIT_MENUS), NULL, Icon_NOICON,
@@ -745,7 +754,10 @@ MAKE_MENU(edit_menus_menu, ID2P(LANG_EDIT_MENUS), NULL, Icon_NOICON,
             &audiobooks_layout_item,
             &podcasts_layout_item,
             &playlists_layout_item,
+            &moods_layout_item,
+            &journeys_layout_item,
             &books_layout_item,
+            &system_layout_item,
             &context_menus_menu);
 
 MENUITEM_SETTING(remember_list_positions,

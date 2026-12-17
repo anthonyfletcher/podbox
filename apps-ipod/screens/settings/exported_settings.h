@@ -84,4 +84,8 @@ void main_menu_hide_item(const struct menu_item_ex *item);
 void main_menu_place_item(const struct menu_item_ex *item,
                           const struct menu_item_ex *after);
 
+/* Edit Menus > System, and config.cfg's "system layout" (main_menu.c) */
+int system_layout_editor(void);
+LAYOUT_CFG_DECLARE(system_layout);
+
 #endif /*_EXPORTED_MENUS_H */

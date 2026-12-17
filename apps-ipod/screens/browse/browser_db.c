@@ -4116,6 +4116,26 @@ static void row_key(const char *name, char *key)
         key[0] = '?';
 }
 
+/* Row i of menu m's key, "#2" and on for a name used before it in m */
+static void menu_row_key(const struct menu_root *m, int i, char *key)
+{
+    const char *name = m->items[i]->_name;
+    int same = 0;
+
+    row_key(name, key);
+    for (int j = 0; j < i; j++)
+        if (!strcmp(m->items[j]->_name, name))
+            same++;
+    if (same)
+    {
+        char base[LAYOUT_KEY_MAX + 1];
+
+        strcpy(base, key);
+        snprintf(key, LAYOUT_KEY_MAX + 1, "%.*s#%d", LAYOUT_KEY_MAX - 3, base,
+                 same + 1);
+    }
+}
+
 static void bind_tagnavi_layout(int k, int menu_index)
 {
     struct tagnavi_layout *t = &tagnavi_layouts[k];
@@ -4126,20 +4146,8 @@ static void bind_tagnavi_layout(int k, int menu_index)
     for (int i = 0; i < n; i++)
     {
         const char *name = m->items[i]->_name;
-        int same = 0;
 
-        row_key(name, t->keys[i]);
-        for (int j = 0; j < i; j++)
-            if (!strcmp(m->items[j]->_name, name))
-                same++;
-        if (same)
-        {
-            char base[LAYOUT_KEY_MAX + 1];
-
-            strcpy(base, t->keys[i]);
-            snprintf(t->keys[i], sizeof t->keys[i], "%.*s#%d",
-                     LAYOUT_KEY_MAX - 3, base, same + 1);
-        }
+        menu_row_key(m, i, t->keys[i]);
         t->rows[i].key = t->keys[i];
         t->rows[i].lang_id = -1;
         t->rows[i].flags = 0;
@@ -4859,18 +4867,12 @@ static bool enter_artist_albums_directly(struct browser_context *c,
  * tagnavi_custom.config moves no other row's number; the slot reports no row
  * (see browser_db_get_main_menu_row()) and root_menu.c hides it.
  *
- * The passes are the point, not a tidiness. A row's position in this
- * enumeration is its *slot number*, and the slot number is what a saved
- * main-menu configuration records -- root_menu.c writes "tagnavi6" and reads
- * it back. Admitting submenu rows in menu order would renumber every slot from
- * the first submenu onwards, silently repointing saved configurations at
- * different rows -- a "tagnavi6" meaning User Rating comes back as First
- * Letter. Enumerating all the tag rows first and the submenus after leaves
- * every saved slot meaning what it did, and gives the submenus unused numbers.
- * The custom menu's rows come last for the same reason, and are numbered by
- * their place in that file, so editing it moves only its own shortcuts.
- *
- * So: only ever append a new kind of row as a later pass. */
+ * A saved main menu names each slot by its row's key
+ * (browser_db_main_menu_slot_key()), so the numbering is free to change with
+ * the file. Older builds saved the slot number itself, "tagnavi6", which is
+ * read once and written back as a key; the passes keep those numbers meaning
+ * what they did when they were saved. So: only ever append a new kind of row
+ * as a later pass. */
 static bool root_row_eligible(const struct menu_entry *item, int pass)
 {
     bool browse = item->type == menu_next && item->si.tagorder_count > 0;
@@ -4935,6 +4937,32 @@ static bool main_menu_row_owned(const struct menu_entry *item)
 {
     return item->type == menu_load && menus[item->link]
            && !strcasecmp(menus[item->link]->id, BROWSER_DB_MENU_PODCASTS);
+}
+
+bool browser_db_main_menu_slot_key(int index, char *key, size_t size)
+{
+    struct menu_root *in;
+    struct menu_entry *item = main_menu_slot(index, &in);
+    char k[LAYOUT_KEY_MAX + 1];
+    int i;
+
+    if (!item)
+        return false;
+    for (i = 0; in->items[i] != item; i++)
+        ;
+    menu_row_key(in, i, k);
+    snprintf(key, size, "%c:%s", in == parsed_root_menu() ? 't' : 'c', k);
+    return true;
+}
+
+int browser_db_main_menu_slot_of_key(const char *key)
+{
+    char k[LAYOUT_KEY_MAX + 3];
+
+    for (int n = 0; browser_db_main_menu_slot_key(n, k, sizeof k); n++)
+        if (!strcmp(k, key))
+            return n;
+    return -1;
 }
 
 bool browser_db_get_main_menu_row(int index, const unsigned char **out_name)

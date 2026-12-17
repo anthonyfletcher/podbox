@@ -32,9 +32,9 @@
 #include "playlist/stations.h"
 #include "playlist/mix_menu.h"
 
-enum { ROW_ADD, ROW_REMOVE, ROW_SAVE };
+enum { ROW_ADD, ROW_REMOVE, ROW_SAVE, ROW_MOVE, ROW_HIDE };
 
-static int rows[2];
+static int rows[4];
 
 static const char *row_name(int n, void *data, char *buf, size_t size)
 {
@@ -43,6 +43,10 @@ static const char *row_name(int n, void *data, char *buf, size_t size)
     (void)size;
     switch (rows[n])
     {
+    case ROW_MOVE:
+        return str(LANG_MOVE);
+    case ROW_HIDE:
+        return str(LANG_HIDE);
     case ROW_ADD:
         return str(LANG_ADD_AS_STATION);
     case ROW_REMOVE:
@@ -112,8 +116,23 @@ static void save(const char *name, int (*build)(void *data, uint64_t *keys),
 bool mix_menu(const char *name, int kind, uint32_t id, int vary,
               int (*build)(void *data, uint64_t *keys), void *data)
 {
+    return mix_menu_rows(name, kind, id, vary, build, data, false, NULL);
+}
+
+bool mix_menu_rows(const char *name, int kind, uint32_t id, int vary,
+                   int (*build)(void *data, uint64_t *keys), void *data,
+                   bool may_hide, int *chosen)
+{
     struct simplelist_info info;
     int n_rows = 0, on = -1, add = -1;
+
+    if (chosen)
+    {
+        *chosen = 0;
+        rows[n_rows++] = ROW_MOVE;
+        if (may_hide)
+            rows[n_rows++] = ROW_HIDE;
+    }
 
     if (kind >= 0 && stations_offered())
     {
@@ -140,6 +159,12 @@ bool mix_menu(const char *name, int kind, uint32_t id, int vary,
 
     switch (rows[info.selection])
     {
+    case ROW_MOVE:
+        *chosen = MIX_MOVE;
+        break;
+    case ROW_HIDE:
+        *chosen = MIX_HIDE;
+        break;
     case ROW_ADD:
         if (add == -2)
             splash(HZ, ID2P(LANG_STATIONS_FULL));

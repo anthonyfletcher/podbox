@@ -906,6 +906,11 @@ struct user_settings
     struct layout_state music_layout;
     struct layout_state audiobooks_layout;
     struct layout_state podcasts_layout;
+    /* System's rows, and Playlists > Moods' and Journeys' (main_menu.c,
+     * playlist/mood_screen.c) */
+    struct layout_state system_layout;
+    struct layout_state moods_layout;
+    struct layout_state journeys_layout;
     /* DB_SORT_ALBUMS_*: how the database browser orders its album lists. The
      * year and artist come from the summary index, not the database. Separate
      * from the carousel's own sort, which offers the same choices. */

@@ -32893,3 +32893,17 @@
     *: "Edit menus"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_MOODS_MENU
+  desc: in Settings > Appearance > Menus > Edit Menus: the editor of Playlists > Moods' rows
+  user: core
+  <source>
+    *: "Moods Menu"
+  </source>
+  <dest>
+    *: "Moods Menu"
+  </dest>
+  <voice>
+    *: "Moods menu"
+  </voice>
+</phrase>

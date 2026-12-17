@@ -138,6 +138,12 @@ void menu_set_pending_top_item(int item);
  * the setting is off or the menu has not been opened since power-on. */
 bool menu_recall(const struct menu_item_ex *menu, int *selected);
 
+/* For a static menu laid out by a layout whose own callback takes the hold:
+ * the row (index in its submenus) the cursor is on, and a word that it has
+ * turned one off, so the list is built again */
+int menu_selected_row(struct gui_synclist *lists);
+void menu_rows_changed(void);
+
 /* Rows its owner lets be hidden from a context menu -- a menu flagged
  * MENU_EXITAFTERTHISMENU, and no other. Installed while the owner's menu is
  * up, NULL otherwise. A hidden row is left out of the list; a row that can be

@@ -345,6 +345,12 @@ bool browser_db_enter_main_menu_row_on_next_load(int index);
 void browser_db_enter_menu_on_next_load(const char *menu_id);
 void browser_db_enter_menu_row_on_next_load(const char *menu_id,
                                             const char *label);
+/* A main menu slot's name in config.cfg: "t:" and the row's key for one of
+ * Music's own rows, "c:" for one of the custom menu's. False past the last
+ * slot, or before the menus are parsed. And the slot a name is, or -1. */
+bool browser_db_main_menu_slot_key(int index, char *key, size_t size);
+int browser_db_main_menu_slot_of_key(const char *key);
+
 /* Music, Audiobooks and Podcasts are layouts (settings/menu_layout.c): the
  * layout of the menu list c shows, or NULL for any other list, and the row of
  * it at list position 'pos', or -1 */

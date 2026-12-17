@@ -1484,6 +1484,26 @@ static void root_menu_place_unlisted(void)
         root_menu_place(idx, -1);
 }
 
+/* A Music row on the main menu is saved by its name, as tagnavi.config writes
+ * it: "t:" and its key for one of Music's own rows, "c:" for one of the custom
+ * menu's (browser_db_main_menu_slot_key()). Editing the file then leaves the
+ * other rows alone. config.cfg is read before the file is parsed, so a name
+ * read then is kept here with where it stood, and placed by
+ * root_menu_fixup_tagnavi_slots(). "tagnavi<n>", the slot number older builds
+ * saved, is still read, and written back as a name. */
+#define SLOT_KEY_MAX (LAYOUT_KEY_MAX + 3)
+static struct {
+    char key[SLOT_KEY_MAX];
+    bool off;
+    uint8_t at;                 /* how many rows that are on stood before it */
+} pending_slots[TAGNAVI_MAIN_MENU_SLOTS];
+static unsigned pending_slot_count;
+
+static bool is_slot_key(const char *key)
+{
+    return (key[0] == 't' || key[0] == 'c') && key[1] == ':';
+}
+
 /* settings_load() reads the saved order before browser_db_init() has parsed
  * tagnavi.config, so root_menu_load_from_cfg() cannot tell which tagnavi
  * slots are backed by a row and keeps every one the order names, in place.
@@ -1494,7 +1514,46 @@ static void root_menu_place_unlisted(void)
 static void root_menu_fixup_tagnavi_slots(void)
 {
     unsigned count = MENU_GET_COUNT(root_menu_.flags);
-    unsigned i, out = 0;
+    unsigned i, out = 0, placed = 0;
+
+    /* The rows saved by name, now that the names have slots: each where it
+     * stood, counting those already put back before it */
+    for (i = 0; i < pending_slot_count; i++)
+    {
+        int slot = browser_db_main_menu_slot_of_key(pending_slots[i].key);
+        int idx = MAX_MENU_ITEMS - TAGNAVI_MAIN_MENU_SLOTS + slot;
+        const struct menu_item_ex *item;
+        unsigned at = pending_slots[i].at + placed;
+
+        if (slot < 0 || slot >= TAGNAVI_MAIN_MENU_SLOTS)
+            continue;
+        item = menu_table[idx].item;
+        if (root_menu_find(item, count) < count
+            || root_menu_off_find(item) >= 0)
+            continue;
+        if (at > count)
+            at = count;
+        if (pending_slots[i].off)
+        {
+            if (root_menu_off_count < MAX_MENU_ITEMS)
+            {
+                root_menu_off[root_menu_off_count].idx = idx;
+                root_menu_off[root_menu_off_count].after = at;
+                root_menu_off_count++;
+            }
+        }
+        else if (count < MAX_MENU_ITEMS)
+        {
+            memmove(&root_menu__[at + 1], &root_menu__[at],
+                    (count - at) * sizeof(root_menu__[0]));
+            root_menu__[at] = (struct menu_item_ex *)item;
+            root_menu_off_shift(at, 1);
+            count++;
+            placed++;
+        }
+    }
+    pending_slot_count = 0;
+    root_menu_set_count(count);
 
     for (i = 0; i < count; i++)
     {
@@ -1647,13 +1706,20 @@ struct menu_table *root_menu_get_options(int *nb_options)
     return shown;
 }
 
-/* The menu_table[] index a config token names, or -1. Tagnavi slots match
- * whether or not tagnavi.config has been parsed yet: see
+/* The menu_table[] index a config token names, or -1. Tagnavi slots by number
+ * match whether or not tagnavi.config has been parsed yet: see
  * root_menu_fixup_tagnavi_slots(). Anything else unmatched is a key from an
  * older build, or a typo, and is dropped. */
 static int menu_table_index_of_key(const char *key)
 {
     int i;
+
+    if (is_slot_key(key))
+    {
+        i = browser_db_main_menu_slot_of_key(key);
+        return i >= 0 && i < TAGNAVI_MAIN_MENU_SLOTS
+               ? (int)MAX_MENU_ITEMS - TAGNAVI_MAIN_MENU_SLOTS + i : -1;
+    }
 
     for (i = 0; i < root_menu_active_count(); i++)
         if (!strcmp(key, menu_table[i].string))
@@ -1676,6 +1742,7 @@ void root_menu_load_from_cfg(void* setting, char *value)
         return;
     }
     root_menu_off_count = 0;
+    pending_slot_count = 0;
     root_menu_.flags = MENU_HAS_DESC | MT_MENU;
     root_menu_.submenus = (const struct menu_item_ex **)&root_menu__;
     root_menu_.callback_and_desc = &root_menu_desc;
@@ -1690,8 +1757,24 @@ void root_menu_load_from_cfg(void* setting, char *value)
             next++;
         }
         start = skip_whitespace(start);
-        if ((end = strchr(start, ' ')))
-            *end = '\0';
+        /* Trailing spaces only: a row's name can have them inside */
+        for (end = start + strlen(start); end > start && end[-1] == ' '; end--)
+            ;
+        *end = '\0';
+        if (is_slot_key(start + (*start == '!')) && !browser_db_ready())
+        {
+            if (pending_slot_count < ARRAYLEN(pending_slots))
+            {
+                bool off = *start == '!';
+
+                strmemccpy(pending_slots[pending_slot_count].key, start + off,
+                           SLOT_KEY_MAX);
+                pending_slots[pending_slot_count].off = off;
+                pending_slots[pending_slot_count].at = menu_item_count;
+                pending_slot_count++;
+            }
+            continue;
+        }
         if (*start == '!')
         {
             int off = menu_table_index_of_key(start + 1);
@@ -1751,11 +1834,18 @@ void root_menu_load_from_cfg(void* setting, char *value)
     *(bool*)setting = true;
 }
 
-/* One key of "root menu order", '!' before it for an item turned off */
+/* One key of "root menu order", '!' before it for an item turned off. A
+ * Music row by its name, once tagnavi.config is parsed. */
 static int write_key(char *buf, int buf_len, bool off, int idx)
 {
-    int written = snprintf(buf, buf_len, "%s%s, ", off ? "!" : "",
-                           menu_table[idx].string);
+    char name[SLOT_KEY_MAX];
+    int slot = idx - (MAX_MENU_ITEMS - TAGNAVI_MAIN_MENU_SLOTS);
+    const char *key = menu_table[idx].string;
+    int written;
+
+    if (slot >= 0 && browser_db_main_menu_slot_key(slot, name, sizeof name))
+        key = name;
+    written = snprintf(buf, buf_len, "%s%s, ", off ? "!" : "", key);
 
     return written >= buf_len ? buf_len - 1 : written;
 }
@@ -1859,6 +1949,18 @@ char* root_menu_write_to_cfg(void* setting, char*buf, int buf_len)
             && auto_absent(&podcasts_item, count))
             write_shown(&buf, &buf_len, &podcasts_item);
     }
+    /* Rows saved by name and not placed yet, because tagnavi.config is not
+     * parsed: kept, at the end rather than lost */
+    for (i = 0; i < pending_slot_count && buf_len > 0; i++)
+    {
+        written = snprintf(buf, buf_len, "%s%s, ",
+                           pending_slots[i].off ? "!" : "",
+                           pending_slots[i].key);
+        written = written >= (unsigned)buf_len ? (unsigned)buf_len - 1
+                                               : written;
+        buf_len -= written;
+        buf += written;
+    }
     return buf;
 }
 
@@ -1869,6 +1971,7 @@ void root_menu_set_default(void* setting, void* defaultval)
     int tagnavi_start = MAX_MENU_ITEMS - TAGNAVI_MAIN_MENU_SLOTS;
     unsigned out = 0;
     (void)defaultval;
+    pending_slot_count = 0;
 
     root_menu_.flags = MENU_HAS_DESC | MT_MENU;
     root_menu_.submenus = (const struct menu_item_ex **)&root_menu__;

@@ -490,6 +490,60 @@ void menu_set_row_hiding(const struct menu_row_hiding *hiding)
     row_hiding = hiding;
 }
 
+/* While a row of a menu laid out by a layout is moved or hidden: the
+   do_menu() whose list it is, to build again. Pointed at it again after
+   anything that may run a do_menu() of its own -- a hold menu -- which
+   points them at itself and returns. */
+static const struct menu_item_ex *rows_menu;
+static struct gui_synclist *rows_lists;
+static struct viewport *rows_vps;
+static char *rows_buf;
+static size_t rows_buf_sz;
+static bool rows_stale;
+
+static int init_menu_lists(const struct menu_item_ex *menu,
+                     struct gui_synclist *lists, int selected, bool callback,
+                     struct viewport parent[NB_SCREENS], char* buf, size_t buf_sz);
+
+static int menu_row_at(int pos)
+{
+    return pos >= 0 && pos < current_subitems_count ? current_subitems[pos]
+                                                    : -1;
+}
+
+/* Built again, the cursor on 'row' (an index in its submenus) */
+static void menu_rows_rebuild_at(int row)
+{
+    init_menu_lists(rows_menu, rows_lists, row, false, rows_vps, rows_buf,
+                    rows_buf_sz);
+    if (layout_carried())
+        gui_synclist_set_title(rows_lists, str(LANG_MOVE), Icon_NOICON);
+}
+
+/* During a carry: on the carried row, wherever it now stands */
+static void menu_rows_rebuild(void)
+{
+    menu_rows_rebuild_at(layout_carry_row());
+}
+
+/* The row the cursor goes to when the one at 'pos' is turned off */
+static int menu_row_beside(int pos)
+{
+    int row = menu_row_at(pos + 1);
+
+    return row >= 0 ? row : menu_row_at(pos - 1);
+}
+
+int menu_selected_row(struct gui_synclist *lists)
+{
+    return menu_row_at(gui_synclist_get_sel_pos(lists));
+}
+
+void menu_rows_changed(void)
+{
+    rows_stale = true;
+}
+
 /* The root menu row being moved */
 static const struct menu_item_ex *carried;
 static void (*carry_dropped)(const struct menu_item_ex *item);
@@ -546,8 +600,18 @@ static int init_menu_lists(const struct menu_item_ex *menu,
     if (type == MT_RETURN_ID)
         get_menu_callback(menu, &menu_callback);
 
-    for (i=0; i<count; i++)
+    /* A static menu laid out by a layout lists its rows in the layout's
+       order, without those turned off */
+    const struct menu_layout *layout =
+        type == MT_MENU ? menu_layout_of(menu) : NULL;
+
+    if (layout && layout->count != count)
+        layout = NULL;
+    for (int pos=0; pos<count; pos++)
     {
+        i = layout ? layout_row_at(layout, pos) : pos;
+        if (layout && layout_hidden(layout, i))
+            continue;
         if (type != MT_RETURN_ID)
         {
             /* A string list indexes by position and holds no items, so there
@@ -822,8 +886,37 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
         /* query audio status to see if it changed */
         redraw_lists = query_audio_status(&old_audio_status);
 
+        /* A row of a menu laid out by a layout being carried. Before the
+           menu's own callback, which may claim a hold for a menu of its own */
+#define ROWS_HERE() (rows_menu = menu, rows_lists = &lists, rows_vps = vps, \
+                     rows_buf = buf, rows_buf_sz = sizeof buf)
+        ROWS_HERE();
+        if (UNLIKELY(layout_carried())
+            && layout_carried() == menu_layout_of(menu))
+        {
+            if (action == ACTION_STD_PREV || action == ACTION_STD_PREVREPEAT
+                || action == ACTION_STD_NEXT
+                || action == ACTION_STD_NEXTREPEAT)
+                gui_synclist_do_button(&lists, &action);
+            action = layout_carry_action(action, &lists, menu_row_at,
+                                         menu_rows_rebuild);
+            if (action == ACTION_REDRAW)
+            {
+                gui_synclist_draw(&lists);
+                continue;
+            }
+        }
 
         int new_action = menu_callback(action, menu, &lists);
+        /* The callback turned a row off */
+        if (rows_stale)
+        {
+            rows_stale = false;
+            ROWS_HERE();
+            menu_rows_rebuild_at(
+                menu_row_beside(gui_synclist_get_sel_pos(&lists)));
+            redraw_lists = true;
+        }
         if (new_action == ACTION_EXIT_AFTER_THIS_MENUITEM)
             ret = MENU_SELECTED_EXIT; /* exit after return from selection */
         else if (new_action == ACTION_REDRAW)
@@ -916,6 +1009,42 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
             {
                 ret = GO_TO_ROOTITEM_CONTEXT;
                 done = true;
+            }
+            /* A row of a menu laid out by a layout: moved or hidden, and
+               explained if it has an explanation */
+            else if (!in_stringlist && menu_layout_of(menu)
+                     && menu_row_at(gui_synclist_get_sel_pos(&lists)) >= 0)
+            {
+                int pos = gui_synclist_get_sel_pos(&lists);
+                int row = menu_row_at(pos);
+                int beside = menu_row_beside(pos);
+                const struct menu_item_ex *item = menu->submenus[row];
+                int itype = item->flags & MENU_TYPE_MASK;
+                bool explain = (itype == MT_FUNCTION_CALL
+                                || itype == MT_FUNCTION_CALL_W_PARAM)
+                               && (item->flags & MENU_HAS_DESC);
+                int held = layout_hold(menu_layout_of(menu), row, pos, &lists,
+                                       explain ? LANG_EXPLAIN : -1);
+
+                /* The hold menu's own do_menu() wrote over the row mapping:
+                   built again, on the row, or beside it if it went */
+                ROWS_HERE();
+                menu_rows_rebuild_at(held == LAYOUT_HOLD_HIDDEN ? beside : row);
+                switch (held)
+                {
+                    case LAYOUT_HOLD_MORE:
+                        if (explain_action(item->callback_and_desc->desc))
+                        {
+                            ret = GO_TO_ROOT;
+                            done = true;
+                        }
+                        break;
+                    case LAYOUT_HOLD_USB:
+                        ret = MENU_ATTACHED_USB;
+                        done = true;
+                        break;
+                }
+                redraw_lists = true;
             }
             else if (!in_stringlist)
             {

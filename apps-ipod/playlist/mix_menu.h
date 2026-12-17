@@ -19,5 +19,12 @@
  * below for none. True when USB took over. */
 bool mix_menu(const char *name, int kind, uint32_t id, int vary,
               int (*build)(void *data, uint64_t *keys), void *data);
+/* The same, for a row of a menu laid out by a layout: Move and Hide first
+ * (Hide only if 'may_hide'), *chosen set to MIX_MOVE or MIX_HIDE when one of
+ * those is picked, else 0. Moving and hiding are the caller's. */
+enum { MIX_MOVE = 1, MIX_HIDE };
+bool mix_menu_rows(const char *name, int kind, uint32_t id, int vary,
+                   int (*build)(void *data, uint64_t *keys), void *data,
+                   bool may_hide, int *chosen);
 
 #endif /* _MIX_MENU_H */

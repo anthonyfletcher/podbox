@@ -18,4 +18,11 @@ int mood_screen_pick(bool journey);
  * between. False past the last. */
 bool mood_screen_journey(int n, int *lang, int *from, int *to);
 
+/* Edit Menus > Moods and Journeys, and config.cfg's "moods layout" and
+ * "journeys layout" */
+int moods_layout_editor(void);
+int journeys_layout_editor(void);
+LAYOUT_CFG_DECLARE(moods_layout);
+LAYOUT_CFG_DECLARE(journeys_layout);
+
 #endif /* _MOOD_SCREEN_H */

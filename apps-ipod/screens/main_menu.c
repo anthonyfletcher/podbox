@@ -185,6 +185,30 @@ MAKE_MENU(info_menu, ID2P(LANG_SYSTEM), 0, Icon_System_menu,
           &show_credits_item, &bg_task_info, &show_license_item,
           &debug_menu_item);
 
+/* System's rows as a layout (settings/menu_layout.c), in info_menu's order:
+ * which are shown, and in what order. About stays. */
+static const struct layout_row system_rows[] = {
+    { LAYOUT_KEY("about"),      LANG_ABOUT,         LAYOUT_KEEP },
+    { LAYOUT_KEY("info"),       LANG_ROCKBOX_INFO,  0 },
+    { LAYOUT_KEY("signalpath"), LANG_SIGNAL_PATH,   0 },
+    { LAYOUT_KEY("credits"),    LANG_CREDITS,       0 },
+    { LAYOUT_KEY("bgtasks"),    LANG_BG_TASK_INFO,  0 },
+    { LAYOUT_KEY("license"),    LANG_LICENSE,       0 },
+    { LAYOUT_KEY("debug"),      LANG_DEBUG,         0 },
+};
+
+const struct menu_layout system_layout = {
+    system_rows, ARRAYLEN(system_rows), true, &global_settings.system_layout,
+    NULL, 0,
+};
+
+LAYOUT_CFG_HANDLERS(system_layout, system_layout)
+
+int system_layout_editor(void)
+{
+    return layout_editor(&system_layout, str(LANG_SYSTEM), NULL, NULL);
+}
+
 MENUITEM_FUNCTION(main_menu_config_item, 0, ID2P(LANG_MAIN_MENU_SETTINGS),
                   main_menu_config, NULL, Icon_NOICON);
 

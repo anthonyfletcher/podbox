@@ -769,7 +769,7 @@ static int action_cb(int action, struct gui_synclist *lists)
     /* A top row: moved or hidden, as a menu row is */
     if (n < top_rows())
     {
-        switch (layout_hold(&books_layout, top_kinds[n], n, lists))
+        switch (layout_hold(&books_layout, top_kinds[n], n, lists, -1))
         {
             case LAYOUT_HOLD_HIDDEN:
                 build_top();
