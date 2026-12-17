@@ -252,13 +252,12 @@ void layout_unbind(struct menu_layout *l)
 
 /* ---- moving a row ------------------------------------------------------ */
 
-/* The carry is one at a time, whichever list it is in. The title says what
- * the wheel does meanwhile. */
+/* The carry is one at a time, whichever list it is in. The list keeps its
+ * title, as the main menu's does when a row is moved: a theme can choose how
+ * a list's rows look by its title. */
 static const struct menu_layout *carry;
 static struct layout_state carry_was;
 static int carry_row, carry_pos, carry_from;
-static const char *carry_title;
-static enum themable_icons carry_icon;
 
 const struct menu_layout *layout_carried(void)
 {
@@ -278,25 +277,20 @@ static int position_of(const struct menu_layout *l, int row)
     return 0;
 }
 
-static void carry_start(const struct menu_layout *l, int row, int pos,
-                        struct gui_synclist *lists)
+static void carry_start(const struct menu_layout *l, int row, int pos)
 {
     carry = l;
     carry_was = *l->state;
     carry_row = row;
     carry_pos = carry_from = pos;
-    carry_title = lists->title;
-    carry_icon = lists->title_icon;
-    gui_synclist_set_title(lists, str(LANG_MOVE), Icon_NOICON);
 }
 
-static void carry_end(bool keep, struct gui_synclist *lists)
+static void carry_end(bool keep)
 {
     if (!keep)
         *carry->state = carry_was;
     else if (memcmp(&carry_was, carry->state, sizeof carry_was))
         settings_save();
-    gui_synclist_set_title(lists, carry_title, carry_icon);
     carry = NULL;
 }
 
@@ -319,6 +313,7 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
     int choices[3], n = 0, ret;
     struct menu_item_ex menu;
 
+    (void)lists;
     if (l->may_move)
     {
         strings[n] = ID2P(LANG_MOVE);
@@ -347,7 +342,7 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
     if (ret < 0 || ret >= n)
         return LAYOUT_HOLD_NONE;
     if (choices[ret] == LAYOUT_HOLD_MOVE)
-        carry_start(l, row, pos, lists);
+        carry_start(l, row, pos);
     else if (choices[ret] == LAYOUT_HOLD_HIDDEN)
     {
         layout_set_hidden(l, row, true);
@@ -359,7 +354,8 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
 void layout_carry_begin(const struct menu_layout *l, int row, int pos,
                         struct gui_synclist *lists)
 {
-    carry_start(l, row, pos, lists);
+    (void)lists;
+    carry_start(l, row, pos);
 }
 
 /* ---- static menus laid out by a layout --------------------------------- */
@@ -395,14 +391,14 @@ int layout_carry_action(int action, struct gui_synclist *lists,
     {
         if (action == SYS_USB_CONNECTED)
         {
-            carry_end(false, lists);
+            carry_end(false);
             rebuild();
         }
         return action;
     }
     if (action == ACTION_STD_OK)
     {
-        carry_end(true, lists);
+        carry_end(true);
         rebuild();
         return ACTION_REDRAW;
     }
@@ -441,7 +437,7 @@ int layout_carry_action(int action, struct gui_synclist *lists,
     }
     /* Anything else puts the row back where it was; CANCEL and MENU only
      * that, the rest then go on as usual */
-    carry_end(false, lists);
+    carry_end(false);
     rebuild();
     gui_synclist_select_item(lists, carry_from);
     if (action == ACTION_STD_CANCEL || action == ACTION_STD_MENU)
@@ -529,7 +525,7 @@ static int ed_action(int action, struct gui_synclist *lists)
         if (ret == 0 && sel >= 0 && sel < ed_count)
         {
             gui_synclist_set_title(lists, lists->title, lists->title_icon);
-            carry_start(ed, ed_rows[sel], sel, lists);
+            carry_start(ed, ed_rows[sel], sel);
             return ACTION_REDRAW;
         }
         if (ret == 1 && yesno_pop_confirm(ID2P(LANG_RESET_LAYOUT)))

@@ -516,8 +516,6 @@ static void menu_rows_rebuild_at(int row)
 {
     init_menu_lists(rows_menu, rows_lists, row, false, rows_vps, rows_buf,
                     rows_buf_sz);
-    if (layout_carried())
-        gui_synclist_set_title(rows_lists, str(LANG_MOVE), Icon_NOICON);
 }
 
 /* During a carry: on the carried row, wherever it now stands */
