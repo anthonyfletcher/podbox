@@ -5626,11 +5626,11 @@ int browser_db_enter(struct browser_context* c, bool is_visible)
     if (seek == -1) /* <Random> menu item was selected */
     {
         is_random_item = true;
-        if(c->filesindir<=c->special_entry_count) /* Menu contains only special entries */
+        if(c->filesindir<=head_rows) /* Menu contains only special entries */
             return 0;
         srand(current_tick);
-        int random_item = c->special_entry_count +
-                          (rand() % (c->filesindir - c->special_entry_count));
+        int random_item = head_rows +
+                          (rand() % (c->filesindir - head_rows));
         dptr = browser_db_get_entry(c, random_item);
         /* NULL when the entry had to be read and the search was refused,
          * as it is while the database is being committed */
@@ -7122,13 +7122,15 @@ static int browser_db_play_folder(struct browser_context* c)
      * rows (<Random> on a track list). insert_all_playlist() drops those --
      * their extraseek doesn't resolve to a track -- so playlist position is the
      * display index less the special rows, and the same correction applies to
-     * the track count used for the rescale below. */
-    int start_index = c->selected_item - c->special_entry_count;
+     * the track count used for the rescale below. head_rows, not
+     * special_entry_count: on a long list loaded a page at a time, a page
+     * after the first holds none of them. */
+    int start_index = c->selected_item - head_rows;
     if (start_index < 0)
         start_index = 0;
     /* insert_all_playlist() turns a newest-first show round */
     else if (browser_db_counts_down(c))
-        start_index = c->filesindir - c->special_entry_count - 1 - start_index;
+        start_index = c->filesindir - head_rows - 1 - start_index;
     long album_seek, artist_seek;
     /* A book plays in order whatever Shuffle says */
     bool book = browser_db_is_spoken_list(c)
@@ -7175,7 +7177,7 @@ static int browser_db_play_folder(struct browser_context* c)
         }
     }
 
-    int n = c->filesindir - c->special_entry_count;
+    int n = c->filesindir - head_rows;
     bool has_playlist_been_randomized = n > playlist_get_current()->max_playlist_size;
     if (has_playlist_been_randomized)
     {
