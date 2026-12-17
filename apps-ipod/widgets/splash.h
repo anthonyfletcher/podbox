@@ -53,6 +53,12 @@ extern void splash_progress_set_silent(bool silent);
  */
 extern void splash_progress(int current, int total, const char *fmt, ...) ATTRIBUTE_PRINTF(3, 4);
 
+/* The meter as a level rather than as work going on: drawn every call and
+ * never said aloud, so call it when the level changes. A total of 0 leaves
+ * the meter off and the box as splashf()'s. */
+extern void splash_meter(int current, int total, const char *fmt, ...)
+    ATTRIBUTE_PRINTF(3, 4);
+
 /* The same meter drawn into `area`, as splashf_in() draws its box: not sent
  * to the screen, nor said aloud, and drawn every call */
 extern void splash_progress_in(struct viewport *area, int current, int total,

@@ -7,7 +7,8 @@
  * The USB connection screen shown while the device is mounted: the theme's
  * "usb image" with the message under it, or without one a plain message box
  * over whatever was on screen; plus HID keypad handling, and the wheel as
- * volume while the player is a sound card, with a bar showing it.
+ * volume while the player is a sound card, with a meter in the message
+ * showing it.
  *
  * The skin never draws this screen. See usb_screen_fix_viewports().
  ****************************************************************************/
@@ -27,7 +28,7 @@
 #include "system/appevents.h"
 #include "usb_screen.h"
 #include "draw/viewport.h"
-#include "draw/scrollbar.h"
+#include "draw/progress_bar.h"
 #include "draw/transition.h"
 #include "skin/skin_engine.h"   /* skin_inhibit_flush, skin_flush_dirty */
 #include "playlist/playlist.h"
@@ -73,54 +74,45 @@ void usb_screen_image_init(void)
 }
 
 #ifdef USB_ENABLE_AUDIO
-/* While the computer has the sound card's stream open, a bar near the foot
- * of the screen shows the volume, empty while it is muted. Polled from the
+/* While the computer has the sound card's stream open, a meter at the foot
+ * of the message shows the volume, empty while it is muted. Polled from the
  * event loop, so a change made on the computer shows within half a second. */
-#define VOLUME_NONE  INT_MIN        /* no bar on screen */
-#define VOLUME_BAR_H 8
+#define VOLUME_NONE  INT_MIN        /* no meter */
 static int volume_shown = VOLUME_NONE;
 
-static void volume_bar_update(void)
+/* Where usb_image_draw() put the meter, so a step redraws it alone */
+static struct { int x, y, w, h; } meter_rect[NB_SCREENS];
+
+/* The meter under the image's lines, its ground filled first so a lower
+ * level clears what a higher one drew */
+static void image_meter_draw(struct screen *screen)
 {
-    const int min = sound_min(SOUND_VOLUME), max = volume_ceiling();
-    int level = !usb_audio_get_active() ? VOLUME_NONE
-              : usb_audio_get_muted()   ? min
-              : global_status.volume;
+    const int min = sound_min(SOUND_VOLUME);
+    const int s = screen->screen_type;
+    struct viewport vp, *last;
+    struct screen_palette pal;
 
-    if (level == volume_shown)
-        return;
-    volume_shown = level;
+    vp.buffer = NULL;
+    vp.flags  = VP_DEFAULT_FLAGS;
+    viewport_set_fullscreen(&vp, s);
+    last = screen->set_viewport(&vp);
 
-    FOR_NB_SCREENS(i)
-    {
-        struct screen *screen = &screens[i];
-        struct viewport vp, *last;
-        struct screen_palette pal;
-        int w, x, y;
-
-        vp.buffer = NULL;
-        vp.flags  = VP_DEFAULT_FLAGS;
-        viewport_set_fullscreen(&vp, screen->screen_type);
-        last = screen->set_viewport(&vp);
-        w = vp.width * 2 / 3;
-        x = (vp.width - w) / 2;
-        y = vp.height - 3 * VOLUME_BAR_H;
-
-        dynamic_colors_screen(&pal);
-        screen->set_drawinfo(DRMODE_SOLID, pal.fg, pal.bg);
-        if (level == VOLUME_NONE)
-        {
-            screen->set_drawmode(DRMODE_SOLID | DRMODE_INVERSEVID);
-            screen->fillrect(x, y, w, VOLUME_BAR_H);
-        }
-        else
-            gui_scrollbar_draw(screen, x, y, w, VOLUME_BAR_H,
-                               max - min, 0, level - min, HORIZONTAL);
-        screen->set_drawmode(DRMODE_SOLID);
-        screen->update_viewport_rect(x, y, w, VOLUME_BAR_H);
-        screen->set_viewport(last);
-    }
+    dynamic_colors_screen(&pal);
+    screen->set_drawmode(DRMODE_SOLID);
+    screen->set_foreground(pal.bg);
+    screen->fillrect(meter_rect[s].x, meter_rect[s].y,
+                     meter_rect[s].w, meter_rect[s].h);
+    screen->set_foreground(pal.fg);
+    progress_bar_draw(screen, meter_rect[s].x, meter_rect[s].y,
+                      meter_rect[s].w, meter_rect[s].h, volume_shown - min,
+                      volume_ceiling() - min,
+                      global_settings.progress_bar_radius);
+    screen->update_viewport_rect(meter_rect[s].x, meter_rect[s].y,
+                                 meter_rect[s].w, meter_rect[s].h);
+    screen->set_viewport(last);
 }
+
+static void volume_bar_update(void);
 #endif
 
 static int handle_usb_events(void)
@@ -231,7 +223,7 @@ static void usb_image_draw(struct screen *screen)
     unsigned nlines = lines[2] ? 3 : 2;
     struct viewport vp, *last;
     struct screen_palette pal;
-    int w, h, y;
+    int w, h, y, text_w = 0, meter_h = 0;
 
     /* Trap: viewport_set_fullscreen() reads buffer before setting it */
     vp.buffer = NULL;                   /* the default framebuffer */
@@ -239,6 +231,10 @@ static void usb_image_draw(struct screen *screen)
     viewport_set_fullscreen(&vp, screen->screen_type);
     last = screen->set_viewport(&vp);
     h = font_get(vp.font)->height;
+#ifdef USB_ENABLE_AUDIO
+    if (volume_shown != VOLUME_NONE)
+        meter_h = h / 2 + h;        /* a meter a line high, half a line down */
+#endif
 
     dynamic_colors_screen(&pal);
     screen->set_drawmode(DRMODE_SOLID);
@@ -247,8 +243,8 @@ static void usb_image_draw(struct screen *screen)
     screen->set_foreground(pal.fg);
     screen->set_drawmode(DRMODE_FG);
 
-    y = MAX(0, (vp.height - usb_image_bm.height - h / 2 - (int)nlines * h)
-               / 2);
+    y = MAX(0, (vp.height - usb_image_bm.height - h / 2 - (int)nlines * h
+                - meter_h) / 2);
     screen->mono_bitmap(core_get_data(usb_image),
                         (vp.width - usb_image_bm.width) / 2, y,
                         usb_image_bm.width, usb_image_bm.height);
@@ -257,7 +253,20 @@ static void usb_image_draw(struct screen *screen)
     {
         font_getstringsize(lines[i], &w, NULL, vp.font);
         screen->putsxy((vp.width - w) / 2, y, lines[i]);
+        text_w = MAX(text_w, w);
     }
+#ifdef USB_ENABLE_AUDIO
+    if (meter_h)
+    {
+        /* as wide as the widest line */
+        const int s = screen->screen_type;
+        meter_rect[s].x = (vp.width - text_w) / 2;
+        meter_rect[s].y = y + h / 2;
+        meter_rect[s].w = text_w;
+        meter_rect[s].h = h;
+        image_meter_draw(screen);
+    }
+#endif
 
     screen->set_drawmode(DRMODE_SOLID);
     screen->update();
@@ -293,6 +302,28 @@ static void usb_ground(bool send)
     }
 }
 
+/* The message's box, with the volume meter at its foot while there is one.
+ * Drawn over itself, it sends only the box. */
+static void usb_message(void)
+{
+    int current = 0, total = 0;
+
+#ifdef USB_ENABLE_AUDIO
+    if (volume_shown != VOLUME_NONE)
+    {
+        const int min = sound_min(SOUND_VOLUME);
+        current = volume_shown - min;
+        total = volume_ceiling() - min;
+    }
+#endif
+    if (usb_mode_name())
+        splash_meter(current, total, "%s\n%s\n%s", str(LANG_USB_CONNECTED),
+                     str(LANG_USB_EJECT_BEFORE_DISCONNECT), usb_mode_name());
+    else
+        splash_meter(current, total, "%s\n%s", str(LANG_USB_CONNECTED),
+                     str(LANG_USB_EJECT_BEFORE_DISCONNECT));
+}
+
 /* Without an image, the message in a centred box, the same one every other
  * modal in the UI uses, on the background.
  *
@@ -304,25 +335,37 @@ static void usb_screens_draw(void)
         screens[i].backlight_on();
 
     if (usb_image > 0)
-    {
         FOR_NB_SCREENS(i)
             usb_image_draw(&screens[i]);
-#ifdef USB_ENABLE_AUDIO
-        volume_shown = VOLUME_NONE;     /* painted over; the splash is not */
-#endif
-    }
     else
     {
         usb_ground(false);
-        if (usb_mode_name())
-            splashf(0, "%s\n%s\n%s", str(LANG_USB_CONNECTED),
-                    str(LANG_USB_EJECT_BEFORE_DISCONNECT), usb_mode_name());
-        else
-            splashf(0, "%s\n%s", str(LANG_USB_CONNECTED),
-                                 str(LANG_USB_EJECT_BEFORE_DISCONNECT));
+        usb_message();
         usb_ground(true);
     }
 }
+
+#ifdef USB_ENABLE_AUDIO
+static void volume_bar_update(void)
+{
+    bool was_shown = volume_shown != VOLUME_NONE;
+    int level = !usb_audio_get_active() ? VOLUME_NONE
+              : usb_audio_get_muted()   ? sound_min(SOUND_VOLUME)
+              : global_status.volume;
+
+    if (level == volume_shown)
+        return;
+    volume_shown = level;
+
+    if ((level != VOLUME_NONE) != was_shown)
+        usb_screens_draw();     /* the message gains or loses a line */
+    else if (usb_image > 0)
+        FOR_NB_SCREENS(i)
+            image_meter_draw(&screens[i]);
+    else
+        usb_message();
+}
+#endif
 
 void gui_usb_screen_run(bool early_usb, intptr_t seqnum)
 {

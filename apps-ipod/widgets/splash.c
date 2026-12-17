@@ -4,8 +4,8 @@
  * Copyright (C) Daniel Stenberg (2002)
  * GNU General Public License (version 2+)
  *
- * Transient centred message overlay -- splash(), splashf() and the
- * progress variant, framed as a dialog's card.
+ * Transient centred message overlay -- splash(), splashf(), and the
+ * variants with a meter for progress or a level, framed as a dialog's card.
  ****************************************************************************/
 #include "stdarg.h"
 #include "string.h"
@@ -320,6 +320,31 @@ void splash_progress(int current, int total, const char *fmt, ...)
                             screen->lcdheight, true))
         {
             progress_in_box(screen, &vp, current, total);
+            screen->update_viewport();
+        }
+        va_end(ap);
+
+        screen->set_viewport(last_vp);
+    }
+}
+
+void splash_meter(int current, int total, const char *fmt, ...)
+{
+    va_list ap;
+
+    FOR_NB_SCREENS(i)
+    {
+        struct screen *screen = &screens[i];
+        struct viewport vp;
+        viewport_set_defaults(&vp, screen->screen_type);
+        struct viewport *last_vp = screen->set_viewport(&vp);
+
+        va_start(ap, fmt);
+        if (splash_internal(screen, fmt, ap, &vp, total > 0, screen->lcdwidth,
+                            screen->lcdheight, true))
+        {
+            if (total > 0)
+                progress_in_box(screen, &vp, current, total);
             screen->update_viewport();
         }
         va_end(ap);
