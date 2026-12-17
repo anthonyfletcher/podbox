@@ -15,6 +15,7 @@
  ****************************************************************************/
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include "string-extra.h"
 #include "config.h"
@@ -108,38 +109,46 @@ static void load_rows(void)
     }
 }
 
+/* Written together: the mask is meaningless without the signature that says
+ * which row set it describes. */
+static void save_mask(uint32_t hidden)
+{
+    int sig = browser_db_root_row_signature();
+
+    if (hidden == (uint32_t)global_settings.music_menu_hidden
+        && sig == global_settings.music_menu_sig)
+        return;
+    global_settings.music_menu_hidden = hidden;
+    global_settings.music_menu_sig = sig;
+    settings_save();
+}
+
 static void save_rows(void)
 {
-    int hidden = 0;
+    /* Only the listed rows' bits: a row hidden earlier that cannot be drawn
+     * now (an empty submenu, Search with the database not in RAM) is not
+     * listed, and must stay hidden. */
+    uint32_t hidden = browser_db_root_hidden_mask();
     int i;
 
     for (i = 0; i < row_count; i++)
     {
-        if (!rows[i].shown && rows[i].index < MAX_ROWS)
-            hidden |= 1 << rows[i].index;
-    }
+        uint32_t bit;
 
-    /* Written together: the mask is meaningless without the signature that
-     * says which row set it describes. */
-    global_settings.music_menu_hidden = hidden;
-    global_settings.music_menu_sig = browser_db_root_row_signature();
-    settings_save();
+        if (rows[i].index >= MAX_ROWS)
+            continue;
+        bit = 1u << rows[i].index;
+        hidden = rows[i].shown ? hidden & ~bit : hidden | bit;
+    }
+    save_mask(hidden);
 }
 
 bool music_menu_hide_row(int index)
 {
-    int hidden = 0;
-
     if (index < 0 || index >= MAX_ROWS)
         return false;
 
-    /* The mask only stands for the row set it was chosen against */
-    if (global_settings.music_menu_sig == browser_db_root_row_signature())
-        hidden = global_settings.music_menu_hidden;
-
-    global_settings.music_menu_hidden = hidden | (1 << index);
-    global_settings.music_menu_sig = browser_db_root_row_signature();
-    settings_save();
+    save_mask(browser_db_root_hidden_mask() | (1u << index));
     return true;
 }
 

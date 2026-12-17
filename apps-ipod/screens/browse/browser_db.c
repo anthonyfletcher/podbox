@@ -4000,7 +4000,10 @@ static struct menu_root *parsed_root_menu(void)
     return menus[rootmenu];
 }
 
-int browser_db_root_row_signature(void)
+/* Over each row's name as the config writes it, so a change of language
+ * leaves it alone. 'shown' hashes the translated name instead: the signature
+ * an older config.cfg carries, still honoured. */
+static int root_row_signature(bool shown)
 {
     struct menu_root *root = parsed_root_menu();
     uint32_t h = FNV1A_BASIS;
@@ -4014,8 +4017,9 @@ int browser_db_root_row_signature(void)
      * as the menu having been rewritten. */
     for (i = 0; i < root->itemcount; i++)
     {
-        const char *s =
-            (const char *)P2STR((unsigned char *)root->items[i]->name);
+        const char *s = shown
+            ? (const char *)P2STR((unsigned char *)root->items[i]->name)
+            : root->items[i]->_name;
 
         for (; *s; s++)
             h = fnv1a_byte(h, (unsigned char)*s);
@@ -4026,10 +4030,18 @@ int browser_db_root_row_signature(void)
     return (int)(h & 0x7fffffff);
 }
 
-/* The hidden mask, or 0 if it does not describe the menu as it stands. */
-static uint32_t root_hide_mask(void)
+int browser_db_root_row_signature(void)
 {
-    if (global_settings.music_menu_sig != browser_db_root_row_signature())
+    return root_row_signature(false);
+}
+
+uint32_t browser_db_root_hidden_mask(void)
+{
+    int sig = global_settings.music_menu_sig;
+
+    if (sig == 0)
+        return 0;
+    if (sig != root_row_signature(false) && sig != root_row_signature(true))
         return 0;
     return (uint32_t)global_settings.music_menu_hidden;
 }
@@ -4084,7 +4096,7 @@ bool browser_db_get_root_row(int n, int *out_index,
 
 bool browser_db_root_row_is_hidden(int index)
 {
-    uint32_t mask = root_hide_mask();
+    uint32_t mask = browser_db_root_hidden_mask();
 
     return mask != 0 && (mask & row_hide_bit(index)) != 0;
 }
@@ -4140,7 +4152,7 @@ static int load_root(struct browser_context *c)
      * describes. Not applied while a shortcut is being resolved -- see
      * loading_for_shortcut. */
     if (c->currextra == rootmenu && !loading_for_shortcut)
-        hide_mask = root_hide_mask();
+        hide_mask = browser_db_root_hidden_mask();
 
     for (i = 0; i < menu->itemcount; i++)
     {

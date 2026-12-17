@@ -358,6 +358,8 @@ int browser_db_root_row_count(void);
 bool browser_db_get_root_row(int n, int *out_index,
                              const unsigned char **out_name);
 int browser_db_root_row_signature(void);
+/* The saved hidden mask, or 0 when it was chosen against another row set */
+uint32_t browser_db_root_hidden_mask(void);
 bool browser_db_root_row_is_hidden(int index);
 /* The selected Music menu row's position in tagnavi.config's root menu, or
  * -1 when the browser is not on the Music menu itself */
