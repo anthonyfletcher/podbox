@@ -34,6 +34,7 @@
 #include "fs_defines.h"
 #include "logf.h"
 #include "backlight.h"
+#include "fat_report.h"
 
 #ifndef ATA_RETRIES
 #define ATA_RETRIES 3
@@ -956,7 +957,9 @@ static int ata_transfer_sectors(uint64_t sector, int count, void* buffer, int wr
          * so ata_power_down() would not cut the rail. */
         ata_power_cut();
         sleep(HZ * 3);
-        PASS_RC(ata_power_up(), 1, 0);
+        int prc = ata_power_up();
+        fat_report(FAT_REPORT_ATA_POWER, 0, prc);
+        PASS_RC(prc, 1, 0);
     }
     if (sector + count > total_sectors)
         RET_ERR(0);
@@ -978,6 +981,10 @@ static int ata_transfer_sectors(uint64_t sector, int count, void* buffer, int wr
         uint32_t cnt = MIN(ata_lba48 ? 65536 : 256, count);
         int rc = -1;
         rc = ata_rw_chunk(sector, cnt, buffer, write);
+        bool failed = rc != 0;
+        if (failed)
+            fat_report3(write ? FAT_REPORT_ATA_WRITE : FAT_REPORT_ATA_READ,
+                        sector, rc, cnt);
         if (rc && ata_error_srst)
             ata_reset();
         if (rc && ata_retries)
@@ -999,6 +1006,8 @@ static int ata_transfer_sectors(uint64_t sector, int count, void* buffer, int wr
                 buf += log_sector_size;
             }
         }
+        if (failed)
+            fat_report3(FAT_REPORT_ATA_RETRIED, sector, rc, write);
         PASS_RC(rc, 1, 1);
         buffer += log_sector_size * cnt;
         sector += cnt;
@@ -1065,6 +1074,7 @@ static int ata_reset(void)
         }
         else rc = 1;
     }
+    fat_report(FAT_REPORT_ATA_RESET, 0, rc);
     ata_set_active();
     mutex_unlock(&ata_mutex);
     return rc;
@@ -1170,7 +1180,9 @@ void ata_sleepnow(void)
      * cache corrupts the filesystem. If the flush fails or times out,
      * keep the drive powered and try again after another idle period.
      */
-    if (ata_flush_cache()) {
+    int frc = ata_flush_cache();
+    if (frc) {
+        fat_report(FAT_REPORT_ATA_FLUSH, 0, frc);
         logf("ata FLUSH failed, not powering down");
         ata_set_active();
         mutex_unlock(&ata_mutex);

@@ -35,6 +35,7 @@
 #include "debug.h"
 #include "panic.h"
 #include "disk.h"
+#include "fat_report.h"
 /*#define LOGF_ENABLE*/
 #include "logf.h"
 
@@ -377,6 +378,7 @@ static void * cache_sector(struct bpb *fat_bpb, sector_t secnum)
         {
             DEBUGF("%s() - Could not read sector %llu"
                    " (error %d)\n", __func__, (uint64_t)secnum, rc);
+            fat_report(FAT_REPORT_READ, secnum, rc);
             dc_discard_buf(buf);
             return NULL;
         }
@@ -2084,6 +2086,7 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file)
         if (!ent)
         {
             dc_unlock_cache();
+            fat_report(FAT_REPORT_DIRENTRIES, file->dircluster, entry);
 
             if (entries == file->e.entries)
                 return -1; /* nothing at all freed */
@@ -3232,6 +3235,18 @@ int fat_mount(IF_MV(int volume,) IF_MD(int drive,) unsigned long startsector)
     rc = 0;
 fat_error:
     return rc;
+}
+
+/* Writes the volume's cached FAT, FSInfo and directory sectors, as a close
+   does for its own (disk_commit.c) */
+int fat_commit(IF_MV_NONVOID(int volume))
+{
+    struct bpb * const fat_bpb = FAT_BPB(volume);
+    if (!fat_bpb)
+        return -1; /* not mounted */
+
+    cache_commit(fat_bpb);
+    return 0;
 }
 
 int fat_unmount(IF_MV_NONVOID(int volume))

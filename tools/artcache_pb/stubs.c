@@ -436,6 +436,10 @@ bool debug_log_enabled(enum debug_log_id id)
     return false;
 }
 
+void debug_log_take_fat_reports(void)
+{
+}
+
 /* A broken invariant in buflib or the pass: stop before writing more */
 void panicf(const char *fmt, ...)
 {
