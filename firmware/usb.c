@@ -30,6 +30,7 @@
 #include "debug.h"
 #include "storage.h"
 #include "disk.h"
+#include "disk_commit.h"
 #include "panic.h"
 #include "lcd.h"
 #include "usb.h"
@@ -419,6 +420,7 @@ static inline void usb_slave_mode(bool on)
 
     if(on)
     {
+        disk_commit_all();      /* the unmount drops the cache */
         disk_unmount_all();
     }
     else

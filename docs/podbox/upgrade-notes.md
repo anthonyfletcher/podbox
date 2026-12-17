@@ -11,3 +11,12 @@
   the box, and the colours of the built-in screens such as the EQ. **Yes** is
   now the right-hand button and **No** the left, as **OK** and **Cancel**
   already were. A theme that sets its own dialog colours keeps them.
+- This update fixes a fault that could lose changes the player made to its
+  disk: a file it deleted, renamed or wrote could keep its old name or size,
+  or share space with another file. Thumbnails and the database suffered
+  most. Damage from before the update stays until it is repaired: check the
+  disk once on a computer (`chkdsk /f` on Windows, First Aid on a Mac), then
+  run **Rebuild Art Cache**.
+- The **Database Log** no longer lists every file a scan looks at, which
+  filled its five files within a minute on a large library. It keeps the
+  database's loads, scans and rebuilds, and each file a scan could not read.
