@@ -58,7 +58,9 @@ static inline void udelay(unsigned usecs)
     while (TIME_BEFORE(USEC_TIMER, stop));
 }
 
-static inline unsigned int current_core(void)
+/* Always inline: an out-of-line copy would sit in SDRAM, which ROLO's copy
+   has written over by the time its IRAM cache flush reads the core */
+static inline __attribute__((always_inline)) unsigned int current_core(void)
 {
     /*
      * PROCESSOR_ID seems to be 32-bits:
@@ -76,8 +78,9 @@ static inline unsigned int current_core(void)
     return core;
 }
 
-/* Return the actual ID instead of core index */
-static inline unsigned int processor_id(void)
+/* Return the actual ID instead of core index; always inline, as
+   current_core() */
+static inline __attribute__((always_inline)) unsigned int processor_id(void)
 {
     unsigned int id;
 

@@ -891,6 +891,17 @@ void backlight_close(void)
 }
 #endif /* BACKLIGHT_DRIVER_CLOSE */
 
+/* An ON lights the light by the settings as they are when it is read, so one
+   just behind another adds nothing. The wheel posts one per packet while it is
+   touched, and folded at the head alone they pile up behind any unread event
+   until the full queue drops that one as its oldest: a brightness, a USB
+   connection the thread must acknowledge, a power-off's lock or unlock. */
+static void backlight_post_on(void)
+{
+    queue_remove_from_head(&backlight_queue, BACKLIGHT_ON);
+    queue_post_unless_last(&backlight_queue, BACKLIGHT_ON, 0);
+}
+
 void backlight_on(void)
 {
 #ifdef HAVE_IDLE_SLEEP
@@ -907,8 +918,7 @@ void backlight_on(void)
             ssd_wants_prewake = false;
             storage_post_event(Q_STORAGE_PRE_WAKE, 0);
         }
-        queue_remove_from_head(&backlight_queue, BACKLIGHT_ON);
-        queue_post(&backlight_queue, BACKLIGHT_ON, 0);
+        backlight_post_on();
     }
 }
 
@@ -1001,8 +1011,7 @@ void backlight_hold_changed(bool hold_button)
             ssd_wants_prewake = false;
             storage_post_event(Q_STORAGE_PRE_WAKE, 0);
         }
-        queue_remove_from_head(&backlight_queue, BACKLIGHT_ON);
-        queue_post(&backlight_queue, BACKLIGHT_ON, 0);
+        backlight_post_on();
     }
 }
 #endif /* HAS_BUTTON_HOLD */

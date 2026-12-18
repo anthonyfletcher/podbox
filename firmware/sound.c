@@ -24,6 +24,7 @@
 #include "config.h"
 #include "system.h"
 #include "sound.h"
+#include "kernel.h"
 
 #ifndef BOOTLOADER
 #include "settings.h" /* sound_current */
@@ -326,21 +327,25 @@ static void write_prescaled_volume(void)
 }
 
 /* The UI, an accessory's thread and the USB thread all set the volume, and a
- * write can wait on the codec's bus while another runs, which would leave
- * the older one's values in the codec. A write that another began meanwhile
- * is made again from sound_prescaler as it is then. Threads switch only
- * where they wait, so a count needs no lock. */
+ * write can wait on the codec's bus while another runs. One write at a time,
+ * each from sound_prescaler as it is once the lock is held, so the last one
+ * written is the newest. Taken before the bus's own lock, whose holders never
+ * set the volume. Threads switch only where they wait, so the first caller
+ * sets it up without a race. */
 static void set_prescaled_volume(void)
 {
-    static volatile unsigned int writes;
-    unsigned int write;
+    static struct mutex volume_mtx;
+    static bool volume_mtx_ready;
 
-    do
+    if (!volume_mtx_ready)
     {
-        write = ++writes;
-        write_prescaled_volume();
+        mutex_init(&volume_mtx);
+        volume_mtx_ready = true;
     }
-    while (write != writes);
+
+    mutex_lock(&volume_mtx);
+    write_prescaled_volume();
+    mutex_unlock(&volume_mtx);
 }
 
 void sound_set_volume(int value)
