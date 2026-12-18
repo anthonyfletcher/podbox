@@ -369,7 +369,7 @@ upstream reverses itself (`git log --oneline <base>..rockbox/master --
 | 2026-11-29 | `ec31d1cf1a` `effd6cedf6` `a10b1fa058` | playback: the new track's id3 found under `id3_mutex`; id3 pinned while a track finishes loading; a resumed load keeps its cuesheet | **Adopted** | Ported to `apps-ipod/audio/playback.c`. |
 | 2026-11-26 | `1c1bd84975` | playback: drop unused folder art when rebuffering | **Adopted** | Ported. Art still waiting for its fill, or used by the current track in any slot, is kept. |
 | 2026-11-28 | `0fa78a6a33` `5a4f73e898` `e9d0a21605` | cuesheet with no tracks; the last track's index and title; `last_shuffled_start` inside the playlist | **Adopted** | Ported. |
-| 2026-10-11 | `c9cdedfb93` `0b341c70c6` | skin_engine: conditionals draw on a full refresh; a clear takes the whole album art box | **Adopted** | Ported. A clear covers the `%Cd` window's part of the box; a reflection still clears from the bitmap. |
+| 2026-10-11 | `c9cdedfb93` `0b341c70c6` | skin_engine: conditionals draw on a full refresh; a clear takes the whole album art box | **Adopted** | Ported. A clear covers the `%Cd` window's part of the box, and a `%Cl` reflection with its cover. |
 | 2026-10-27 | `a80beb9fa1` | cuesheet strings in a shared pool | **Adopted (independently)** | `cue_text()` here. |
 | 2026-11-29 | `fc967dd718` | mp4: stop reading a chapter track once the cuesheet is full | **Adopted (in part)** | The `lib/` half; our chapters are read by `apps-ipod/metadata/chapters.c`, which does not call it. |
 | 2026-11-29 | `bd3aa6088d` | storage: probe order in `CONFIG_STORAGE`, `CONFIG_STORAGE_HAS()` | **Adopted** | Our `CONFIG_STORAGE &` tests converted, in `apps-ipod/`, the bootloader and `storage_ata-6g.c`. |

@@ -68,8 +68,8 @@ preceding group repeats.
 | [`%LP`](#lp--is-this-row-playing) | is this row playing |
 | [`%Lm`](#lm--is-this-row-ticked) | is this row ticked |
 | [`%LH([field])`](#lhfield--the-lists-header) | the album, book or show over its tracks |
-| [`%Cl(...[, filters, radius, label])`](#changed-behaviour-cl-album-art-filters-rounded-corners-and-names) | changed: art filters, corners, names |
-| [`%Cd([name][, x, y, width, height][, reflect, strength])`](#showing-part-of-an-artwork) | changed: named art, a window of it, a reflection |
+| [`%Cl(...[, filters, radius, label])`](#changed-behaviour-cl-album-art-filters-rounded-corners-and-names) | changed: art filters, a reflection, corners, names |
+| [`%Cd([name][, x, y, width, height])`](#showing-part-of-an-artwork) | changed: named art, a window of it |
 | [`%dr(...[, opacity, radius])`](#changed-behaviour-dr-opacity-and-rounded-corners) | changed: tint, rounded corners |
 | [`!rrggbb`](#changed-behaviour-fixed-colours-rrggbb) | a colour dynamic colours leave alone |
 | [`accent`, `dominant`, `vivid`](#palette-colours-accent-dominant-and-vivid) | the album's colours |
@@ -630,7 +630,7 @@ offers rows one size, **44×44** — nothing above 64 pixels is offered to a row
 all — so make the viewport 44×44 and the cover fills it.
 
 A fourth argument filters the cover, with the same names `%Cl` takes and the
-same `+` joining them, minus `blur`. An unrecognised name fails the skin at
+same `+` joining them, minus `blur` and `reflect`. An unrecognised name fails the skin at
 load rather than quietly drawing nothing.
 
 **The adaptive filters are refused here.** `scrim` is not available at all;
@@ -932,6 +932,7 @@ than quietly drawing nothing.
 | `dither` | — | — | Ordered 8×8 Bayer |
 | `pixellate` | 2…64 | `8` | Block average, block edge in pixels |
 | `blur` | 1…16 | `4` | Softness, but see below |
+| `reflect` | 1…100 | `15` | The cover's reflection under it — see [A reflection](#a-reflection) |
 
 Eight filters per chain. An amount outside its range is a parse error, so the
 skin fails to load rather than drawing something you did not ask for.
@@ -1098,29 +1099,41 @@ then split the result: blurred across x=80–240, crisp across 240–320.
 ### A reflection
 
 ```
-%Cd([name], -, -, -, -, reflect [, strength])
+%Cl(x, y, width, height, xalign, yalign, reflect[height][:strength])
 ```
 
-Draws the artwork's bottom rows upside down from the top of the viewport,
-fading out towards its foot — the reflection under a cover. Put it in a
-viewport of its own directly below the cover's: **the viewport's height is the
-reflection's height**, and the artwork keeps the x it has in `%Cl`, so give the
-two viewports the same x and width.
-
-`strength` is how opaque the top row is, `1` to `100`; leave it out for `35`.
-The fade blends with whatever the viewport clears to, so it reaches the page
-colour however dynamic colours have set it, and draws nothing at all when there
-is no artwork.
+`reflect` in the filter chain draws the cover's bottom rows upside down under
+it, fading out towards their foot. **The box holds both**: the cover is fitted
+into the top of it and the reflection takes the rest. `height` is the
+reflection's height as a percentage of the cover's, `15` if you leave it out,
+so a box 150 wide and 174 tall with `reflect16` holds a 150px cover and a
+24px reflection under it.
 
 ```
-%V(8,32,150,150,-)
-%Cl(0,0,150,150,c,c)%Cd
-%V(8,182,150,24,-)
-%Cd(-,-,-,-,-,reflect,35)
+%V(8,32,150,174,-)
+%Cl(0,0,150,174,c,c,reflect16)%Cd
 ```
 
-It reuses the cover's own pixels, so it costs no second artwork size. A
-reflection has no window: write the four as `-`.
+`:strength` is how opaque the reflection's top row is, `1` to `100`; leave it
+out for `35`. It joins the rest of the chain like any filter, so
+`darker20+reflect16:40` darkens the cover and reflects it.
+
+- **The cover is fitted into its share of the box**, the box's height less the
+  reflection. That share is the artwork size the player buffers, so to share
+  one with another `%Cl` (see the next section), work it out from the cover:
+  a 132px cover with a 20px reflection is a 152px box with `reflect15`.
+- **A wide cover gets a shorter reflection**, and `yalign` places the cover
+  and its reflection in the box together.
+- **The fade blends with whatever the viewport clears to**, so it reaches the
+  page colour however dynamic colours have set it, and draws nothing at all
+  when there is no artwork.
+- **A `%Cd` window shows the cover only**, without its reflection.
+
+It reuses the cover's own pixels, so it costs no second artwork size.
+
+The older way still works: `%Cd([name],-,-,-,-,reflect[,strength])` in a
+viewport of its own directly under the cover's draws the reflection as tall
+as that viewport, at the cover's x. Use `reflect` in `%Cl` for a new theme.
 
 ## Changed behaviour: `%dr` opacity and rounded corners
 

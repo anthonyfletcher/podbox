@@ -1867,6 +1867,75 @@ failure:
 }
 
 
+/* Read a number of 1 to 100 at *p, or `def` when there are no digits. */
+static bool reflect_amount(const char **p, int def, uint8_t *out)
+{
+    int v = def;
+
+    if (isdigit((unsigned char)**p))
+    {
+        v = 0;
+        while (isdigit((unsigned char)**p) && v <= 100)
+            v = v * 10 + (*(*p)++ - '0');
+    }
+    if (v < 1 || v > 100)
+        return false;
+    *out = v;
+    return true;
+}
+
+/* %Cl's chain may carry `reflect[height][:strength]`. It is geometry rather
+ * than a pixel filter, drawn by draw_album_art() and not by img_filter, so it
+ * is taken out here and the rest of the chain is left in *chain for
+ * img_filter_compile(). A static buffer: the parse is on the UI thread and
+ * the text is compiled before this runs again. */
+static bool albumart_take_reflect(const char **chain, struct skin_albumart *aa)
+{
+    static char rest[96];
+    const char *p = *chain;
+    char *out = rest;
+
+    aa->reflect_height = aa->reflect_strength = 0;
+    if (!p)
+        return true;
+
+    while (*p)
+    {
+        const char *end = strchr(p, '+');
+        size_t len = end ? (size_t)(end - p) : strlen(p);
+
+        if (!strncmp(p, "reflect", 7)
+            && (len == 7 || isdigit((unsigned char)p[7]) || p[7] == ':'))
+        {
+            const char *q = p + 7;
+
+            if (aa->reflect_height || !reflect_amount(&q, 15, &aa->reflect_height))
+                return false;
+            if (*q == ':' && (q++, !reflect_amount(&q, 0, &aa->reflect_strength)))
+                return false;
+            if (q != p + len)
+                return false;
+            if (!aa->reflect_strength)
+                aa->reflect_strength = 35;
+        }
+        else
+        {
+            if (out + len + 2 > rest + sizeof rest)
+                return false;
+            if (out != rest)
+                *out++ = '+';
+            memcpy(out, p, len);
+            out += len;
+        }
+        p += len;
+        if (*p == '+' && !*++p)
+            return false;                       /* a chain ending in '+' */
+    }
+    *out = '\0';
+    *chain = out != rest ? rest : NULL;
+    return true;
+}
+
 static int parse_albumart_load(struct skin_element* element,
                                struct wps_token *token,
                                struct wps_data *wps_data)
@@ -1916,6 +1985,22 @@ static int parse_albumart_load(struct skin_element* element,
     const char *chain = NULL;
     if (element->params_count > 6 && !isdefault(get_param(element, 6)))
         chain = get_param_text(element, 6);
+
+    if (!albumart_take_reflect(&chain, aa))
+    {
+        DEBUGF("%%Cl: reflect takes a height and a :strength, 1 to 100\n");
+        return WPS_ERROR_INVALID_PARAM;
+    }
+
+    /* The box holds the cover and its reflection, so the cover gets the share
+     * that leaves room for the reflection under it -- and that share is the
+     * size it is fitted and buffered at, before anything below reads it. */
+    aa->box_height = aa->height;
+    if (aa->reflect_height)
+    {
+        int den = 100 + aa->reflect_height;
+        aa->height = (aa->height * 100 + den / 2) / den;
+    }
 
     if (!img_filter_compile(chain, IMG_CLASSES_ALL, &aa->filter))
     {
@@ -2111,6 +2196,10 @@ static int parse_albumart_display(struct skin_element* element,
         return WPS_ERROR_INVALID_PARAM;
     }
 
+    /* The older reflection, superseded by %Cl's `reflect` and kept only so
+     * third-party themes written for it still load. Remove it -- this clause,
+     * skin_albumart_draw.reflect, its branch in draw_album_art() and the "si"
+     * on %Cd in custom_tags.c -- once those themes have moved to %Cl's. */
     if (element->params_count > 5 && !isdefault(get_param(element, 5)))
     {
         int strength = 35;

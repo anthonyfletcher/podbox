@@ -94,15 +94,11 @@
 %V(204,23,12,12,8)%Vf(!ffffff)
 %?ps<H|>
 #
-#- Cover or grey tile. Not in %VB, which nothing here copies to screen
+#- Cover and its reflection, or a grey tile. Not in %VB, which nothing here copies to screen
 #  once the art arrives
-%V(4,40,88,88,2)%Vy%Vg(!3a3a3a,!202020,!909090)
+%V(4,40,88,102,2)%Vy(88)%Vg(!3a3a3a,!202020,!909090)
 %?C<|%ac%Vs(gradient)b>
-%Cl(0,0,88,88,c,c)%Cd
-#
-#- Its reflection, fading into the page
-%V(4,128,88,14,-)
-%Cd(-,-,-,-,-,reflect,35)
+%Cl(0,0,88,102,c,c,reflect16)%Cd
 #
 #Track
 #

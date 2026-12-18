@@ -966,28 +966,28 @@ void draw_peakmeters(struct gui_wps *gwps, int line_number,
     }
 }
 
-/* %Cd(...,reflect): the art's bottom rows upside down from the top of the
- * viewport, `strength` per cent opaque at the top and fading to nothing at its
- * foot. The fade is a 4bpp alpha mask, ordered-dithered so a short reflection
- * does not band, and it blends over whatever the rectangle clears to -- so it
+/* A reflection, %Cl's or %Cd's: the cover's bottom `rows` rows upside down
+ * at (x, y), `strength` per cent opaque at the top and fading to nothing at
+ * the foot. `height` is the cover's, so its last row is the first reflected.
+ * The fade is a 4bpp alpha mask, ordered-dithered so a short reflection does
+ * not band, and it blends over whatever the rectangle clears to -- so it
  * clears first, or a second draw would thicken the first. */
 static void draw_reflection(struct screen *display, const fb_data *pixels,
-                            int stride, int x, int width, int height,
-                            int strength, bool clear)
+                            int stride, int x, int y, int width, int height,
+                            int rows, int strength)
 {
     static const unsigned char bayer[4][4] = {
         {  0,  8,  2, 10 }, { 12,  4, 14,  6 },
         {  3, 11,  1,  9 }, { 15,  7, 13,  5 },
     };
     static unsigned char mask[LCD_WIDTH / 2];
-    int rows = MIN(display->getheight(), height);
 
     width = MIN(width, LCD_WIDTH);
 
     display->set_drawmode(DRMODE_SOLID|DRMODE_INVERSEVID);
-    display->fillrect(x, 0, width, rows);
+    display->fillrect(x, y, width, rows);
     display->set_drawmode(DRMODE_SOLID);
-    if (clear || rows <= 0)
+    if (rows <= 0)
         return;
 
     display->set_drawmode(DRMODE_FG);
@@ -1010,7 +1010,7 @@ static void draw_reflection(struct screen *display, const fb_data *pixels,
             mask[i >> 1] = m0 | (m1 << 4);
         }
         display->alpha_bitmap_part_img(pixels + (size_t)(rows - 1 - r) * stride,
-                                       mask, 0, 0, x, r, width, 1,
+                                       mask, 0, 0, x, y + r, width, 1,
                                        stride, ALIGN_UP(width, 2));
     }
 #else
@@ -1028,7 +1028,7 @@ static void draw_reflection(struct screen *display, const fb_data *pixels,
             mask[i >> 1] = (15 - a0) | ((15 - a1) << 4);
         }
         display->alpha_bitmap_part_img(pixels + (size_t)(height - 1 - r) * stride,
-                                       mask, 0, 0, x, r, width, 1,
+                                       mask, 0, 0, x, y + r, width, 1,
                                        stride, ALIGN_UP(width, 2));
     }
 #endif
@@ -1048,12 +1048,12 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
             SKINOFFSETTOPTR(get_skin_buffer(data), aa->draw_win);
 
     /* What is on screen may be another track's art, and the playing track
-     * may have none, so a clear takes the whole box, or the %Cd window's
-     * part of it, when the box's size is known. A reflection's height is
-     * the art's own, so it still needs the bitmap. */
+     * may have none, so a clear takes the whole box, reflection and all, or
+     * the %Cd window's part of it, when the box's size is known. A %Cd
+     * reflection's height is the art's own, so it still needs the bitmap. */
     if (clear && aa->width > 0 && aa->height > 0 && !(win && win->reflect))
     {
-        int x = aa->x, y = aa->y, w = aa->width, h = aa->height;
+        int x = aa->x, y = aa->y, w = aa->width, h = aa->box_height;
 
         if (win && win->w > 0 && win->h > 0)
         {
@@ -1119,16 +1119,24 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
             x += (aa->width - width) / 2;
     }
 
+    /* The reflection's rows, sized from the cover as drawn, so a wide cover
+     * gets a shorter one. The two are aligned in the box as one picture. */
+    short refl = aa->reflect_height ? (height * aa->reflect_height + 50) / 100
+                                    : 0;
+
     if (aa->height > 0)
     {
         /* Crop if the bitmap is too high */
         height = MIN(src_h, aa->height);
+        if (aa->reflect_height)
+            refl = MIN((height * aa->reflect_height + 50) / 100,
+                       aa->box_height - height);
 
         /* Align */
         if (aa->yalign & WPS_ALBUMART_ALIGN_BOTTOM)
-            y += aa->height - height;
+            y += aa->box_height - height - refl;
         else if (aa->yalign & WPS_ALBUMART_ALIGN_CENTER)
-            y += (aa->height - height) / 2;
+            y += (aa->box_height - height - refl) / 2;
     }
 
     /* A %Cd may ask for a window: a rectangle of the viewport to reveal
@@ -1138,17 +1146,31 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
      * art on both axes; a window that misses it entirely draws nothing. */
     short sx = 0, sy = 0;
 
+    /* The older reflection, %Cd(...,reflect): the art's bottom rows from the
+     * top of the %Cd's own viewport, as tall as that viewport. Goes when
+     * parse_albumart_display() stops accepting it. */
     if (win && win->reflect)
     {
-        draw_reflection(gwps->display, pixels,
-                        STRIDE(gwps->display->screen_type, src_w, src_h),
-                        x, width, height, win->reflect, clear);
+        int rows = MIN(gwps->display->getheight(), height);
+
+        if (clear)
+        {
+            gwps->display->set_drawmode(DRMODE_SOLID|DRMODE_INVERSEVID);
+            gwps->display->fillrect(x, 0, MIN(width, LCD_WIDTH), rows);
+            gwps->display->set_drawmode(DRMODE_SOLID);
+        }
+        else
+            draw_reflection(gwps->display, pixels,
+                            STRIDE(gwps->display->screen_type, src_w, src_h),
+                            x, 0, width, height, rows, win->reflect);
         return;
     }
 
     if (win && win->w > 0 && win->h > 0)
     {
         int dx = win->x, dy = win->y, dw = win->w, dh = win->h;
+
+        refl = 0;                       /* a window opens onto the cover only */
 
         sx = dx - x;
         sy = dy - y;
@@ -1190,12 +1212,18 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
             gwps->display->bitmap_part(pic, 0, 0, stride,
                                        x, y, width, height);
         }
+
+        if (refl > 0)
+            draw_reflection(gwps->display, pixels,
+                            STRIDE(gwps->display->screen_type, src_w, src_h),
+                            x, y + height, width, height, refl,
+                            aa->reflect_strength);
     }
     else
     {
         /* Clear the bitmap */
         gwps->display->set_drawmode(DRMODE_SOLID|DRMODE_INVERSEVID);
-        gwps->display->fillrect(x, y, width, height);
+        gwps->display->fillrect(x, y, width, height + refl);
         gwps->display->set_drawmode(DRMODE_SOLID);
     }
 }

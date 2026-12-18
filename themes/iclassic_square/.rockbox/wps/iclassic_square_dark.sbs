@@ -46,14 +46,10 @@
 %Vl(Pane,160,20,160,220,-)
 %dr(0,0,1,220,!303030)
 #
-#- Cover or grey tile. Not in %VB, which nothing here copies to screen
-%Vl(Pane,174,36,132,132,2)%Vy%Vg(!3a3a3a,!202020,!909090)
+#- Cover and its reflection, or a grey tile. Not in %VB, which nothing here copies to screen
+%Vl(Pane,174,36,132,156,2)%Vy(132)%Vg(!3a3a3a,!202020,!909090)
 %?C<|%ac%Vs(gradient)b>
-%Cl(0,0,132,132,c,c,-,-,framed)%Cd
-#
-#- Its reflection, fading into the pane
-%Vl(Pane,174,168,132,24,-)
-%Cd(framed,-,-,-,-,reflect,35)
+%Cl(0,0,132,156,c,c,reflect18,-,framed)%Cd
 #
 #- Or the cover filling the pane, its middle 160 of 220 columns, as the
 #  iPod shows it. Its %Cl claims a second art size whether shown or not

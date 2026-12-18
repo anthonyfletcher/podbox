@@ -141,7 +141,7 @@ const UPSTREAM = {
      shared within and across skins. */
   Cl:["[iP][iP][iP][iP]|sssis","Claim an album art slot, set its box, and optionally filter, round and name it",
       ["x","y","width","height","halign","valign","filters","radius","label"]],
-  Cd:["|s[ip][ip][ip][ip]si","Draw an album art — the one named, or the nearest %Cl above it — optionally through a window onto it, or as its reflection: %Cd(name,-,-,-,-,reflect,strength) draws the bottom rows upside down from the top of this viewport, fading from strength per cent (default 35)",
+  Cd:["|s[ip][ip][ip][ip]si","Draw an album art — the one named, or the nearest %Cl above it — optionally through a window onto it, or as its reflection the older way: %Cd(name,-,-,-,-,reflect,strength) draws the bottom rows upside down from the top of this viewport, fading from strength per cent (default 35). %Cl's own reflect supersedes it",
       ["label","window x","window y","window width","window height","reflect","strength"]],
   C:["","Set when album art was found for this track"],
 
@@ -290,10 +290,13 @@ const IMG_FILTERS = {
 };
 const IMG_FILTER_MAX_CHAIN = 8;
 
-/* Mirrors img_filter_compile(). Returns the steps and, if it would not compile
-   on the device, the message it would fail with. */
+/* Mirrors img_filter_compile(), and albumart_take_reflect() before it: a
+   `reflect[height][:strength]` term is geometry, not a filter, so it comes
+   back as out.reflect rather than a step and does not count towards the
+   eight. Returns the steps and, if it would not compile on the device, the
+   message it would fail with. */
 function parseFilterChain(spec) {
-  const out = { steps: [], error: null };
+  const out = { steps: [], reflect: null, error: null };
   const text = String(spec === undefined || spec === null ? "" : spec).trim();
   if (!text || text === "-") return out;
 
@@ -308,6 +311,32 @@ function parseFilterChain(spec) {
     if (text[p] === "-") { negative = true; p++; }
     while (p < text.length && /[0-9]/.test(text[p])) digits += text[p++];
     if (negative && !digits) { out.error = '"' + name + '": expected an amount after the minus'; return out; }
+
+    if (name === "reflect") {
+      let strength = "35";
+      if (text[p] === ":") {
+        strength = "";
+        p++;
+        while (p < text.length && /[0-9]/.test(text[p])) strength += text[p++];
+      }
+      const height = digits === "" ? 15 : parseInt(digits, 10);
+      const alpha = strength === "" ? 0 : parseInt(strength, 10);
+      if (out.reflect) { out.error = "reflect is named twice"; return out; }
+      if (negative || height < 1 || height > 100 || alpha < 1 || alpha > 100) {
+        out.error = '"reflect" takes a height and a :strength, each 1…100';
+        return out;
+      }
+      if (p < text.length && text[p] !== "+") {
+        out.error = '"reflect": unexpected ' + JSON.stringify(text.slice(p));
+        return out;
+      }
+      out.reflect = { height, strength: alpha };
+      if (text[p] === "+") {
+        p++;
+        if (p >= text.length) { out.error = "the chain ends with a '+'"; return out; }
+      }
+      continue;
+    }
 
     /* `scrim:rrggbb` names the text colour, as img_filter_compile() reads it. */
     let textLum = null;
@@ -961,10 +990,19 @@ function build(text) {
           const chain = n.args.length > 6 ? parseFilterChain(n.args[6].raw.trim()) : null;
           const label = (n.args.length > 8 && n.args[8].raw.trim() !== "-")
                         ? n.args[8].raw.trim() : null;
-          curArt = { label, box, node: n,
+          /* A reflect in the chain takes rows of the box, so the cover is
+             fitted into the share above it, rounded as the parser does. */
+          const reflect = (chain && !chain.error) ? chain.reflect : null;
+          let coverBox = box;
+          if (box && reflect) {
+            const den = 100 + reflect.height;
+            coverBox = Object.assign({}, box,
+                         { h: Math.floor((box.h * 100 + Math.floor(den / 2)) / den) });
+          }
+          curArt = { label, box: coverBox, fullH: box ? box.h : 0, reflect, node: n,
                      filters: (chain && !chain.error) ? chain.steps : [] };
           arts.push(curArt);
-          if (cur) cur.art = box;
+          if (cur) cur.art = coverBox;
         }
         /* Bind each %Cd the way the parser does: the label if it names one,
            otherwise the nearest %Cl above it. */
@@ -2724,7 +2762,10 @@ function renderSkinPass(model, ctx, seed) {
               const chain = (art && art.filters) || model.artFilters || [];
               const cl = art && art.node ? art.node.args : [];
               const align = k => (cl[k] ? cl[k].raw.trim().toLowerCase() : "c")[0] || "c";
-              const real = ctx.cover ? ctx.cover.fitted(w, h, align(4), align(5), chain) : null;
+              /* With a reflection the cover is fitted to the top of its share
+                 and placed below, with its reflection, as one picture. */
+              const refl = art && art.reflect;
+              const real = ctx.cover ? ctx.cover.fitted(w, h, align(4), refl ? "t" : align(5), chain) : null;
               const px = real ? real.px : new Float32Array(w * h * 3);
               if (!real) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
                 /* A stand-in cover, not a real one — but a chain judged on a
@@ -2746,9 +2787,9 @@ function renderSkinPass(model, ctx, seed) {
                  what lets one slot serve several cut-outs. */
               let cx = box.x, cy = box.y, cw = w, ch = h;
               const wr = k => (n.args[k] ? n.args[k].raw.trim() : "");
-              /* A reflection: the art's bottom rows upside down from the top
-                 of this viewport, fading from `strength` per cent to nothing
-                 at its foot. */
+              /* The older reflection: the art's bottom rows upside down from
+                 the top of this viewport, fading from `strength` per cent to
+                 nothing at its foot. */
               if (wr(5).toLowerCase() === "reflect") {
                 const s = (parseInt(wr(6), 10) || 35) / 100;
                 const rows = Math.min(vp.h, h);
@@ -2762,7 +2803,39 @@ function renderSkinPass(model, ctx, seed) {
                 }
                 return;
               }
-              if ([1, 2, 3, 4].every(k => wr(k) !== "" && wr(k) !== "-")) {
+              const windowed = [1, 2, 3, 4].every(k => wr(k) !== "" && wr(k) !== "-");
+              /* %Cl's reflect: the cover's bottom rows upside down under it,
+                 sized from the cover as drawn and fading from `strength` per
+                 cent to nothing. A window shows the cover alone. */
+              if (refl && !windowed) {
+                let ch2 = h;
+                if (real) {
+                  ch2 = 0;
+                  for (let j = 0; j < h; j++)
+                    for (let i = 0; i < w; i++) if (real.mask[j * w + i]) { ch2 = j + 1; break; }
+                }
+                const rows = Math.min(Math.floor((ch2 * refl.height + 50) / 100), art.fullH - ch2);
+                const va = align(5);
+                const top = box.y + (va === "b" ? art.fullH - ch2 - rows
+                                     : va === "t" ? 0 : Math.floor((art.fullH - ch2 - rows) / 2));
+                const s = refl.strength / 100;
+                for (let j = 0; j < ch2; j++) for (let i = 0; i < w; i++) {
+                  const o = (j * w + i) * 3;
+                  if (real && !real.mask[o / 3]) continue;
+                  surf.set(box.x + i, top + j, px[o], px[o + 1], px[o + 2], 255);
+                }
+                for (let j = 0; j < rows; j++) {
+                  const a = Math.round(255 * s * (rows - j) / rows);
+                  for (let i = 0; i < w; i++) {
+                    const o = ((ch2 - 1 - j) * w + i) * 3;
+                    if (real && !real.mask[o / 3]) continue;
+                    surf.set(box.x + i, top + ch2 + j, px[o], px[o + 1], px[o + 2], a);
+                  }
+                }
+                if (font && !real) drawString(surf, font, "ART", box.x + 4, top + 4, [255, 255, 255]);
+                return;
+              }
+              if (windowed) {
                 const wx = vp.x + (parseInt(wr(1), 10) || 0);
                 const wy = vp.y + (parseInt(wr(2), 10) || 0);
                 cx = Math.max(box.x, wx);

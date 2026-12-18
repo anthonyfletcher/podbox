@@ -281,7 +281,8 @@ struct playlistviewer {
  * the cover shows through, which is what lets one buffered art serve several
  * cut-outs without a second slot. w == 0 means no window.
  *
- * reflect, when not 0, draws the art's bottom rows upside down from the top of
+ * reflect, when not 0, is the older way to draw a reflection, which %Cl's
+ * own `reflect` supersedes: the art's bottom rows upside down from the top of
  * the viewport instead, starting at that percentage of opacity and fading to
  * nothing at the viewport's foot. It never has a window. */
 struct skin_albumart_draw {
@@ -356,6 +357,15 @@ struct skin_albumart {
      * whatever size it turns out to be. See draw/round_rect.h. */
     uint8_t radius;
     OFFSETTYPE(unsigned char *) mask;
+
+    /* The chain's `reflect`: the cover's bottom rows drawn upside down under
+     * it, reflect_height per cent of the cover tall, reflect_strength per
+     * cent opaque at the top. `height` above is the cover's share of the box,
+     * so the art is fitted and buffered at that; box_height is the whole box
+     * the cover and reflection are aligned in together. 0 for none. */
+    uint8_t reflect_height;
+    uint8_t reflect_strength;
+    int16_t box_height;
 };
 
 /* The art hanging off one node of wps_data->albumart. `buf` is the buffer the

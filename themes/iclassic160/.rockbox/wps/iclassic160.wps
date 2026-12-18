@@ -73,13 +73,9 @@
 %V(146,18,12,12,2)%Vf(000000)
 %?ps<H|>
 #
-# Cover
-%V(4,20,72,72,-)
-%Cl(0,0,72,72,c,c)%Cd
-#
-# Its reflection, fading into the page
-%V(4,92,72,12,-)
-%Cd(-,-,-,-,-,reflect,40)
+# Cover and its reflection
+%V(4,20,72,84,-)
+%Cl(0,0,72,84,c,c,reflect16:40)%Cd
 #
 # Title, wrapped onto two lines when it is too wide for one, then four rows,
 # each what its theme option names. One stack, centred on the cover; a row

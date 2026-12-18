@@ -85,16 +85,12 @@
 %V(298,26,19,20,-)
 %?ps<%xd(shuffle)|>
 #
-#- Cover or grey tile, the .sbs framed cover's size: the player holds a cover
+#- Cover and its reflection, or a grey tile, the .sbs framed cover's size: the player holds a cover
 #  at two sizes, and the .sbs full cover takes the other. Not in %VB, which
 #  nothing here copies to screen once the art arrives
-%V(8,48,132,132,2)%Vy%Vg(d8d8d8,a0a0a0,ffffff)
+%V(8,48,132,152,2)%Vy(132)%Vg(d8d8d8,a0a0a0,ffffff)
 %?C<|%ac%Vs(gradient)b>
-%Cl(0,0,132,132,c,c)%Cd
-#
-#- Its reflection, fading into the page
-%V(8,180,132,20,-)
-%Cd(-,-,-,-,-,reflect,35)
+%Cl(0,0,132,152,c,c,reflect15)%Cd
 #
 #Track
 #
