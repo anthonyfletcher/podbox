@@ -99,7 +99,7 @@ Search puts the same editor above a live list of database matches. It is the
 best place to get a feel for the control, because results appear as you type.
 
 **Finding it.** It sits in the **Music** list directly above *Search by…*. It
-can also be added to the main menu (`Settings > Appearance > Menus > Edit Main Menu`).
+can also be added to the main menu (`Settings > Appearance > Menus > Edit Menus > Main Menu`).
 Both entries are hidden unless the database is loaded into RAM.
 
 The search runs about a second after you stop turning the wheel, not on every

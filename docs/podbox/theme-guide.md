@@ -41,6 +41,11 @@ A few upstream tags parse but do nothing here — most visibly `%T` (touch
 regions), which this build has no parser for. `checkwps` will report "parsed OK"
 for them, because it checks syntax, not whether a tag draws.
 
+An `.fms`, named by `fms:` in your `.cfg`, draws the radio's tuner
+(**Playlists > Radio**); without one the player draws its own. One made for a
+player with an FM tuner works as it is: its radio tags read the stations,
+which are generated playlists (see `custom-skin-tags.md`).
+
 ---
 
 ## 2. Settings that reset between themes
@@ -58,7 +63,7 @@ The reset covers these settings:
 
 | Group | Settings |
 |---|---|
-| The skins and fonts | `wps`, `sbs`, `font`, `font bold`, `font heading`, `font small` |
+| The skins and fonts | `wps`, `sbs`, `fms`, `font`, `font bold`, `font heading`, `font small` |
 | Colours | `foreground color`, `background color`, the three `line selector …` colours, `list separator color` |
 | Chrome | `statusbar`, `scrollbar`, `scrollbar width`, `selector type`, `list separator height`, `show icons`, `volume display`, `battery display`, `ui viewport` |
 | Icons and files | `iconset`, `viewers iconset`, `filetype colours` |

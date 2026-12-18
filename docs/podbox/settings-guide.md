@@ -30,7 +30,7 @@ Two kinds of row are shown in both modes:
 
 ```
 Settings
-├─ Search…                     find a setting by name, or by what it is about
+├─ Search…                     find a setting or a screen by name, or by what it is about
 ├─ Sound                       levels, tone, and the DSP effects
 ├─ Playback                    what happens as music plays, the now-playing
 │                              screen, and playlists and resume
@@ -680,6 +680,27 @@ Shadow Colour only while there is a shadow to colour.
 |---|---|---|---|
 | Remember List Positions | Opens the settings menus and the Music lists on the row you last left them on, rather than at the top. The places are kept until the player is turned off. | Off |  |
 | Menu Returns to Top | Opens the main menu on its first row whenever you press Menu to reach it, rather than on the row you went in from. Left still goes back to that row. | Off |  |
+
+#### Edit Menus
+
+One editor for each menu whose rows you can turn off or put in your own order.
+Each lists every row with **On** or **Off**: Select turns one on or off, and
+holding Select offers **Move** (turn the wheel, then Select to drop it there)
+and **Reset to Default**. Holding Select on a row in the menu itself offers
+**Move** and **Hide** too. A row added in an update appears in its usual place.
+
+| Action | What it does |
+|---|---|
+| Main Menu | The main menu's rows, and which Music views sit on it. |
+| Music | The views inside Music. Your own `tagnavi_user.config` rows keep their choices when you edit the file. |
+| Audiobooks | The rows of Audiobooks. Search and By Title always stay. |
+| Podcasts | The rows of Podcasts. Search and By Show always stay. |
+| Playlists | The rows above your playlists: Radio, Moods, On Repeat and the rest. Search always stays. |
+| Moods Menu | The moods in Playlists > Moods, so the ones you play most can come first. |
+| Journeys | The journeys in Playlists > Journeys. |
+| Books | The rows at the top of Books. Search and By Title always stay. |
+| System | The rows of System. About always stays. |
+| Context Menus | Which rows each kind of context menu shows, one screen per kind: Now Playing, Track, Album, Artist, Folder, Audiobook, Podcast and Book. These hide rows but do not reorder them. |
 
 ### Battery & Power
 

@@ -37,7 +37,8 @@ Every panel can be dragged beside, above or below another, or onto it as a
 tab; **View** shows and hides them, and the arrangement is kept.
 
 - **Files** lists the theme by what each file is: its screens (**Now
-  Playing** is the `.wps`, **Menus and status bar** the `.sbs`), its theme
+  Playing** is the `.wps`, **Menus and status bar** the `.sbs`, **Radio**
+  the `.fms`), its theme
   settings and Theme Options, images and fonts. A file with problems says how
   many.
 - **Editor**: hover over a tag to have it and each of its arguments
@@ -45,7 +46,8 @@ tab; **View** shows and hides them, and the arrangement is kept.
   swatch beside them. Problems are underlined where they are.
 - **Player** is PodBox, with the theme on it and a library of invented music
   to play. Open the Now Playing skin and it goes to Now Playing; open the menus
-  skin and it goes to the main menu. **Go to** reaches the other screens.
+  skin and it goes to the main menu; open the radio skin and it opens the
+  tuner. **Go to** reaches the other screens.
   Click the screen and the keyboard drives it; the wheel under it works as an
   iPod's does.
 - **Outline** names each viewport of the open screen by what it shows

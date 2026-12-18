@@ -198,7 +198,7 @@ other build:
 
 | File | What it does |
 | --- | --- |
-| `theme_ide.c` | What the page calls: load a theme or a few settings, play a folder, and read the loaded skin's viewports as JSON. The first three post `SYS_THEME_IDE`, which `system/shutdown.c` hands to `theme_ide_event()` on the UI thread |
+| `theme_ide.c` | What the page calls: load a theme or a few settings, play a folder, open the radio's tuner, and read the loaded skin's viewports as JSON. The first four post `SYS_THEME_IDE`, which `system/shutdown.c` hands to `theme_ide_event()` on the UI thread |
 | `load_code-emscripten.c` | `wav.codec` opened from the binary itself: a browser cannot load a shared object |
 | `codecs-wasm.make` | Builds the WAV codec into the binary, its exported names prefixed `wavcodec_` so none meets the core's; `apps.make` includes it when `CC` is `emcc` |
 | `wasmcodec_lib.c` | The two codec helpers WAV needs. `codeclib.c` cannot be linked into the core: it defines `memcpy` and its kin |

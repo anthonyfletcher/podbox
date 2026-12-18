@@ -1,10 +1,12 @@
 # Custom skin tags
 
 Extra skin tags added by this build on top of the standard
-Rockbox skin language. They work in `.wps` and `.sbs` files exactly like
-built-in tags.
+Rockbox skin language. They work in `.wps`, `.sbs` and `.fms` files exactly
+like built-in tags.
 
-There is no `.fms` screen in this build, so an `.fms` file is never rendered.
+The `.fms` is the radio's tuner, **Playlists > Radio**, named by `fms:` in
+the theme's `.cfg`. Its radio tags read the tuner's stations; see [the radio
+tags](#changed-behaviour-the-radio-tags-read-the-stations).
 
 **These tags are specific to this firmware.** A theme that uses them will not
 render correctly on stock Rockbox or on themes.rockbox.org — the tags simply
@@ -53,6 +55,8 @@ preceding group repeats.
 | [`%prb`, `%pbp`](#prb--pbp--the-audiobooks-time-left-and-how-much-is-heard) | the audiobook's time left, and how much is heard |
 | [`%ms`](#ms--scrubbing) | the wheel is moving the play position |
 | [`%Bt`](#bt--bluetooth) | Bluetooth off, on, connected, streaming or searching |
+| [`%Qkt`, `%Qkl`, `%Qkr`, `%Qkb`](#qkt--qkl--qkr--qkb--the-button-for-each-quickscreen-side) | the button for each quickscreen side |
+| [`%tP(x, y, width, height[, image])`](#tpx-y-width-height-image--the-radios-station-marks) | a mark at each radio station |
 | [`%lb`](#lb--background-index-building) | background work running |
 | [`%lw`](#lw--foreground-work-in-progress) | foreground work running |
 | [`%la`](#la--animated-spinner-frame) | spinner frame |
@@ -68,7 +72,6 @@ preceding group repeats.
 | [`%LP`](#lp--is-this-row-playing) | is this row playing |
 | [`%Lm`](#lm--is-this-row-ticked) | is this row ticked |
 | [`%LH([field])`](#lhfield--the-lists-header) | the album, book or show over its tracks |
-| [`%Cl(...[, filters, radius, label])`](#changed-behaviour-cl-album-art-filters-rounded-corners-and-names) | changed: art filters, a reflection, corners, names |
 | [`%LB(x, y, width, height, thumb)`](#lbx-y-width-height-thumb--a-scroll-bars-thumb) | changed: a scroll bar's thumb, sized to the page |
 | [`%Cd([name][, x, y, width, height])`](#showing-part-of-an-artwork) | changed: named art, a window of it |
 | [`%dr(...[, opacity, radius])`](#changed-behaviour-dr-opacity-and-rounded-corners) | changed: tint, rounded corners |
@@ -532,6 +535,35 @@ ones the earlier H2 Bluetooth builds used, so their themes still work.
 
 ```
 %?Bt<|%xd(BtOn)|%xd(BtLinked)|%xd(BtLinked)|%xd(BtSearch)>
+```
+
+### `%tP(x, y, width, height[, image])` — the radio's station marks
+
+On the `.fms`, a mark at each station across the box, placed by its
+frequency on the 87.5–108.0 band, as `%pb` places the needle. With no image
+each mark is a one-pixel line the box's height in the foreground colour.
+With the label of an `%xl` image, its first frame is centred on each
+station, and a second frame, if it has one, marks the station tuned. It
+draws nothing on any other screen.
+
+`%pb` clears its box each time the needle moves, so put `%tP` after the
+`%pb` it marks, in the same viewport, and it is drawn again with it.
+
+```
+%V(5,140,230,38,-)%Vf(vivid>60:ffffff)
+%pb(0,0,228,38,nobar,noborder,slider,needle)%tP(1,0,228,3)
+```
+
+### `%Qkt`, `%Qkl`, `%Qkr`, `%Qkb` — the button for each quickscreen side
+
+On a player whose quickscreen sides are buttons rather than the click
+wheel's edges, the button that works the top, left, right or bottom side:
+`0` none (every iPod), `1` Back, `2` Menu, `3` Previous, `4` Next. As a
+conditional it picks the branch one past the number, so a theme can show the
+button's icon where an iPod would show the side's direction:
+
+```
+%?Qkt<%xd(ArrowUp)|%xd(Back)|%xd(Menu)|%xd(Prev)|%xd(Next)>
 ```
 
 ### `%lb` — background index building
@@ -1424,6 +1456,39 @@ words are skin-only; a `.cfg` does not take them.
 
 ---
 
+## Changed behaviour: the radio tags read the stations
+
+The radio's stations are generated playlists, so on the `.fms` the radio
+tags describe the tuner and its stations rather than a tuner chip:
+
+| Tag | On the `.fms` |
+|---|---|
+| `%tf`, `%pb` | the needle's frequency, and its place on the band; `%pb(…, track)` is the track's progress instead |
+| `%ta`, `%tb` | 87.5 and 108.0 |
+| `%tr`, `%tl`, `%th` | how clearly the station comes in, growing as the needle nears it. As a number it is a made-up figure from 20 (between stations) to 65 (locked on), so `%tr dBuV` reads as a tuner's would; as a bar, its fill |
+| `%tt` | a station is tuned in: within half a MHz its music plays under the static, and clear once the needle locks on it |
+| `%tm` | never: the radio does not scan |
+| `%ts` | the station tuned in is playing: the stereo light |
+| `%Ti`, `%Tn`, `%Tf`, `%Tc` | the station tuned: its number, name and frequency, and how many there are. In `%Vp(n, ...)` they are the station `n` on from it |
+| `%ty`, `%tz` | the station's name, and what it is playing as title - artist |
+| `%tp`, `%tx` | always true |
+
+The music tags (`%it`, `%ia`, `%C`, `%pr`, ...) read the track the station is
+playing, as on Now Playing. For the track's progress bar as well as the
+needle, add `track` to its options: `%pb(…, track)` is the track's progress
+on any screen.
+
+```
+%pb(0,0,255,28,nobar,noborder,slider,needle)   # the needle
+%pb(0,0,-,-,noborder,track)                     # the track playing
+```
+
+Between stations `%tt`, `%ts`, `%Ti`, `%Tn`, `%Tf`,
+`%ty` and `%tz` are empty.
+
+`%St(force fm mono)` is always off, and `%Sx(Preset)` and `%Sx(Station:)`
+are translated, so a theme made for a player with a tuner draws as it is.
+
 ## Changed behaviour: `%cs` screen numbers
 
 `%cs` reports which screen is on, as a number, and this build has screens
@@ -1435,14 +1500,14 @@ upstream does not. The numbers never change; a new screen gets the next one.
 | 1 main menu | 11 *reserved* | 21 USB | 31 playback report |
 | 2 while playing | 12 option chooser | 22 album covers | 32 settings search |
 | 3 *unused* | 13 playlist catalogue | 23 text viewer | 33 featured artists |
-| 4 *unused* | 14 *unused* | 24 image viewer | 34 *unused* |
+| 4 radio | 14 *unused* | 24 image viewer | 34 *unused* |
 | 5 playlist viewer | 15 context menu | 25 folder picker | 35 file search |
 | 6 settings | 16 system screen | 26 album charts | 36 playlist search |
 | 7 files | 17 time and date | 27 documents | 37 listening progress |
 | 8 database | 18 bookmarks | 28 images | 38 book shelf |
 | 9 *unused* | 19 shortcuts | 29 search | 39 *unused* |
 
-3, 4, 9, 11, 14, 34 and 39 never come up in this build. A skin may test them; it will
+3, 9, 11, 14, 34 and 39 never come up in this build. A skin may test them; it will
 never match.
 
 Three are worth knowing about before you write a branch for them:

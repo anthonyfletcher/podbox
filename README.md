@@ -65,7 +65,7 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
   and your changes come with it, and a theme never picks up changes made in another
   - Reset them with `Settings > Appearance > Forget My Changes`
 - Choose what is on the main menu and in what order, including items promoted from the Music menu
-  - `Settings > Appearance > Menus > Edit Main Menu`
+  - `Settings > Appearance > Menus > Edit Menus > Main Menu`
 - Choose what is in the Music menu and all the context menus
   - `Settings > Appearance > Menus`
 - Change a theme's configuration on the player
@@ -178,6 +178,38 @@ random and shuffled albums, playback history, and listening progress**
   - `Settings > Playback > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
     tracks it holds, 30 by default
   - It counts the plays `Settings > Playback > Logging` records
+- Listen to your library as radio: `Radio` on the Playlists screen
+  - Twelve stations to start with, chosen from what your library has most of: All Music, your
+    biggest decades, genres and - with the Playlist Engine on - moods and Around the Clock, a
+    mood that follows the time of day
+  - Turn the wheel to tune between them through the static: a station fades in as the needle
+    nears it and comes in clear once it locks on. Or hold `Select` to pick one by name;
+    `Previous` and `Next` jump from station to station, `Play` pauses, and pressed again brings
+    the station back where it would be by now, and holding `Play` stops the radio
+  - Press `Select` and the wheel turns the volume, until you leave it for three seconds
+  - Stations never end, and they carry on while you are away: tune back after ten minutes and
+    you are ten minutes on
+  - While a station is on, Now Playing opens the radio
+  - In the list holding `Select` opens, `Add Station` at the top adds a genre, decade or mood,
+    or one of your own playlists, shuffled; holding `Select` on a station removes it, and
+    `Reset Stations` puts back the ones chosen for you. Delete a playlist and its station goes
+    with it
+  - Or hold `Select` on a decade, genre, mood or one of your playlists in Playlists and select
+    `Add as Station` or `Remove Station`
+  - `Settings > Playback > Playlists > Station Memory` keeps what a station has played off the
+    air for a while, a week by default
+  - Scrim and iClassic draw their own tuner dial on every player, coloured from the album
+    playing (iClassic's Dark and Light keep theirs grey);
+    a theme made for a player with an FM tuner draws its radio screen too
+- Play a decade or a genre: `Decades` and `Genres` on the Playlists screen list each one your
+  library has enough music for, by enough artists to keep any one from coming round too often
+  - No more than two tracks by one artist where there are artists enough, never two within
+    three tracks of each other, and nothing under 90 seconds
+  - With the Playlist Engine on, the tracks are put in an order where each leads into the next
+  - `Settings > Playback > Playlists > Decades and Genres` picks whether they change every
+    time, every week or not at all, and `Decades and Genres Length` how many tracks they hold
+  - Hold `Select` on one and select `Save as Playlist` to keep the list it plays as a playlist
+    named after it. Not offered when they change every time
 - Scrobble to Last.fm: set `Settings > Playback > Logging` to `On + Last.fm`, and it also
   writes a scrobble log a computer can upload
 - See how much of an album or artist you have listened to
@@ -475,7 +507,7 @@ colours, footnotes, pictures in books and reading sideways in one hand**
   - Hold `Select`, or select `Pan` in the same menu, to switch pan mode on: the wheel moves the
     picture up and down and `|<<` and `>>|` move it sideways. Click `Menu` to switch it off
 - List every document and every picture on the player, search them, and sort them by type
-  - Hidden by default. Add it with `Settings > Appearance > Menus > Edit Main Menu`
+  - Hidden by default. Add it with `Settings > Appearance > Menus > Edit Menus > Main Menu`
 
 </details>
 
@@ -556,6 +588,8 @@ an album or your whole library sounds like**
   - `Playlists > Moods`
 - Travel from one mood to another
   - `Playlists > Journeys`
+- Keep a mood or a journey: hold `Select` on it and select `Save as Playlist`, unless
+  `Settings > Library > Playlist Engine > Mood Playlist` is Variable
 - Wind down from a track you choose, each track calmer than the last
   - Hold `Select` on the track and select `Wind Down`, then choose how long it runs: 15 minutes
     to two hours, or Default to end with your sleep timer (or at your Playlist Length)
@@ -696,7 +730,7 @@ scores and achievements**
   - On the iPod photo, `Fill Screen` there stretches the game to the screen's width, on by
     default; turn it off for sharp pixels in a smaller picture
 - See every game's best scores and achievements in `Arcade > High Scores`
-- Remove the Arcade from the main menu with `Settings > Appearance > Menus > Edit Main Menu`
+- Remove the Arcade from the main menu with `Settings > Appearance > Menus > Edit Menus > Main Menu`
 
 </details>
 
@@ -1427,8 +1461,9 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - The design of the Playback Report
 - ProkBox5g by prokopto-dev (https://github.com/prokbox/prokbox5g), GPL v2 or later
   - The 5G's screen sent by the second DMA engine, Full Codec Voltage, ID3 genres 148 to
-    191, and library, queue and FLAC fixes; the designs of automatic dither and its
-    bit-perfect test, and of the file table written to the disk ahead of the folders
+    191, and library, queue, FLAC, sound and USB fixes; the designs of automatic dither
+    and its bit-perfect test, of the file table written to the disk ahead of the folders,
+    and of a small composer for tags in place of utf8proc
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
   - Playback, decoding, equalizer, carousel, database, memory, damaged-file, file system,
@@ -1436,11 +1471,17 @@ licences of everything inside it in full, in `LICENSES.txt`.
     processor, Night Shift's colour values for Screen Colour's Night, and the file
     system's crash test; the designs of decoding there, screen transitions, Wheel Glide
     and Night Shift
+  - Opus and HE-AAC fixes, AAC's spectral decoding in ARM assembly, and the composer that
+    joins a tag's letters and marks without utf8proc, with its table generator and test
   - From its iPod photo port: the screen written column by column at the pace of its
     refresh, so a changing picture no longer tears, and the sequence that turns the
     screen back on after sleep
   - From its USB iAP work for cars: packets and messages to a car no longer lost, covers
     checked and read ahead for it, and a car's repeat and shuffle kept to its session
+  - From its iPod classic port: the screen's frames timed to the panel's scan, so Cover
+    Flow and the slides no longer tear, flash adapters told by more of what they report,
+    and a headset plugged in no longer taken for a click; and the iPod Video 5.5G's panel
+    set up again after each sleep
 - RodBox by [@RodrigoM09](https://github.com/RodrigoM09)
   (https://github.com/RodrigoM09/RodBox), GPL v2
   - Disk, USB, earphone remote, playlist engine and Analyze Music fixes, and a USB DAC's
@@ -1450,6 +1491,10 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - The USB Sound Card's mute, dock fixes, the iPod Classic's USB and file system fixes,
     crash screen and stack fixes, an audio buffer fix, and the earphone remote's volume no
     longer running on after a hold
+- Brik, AstraPod for the iPod Video 5.5G, by [@theMeisters](https://github.com/theMeisters)
+  (https://github.com/theMeisters/Brik-AstraPod-derived-5.5g-lite-ver), GPL v2
+  - A track chosen far down a long list playing that track, and fewer wake-ups with the
+    screen off and while the disk spins up
 - rockbox-library-manager by cyberdeliaAI (https://github.com/cyberdeliaAI/rockbox-library-manager),
   GPL v2
   - Album covers from Deezer, Apple and Discogs, and matching an album by its title and
@@ -1465,10 +1510,16 @@ licences of everything inside it in full, in `LICENSES.txt`.
     its long name on delete, and the desktop tools reading file times as the player does
 - PodBox's iPod photo port by Martin Curkovic (https://github.com/martincurkovic/podbox), GPL v2
   - The Arcade's Fill Screen stretch, and the photo's screen going black while it sleeps
+- PodBox's fork by cnoc30003-cmd (https://github.com/cnoc30003-cmd/podbox), GPL v2
+  - A selected title in Scrim scrolling on every row
 - Spielbox by Zeyphers (https://github.com/Zeyphers/spielbox), a fork of PodBox, GPL v2
   - The Classic's audio chip powered up when a game's sound starts
 - LZO by Markus F.X.J. Oberhumer (https://www.oberhumer.com/opensource/lzo/), GPL v2 or later
   - The decompressor in `h2_btfile`, which reads the H2's Bluetooth file from its flash
+- Rockbox-radio by [@BrankovS](https://github.com/BrankovS)
+  (https://github.com/BrankovS/Rockbox-radio), GPL v2 or later
+  - The design of Radio: the library as always-on stations on an FM dial, which carry on
+    while you are away and are joined part-way into a track
 
 ### Album Artwork in Screenshots
 

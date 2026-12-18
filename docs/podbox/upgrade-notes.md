@@ -34,6 +34,27 @@
 - The **Database Log** no longer lists every file a scan looks at, which
   filled its five files within a minute on a large library. It keeps the
   database's loads, scans and rebuilds, and each file a scan could not read.
+- **Edit Main Menu**, **Edit Music Menu** and **Context Menus** are now
+  together under **Settings > Appearance > Menus > Edit Menus**, the first two
+  as **Main Menu** and **Music**. Rows you
+  hid from a context menu stay hidden. Holding **Select** on a row in a
+  context menu now offers **Hide** first, then the row's usual choices such
+  as **Explain**, and a menu editor's **Reset to Default** puts back the
+  menu's own rows rather than showing every one.
+- The rows at the top of **Playlists** (Radio, Moods, On Repeat and the rest)
+  and of **Books** can now be hidden or moved: hold **Select** on one, or use
+  **Edit Menus > Playlists** and **Books**.
+- **Music**, **Audiobooks** and **Podcasts** rows can now be moved as well as
+  hidden, the same way. Rows you hid in Music stay hidden, and now stay so
+  when you change language or edit your own `tagnavi_user.config`.
+- **System**, **Moods** and **Journeys** can be reordered and have rows
+  hidden too. Music rows you put on the main menu are now remembered by name,
+  so editing `tagnavi_user.config` no longer moves them onto other rows.
+- **Settings > Search** finds screens of settings by name as well as single
+  settings: "menus" finds **Edit Menus**.
+- A theme whose conditionals nest more than 16 levels deep no longer loads.
+  The themes that ship nest at most 5. A theme author sees the depth on
+  **Debug > Skin memory** and as a warning in the Theme IDE.
 - The iClassic themes now draw the iPod's scroll bar beside a list too long
   for the screen, and Scrim draws its own when **Settings > Appearance >
   Interface Elements > Scroll Bar** is on. Load your theme again from

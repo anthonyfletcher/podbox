@@ -54,7 +54,7 @@ The node icons on the Signal Path screen: Material Symbols, square, 4bpp,
 from `0x21` with no gaps, in the order of `enum icon` in
 `screens/system/signal_path.c`. `.build/fonts/mksigpath.py <png-folder>`
 builds both from Google's PNG downloads (Fill 1, weight 400, grade 0).
-The screen reads at most 12 KB of a file: a new icon may need more.
+The screen reads at most 13 KB of a file: a new icon may need more.
 
 The 33 is the 48 dp downloads scaled down, odd so that it centres in a
 circle centred on a pixel; an even size sits half a pixel off. The 20 is the

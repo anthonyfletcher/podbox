@@ -9,7 +9,7 @@ by-file question instead: which files differ from upstream, and why.
 | Tree | Baseline | Parent |
 | --- | --- | --- |
 | `apps-ipod/` | **`dd21a1d1d9`**, 2026-02-10 | [RockPod](https://github.com/nuxcodes/rockpod.git), which was already ~5 months behind Rockbox. Merges from Rockbox never update this tree, and RockPod's later fixes are tracked in their own table below. |
-| Everything else | **`c144658df1`**, merged 2026-12-13 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
+| Everything else | **`89965bdd1f`**, merged 2026-12-18 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
 
 ## Status
 
@@ -404,7 +404,26 @@ upstream reverses itself (`git log --oneline <base>..rockbox/master --
 | 2026-12-04 | `1eb750291f` `3e617ac53f` `56a1447e94` `f99e13430b` `7ae640414d` | translation updates | **N/A** | Translation. |
 | 2026-12-10 | the iriver E150, Creative ZEN Vision:M, RBVP, nano 4G, h264_player, lua, PSP, rk27xx, s3c2440, xDuoo X3, echoplayer, Agptek Rocker and viewers.config commits | other targets and plugins | **N/A** | |
 
-Complete through `c144658df1` (2026-12-13), merged as `053fb37a9b`.
+| 2026-12-13 | `49971bb53d` `62590e45b6` `162293e8c9` `3034c19d70` `85e82b8f3f` | kernel: `thread_stack_left()`; skin parser: first nested error in PC builds, a stack reserve, else-if chains without recursing, 16 levels at most | **Adopted** | The simulator's warning of a skin nested too deep is ported to our `skin_data_load()`. The deepest shipped skin nests 5 levels. |
+| 2026-12-13 | `f92fce5e33` `3cd3ed929d` `e4258f4c34` | skin engine: no drawing past the stack reserve, else-if chains drawn without recursing, parse depth on the debug screen | **Adopted** | Ported. Our `%sf`, `%pd`, `%trm` and `%wr`, which nest through their arguments like `%if()`, check the same reserve. |
+| 2026-10-26 | `a9feb003a0` | skin_engine: reset the UI viewport when its `%VI` becomes hidden | **Adopted** | Replaces RockPod's unconditional reset: only the label the hidden `%VI` selects is reset. |
+| 2026-12-10 | `2f748e655b` | usb_storage: check every data stage against the CBW | **Adopted** | Our command history and transfer log stay beside the new `out_data` resets; the buffers are still never freed on disconnect. |
+| 2026-12-10 | `3cdb800efe` | usb-designware: `usb_drv_reset_endpoint()` | **Adopted** | Identical to ours, which goes. It also turns on `USB_HAS_RESET_ENDPOINT` for the 6G. |
+| 2026-11-19 | `b4fdf0c0b5` `10f45520db` | fat: read-ahead through the disk cache pool, on by default | **Adopted** | On for all three players: 6 KB of RAM on the 5G and 4G, 48 KB on the 6G, where it works only with 4 KB logical sectors. A failed read-ahead is reported by `fat_report()`. |
+| 2026-12-13 | `05ec1fcc33` | tagcache: skip deleted tags in a direct disk search | **Adopted** | Ported. |
+| 2026-12-16 | `f4ee5f54fe` | shortcuts: trailing slash for Browse shortcuts | **Adopted** | Ported into our guarded `set_shortcut_path()`. |
+| 2026-10-31 | `f1b7739e38` | iap: chapter, play and pause PlayControl codes | **Adopted (in part)** | Play and Pause. The chapter codes were ours. |
+| 2026-10-31 | `0572ef8ed6` `a3a2aa84d9` | iap: browse the database; report chapters | **Adopted (independently)** | `iap-library.c` and `iap-chapters.c`. |
+| 2026-10-31 | `df95338515` | buflib: the block header in `buflib_allocatable()` | **Adopted (independently)** | Ours, taken upstream. |
+| 2026-12-01 | `602475c9cb` | tagcache: unused declaration | **Adopted (independently)** | |
+| 2026-11-28 | `06df23e806` | tagcache: one `ready_state` for the "ready" flags | **Declined** | Our boot wait, root menu and Update read the three flags. |
+| 2026-11-28 | `2c9162428f` `89965bdd1f` | db init and update in the foreground | **Declined** | Update and Rebuild are background tasks here; blocking would freeze the player after each USB eject. |
+| 2026-12-16 | `4ddc448a1a` `e1fa4ccb17` | mask_select with Save and Cancel; File, Browse and Playlist Menu shortcut names | **Declined** | |
+| 2026-12-13 | `6e07ad2e55` `f805d964d8` `511bd0a2bf` `acbe8957e3` `9f0d6e19bc` `01ffbbc0bc` | bootloaders: no `root_realpath`, no `fat_time()`, USB thread priority, sdmmc LED, Sansa centring | **Adopted** | None touches the iPod bootloaders' own files. |
+| 2026-12-16 | `564e04dd5f` `ba7a55aa15` | translation updates | **N/A** | Translation. |
+| 2026-12-16 | the h264_player, SDL plugins, sdmmc_host, iriver E150, rk27xx, as3525v2, RBVP, mkinfo, nano 4G, jz47xx, stm32, Creative ZEN, isp1583, Android, cRSID and manual commits | other targets and plugins | **N/A** | |
+
+Complete through `89965bdd1f` (2026-12-18), merged as `4d2234a9c8`.
 
 ---
 

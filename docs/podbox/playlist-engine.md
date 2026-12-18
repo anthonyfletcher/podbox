@@ -31,6 +31,9 @@ three and a half times faster on the player, but noticeably less accurate.
   Fast, Melancholy and Uplifting.
 - **Journeys** — below Moods. A playlist that moves gradually from one mood to
   another, such as Slow → Fast.
+- **Decades** and **Genres** — below Journeys, and there with the engine off
+  too. The tracks are drawn at random from the decade or genre; the engine
+  puts them in an order where each leads into the next.
 - **Wind Down** — hold `Select` on a track, then choose how long it runs:
   15 minutes to two hours, or Default. It plays first, and each track after
   it is calmer. Default ends with a running sleep timer; with none, it plays

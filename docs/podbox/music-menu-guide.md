@@ -215,7 +215,7 @@ These show their own translated name whatever you write before `==>`.
 
 ## Putting a custom row on the main menu
 
-`Settings > Appearance > Menus > Edit Main Menu` lists the rows of Custom menu
+`Settings > Appearance > Menus > Edit Menus > Main Menu` lists the rows of Custom menu
 after the Music menu's own, and any of them can be switched on. Choosing one
 opens that view straight away, and **BACK** returns to the main menu.
 
@@ -236,15 +236,11 @@ to `.rockbox/tagnavi_user.config` and edit the copy. The player then reads
 your copy instead of its own, so the original stays untouched and an update
 does not overwrite your changes.
 
-Three things to know first:
+Two things to know first:
 
 - **Your copy does not change with updates.** A new row in a later version of
   PodBox does not appear until you copy the new `tagnavi.config` and make your
   edits again.
-- **Edit the Music menu's rows in place; do not add or remove them.**
-  `Settings > Appearance > Menus > Edit Music Menu` and the main menu remember
-  rows by their position, so adding or removing one moves your choices onto
-  different rows. Put new rows in Custom menu instead.
 - **Audiobooks and Podcasts are built in.** A menu with the id `audiobooks`
   or `podcasts` in your copy is replaced by the player's own. To make your
   own lists of books or podcasts, give them another id in Custom menu; the
@@ -252,8 +248,10 @@ Three things to know first:
   ending a row with `-> title = "fmt_episode"` lists a show's episodes newest
   first, as Podcasts does.
 
-To hide a row or change the order, use `Edit Music Menu` rather than either
-file.
+To hide a row or change the order, use `Edit Menus > Music` rather than either
+file. It remembers each row by its name in your copy, so adding, moving or
+removing other rows there leaves your choices alone; a renamed row starts
+again as a new one.
 
 Row names are shown as you write them. Only the names the player already uses
 appear translated in other languages.

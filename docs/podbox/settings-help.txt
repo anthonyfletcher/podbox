@@ -2351,7 +2351,7 @@ Those changes are kept in a file beside the theme, and this deletes it. It
 reaches wider than the Appearance screen: the carousel geometry, the playlist
 viewer chrome and the scrolling settings are all included.
 
-[action: Edit Main Menu]
+[action: Main Menu]
 Chooses which rows appear on the main menu and what order they are in.
 
 Views from the Music browser can be promoted here, so an album list can sit on
@@ -2393,11 +2393,45 @@ A row hidden by holding Select on it comes back here.
 Chooses which rows a book's context menu shows in Books. Book Info is always
 there.
 
-[action: Edit Music Menu]
-Chooses which views appear inside Music and in what order.
+[action: Playlists]
+Chooses which rows appear above your playlists in Playlists, such as Radio,
+Moods and On Repeat, and in what order. Search always stays. Holding Select
+on one of those rows in Playlists moves or hides it there too.
 
-Turning off the ones you never open makes the list shorter without losing the
-database entries behind them.
+[action: Moods Menu]
+Chooses which moods appear in Playlists > Moods and in what order, so the ones
+you play most can come first. Holding Select on a mood there moves or hides it
+too.
+
+[action: Journeys]
+Chooses which journeys appear in Playlists > Journeys and in what order.
+Holding Select on one there moves or hides it too.
+
+[action: System]
+Chooses which rows appear in System and in what order. About always stays.
+Holding Select on a row in System moves or hides it, or explains it.
+
+[action: Books]
+Chooses which rows appear at the top of Books and in what order. Search and By
+Title always stay. Holding Select on one of them in Books moves or hides it
+there too.
+
+[action: Music]
+Chooses which views appear inside Music and in what order. Holding Select on
+a row in Music moves or hides it there too.
+
+The rows come from tagnavi.config. A row you add to your own copy appears after
+the row it follows there, and the others keep their places. Turning off the ones
+you never open makes the list shorter without losing the database entries behind
+them.
+
+[action: Audiobooks]
+Chooses which rows appear in Audiobooks and in what order. Search and By Title
+always stay. Holding Select on a row in Audiobooks moves or hides it there too.
+
+[action: Podcasts]
+Chooses which rows appear in Podcasts and in what order. Search and By Show
+always stay. Holding Select on a row in Podcasts moves or hides it there too.
 
 [action: All Albums]
 The order for the Albums list opened straight from the Music menu, which holds
@@ -2577,8 +2611,9 @@ Lists every setting that differs from its default, with what it is now.
 The quick answer to what did I change, and each row opens the setting itself.
 
 [action: Search]
-Finds a setting by name. Type part of what you are after and it lists the
-matches with the menu each one lives in.
+Finds a setting, or a screen of settings, by name. Type part of what you are
+after and it lists the matches with the menu each one lives in: screens first,
+such as Edit Menus for "menus", then settings.
 
 It searches the display name, the name a setting has in a .cfg file, and a few
 words describing it -- so art, cover and album all reach the artwork settings.
