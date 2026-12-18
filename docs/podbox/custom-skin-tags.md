@@ -931,7 +931,9 @@ A change to the standard `%LB`: with `thumb` among its options it draws a scroll
 bar's thumb, as long as the share of the list on screen and placed at the
 first row showing, in the viewport's foreground colour. Without it `%LB` is a
 bar filled to the selected row, as on stock Rockbox. A vertical thumb runs
-top to bottom; `invert` turns it over.
+top to bottom; `invert` turns it over. In a long list the thumb stays a
+sixteenth of the screen's height, or half the bar if that is less, and still
+reaches the bar's ends at the top and bottom of the list.
 
 ```
 %V(312,20,8,220,-)%Vf(accent<50:3c8cde)

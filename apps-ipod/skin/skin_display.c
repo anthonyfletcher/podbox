@@ -491,11 +491,28 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
     }
     else if (pb->type == SKIN_TOKEN_LIST_SCROLLBAR && pb->thumb)
     {
+        /* No shorter than a sixteenth of the screen, or half the bar: the
+         * page it stands for grows to that, placed so the thumb still runs
+         * from end to end of the bar */
+        const int len = (pb->horizontal ? width : height)
+                        - (pb->noborder ? 0 : 2);
+        const int least = MIN(LCD_HEIGHT / 16, len / 2);
         int items, first, shown;
+
         skinlist_get_scrollbar_page(&items, &first, &shown);
+        shown = MIN(shown, items - first);
+        if (len > 0 && shown < items
+            && (long long)shown * len < (long long)least * items)
+        {
+            const int grown = MIN(((long long)least * items + len - 1) / len,
+                                  items);
+
+            first = (long long)first * (items - grown) / (items - shown);
+            shown = grown;
+        }
         length = items;
         start = first;
-        end = MIN(first + shown, items);
+        end = first + shown;
     }
     else if (pb->type == SKIN_TOKEN_LIST_SCROLLBAR)
     {
