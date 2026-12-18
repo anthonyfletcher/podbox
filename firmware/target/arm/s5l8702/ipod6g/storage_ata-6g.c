@@ -568,6 +568,9 @@ static int ata_identify(uint16_t* buf)
     {
         PASS_RC(ata_wait_for_not_bsy(10000000), 1, 0);
         ata_write_cbr(&ATA_PIO_DVR, 0);
+        /* A SATA bridge clears BSY before its link is up, and drops a
+         * command written before it sets DRDY. */
+        PASS_RC(ata_wait_for_rdy(10000000), 1, 0);
         ata_write_cbr(&ATA_PIO_CSD, CMD_IDENTIFY);
         PASS_RC(ata_wait_for_start_of_transfer(10000000), 1, 1);
         for (i = 0; i < ATA_IDENTIFY_WORDS; i++)
@@ -729,7 +732,15 @@ static int ata_power_up(void)
         ATA_CFG = BIT(6);
         while (!(ATA_PIO_READY & BIT(1))) yield();
 
-        PASS_RC(ata_identify(identify_info), 3, 3);
+        if (IS_ERR(ata_identify(identify_info)))
+        {
+            /* A bridge can still lose the first command: reset the
+             * device and ask once more. */
+            ata_write_cbr(&ATA_PIO_DAD, BIT(1) | BIT(2));
+            udelay(10);
+            ata_write_cbr(&ATA_PIO_DAD, 0);
+            PASS_RC(ata_identify(identify_info), 3, 3);
+        }
 
         uint32_t piotime = 0x11f3; /* PIO0-2? */
         if (identify_info[53] & BIT(1)) /* Word 64..70 valid */
