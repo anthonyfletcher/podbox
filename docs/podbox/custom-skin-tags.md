@@ -73,6 +73,7 @@ preceding group repeats.
 | [`%Lm`](#lm--is-this-row-ticked) | is this row ticked |
 | [`%LH([field])`](#lhfield--the-lists-header) | the album, book or show over its tracks |
 | [`%LB(x, y, width, height, thumb)`](#lbx-y-width-height-thumb--a-scroll-bars-thumb) | changed: a scroll bar's thumb, sized to the page |
+| [`%Cl(...[, filters, radius, label])`](#changed-behaviour-cl-album-art-filters-rounded-corners-and-names) | changed: art filters, a reflection, a turn, corners, names |
 | [`%Cd([name][, x, y, width, height])`](#showing-part-of-an-artwork) | changed: named art, a window of it |
 | [`%dr(...[, opacity, radius])`](#changed-behaviour-dr-opacity-and-rounded-corners) | changed: tint, rounded corners |
 | [`!rrggbb`](#changed-behaviour-fixed-colours-rrggbb) | a colour dynamic colours leave alone |
@@ -663,7 +664,7 @@ offers rows one size, **44×44** — nothing above 64 pixels is offered to a row
 all — so make the viewport 44×44 and the cover fills it.
 
 A fourth argument filters the cover, with the same names `%Cl` takes and the
-same `+` joining them, minus `blur` and `reflect`. An unrecognised name fails the skin at
+same `+` joining them, minus `blur`, `reflect` and `angle`. An unrecognised name fails the skin at
 load rather than quietly drawing nothing.
 
 **The adaptive filters are refused here.** `scrim` is not available at all;
@@ -1001,6 +1002,7 @@ than quietly drawing nothing.
 | `pixellate` | 2…64 | `8` | Block average, block edge in pixels |
 | `blur` | 1…16 | `4` | Softness, but see below |
 | `reflect` | 1…100 | `15` | The cover's reflection under it — see [A reflection](#a-reflection) |
+| `angle` | −60…60 | `25` | The cover turned in perspective — see [A turned cover](#a-turned-cover) |
 
 Eight filters per chain. An amount outside its range is a parse error, so the
 skin fails to load rather than drawing something you did not ask for.
@@ -1202,6 +1204,43 @@ It reuses the cover's own pixels, so it costs no second artwork size.
 The older way still works: `%Cd([name],-,-,-,-,reflect[,strength])` in a
 viewport of its own directly under the cover's draws the reflection as tall
 as that viewport, at the cover's x. Use `reflect` in `%Cl` for a new theme.
+
+### A turned cover
+
+```
+%Cl(x, y, width, height, xalign, yalign, angle[degrees][+reflect...])
+```
+
+`angle` turns the cover about its upright axis, in perspective, as Cover
+Flow turns the covers beside the middle one: the near edge grows taller, the
+top and bottom edges slope, and a `reflect` hangs under the sloping bottom
+edge. `degrees` is `1` to `60`, `25` if you leave it out; a positive angle
+turns the right edge away, `angle-25` the left. A right-to-left language
+mirrors it.
+
+```
+%V(8,26,132,167,-)
+%Cl(0,0,132,167,l,t,angle25+reflect15)%Cd
+```
+
+- **The box holds the turned picture**, reflection included, and `xalign`
+  and `yalign` place it there. The picture is the largest square cover whose
+  turn fits: the box above, 132 wide, turns a 132px cover with a 145px near
+  edge. At `angle25` a box as wide as the cover and 1.1 times as tall before
+  the reflection fits it exactly; a larger angle needs a taller box.
+- **It costs no art size of its own when it can borrow one.** It is drawn
+  from the smallest cover another `%Cl` in either skin file already buffers
+  at that size or larger, shrunk to fit, so a turned cover beside a larger
+  menu cover takes nothing more. Only with none does it claim its own size;
+  with no slot left either, it stretches the largest there is. A `%Cl` whose
+  chain has colour filters borrows only from one with the same chain.
+- **It blends with whatever the viewport clears to**, the edges smoothed
+  into it, so dynamic colours and backdrops show around it.
+- **A `%Cd` window clips the turned picture** to that part of the box.
+- **It cannot take `blur` or a corner radius**; either fails the skin.
+
+The turned picture is worked out once per cover and kept, about 2.5 bytes
+for each pixel of the box, so a theme pays that for each turned `%Cl`.
 
 ## Changed behaviour: `%dr` opacity and rounded corners
 

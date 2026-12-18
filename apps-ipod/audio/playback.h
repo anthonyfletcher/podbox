@@ -59,6 +59,13 @@ int playback_claim_aa_slot(struct dim *dim);
 int playback_claim_aa_slot_keyed(struct dim *dim, uint32_t key);
 
 /*
+ * As playback_claim_aa_slot_keyed(), for a caller that scales the art itself:
+ * it shares the smallest claimed slot of the same key at least `dim` in both
+ * directions, and otherwise claims `dim`, or failing that the largest claimed
+ * slot of the key. */
+int playback_claim_aa_slot_covering(struct dim *dim, uint32_t key);
+
+/*
  * Releases the albumart slot with given id
  *
  * Save to call from other threads */

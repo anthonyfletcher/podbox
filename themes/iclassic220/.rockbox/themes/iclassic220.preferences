@@ -61,6 +61,12 @@ info_4: none
 # year, track, position, format, bitrate, rating, plays, next, comment
 info_5: none
 #
+#-- Tilted cover --#
+# The cover on the playing screen turned towards the song, as the
+# iPod's, and larger, in place of the line above it.
+# Possible Values: on, off
+tilted_cover: on
+#
 #-- Above the cover --#
 # What the line above the cover shows on the playing screen.
 # Possible Values: none, artist, album_artist, album, composer, genre,

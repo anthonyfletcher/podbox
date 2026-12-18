@@ -10,6 +10,7 @@
 ../../apps-ipod/system/strutil.c
 ../../apps-ipod/draw/round_rect.c
 ../../apps-ipod/draw/img_filter.c
+../../apps-ipod/draw/tilt.c
 ../../lib/fixedpoint/fixedpoint.c
 ../../firmware/common/itoa_buf.c
 ../../firmware/common/strmemccpy.c

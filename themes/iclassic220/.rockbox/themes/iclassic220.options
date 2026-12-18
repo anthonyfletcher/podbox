@@ -157,10 +157,20 @@ choice  = next         | Next Song
 choice  = comment      | Comment
 default = none
 
+[tilted_cover]
+name    = Tilted Cover
+help    = The cover on the playing screen turned towards the song, as the
+help    = iPod's, and larger, in place of the line above it. Off, it faces
+help    = you, with Above the Cover over it.
+type    = choice
+choice  = on  | On
+choice  = off | Off
+default = on
+
 [info_top]
 name    = Above the Cover
 help    = The line above the cover on the playing screen, on the left. Nothing
-help    = leaves it empty.
+help    = leaves it empty. Not shown with Tilted Cover on.
 type    = choice
 choice  = none         | Nothing
 choice  = artist       | Artist

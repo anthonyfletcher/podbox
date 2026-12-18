@@ -44,6 +44,7 @@
 #include "system/debug_log.h"
 #include "draw/viewport.h"
 #include "draw/round_rect.h"
+#include "draw/tilt.h"
 #include "audio/spectrum_meter.h"   /* SPECTRUM_MAX_BANDS */
 
 #include "skin_buffer.h"
@@ -1887,18 +1888,41 @@ static bool reflect_amount(const char **p, int def, uint8_t *out)
     return true;
 }
 
-/* %Cl's chain may carry `reflect[height][:strength]`. It is geometry rather
- * than a pixel filter, drawn by draw_album_art() and not by img_filter, so it
- * is taken out here and the rest of the chain is left in *chain for
- * img_filter_compile(). A static buffer: the parse is on the UI thread and
- * the text is compiled before this runs again. */
-static bool albumart_take_reflect(const char **chain, struct skin_albumart *aa)
+/* `angle[-][degrees]`: 1 to TILT_MAX_ANGLE either way, 25 when bare. */
+static bool angle_amount(const char *p, const char *end, int8_t *out)
+{
+    int sign = 1, v = 25;
+
+    if (p < end && *p == '-')
+    {
+        sign = -1;
+        p++;
+    }
+    if (p < end)
+    {
+        v = 0;
+        while (p < end && isdigit((unsigned char)*p) && v <= TILT_MAX_ANGLE)
+            v = v * 10 + (*p++ - '0');
+    }
+    if (p != end || v < 1 || v > TILT_MAX_ANGLE)
+        return false;
+    *out = sign * v;
+    return true;
+}
+
+/* %Cl's chain may carry `reflect[height][:strength]` and `angle[degrees]`.
+ * They are geometry rather than pixel filters, drawn by draw_album_art() and
+ * not by img_filter, so they are taken out here and the rest of the chain is
+ * left in *chain for img_filter_compile(). A static buffer: the parse is on
+ * the UI thread and the text is compiled before this runs again. */
+static bool albumart_take_geometry(const char **chain, struct skin_albumart *aa)
 {
     static char rest[96];
     const char *p = *chain;
     char *out = rest;
 
     aa->reflect_height = aa->reflect_strength = 0;
+    aa->angle = 0;
     if (!p)
         return true;
 
@@ -1907,7 +1931,13 @@ static bool albumart_take_reflect(const char **chain, struct skin_albumart *aa)
         const char *end = strchr(p, '+');
         size_t len = end ? (size_t)(end - p) : strlen(p);
 
-        if (!strncmp(p, "reflect", 7)
+        if (!strncmp(p, "angle", 5)
+            && (len == 5 || isdigit((unsigned char)p[5]) || p[5] == '-'))
+        {
+            if (aa->angle || !angle_amount(p + 5, p + len, &aa->angle))
+                return false;
+        }
+        else if (!strncmp(p, "reflect", 7)
             && (len == 7 || isdigit((unsigned char)p[7]) || p[7] == ':'))
         {
             const char *q = p + 7;
@@ -1989,11 +2019,17 @@ static int parse_albumart_load(struct skin_element* element,
     if (element->params_count > 6 && !isdefault(get_param(element, 6)))
         chain = get_param_text(element, 6);
 
-    if (!albumart_take_reflect(&chain, aa))
+    aa->tilt_handle = -1;
+    aa->tilted_art = -1;
+    aa->tilted_gen = 0;
+    if (!albumart_take_geometry(&chain, aa))
     {
-        DEBUGF("%%Cl: reflect takes a height and a :strength, 1 to 100\n");
+        DEBUGF("%%Cl: reflect takes a height and a :strength, 1 to 100, "
+               "and angle 1 to %d degrees either way\n", TILT_MAX_ANGLE);
         return WPS_ERROR_INVALID_PARAM;
     }
+    if (swap_for_rtl)
+        aa->angle = -aa->angle;
 
     /* The box holds the cover and its reflection, so the cover gets the share
      * that leaves room for the reflection under it -- and that share is the
@@ -2016,6 +2052,18 @@ static int parse_albumart_load(struct skin_element* element,
     if ((aa->filter.stages & IMG_CLASS_RESIZE)
         && (aa->width < 1 || aa->height < 1))
         return WPS_ERROR_INVALID_PARAM;
+
+    /* A turned cover is drawn from the buffered art alone, into a box it has
+     * to know: no blur, which renders a picture of its own, and no corner
+     * radius, which would have to turn with it. */
+    if (aa->angle && ((aa->filter.stages & IMG_CLASS_RESIZE)
+                      || aa->width < 1 || aa->height < 1
+                      || (element->params_count > 7
+                          && !isdefault(get_param(element, 7)))))
+    {
+        DEBUGF("%%Cl: angle needs a box, and takes no blur or radius\n");
+        return WPS_ERROR_INVALID_PARAM;
+    }
 
     /* Eighth parameter: corner radius. Clamped to the box rather than to the
      * art, which is only known once a track has one -- art smaller than the
@@ -2081,7 +2129,18 @@ static int parse_albumart_load(struct skin_element* element,
     if (!(aa->filter.stages & IMG_CLASS_RESIZE)
         && (aa->filter.stages || aa->filter.has_adaptive))
         key = fnv1a_bytes(&aa->filter, offsetof(struct img_filter, error)) | 1;
-    aa->slot = playback_claim_aa_slot_keyed(&dimensions, key);
+
+    /* A turned cover wants the largest square whose turned picture fills
+     * the box, and is drawn scaled from the buffered art, so any cover
+     * either skin already buffers at that size or larger serves it. */
+    if (aa->angle)
+    {
+        dimensions.width = dimensions.height =
+                tilt_fit(aa->angle, aa->width, aa->height);
+        aa->slot = playback_claim_aa_slot_covering(&dimensions, key);
+    }
+    else
+        aa->slot = playback_claim_aa_slot_keyed(&dimensions, key);
 
     /* Appended only now that nothing can still fail: an entry in the chain is
      * one skin_data_free_buflib_allocs() will release a slot for. */
@@ -2393,6 +2452,8 @@ void skin_data_free_buflib_allocs(struct wps_data *wps_data)
             {
                 if (aa->filter_handle > 0)
                     aa->filter_handle = core_free(aa->filter_handle);
+                if (aa->tilt_handle > 0)
+                    aa->tilt_handle = core_free(aa->tilt_handle);
                 playback_release_aa_slot(aa->slot);
             }
             node = SKINOFFSETTOPTR(skin_buffer, node->next);
@@ -3325,6 +3386,17 @@ static bool load_skin_data(enum skinnable_screens skin,
                 live->filter_handle = core_alloc(bytes);
                 if (live->filter_handle <= 0)
                     DEBUGF("%%Cl: no room for a %zu byte filter buffer\n", bytes);
+                else
+                    stats->buflib_handles++;
+            }
+            /* A turned cover's picture, for the same reason */
+            if (live && live->angle)
+            {
+                size_t bytes = tilt_buffer_size(live->width, live->box_height);
+
+                live->tilt_handle = core_alloc(bytes);
+                if (live->tilt_handle <= 0)
+                    DEBUGF("%%Cl: no room for a %zu byte tilt buffer\n", bytes);
                 else
                     stats->buflib_handles++;
             }

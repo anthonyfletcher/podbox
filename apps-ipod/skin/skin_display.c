@@ -37,6 +37,7 @@
 #include "draw/screen_access.h"
 #include "draw/line.h"
 #include "draw/round_rect.h"
+#include "draw/tilt.h"
 #include "playlist/playlist.h"
 #include "audio.h"
 #include "database/tagcache.h"
@@ -1044,6 +1045,65 @@ static void draw_reflection(struct screen *display, const fb_data *pixels,
     display->set_drawmode(DRMODE_SOLID);
 }
 
+/* %Cl's angle: the turned cover and its reflection, worked out into the
+ * skin's tilt buffer once per art and blended from there over whatever the
+ * box clears to, through the %Cd window if there is one. */
+static void draw_tilted(struct screen *display, struct skin_albumart *aa,
+                        int handle_id, const fb_data *pixels,
+                        int src_w, int src_h,
+                        const struct skin_albumart_draw *win)
+{
+    const int w = aa->width, h = aa->box_height;
+    const unsigned gen = skin_albumart_gen(handle_id);
+    int x = 0, y = 0, dw = w, dh = h;
+
+    if (aa->tilt_handle <= 0)
+        return;
+    if (win && win->w > 0 && win->h > 0)
+    {
+        x = MAX(0, win->x - aa->x);
+        y = MAX(0, win->y - aa->y);
+        dw = MIN(w, win->x + win->w - aa->x) - x;
+        dh = MIN(h, win->y + win->h - aa->y) - y;
+        if (dw <= 0 || dh <= 0)
+            return;
+    }
+
+    core_pin(aa->tilt_handle);
+    fb_data *buf = core_get_data(aa->tilt_handle);
+
+    if (aa->tilted_art != handle_id || aa->tilted_gen != gen)
+    {
+        const int xa = (aa->xalign & WPS_ALBUMART_ALIGN_LEFT) ? -1
+                     : (aa->xalign & WPS_ALBUMART_ALIGN_RIGHT) ? 1 : 0;
+        const int ya = (aa->yalign & WPS_ALBUMART_ALIGN_TOP) ? -1
+                     : (aa->yalign & WPS_ALBUMART_ALIGN_BOTTOM) ? 1 : 0;
+
+        /* The slot may hold a larger cover than the turn needs: see
+         * playback_claim_aa_slot_covering() */
+        tilt_render(pixels, STRIDE(display->screen_type, src_w, src_h),
+                    src_w, src_h, tilt_fit(aa->angle, aa->width, aa->height),
+                    aa->angle, aa->reflect_height, aa->reflect_strength,
+                    xa, ya, buf, w, h);
+        aa->tilted_art = handle_id;
+        aa->tilted_gen = gen;
+    }
+
+    int stride = w;
+    const unsigned char *mask = (const unsigned char *)(buf + w * h);
+    const fb_data *pic = grey_art(buf, &stride, w, h);
+
+    /* The blend reads the screen, so it clears first or a second draw would
+     * thicken the edges and the reflection */
+    display->set_drawmode(DRMODE_SOLID|DRMODE_INVERSEVID);
+    display->fillrect(aa->x + x, aa->y + y, dw, dh);
+    display->set_drawmode(DRMODE_FG);
+    display->alpha_bitmap_part_img(pic, mask, x, y, aa->x + x, aa->y + y,
+                                   dw, dh, stride, ALIGN_UP(w, 2));
+    display->set_drawmode(DRMODE_SOLID);
+    core_unpin(aa->tilt_handle);
+}
+
 /* Draw the album art bitmap from the given handle ID onto the given WPS.
    Call with clear = true to clear the bitmap instead of drawing it. */
 void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
@@ -1109,6 +1169,14 @@ void draw_album_art(struct gui_wps *gwps, struct skin_albumart *aa,
         pixels = (const fb_data *)bmp->data;
         src_w = bmp->width;
         src_h = bmp->height;
+    }
+
+    if (aa->angle)
+    {
+        if (!clear)
+            draw_tilted(gwps->display, aa, handle_id, pixels, src_w, src_h,
+                        win);
+        return;
     }
 
     short x = aa->x;

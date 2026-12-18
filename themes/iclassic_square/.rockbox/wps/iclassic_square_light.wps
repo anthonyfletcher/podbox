@@ -64,7 +64,7 @@
 #- One title line or two, volume or progress, the title bar, and each row's
 #  text or stars. 1x1 because a flip clears its line
 %V(319,239,1,1,-)
-%?if(%tw(%it,3),>,162)<%Vd(TitleT)|%Vd(TitleS)>%?mv(2)<%Vd(Volume)|%?ms<%Vd(Scrub)|%Vd(Progress)>>%?St(battery display)<%Vd(BarW)|%Vd(BarN)>%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,rating)<%Vd(Stars1)|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,none)<|%Vd(Info1)>>%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,rating)<%Vd(Stars2)|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,none)<|%Vd(Info2)>>%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,rating)<%Vd(Stars3)|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,none)<|%Vd(Info3)>>%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,rating)<%Vd(Stars4)|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,none)<|%Vd(Info4)>>%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,rating)<%Vd(Stars5)|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,none)<|%Vd(Info5)>>%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,rating)<%Vd(StarsT)|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,none)<|%Vd(InfoT)>>
+%?if(%tw(%it,3),>,162)<%Vd(TitleT)|%Vd(TitleS)>%?mv(2)<%Vd(Volume)|%?ms<%Vd(Scrub)|%Vd(Progress)>>%?St(battery display)<%Vd(BarW)|%Vd(BarN)>%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,rating)<%Vd(Stars1)|%?if(%ft(themes/iclassic_square_light.preferences,info_1:),=,none)<|%Vd(Info1)>>%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,rating)<%Vd(Stars2)|%?if(%ft(themes/iclassic_square_light.preferences,info_2:),=,none)<|%Vd(Info2)>>%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,rating)<%Vd(Stars3)|%?if(%ft(themes/iclassic_square_light.preferences,info_3:),=,none)<|%Vd(Info3)>>%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,rating)<%Vd(Stars4)|%?if(%ft(themes/iclassic_square_light.preferences,info_4:),=,none)<|%Vd(Info4)>>%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,rating)<%Vd(Stars5)|%?if(%ft(themes/iclassic_square_light.preferences,info_5:),=,none)<|%Vd(Info5)>>%?if(%ft(themes/iclassic_square_light.preferences,tilted_cover:),=,off)<%Vd(CoverF)%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,rating)<%Vd(StarsT)|%?if(%ft(themes/iclassic_square_light.preferences,info_top:),=,none)<|%Vd(InfoT)>>|%Vd(CoverT)>
 #
 #- Play state, on the left as on the iPod
 %V(6,0,20,19,6)%Vf(!000000)
@@ -99,9 +99,14 @@
 #- Cover and its reflection, or a grey tile, the .sbs framed cover's size: the player holds a cover
 #  at two sizes, and the .sbs full cover takes the other. Not in %VB, which
 #  nothing here copies to screen once the art arrives
-%V(8,48,132,152,2)%Vy(132)%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
+%Vl(CoverF,8,48,132,152,2)%Vy(132)%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
 %?C<|%ac%Vs(gradient)b>
 %Cl(0,0,132,152,c,c,reflect15)%Cd
+#- Or turned towards the song, as the iPod's, when Tilted Cover is
+#  on: larger, over the line above it, shrunk from the .sbs full cover
+%Vl(CoverT,6,26,138,182,2)%Vy(138)%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
+%?C<|%ac%Vs(gradient)b>
+%Cl(0,0,138,182,l,c,angle25+reflect10,-,tilted)%Cd(tilted)
 #
 #Track
 #

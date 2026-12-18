@@ -91,6 +91,12 @@ int playback_claim_aa_slot_keyed(struct dim *dim, uint32_t key)
     return playback_claim_aa_slot(dim);
 }
 
+int playback_claim_aa_slot_covering(struct dim *dim, uint32_t key)
+{
+    (void)key;
+    return playback_claim_aa_slot(dim);
+}
+
 void playback_release_aa_slot(int slot)
 {
     (void) slot;

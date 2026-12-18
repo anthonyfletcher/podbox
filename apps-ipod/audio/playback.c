@@ -5463,6 +5463,39 @@ int playback_claim_aa_slot_keyed(struct dim *dim, uint32_t key)
     return -1;
 }
 
+int playback_claim_aa_slot_covering(struct dim *dim, uint32_t key)
+{
+    int over = -1, under = -1;
+
+    FOREACH_ALBUMART(i)
+    {
+        const struct albumart_slot *slot = &albumart_slots[i];
+        const int area = slot->dim.width * slot->dim.height;
+
+        if (!slot->used || slot->key != key)
+            continue;
+        if (slot->dim.width >= dim->width && slot->dim.height >= dim->height)
+        {
+            if (over < 0 || area < albumart_slots[over].dim.width
+                                   * albumart_slots[over].dim.height)
+                over = i;
+        }
+        else if (under < 0 || area > albumart_slots[under].dim.width
+                                     * albumart_slots[under].dim.height)
+            under = i;
+    }
+
+    if (over < 0)
+    {
+        over = playback_claim_aa_slot_keyed(dim, key);
+        if (over >= 0 || under < 0)
+            return over;
+        over = under;
+    }
+    albumart_slots[over].used++;
+    return over;
+}
+
 int playback_claim_aa_slot(struct dim *dim)
 {
     return playback_claim_aa_slot_keyed(dim, 0);

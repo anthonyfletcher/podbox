@@ -370,6 +370,16 @@ struct skin_albumart {
     uint8_t reflect_height;
     uint8_t reflect_strength;
     int16_t box_height;
+
+    /* The chain's `angle`: the cover turned about its upright axis by that
+     * many degrees, 0 for flat (draw/tilt.h). The turned picture and its
+     * reflection are drawn once per art into tilt_handle, a buflib block
+     * allocated at skin load like filter_handle, and blended from there on
+     * each draw; tilted_art and tilted_gen say which art it holds. */
+    int8_t angle;
+    int tilt_handle;
+    int tilted_art;
+    unsigned tilted_gen;
 };
 
 /* The art hanging off one node of wps_data->albumart. `buf` is the buffer the

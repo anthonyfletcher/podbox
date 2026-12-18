@@ -84,7 +84,8 @@ All three versions have these:
 | `episode_notes` | `on`, `off` | `on` | The selected podcast episode's notes in a box below its list. `off` gives the list all its rows. |
 | `time_in_title` | `off`, `on` | `on` | The time in place of Now Playing and of the main menu's title, on the 12- or 24-hour clock `Settings > System > Time & Date Settings > Time Format` sets. |
 | `info_1` to `info_5` | see below | `artist`, `album`, `position`, `none`, `none` | The five rows under the song's title on the playing screen, top to bottom. The first is a shade stronger than the rest. A title too long for one line wraps onto two, and the title and rows are centred beside the cover. |
-| `info_top` | as the rows | `none` | The line above the cover on the playing screen, on the left. |
+| `tilted_cover` | `on`, `off` | `on` | The cover on the playing screen turned towards the song, as the iPod's, and larger, in place of the line above it. `off` shows it facing you, with `info_top` over it. |
+| `info_top` | as the rows | `none` | The line above the cover on the playing screen, on the left. Not shown with `tilted_cover` on. |
 
 To show the battery's charge as a number beside it, set
 `Settings > Appearance > Interface Elements > Battery Display` to `Numeric`.
