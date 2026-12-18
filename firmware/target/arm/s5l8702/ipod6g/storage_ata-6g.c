@@ -1230,13 +1230,19 @@ void ata_sleepnow(void)
     mutex_unlock(&ata_mutex);
 }
 
+/* Powers flash up ahead of its first access. A power-up that fails leaves
+ * the rail and pins on with ata_powered false, which nothing would turn off:
+ * they are cut, and the next transfer powers the drive up again. */
 void ata_spin(void)
 {
     if (ata_ssd_mode && !ata_powered)
     {
         mutex_lock(&ata_mutex);
-        if (!ata_powered)
-            ata_power_up();
+        if (!ata_powered && IS_ERR(ata_power_up()))
+        {
+            ata_power_cut();
+            ata_needs_full_init = true;
+        }
         mutex_unlock(&ata_mutex);
     }
     ata_set_active();
@@ -1439,14 +1445,7 @@ int ata_event(long id, intptr_t data)
     }
     else if (id == Q_STORAGE_PRE_WAKE)
     {
-        if (ata_ssd_mode && !ata_powered)
-        {
-            mutex_lock(&ata_mutex);
-            if (!ata_powered)
-                ata_power_up();
-            mutex_unlock(&ata_mutex);
-        }
-        ata_set_active();
+        ata_spin();
     }
     else if (id == SYS_USB_CONNECTED)
     {

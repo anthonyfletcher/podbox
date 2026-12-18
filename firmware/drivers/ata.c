@@ -1488,6 +1488,11 @@ int ata_event(long id, intptr_t data)
                     ata_state = ATA_ON;
                     keep_ata_active();
                 }
+                else {
+                    /* ata_power_on() left the power on: cut, or the drive
+                     * stays powered with nothing to power it off */
+                    ide_power_enable(false);
+                }
                 ata_led(false);
             } else if (ata_state == ATA_SLEEPING && power_off_tick) {
                 /* the backlight reads on only once its thread has run, and

@@ -233,7 +233,8 @@ static void nand_check(void)
 
     /* Which unit this is, but not its serial number */
     n = syscfg_read(&syscfg);
-    if (n != -1)
+    /* > 0 is a size mismatch, with the entries left unread */
+    if (n == 0)
     {
         size_t i, count = MIN(syscfg.header.num_entries, SYSCFG_MAX_ENTRIES);
 
@@ -1135,7 +1136,8 @@ void main(void)
             bool lba48 = false;
             struct SysCfg syscfg;
             const ssize_t result = syscfg_read(&syscfg);
-            if (result != -1) {
+            /* > 0 is a size mismatch, with the entries left unread */
+            if (result == 0) {
                 const size_t syscfg_num_entries = MIN(syscfg.header.num_entries, SYSCFG_MAX_ENTRIES);
                 for (size_t i = 0; i < syscfg_num_entries; i++) {
                     const struct SysCfgEntry* entry = &syscfg.entries[i];

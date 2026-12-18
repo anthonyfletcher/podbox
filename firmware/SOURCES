@@ -470,6 +470,9 @@ target/arm/rk27xx/ata-nand-rk27xx.c
 #if CONFIG_STORAGE_HAS(ATA) && !defined(IPOD_6G)
 drivers/ata.c
 #endif
+#if CONFIG_STORAGE_HAS(ATA)
+drivers/ata_flash.c
+#endif
 #if CONFIG_STORAGE_HAS(SD)
 drivers/sd.c
 #endif

@@ -1225,6 +1225,10 @@ static long get_next_cluster32(struct bpb *fat_bpb, long startcluster)
 static long find_free_cluster32(struct bpb *fat_bpb, long startcluster)
 {
     unsigned long entry = startcluster;
+    /* no hint (0xffffffff), or one that is not a cluster of the volume:
+       from the first, as FAT32's specification says */
+    if (entry < 2 || entry > fat_bpb->dataclusters + 1)
+        entry = 2;
     unsigned long sector = entry / CLUSTERS_PER_FAT_SECTOR;
     unsigned long offset = entry % CLUSTERS_PER_FAT_SECTOR;
 
@@ -1255,6 +1259,12 @@ static long find_free_cluster32(struct bpb *fat_bpb, long startcluster)
         }
 
         offset = 0;
+#ifndef BOOTLOADER
+        /* a long search, with no disk wait while the cache holds the FAT,
+           would otherwise keep every other thread from running */
+        if ((i & 31) == 31)
+            yield();
+#endif
     }
 
     DEBUGF("%s(%lx) == 0\n", __func__, startcluster);
