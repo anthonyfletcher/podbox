@@ -1087,6 +1087,13 @@ Lyre prototype 1 */
 #define HAVE_PICTUREFLOW_INTEGRATION
 #endif
 
+/* We want readahead caching on by default, but targets can disable
+   it by setting DISABLE_DC_READHEAD
+*/
+#if (CONFIG_PLATFORM & PLATFORM_NATIVE) && !defined(BOOTLOADER) && !defined(DISABLE_DC_READHEAD)
+#define HAVE_DC_READAHEAD
+#endif
+
 #ifdef BOOTLOADER
 
 #ifdef HAVE_BOOTLOADER_USB_MODE
@@ -1304,7 +1311,8 @@ Lyre prototype 1 */
 
 #if (defined(CPU_PP) || (CONFIG_CPU == AS3525) || (CONFIG_CPU == AS3525v2) || \
     (CONFIG_CPU == IMX31L) || (CONFIG_CPU == IMX233) || \
-     (CONFIG_CPU == RK27XX) || defined(CPU_MIPS) || defined(CPU_COLDFIRE)) \
+     (CONFIG_CPU == RK27XX) || defined(CPU_MIPS) || defined(CPU_COLDFIRE) || \
+     (CONFIG_CPU == RBVP_CPU)) \
     && (CONFIG_PLATFORM & PLATFORM_NATIVE) && !defined(BOOTLOADER)
 /* Functions that have INIT_ATTR attached are NOT guaranteed to survive after
  * root_menu() has been called. Their code may be overwritten by other data or
@@ -1476,7 +1484,8 @@ Lyre prototype 1 */
 #endif /* CONFIG_USBOTG */
 
 /* The driver implements usb_drv_reset_endpoint() */
-#if (CONFIG_USBOTG == USBOTG_ARC) || (CONFIG_USBOTG == USBOTG_ISP1583)
+#if (CONFIG_USBOTG == USBOTG_ARC) || (CONFIG_USBOTG == USBOTG_ISP1583) || \
+    (CONFIG_USBOTG == USBOTG_DESIGNWARE)
 #define USB_HAS_RESET_ENDPOINT
 #endif
 

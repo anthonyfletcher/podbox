@@ -194,15 +194,8 @@ static int browser(void* param)
                         break;
                     }
 
-                    /* Check if ready status is known */
-                    if (!stat->readyvalid)
-                    {
-                        splash(0, ID2P(LANG_TAGCACHE_BUSY));
-                        continue;
-                    }
-
                     /* Re-init if required */
-                    if (!reinit_attempted && !stat->ready &&
+                    if (!reinit_attempted && (stat->ready_state < TC_READYSTATE_READY) &&
                         stat->processed_entries == 0 && stat->commit_step == 0)
                     {
                         /* Prompt the user */
@@ -214,57 +207,9 @@ static int browser(void* param)
                             break;
                         clear_screen_buffer(false);
 
-                        /* Start initialisation */
+                        /* Start initialisation (will build in foreground) */
                         tagcache_rebuild();
-                    }
-
-                    /* Display building progress */
-                    static long talked_tick = 0;
-                    if(global_settings.talk_menu &&
-                       (talked_tick == 0
-                        || TIME_AFTER(current_tick, talked_tick+7*HZ)))
-                    {
-                        talked_tick = current_tick;
-                        if (stat->commit_step > 0)
-                        {
-                            talk_id(LANG_TAGCACHE_INIT, false);
-                            talk_number(stat->commit_step, true);
-                            talk_id(VOICE_OF, true);
-                            talk_number(tagcache_get_max_commit_step(), true);
-                        } else if(stat->processed_entries)
-                        {
-                            talk_number(stat->processed_entries, false);
-                            talk_id(LANG_BUILDING_DATABASE, true);
-                        }
-                    }
-                    if (stat->commit_step > 0)
-                    {
-                        /* (prevent redundant voicing by splash_progress */
-                        bool tmp = global_settings.talk_menu;
-                        global_settings.talk_menu = false;
-
-                        if (lang_is_rtl())
-                        {
-                            splash_progress(stat->commit_step,
-                                            tagcache_get_max_commit_step(),
-                                            "[%d/%d] %s", stat->commit_step,
-                                            tagcache_get_max_commit_step(),
-                                            str(LANG_TAGCACHE_INIT));
-                        }
-                        else
-                        {
-                            splash_progress(stat->commit_step,
-                                            tagcache_get_max_commit_step(),
-                                            "%s [%d/%d]", str(LANG_TAGCACHE_INIT),
-                                            stat->commit_step,
-                                            tagcache_get_max_commit_step());
-                        }
-                        global_settings.talk_menu = tmp;
-                    }
-                    else
-                    {
-                        splashf(0, str(LANG_BUILDING_DATABASE),
-                                   stat->processed_entries); /* (voiced above) */
+                        break; /* rebuild may have failed */
                     }
                 }
             }

@@ -1578,19 +1578,6 @@ void usb_drv_cancel_all_transfers()
     usb_dw_target_enable_irq();
 }
 
-/* Drops a queued transfer without completing it, as the ARC's ENDPTFLUSH
- * does. Not for use from the USB interrupt. */
-void usb_drv_reset_endpoint(int endpoint, bool send)
-{
-    int epnum = EP_NUM(endpoint);
-    enum usb_dw_epdir epdir = send ? USB_DW_EPDIR_IN : USB_DW_EPDIR_OUT;
-
-    usb_dw_target_disable_irq();
-    if (usb_dw_get_ep(epnum, epdir)->busy)
-        usb_dw_flush_endpoint(epnum, epdir);
-    usb_dw_target_enable_irq();
-}
-
 bool usb_drv_stalled(int endpoint, bool in)
 {
     return usb_dw_get_stall(EP_NUM(endpoint),
@@ -1602,6 +1589,22 @@ void usb_drv_stall(int endpoint, bool stall, bool in)
     usb_dw_target_disable_irq();
     usb_dw_set_stall(EP_NUM(endpoint),
                     in ? USB_DW_EPDIR_IN : USB_DW_EPDIR_OUT, stall);
+    usb_dw_target_enable_irq();
+}
+
+/* Drop the transfer still primed on one endpoint without completing it,
+ * keeping its halt and data toggle: usb_storage calls this before it primes
+ * EP_OUT for a new CBW after a bulk-only reset abandoned a data stage. The
+ * endpoint must be disabled first, as the core does not restart a transfer
+ * when an enabled endpoint is reprogrammed. */
+void usb_drv_reset_endpoint(int endpoint, bool send)
+{
+    int epnum = EP_NUM(endpoint);
+    enum usb_dw_epdir epdir = send ? USB_DW_EPDIR_IN : USB_DW_EPDIR_OUT;
+
+    usb_dw_target_disable_irq();
+    if (usb_dw_get_ep(epnum, epdir)->busy)
+        usb_dw_flush_endpoint(epnum, epdir);
     usb_dw_target_enable_irq();
 }
 

@@ -2712,6 +2712,7 @@ bool skin_data_load(enum skinnable_screens skin, enum screen_type screen,
     /* parse the skin source */
     skin_buffer_init(skin_buffer, buffersize);
     struct skin_element *tree = skin_parse(wps_buffer, skin_element_callback, wps_data);
+    wps_data->max_depth = skin_parse_max_depth();
     wps_data->tree = PTRTOSKINOFFSET(skin_buffer, tree);
     if (!SKINOFFSETTOPTR(skin_buffer, wps_data->tree)) {
 #ifdef DEBUG_SKIN_ENGINE
@@ -2721,6 +2722,19 @@ bool skin_data_load(enum skinnable_screens skin, enum screen_type screen,
         skin_data_reset(wps_data);
         return false;
     }
+#ifdef SIMULATOR
+    /* players reject this skin, see SKIN_MAX_DEPTH: tell the theme author */
+    if (skin_parse_max_depth() > SKIN_MAX_DEPTH)
+    {
+        const char *name = isfile ? strrchr(buf, '/') : NULL;
+        name = name ? name + 1 : (isfile ? buf : "skin");
+        DEBUGF("%s nests %d levels deep, players reject skins nested more"
+               " than %d levels deep\n", name, skin_parse_max_depth(),
+               SKIN_MAX_DEPTH);
+        splashf(4*HZ, "%s nests %d levels deep: players allow %d and won't"
+                " load it", name, skin_parse_max_depth(), SKIN_MAX_DEPTH);
+    }
+#endif
 
     char bmpdir[MAX_PATH];
     if (isfile)

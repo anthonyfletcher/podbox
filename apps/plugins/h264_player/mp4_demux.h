@@ -116,6 +116,48 @@ struct mp4v_demux_res {
      * and the file offset of its header */
     uint32_t fail_box;
     uint32_t fail_pos;
+
+    /* Matroska (mkv_demux.c). The tracks may start at different times:
+     * start_ms and audio_start_ms are their first presentations on the
+     * movie timeline. The AAC codec reads the audio through an MP4 header
+     * in memory, audio_prefix, in front of the unchanged file; the caller
+     * owns it for the whole playback. */
+    bool matroska;
+    bool audio_unsupported;     /* an audio track that cannot be played */
+    uint32_t start_ms;
+    uint32_t audio_start_ms;
+    uint32_t audio_tail_trim;   /* samples trimmed from the last packet */
+    uint32_t audio_prefix_size;
+    const uint8_t *audio_prefix;
+    /* MPEG audio ('.mp1', '.mp2' or '.mp3'): samples per packet, each one
+     * frame. audio_prefix then holds audio_num_samples + 1 entries of
+     * struct mp4v_audio_packet, and the MPEG audio codec reads the packets
+     * as one stream. */
+    uint32_t audio_frame_samples;
+    /* An MP4 audio track: audio_prefix holds the packet table, then an MP4
+     * header of audio_header_size bytes for aac.codec, which reads the
+     * header and the packets as one stream. For FLAC ('fLaC') the header
+     * is the stream's STREAMINFO, and audio_frame_samples the block size
+     * of each packet. For Opus ('Opus') it is the Ogg pages of the
+     * identification and comment headers, each packet follows in an Ogg
+     * page of its own, and audio_frame_samples is the packets' duration
+     * at 48 kHz. */
+    bool audio_table;
+    uint32_t audio_header_size;
+    /* Uncompressed audio, played by wav.codec ('sowt': little-endian,
+     * unsigned 8-bit, A-law or mu-law samples behind a WAVE header) or by
+     * aiff.codec ('twos': big-endian or signed 8-bit samples behind an
+     * AIFF-C header): the bytes of a frame of all channels. The table in
+     * audio_prefix then has an entry for each chunk, and
+     * audio_num_samples counts the chunks. */
+    uint32_t audio_block_align;
+};
+
+/* A packet's position in the file and in the stream of all packets; the
+ * last entry holds the stream size */
+struct mp4v_audio_packet {
+    uint32_t offset;
+    uint32_t start;
 };
 
 /* Open and parse an MP4 file, extracting video and audio tracks.
@@ -132,6 +174,8 @@ struct mp4v_demux_res {
  * sync_cap:         number of entries in sync_buf
  * stts_buf:         buffer for video time-to-sample entries
  * stts_cap:         number of entries in stts_buf
+ * audio_prefix:     buffer for the audio index, audio_prefix_size bytes
+ *                   from the first pass, or NULL in it
  *
  * Returns 0 on success (video found), -1 on error.
  * Audio track is optional; check res->audio_format != 0. */
@@ -141,7 +185,8 @@ int mp4v_demux_open(const char *filepath,
                     uint32_t *chunk_buf, uint32_t chunk_cap,
                     struct mp4v_stsc_entry *stsc_buf, uint32_t stsc_cap,
                     uint32_t *sync_buf, uint32_t sync_cap,
-                    struct mp4v_stts_entry *stts_buf, uint32_t stts_cap);
+                    struct mp4v_stts_entry *stts_buf, uint32_t stts_cap,
+                    uint8_t *audio_prefix, uint32_t audio_cap);
 
 /* Get the file offset and size of video sample N (0-based).
  * Returns 0 on success, -1 on error. */
