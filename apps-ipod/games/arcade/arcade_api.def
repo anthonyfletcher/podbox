@@ -70,6 +70,8 @@ API(img_load,  236, 1, 1, VAL,  0,     PIXELS, LISTEN, 1)
 API(img_drop,  237, 1, 1, VOID, 0,     FLAT,   LISTEN, 1)
 API(blit,      34, 3, 4, VOID, 0,     PIXELS, LISTEN, 1)
 API(blitpart,  35, 7, 8, VOID, 0,     PIXELS, LISTEN, 1)
+API_NS(blit)
+API(blit_or,  241, 3, 3, VOID, 0,     PIXELS, LISTEN, 3)
 
 /* The map */
 API(map,       36, 0, 9, VOID, 0,     PIXELS, LISTEN, 1)

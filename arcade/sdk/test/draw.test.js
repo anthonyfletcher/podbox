@@ -173,6 +173,39 @@ test('images: drawing into one, then blitting it', () => {
     picture(['094404490940', '044404440000']));
 });
 
+test('blit.or combines bits, through pal and the clip', () => {
+    assert.equal(pixels('var r = img(3, 1); target(r); cls(1); ' +
+                        'var g = img(3, 1); target(g); cls(2); ' +
+                        'target(SCREEN); pset(5, 0, 8); ' +
+                        'blit.or(r, 0, 0); blit.or(g, 1, 0); blit.or(g, 4, 0); ' +
+                        'pal(2, 4); blit.or(g, 8, 0); pal(); ' +
+                        'clip(0, 0, 11, 0); blit.or(r, 11, 0); clip();',
+                        [0, 0, 13, 1]),
+    picture(['13322a2044410']));
+});
+
+test('blit.or a word at a time gives what it gives a pixel at a time', () => {
+    /* image pixel i is i % 7, the screen's x % 5 * 3; one row at x 4,
+     * which lines up on a word, one at x 5, which does not */
+    const want = [];
+    for (const at of [4, 5]) {
+        let row = '';
+        for (let x = 0; x < 24; x++) {
+            let c = x % 5 * 3;
+            if (x >= at && x < at + 16) c |= (x - at) % 7;
+            row += c.toString(16);
+        }
+        want.push(row);
+    }
+    assert.equal(pixels('var i = img(16, 1); target(i); ' +
+                        'for (var x = 0; x < 16; x++) pset(x, 0, x % 7); ' +
+                        'target(SCREEN); ' +
+                        'for (var x = 0; x < 24; x++) { pset(x, 0, x % 5 * 3); ' +
+                        'pset(x, 1, x % 5 * 3); } ' +
+                        'blit.or(i, 4, 0); blit.or(i, 5, 1);', [0, 0, 24, 2]),
+    picture(want));
+});
+
 test('every drawing function: the scene matches its recorded picture', () => {
     const res = compileFiles(readFolder(path.join(here, 'carts', 'drawdemo')));
     assert.deepEqual(res.errors, []);

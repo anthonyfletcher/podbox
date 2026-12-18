@@ -78,9 +78,12 @@ static const uint16_t *xlat_of(struct draw *d)
         for (int c = 0; c < 256; c++) {
             d->xlat[c] = d->transparent[c >> 3] & (1 << (c & 7))
                          ? XLAT_CLEAR : d->dpal[c];
-            plain &= d->xlat[c] == c;
+            if (c)
+                plain &= d->xlat[c] == c;
         }
-        d->xlat_plain = (uint8_t)plain;
+        /* 0 ORs to nothing, drawn or clear */
+        d->xlat_or_plain = (uint8_t)plain;
+        d->xlat_plain = (uint8_t)(plain && d->xlat[0] == 0);
         d->xlat_stale = 0;
     }
     return d->xlat;
@@ -583,6 +586,8 @@ ARG_INLINE int colour(struct vm *vm, struct value *a, int argc, int i,
 #define PER16_TILE     6
 #define PER16_COPY     5
 #define PLAIN256       13   /* a plain copy's pixels, per 256 */
+#define OR256          26   /* blit.or's plain pixels, a word at a time */
+#define PER16_OR       8    /* or_row's: read, look up and write back */
 #define PER16_SMALL    9    /* small_sprite's pixels */
 #define PER16_SCALED   16
 #define PER16_DOT      18
@@ -638,6 +643,7 @@ struct pen
     int32_t lo, hi;
     int32_t xlo, xhi;               /* the columns drawn, as area_touched */
     int wide;                       /* columns unknown: a row_touched */
+    int merge;                      /* copy_rect ORs, as blit.or */
     const struct draw *d;
     const uint16_t *xl;
 };
@@ -670,6 +676,7 @@ static void begin(struct vm *vm, struct pen *p, uint32_t c, int patterned)
     p->xlo = 0x7fffffff;
     p->xhi = -1;
     p->wide = 0;
+    p->merge = 0;
     p->d = d;
     p->xl = xlat_of(d);
 }
@@ -3700,6 +3707,41 @@ static uint32_t copy_row(uint8_t *d, const uint8_t *s, int32_t n, int32_t dir,
     return k;
 }
 
+/* copy_row for blit.or: each colour ORed into the one under it */
+__attribute__((optimize("O2")))
+static uint32_t or_row(uint8_t *d, const uint8_t *s, int32_t n,
+                       const uint16_t *xl)
+{
+    uint32_t k = 0;
+    for (int32_t i = 0; i < n; i++) {
+        uint32_t c = xl[s[i]];
+        if (!(c & XLAT_CLEAR)) {
+            d[i] |= (uint8_t)c;
+            k++;
+        }
+    }
+    return k;
+}
+
+/* or_row with every colour itself: a word at a time where the two rows
+ * line up on a word, else a byte */
+__attribute__((optimize("O2")))
+static void or_words(uint8_t *d, const uint8_t *s, int32_t n)
+{
+    if (!(((uintptr_t)d ^ (uintptr_t)s) & 3)) {
+        for (; n > 0 && ((uintptr_t)d & 3); n--)
+            *d++ |= *s++;
+        uint32_t *dw = (uint32_t *)(void *)d;
+        const uint32_t *sw = (const uint32_t *)(const void *)s;
+        for (; n >= 4; n -= 4)
+            *dw++ |= *sw++;
+        d = (uint8_t *)dw;
+        s = (const uint8_t *)sw;
+    }
+    for (; n > 0; n--)
+        *d++ |= *s++;
+}
+
 #ifdef ARCADE_ASM
 uint32_t copy_row_arm(uint8_t *d, const uint8_t *s, int32_t n,
                       const uint16_t *xl);
@@ -3760,11 +3802,10 @@ static void copy_rect(struct pen *p, const uint8_t *src, int32_t sw_img,
         }
         if (u0 >= u1 || v0 >= v1)
             return;
-        /* the pen's own table, every colour itself and none clear, and
-         * not flipped: rows copied whole */
-        const int plain = xl == p->d->xlat && p->d->xlat_plain && !fx;
-        p->cost += (uint32_t)((v1 - v0) * (u1 - u0)) *
-                   (plain ? PLAIN256 : PER16_COPY * 16) / 256;
+        /* the pen's own table, every colour itself and none clear (for
+         * blit.or, 0 as it likes), and not flipped: rows copied whole */
+        const int plain = xl == p->d->xlat && !fx &&
+                          (p->merge ? p->d->xlat_or_plain : p->d->xlat_plain);
         int32_t ua = (int32_t)u0, ub = (int32_t)u1;
         /* A surface copied onto itself: each row read whole before it is
          * written, and the rows taken from the bottom when the copy moves
@@ -3772,6 +3813,15 @@ static void copy_rect(struct pen *p, const uint8_t *src, int32_t sw_img,
         static uint8_t bounce[IMG_MAX];
         const int self = src == p->s.px;
         const int up = self && !fy && dy > sy;
+        /* or_words goes a word at a time when every row pair lines up on
+         * one: both surfaces start on a word, so whole-word strides and
+         * columns a whole number of words apart */
+        const int words = plain && p->merge && !self &&
+                          !((stride | sw_img) & 3) && !((dx - sx) & 3);
+        p->cost += (uint32_t)((v1 - v0) * (u1 - u0)) *
+                   (!plain ? (p->merge ? PER16_OR : PER16_COPY) * 16
+                    : !p->merge ? PLAIN256
+                    : words ? OR256 : PER16_COPY * 16) / 256;
         for (int32_t k = (int32_t)v0; k < (int32_t)v1; k++) {
             int32_t v = up ? (int32_t)v1 - 1 - (k - (int32_t)v0) : k;
             int32_t yy = (int32_t)sy + (fy ? (int32_t)h - 1 - v : v);
@@ -3784,7 +3834,12 @@ static void copy_rect(struct pen *p, const uint8_t *src, int32_t sw_img,
             }
             uint8_t *drow = p->s.px + ((int32_t)dy + v) * stride + (int32_t)dx;
             uint32_t n;
-            if (fx)
+            if (p->merge && plain) {
+                or_words(drow + ua, srow + (int32_t)sx + ua, ub - ua);
+                n = (uint32_t)(ub - ua);
+            } else if (p->merge)
+                n = or_row(drow + ua, srow + (int32_t)sx + ua, ub - ua, xl);
+            else if (fx)
                 n = copy_row(drow + ua, srow + (int32_t)sx + (int32_t)w - 1 -
                              ua, ub - ua, -1, xl);
             else if (plain) {
@@ -4163,6 +4218,26 @@ NATIVE(blit)
     p.per256 = 0;                    /* copy_rect charges what it reads */
     copy_rect(&p, s.px, s.w, s.h, 0, 0, s.w, s.h, x, y, s.w, s.h,
               FLIP_X(flip), FLIP_Y(flip));
+    finish(vm, &p);
+    return 1;
+}
+
+/* blit.or(i, x, y): image i's colours ORed into the target's, so images
+ * drawn in separate bits of the colour number combine */
+NATIVE(blit_or)
+{
+    (void)out;
+    struct surf s;
+    if (!surf_of(vm, a[0], &s, "blit.or"))
+        return 0;
+    WHOLE(1, 0, x, "blit.or");
+    WHOLE(2, 0, y, "blit.or");
+    turn_box(&vm->d, &x, &y, s.w, s.h);
+    struct pen p;
+    begin(vm, &p, 0, 0);
+    p.per256 = 0;                    /* copy_rect charges what it reads */
+    p.merge = 1;
+    copy_rect(&p, s.px, s.w, s.h, 0, 0, s.w, s.h, x, y, s.w, s.h, 0, 0);
     finish(vm, &p);
     return 1;
 }

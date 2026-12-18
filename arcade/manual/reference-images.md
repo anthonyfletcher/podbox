@@ -7,7 +7,7 @@ Pictures bigger than a sprite -- a title, a background, a strip of frames
 - Making one: [img](#imgw-h), and [a cart's own images](#a-carts-own-images)
 - [Lazy images](#lazy-images): [img.load](#imgloadimgname), [img.drop](#imgdropimgname)
 - Drawing one: [blit](#bliti-x-y-flip), [blitpart](#blitparti-sx-sy-w-h-x-y-flip),
-  [rblit](#rbliti-x-y-angle-scale)
+  [blit.or](#blitori-x-y), [rblit](#rbliti-x-y-angle-scale)
 - Drawing into one: [target](reference-drawing.md#targett)
 - [When an image is worth it](#when-an-image-is-worth-it)
 
@@ -247,6 +247,69 @@ blitpart(IMG.hero, f * 16, 0, 16, 16, 140, 60);
   frames of 20x30 suit `blitpart` better than 8x8 sprites do.
 - A rectangle running past the image's edge copies only the part inside
   it.
+
+## blit.or(i, x, y)
+
+Draws a whole image with each of its colour numbers ORed into the number
+under it.
+
+| Argument | |
+|---|---|
+| `i` | the image: `IMG.<name>`, or one made with `img` |
+| `x`, `y` | where its top left goes |
+
+**Returns** nothing.
+
+Draw each layer in a bit of its own -- colour 1, 2 or 4 -- and where
+layers overlap their bits add up: 1 and 2 make 3, all three make 7. Give
+the eight mixes their colours with `setpal`, and the layers mix as light
+does:
+
+```js
+var red, green;
+
+function init() {
+    red = img(160, 120);
+    green = img(160, 120);
+    // what each mix of the three bits looks like
+    setpal(1, 0xff0000);
+    setpal(2, 0x00ff00);
+    setpal(3, 0xffff00);
+    setpal(4, 0x0000ff);
+    setpal(5, 0xff00ff);
+    setpal(6, 0x00ffff);
+    setpal(7, 0xffffff);
+}
+
+function draw() {
+    target(red);
+    cls();
+    circfill(66, 48, 30, 1);
+    target(green);
+    cls();
+    circfill(94, 48, 30, 2);
+    // the third layer is the screen itself
+    target(SCREEN);
+    cls();
+    circfill(80, 72, 30, 4);
+    blit.or(red, 0, 0);
+    blit.or(green, 0, 0);
+}
+```
+
+![Three discs, red, green and blue, overlapping: yellow, magenta and cyan where two meet, white where all three do](img/i-blitor.png)
+
+- Colour 0 adds nothing, so the image's empty parts leave the screen as
+  it was, whether or not 0 is see-through.
+- `pal` applies first: a colour drawn as another is ORed in as that one.
+  The camera and the clip apply as they do to `blit`.
+- Two full-screen `blit.or`s cost about 4,100 units, as above: every
+  colour drawn as itself, an image whose width is a multiple of 4, landing
+  at an `x` (after the camera) that is a multiple of 4. Landing anywhere
+  else they cost about 12,100, and with a colour swapped by `pal` about
+  19,400: draw layers the size of the screen and blit them at 0, 0.
+- A cart that calls it needs a PodBox new enough to have it; an older
+  one says the game needs a newer PodBox.
 
 ## rblit(i, x, y, angle, [scale])
 

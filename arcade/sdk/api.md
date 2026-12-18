@@ -165,6 +165,9 @@ Draws a whole image.
 ### blitpart(i, sx, sy, w, h, x, y, [flip])
 Draws a rectangle of an image.
 
+### blit.or(i, x, y)
+Draws a whole image with each colour number ORed into the one under it: pictures drawn into separate bits (1, 2 and 4) combine where they overlap, as red, green and blue light do. Each bit combination is its own palette entry. A PodBox older than this call says a cart that calls it "needs a newer PodBox".
+
 ### rspr(n, x, y, angle, [scale], [w], [h], [flip])
 Sprite `n`, or a block `w` by `h`, flipped as `spr` flips, then turned by `angle` (in turns) and scaled about its centre at `x, y`.
 

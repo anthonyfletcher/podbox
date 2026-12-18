@@ -14,7 +14,7 @@
 #include <stdint.h>
 
 /* The newest API version this engine provides. */
-#define ARCADE_API_VERSION 2
+#define ARCADE_API_VERSION 3
 
 /* playback.sound()'s record: SOUND.SIZE in arcade_api.def */
 #define ARCADE_SOUND_FIELDS 31
