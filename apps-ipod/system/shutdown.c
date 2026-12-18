@@ -683,7 +683,15 @@ void check_bootfile(bool do_rolo)
                     static const struct text_message message={ lines, 2 };
                     button_clear_queue(); /* Empty the keyboard buffer */
                     if(gui_syncyesno_run(&message, NULL, NULL) == YESNO_YES)
+                    {
                         restart = true;
+                        /* or the prompt's box shows past the restart card */
+                        FOR_NB_SCREENS(i)
+                        {
+                            screens[i].clear_viewport();
+                            screens[i].update_viewport();
+                        }
+                    }
                 }
             }
             mtime = info.mtime;

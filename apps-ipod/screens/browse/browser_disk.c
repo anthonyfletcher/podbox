@@ -852,7 +852,8 @@ int browser_disk_enter(struct browser_context* c)
 
                 /* firmware file */
             case FILE_ATTR_MOD:
-                ui_set_working(true);
+                /* No ui_set_working(): its status bar redraw clears the list
+                 * the restart card is drawn over */
                 audio_hard_stop();
                 rolo_load(buf);
                 break;
