@@ -63,6 +63,9 @@ struct items
 };
 
 static struct items menu_items[MAX_ITEMS];
+/* Each option's key in the config string, which for a Music row is its name
+ * rather than menu_table's slot number */
+static char option_keys[MAX_ITEMS][MAX_ITEM_NAME];
 
 /* Move mode, modelled on the playlist viewer's: an item is picked up from the
  * context menu, carried by scrolling, and dropped with OK or put back with
@@ -146,18 +149,26 @@ static void load_from_cfg(void)
     config_str[0] = '\0';
     root_menu_write_to_cfg(NULL, config_str, sizeof(config_str));
 
-    token = strtok_r(config_str, ", ", &save);
+    /* Split at commas alone: a Music row's name can hold a space */
+    token = strtok_r(config_str, ",", &save);
 
     while (token)
     {
-        /* Turned off, but kept in its place */
-        bool off = token[0] == '!';
+        char *end;
+        bool off;
 
+        while (*token == ' ')
+            token++;
+        for (end = token + strlen(token); end > token && end[-1] == ' '; end--)
+            ;
+        *end = '\0';
+        /* Turned off, but kept in its place */
+        off = token[0] == '!';
         if (off)
             token++;
         for (i = 0, found = false; i < menu_item_count; i++)
         {
-            found = strcmp(token, menu_table[i].string) == 0;
+            found = strcmp(token, option_keys[i]) == 0;
             if (found) break;
         }
         for (int j = 0; found && j < done; j++)
@@ -169,7 +180,7 @@ static void load_from_cfg(void)
             menu_items[done].enabled = !off;
             done++;
         }
-        token = strtok_r(NULL, ", ", &save);
+        token = strtok_r(NULL, ",", &save);
     }
 
     if (done < menu_item_count)
@@ -179,18 +190,34 @@ static void load_from_cfg(void)
             found = false;
             for (int j = 0; !found && j < done; j++)
             {
-                found = strcmp(menu_table[i].string, menu_items[j].string) == 0;
+                found = strcmp(option_keys[i], menu_items[j].string) == 0;
             }
 
             if (!found)
             {
                 menu_items[done].name = item_name(i, &menu_items[done]);
-                strcpy(menu_items[done].string, menu_table[i].string);
+                strcpy(menu_items[done].string, option_keys[i]);
                 menu_items[done].enabled = false;
                 done++;
             }
         }
     }
+}
+
+static void load_options(void)
+{
+    menu_table = root_menu_get_options(&menu_item_count);
+    if (menu_item_count > MAX_ITEMS)
+        menu_item_count = MAX_ITEMS;
+    for (int i = 0; i < menu_item_count; i++)
+    {
+        char name[MAX_ITEM_NAME];
+
+        strmemccpy(option_keys[i],
+                   root_menu_option_key(&menu_table[i], name, sizeof(name)),
+                   sizeof(option_keys[i]));
+    }
+    load_from_cfg();
 }
 
 static void save_to_cfg(void)
@@ -281,7 +308,7 @@ static int find_item(const struct menu_item_ex *item)
         for (int j = 0; j < menu_item_count; j++)
         {
             if (menu_table[j].item == item
-                && strcmp(menu_table[j].string, menu_items[i].string) == 0)
+                && strcmp(option_keys[j], menu_items[i].string) == 0)
                 return i;
         }
     }
@@ -292,8 +319,7 @@ bool main_menu_item_hideable(const struct menu_item_ex *item)
 {
     int n;
 
-    menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    load_options();
     n = find_item(item);
     return n >= 0 && !item_is_locked(n);
 }
@@ -302,8 +328,7 @@ void main_menu_hide_item(const struct menu_item_ex *item)
 {
     int n;
 
-    menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    load_options();
     n = find_item(item);
     if (n < 0 || item_is_locked(n))
         return;
@@ -319,8 +344,7 @@ void main_menu_place_item(const struct menu_item_ex *item,
 {
     int n, to = 0;
 
-    menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    load_options();
     n = find_item(item);
     if (n < 0)
         return;
@@ -346,8 +370,7 @@ int main_menu_config(void)
     int action, cur_sel;
     int ret = 0;
 
-    menu_table = root_menu_get_options(&menu_item_count);
-    load_from_cfg();
+    load_options();
     moving_item = moving_from = -1;
 
     /* This screen builds its own gui_synclist directly instead of going
@@ -367,7 +390,7 @@ int main_menu_config(void)
         gui_synclist_set_voice_callback(&list, menu_speak_item);
     gui_synclist_set_icon_callback(&list, menu_get_icon);
     gui_synclist_set_nb_items(&list, menu_item_count);
-    gui_synclist_set_title(&list, str(LANG_MAIN_MENU_SETTINGS), Icon_Menu_setting);
+    gui_synclist_set_title(&list, str(LANG_MAIN_MENU_SETTINGS), Icon_NOICON);
     gui_synclist_draw_settled(&list);
     gui_synclist_speak_item(&list);
 
@@ -409,6 +432,7 @@ int main_menu_config(void)
                     if (moving_item != moving_from)
                         changed = true;
                     moving_item = moving_from = -1;
+                    layout_carry_said(&list, true);
                     gui_synclist_speak_item(&list);
                     break;
                 }
@@ -430,9 +454,8 @@ int main_menu_config(void)
                 if (moving_item >= 0) /* OK drops, CANCEL puts back */
                     break;
 
-                MENUITEM_STRINGLIST(menu, ID2P(LANG_MAIN_MENU_SETTINGS), NULL,
-                                    ID2P(LANG_MOVE),
-                                    ID2P(LANG_LOAD_DEFAULT_CONFIGURATION));
+                MENUITEM_STRINGLIST(menu, ID2P(LANG_ONPLAY_MENU_TITLE), NULL,
+                                    ID2P(LANG_MOVE), ID2P(LANG_RESET_LAYOUT));
                 choice = do_menu(&menu, NULL, NULL, false);
                 if (choice == MENU_ATTACHED_USB)
                 {
@@ -447,7 +470,7 @@ int main_menu_config(void)
                         gui_synclist_speak_item(&list);
                         break;
                     case 1:
-                        if (yesno_pop_confirm(ID2P(LANG_LOAD_DEFAULT_CONFIGURATION)))
+                        if (yesno_pop_confirm(ID2P(LANG_RESET_LAYOUT)))
                         {
                             root_menu_set_default(&global_settings.root_menu_customized, NULL);
                             load_from_cfg();
@@ -467,6 +490,7 @@ int main_menu_config(void)
                     moving_item = -1;
                     gui_synclist_select_item(&list, moving_from);
                     moving_from = -1;
+                    layout_carry_said(&list, false);
                     gui_synclist_speak_item(&list);
                     break;
                 }
@@ -483,11 +507,12 @@ int main_menu_config(void)
 
         if (!done)
         {
-            /* The carried row is the selected one; the title says so */
+            /* The title says a row is carried: a theme need not draw the
+             * marker icon */
             gui_synclist_set_title(&list, moving_item >= 0 ?
                                    str(LANG_MOVING_TITLE) :
                                    str(LANG_MAIN_MENU_SETTINGS),
-                                   Icon_Menu_setting);
+                                   Icon_NOICON);
             gui_synclist_draw(&list);
         }
     }

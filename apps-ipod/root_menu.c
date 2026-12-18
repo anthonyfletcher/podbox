@@ -1370,7 +1370,7 @@ enum list_row_kind root_menu_item_kind(const struct menu_item_ex *item)
 
 /* The items that are turned off, and where: after this many of the items
  * that are on. The root menu shows none of them; they are kept so that
- * Edit Main Menu can show each where it was, and written back into
+ * its editor can show each where it was, and written back into
  * "root menu order" with a '!' before the key. */
 static struct {
     int8_t idx;                 /* into menu_table[] */
@@ -1706,6 +1706,18 @@ struct menu_table *root_menu_get_options(int *nb_options)
     return shown;
 }
 
+const char *root_menu_option_key(const struct menu_table *option, char *buf,
+                                 size_t size)
+{
+    int start = MAX_MENU_ITEMS - TAGNAVI_MAIN_MENU_SLOTS;
+
+    for (int i = start; i < (int)MAX_MENU_ITEMS; i++)
+        if (menu_table[i].item == option->item
+            && browser_db_main_menu_slot_key(i - start, buf, size))
+            return buf;
+    return option->string;
+}
+
 /* The menu_table[] index a config token names, or -1. Tagnavi slots by number
  * match whether or not tagnavi.config has been parsed yet: see
  * root_menu_fixup_tagnavi_slots(). Anything else unmatched is a key from an
@@ -1997,7 +2009,7 @@ void root_menu_set_default(void* setting, void* defaultval)
          * with no documents on it they would be two rows that only ever say
          * there is nothing to show.
          *
-         * That home is a setting now: Library > Music > Edit Music Menu
+         * That home is a setting now: Edit Menus > Music
          * turns any Music row off, and nothing here knows. Turn off
          * Random album there without adding it here and the feature has
          * nowhere left to be reached from -- the user's to make, but not one

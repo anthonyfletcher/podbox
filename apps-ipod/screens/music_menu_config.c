@@ -1,7 +1,7 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * Appearance > Menus > Edit Menus > Edit Music Menu: which of Music's rows
+ * Appearance > Menus > Edit Menus > Music: which of Music's rows
  * are shown, and in what order. The rows are tagnavi.config's, the layout
  * screens/browse/browser_db.c's, the screen settings/menu_layout.c's.
  ****************************************************************************/

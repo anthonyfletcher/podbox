@@ -1459,10 +1459,7 @@ static int music_row_menu(void)
     if (!l || row < 0)
         return 0;
 
-    push_current_activity(ACTIVITY_CONTEXTMENU);
     ret = layout_hold(l, row, tc.selected_item, &browser_lists, -1);
-    if (get_current_activity() == ACTIVITY_CONTEXTMENU)
-        pop_current_activity();
 
     return ret == LAYOUT_HOLD_USB ? MENU_ATTACHED_USB : 0;
 }

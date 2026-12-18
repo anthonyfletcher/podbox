@@ -859,10 +859,10 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
     get_menu_callback(menu, &menu_callback);
 
     carry_from = gui_synclist_get_sel_pos(&lists);
+    /* A carry keeps the menu's title: a theme can choose how a list's rows
+     * look by its title */
     if (menu != &root_menu_ || !is_carried(carry_from, menu))
         carried = NULL;
-    else
-        gui_synclist_set_title(&lists, str(LANG_MOVING_TITLE), icon);
 
     gui_synclist_draw_settled(&lists);
     gui_synclist_speak_item(&lists);
@@ -923,9 +923,12 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
             action = new_action;
 
         /* Carrying a row: scrolling moves it, OK drops it, CANCEL puts it
-         * back, and anything else puts it back and goes on as usual */
+         * back, and anything else puts it back and goes on as usual. A
+         * system event -- a charger, a dock -- is not the user's, unless USB
+         * takes the screen away. */
         if (UNLIKELY(carried) && action != ACTION_NONE
-            && action != ACTION_UNKNOWN && action != ACTION_REDRAW)
+            && action != ACTION_UNKNOWN && action != ACTION_REDRAW
+            && (!(action & SYS_EVENT) || action == SYS_USB_CONNECTED))
         {
             const struct menu_item_ex *item = carried;
             int at = gui_synclist_get_sel_pos(&lists);
@@ -953,14 +956,15 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                         ;
                     init_menu_lists(menu, &lists, i, false, vps,
                                     buf, sizeof buf);
+                    layout_carry_said(&lists, true);
                     gui_synclist_draw(&lists);
                     continue;
                 default:
                     carried = NULL;
                     carry_step(menu, at, carry_from);
                     gui_synclist_select_item(&lists, carry_from);
-                    title = init_title(menu, &icon, buf, sizeof buf);
-                    gui_synclist_set_title(&lists, title, icon);
+                    if (action != SYS_USB_CONNECTED)
+                        layout_carry_said(&lists, false);
                     gui_synclist_draw(&lists);
                     if (action == ACTION_STD_CANCEL
                         || action == ACTION_STD_MENU)

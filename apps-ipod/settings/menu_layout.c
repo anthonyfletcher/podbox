@@ -32,8 +32,10 @@
 #include "widgets/list.h"
 #include "widgets/menu.h"
 #include "widgets/yesno.h"
+#include "widgets/splash.h"
 #include "root_menu.h"          /* MENU_ATTACHED_USB */
 #include "speech/talk.h"
+#include "system/activity.h"
 #include "menu_layout.h"
 
 /* ---- state ------------------------------------------------------------- */
@@ -252,9 +254,8 @@ void layout_unbind(struct menu_layout *l)
 
 /* ---- moving a row ------------------------------------------------------ */
 
-/* The carry is one at a time, whichever list it is in. The list keeps its
- * title, as the main menu's does when a row is moved: a theme can choose how
- * a list's rows look by its title. */
+/* The carry is one at a time, whichever list it is in. A menu keeps its
+ * title meanwhile: a theme can choose how a list's rows look by its title. */
 static const struct menu_layout *carry;
 static struct layout_state carry_was;
 static int carry_row, carry_pos, carry_from;
@@ -285,6 +286,13 @@ static void carry_start(const struct menu_layout *l, int row, int pos)
     carry_pos = carry_from = pos;
 }
 
+/* A move's end says so: nothing else on a menu shows it was going on */
+void layout_carry_said(struct gui_synclist *lists, bool kept)
+{
+    gui_synclist_draw(lists);
+    splash(HZ / 2, kept ? ID2P(LANG_MOVED) : ID2P(LANG_CANCEL));
+}
+
 static void carry_end(bool keep)
 {
     if (!keep)
@@ -294,11 +302,24 @@ static void carry_end(bool keep)
     carry = NULL;
 }
 
+/* A hold menu, as a context menu: a theme draws the rows of the list it
+ * opens over by that list's activity, icons and all */
+static int hold_menu(const struct menu_item_ex *menu)
+{
+    int ret;
+
+    push_current_activity(ACTIVITY_CONTEXTMENU);
+    ret = do_menu(menu, NULL, NULL, false);
+    if (get_current_activity() == ACTIVITY_CONTEXTMENU)
+        pop_current_activity();
+    return ret;
+}
+
 /* A choice from a menu of the last of a list of strings, numbered as the
  * whole list counts them; a negative return passes through */
 static int choose(const struct menu_item_ex *menu, int first)
 {
-    int ret = do_menu(menu, NULL, NULL, false);
+    int ret = hold_menu(menu);
 
     return ret >= 0 ? ret + first : ret;
 }
@@ -306,14 +327,22 @@ static int choose(const struct menu_item_ex *menu, int first)
 int layout_hold(const struct menu_layout *l, int row, int pos,
                 struct gui_synclist *lists, int more_lang)
 {
-    static const struct menu_callback_with_desc title = {
-        NULL, ID2P(LANG_ONPLAY_MENU_TITLE), Icon_NOICON,
+    /* Titled by the row, as the main menu's is */
+    static char name[64];
+    static struct menu_callback_with_desc title = {
+        NULL, NULL, Icon_NOICON,
     };
-    const char *strings[3];
+    const char *strings[3], *text = NULL;
     int choices[3], n = 0, ret;
     struct menu_item_ex menu;
 
-    (void)lists;
+    if (lists->callback_get_item_name)
+        text = lists->callback_get_item_name(pos, lists->data, name,
+                                             sizeof name);
+    if (text && text != name)
+        strmemccpy(name, text, sizeof name);
+    title.desc = text && *text ? (unsigned char *)name
+                               : ID2P(LANG_ONPLAY_MENU_TITLE);
     if (l->may_move)
     {
         strings[n] = ID2P(LANG_MOVE);
@@ -335,7 +364,7 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
     menu.flags = MT_RETURN_ID | MENU_HAS_DESC | MENU_ITEM_COUNT(n);
     menu.strings = strings;
     menu.callback_and_desc = &title;
-    ret = do_menu(&menu, NULL, NULL, false);
+    ret = hold_menu(&menu);
 
     if (ret == MENU_ATTACHED_USB)
         return LAYOUT_HOLD_USB;
@@ -400,6 +429,7 @@ int layout_carry_action(int action, struct gui_synclist *lists,
     {
         carry_end(true);
         rebuild();
+        layout_carry_said(lists, true);
         return ACTION_REDRAW;
     }
     /* The list has already moved the cursor: one step onto a row of the
@@ -440,6 +470,7 @@ int layout_carry_action(int action, struct gui_synclist *lists,
     carry_end(false);
     rebuild();
     gui_synclist_select_item(lists, carry_from);
+    layout_carry_said(lists, false);
     if (action == ACTION_STD_CANCEL || action == ACTION_STD_MENU)
         return ACTION_REDRAW;
     return action;
@@ -448,6 +479,7 @@ int layout_carry_action(int action, struct gui_synclist *lists,
 /* ---- the editor -------------------------------------------------------- */
 
 static const struct menu_layout *ed;
+static const char *ed_title;
 static const char *(*ed_row_name)(int row);
 static bool (*ed_row_offered)(int row);
 /* The rows listed, in order: the layout's, less those not offered */
@@ -472,9 +504,9 @@ static const char *ed_get_name(int selected_item, void *data,
 
 static enum themable_icons ed_get_icon(int selected_item, void *data)
 {
-    (void)selected_item;
     (void)data;
-    return Icon_Config;
+    return carry == ed && selected_item == carry_pos ? Icon_Moving
+                                                     : Icon_Config;
 }
 
 static int ed_row_at(int pos)
@@ -498,8 +530,15 @@ static int ed_action(int action, struct gui_synclist *lists)
 {
     int sel = gui_synclist_get_sel_pos(lists);
 
+    /* While a row is carried the title says so, as Main Menu's does: a
+     * theme need not draw the marker icon */
     if (carry == ed)
-        return layout_carry_action(action, lists, ed_row_at, ed_rebuild);
+    {
+        action = layout_carry_action(action, lists, ed_row_at, ed_rebuild);
+        if (carry != ed)
+            gui_synclist_set_title(lists, ed_title, Icon_NOICON);
+        return action;
+    }
     if (action == ACTION_STD_OK && sel >= 0 && sel < ed_count)
     {
         int row = ed_rows[sel];
@@ -524,7 +563,8 @@ static int ed_action(int action, struct gui_synclist *lists)
             return ACTION_STD_MENU;
         if (ret == 0 && sel >= 0 && sel < ed_count)
         {
-            gui_synclist_set_title(lists, lists->title, lists->title_icon);
+            gui_synclist_set_title(lists, str(LANG_MOVING_TITLE),
+                                   Icon_NOICON);
             carry_start(ed, ed_rows[sel], sel);
             return ACTION_REDRAW;
         }
@@ -548,6 +588,7 @@ int layout_editor(const struct menu_layout *l, const char *title,
     bool to_root;
 
     ed = l;
+    ed_title = title;
     ed_row_name = row_name;
     ed_row_offered = row_offered;
     ed_rebuild();

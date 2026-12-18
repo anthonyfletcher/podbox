@@ -14386,16 +14386,16 @@
 </phrase>
 <phrase>
   id: LANG_LOAD_DEFAULT_CONFIGURATION
-  desc: in main_menu_config
+  desc: deprecated
   user: core
   <source>
-    *: "Load Default Configuration"
+    *: none
   </source>
   <dest>
-    *: "Load Default Configuration"
+    *: none
   </dest>
   <voice>
-    *: "Load Default Configuration"
+    *: none
   </voice>
 </phrase>
 <phrase>
@@ -17783,19 +17783,16 @@
 </phrase>
 <phrase>
   id: LANG_MAIN_MENU_SETTINGS
-  desc: Settings menu row and the Customize Main Menu screen's own title --
-        deliberately distinct from LANG_MAIN_MENU, which stays as-is for the
-        "start in: previous screen/main menu" choice setting, a different
-        context
+  desc: in Settings > Appearance > Menus > Edit Menus: the main menu's editor, and its title
   user: core
   <source>
-    *: "Edit Main Menu"
+    *: "Main Menu"
   </source>
   <dest>
-    *: "Edit Main Menu"
+    *: "Main Menu"
   </dest>
   <voice>
-    *: "Edit main menu"
+    *: "Main menu"
   </voice>
 </phrase>
 <phrase>
@@ -19710,16 +19707,16 @@
 </phrase>
 <phrase>
   id: LANG_MUSIC_MENU_SETTINGS
-  desc: General Settings > Music: opens the screen that turns Music menu rows on and off
+  desc: in Settings > Appearance > Menus > Edit Menus: the Music menu's editor, and its title
   user: core
   <source>
-    *: "Edit Music Menu"
+    *: "Music"
   </source>
   <dest>
-    *: "Edit Music Menu"
+    *: "Music"
   </dest>
   <voice>
-    *: "Edit music menu"
+    *: "Music"
   </voice>
 </phrase>
 <phrase>
@@ -32905,5 +32902,19 @@
   </dest>
   <voice>
     *: "Moods menu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MOVED
+  desc: shown briefly when a row being moved in a menu is dropped in its new place
+  user: core
+  <source>
+    *: "Moved"
+  </source>
+  <dest>
+    *: "Moved"
+  </dest>
+  <voice>
+    *: "Moved"
   </voice>
 </phrase>

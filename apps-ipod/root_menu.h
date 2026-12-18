@@ -21,6 +21,10 @@ struct menu_table {
 };
 
 struct menu_table *root_menu_get_options(int *nb_options);
+/* The key "root menu order" holds one of those options by: a Music row's
+ * name, once tagnavi.config is parsed, written into 'buf' */
+const char *root_menu_option_key(const struct menu_table *option, char *buf,
+                                 size_t size);
 /* Add or remove the Audiobooks and Podcasts rows, which Segregate Audiobooks
  * and Segregate Podcasts own, while the library holds that kind -- see
  * spoken_row() for why the setting rather than Customize Main Menu decides

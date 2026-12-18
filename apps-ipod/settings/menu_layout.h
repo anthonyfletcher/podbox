@@ -87,6 +87,8 @@ int layout_editor(const struct menu_layout *l, const char *title,
 enum { LAYOUT_HOLD_NONE, LAYOUT_HOLD_HIDDEN, LAYOUT_HOLD_MOVE,
        LAYOUT_HOLD_MORE, LAYOUT_HOLD_USB };
 struct gui_synclist;
+/* "Moved" or "Cancelled" over 'lists', drawn first: every move ends so */
+void layout_carry_said(struct gui_synclist *lists, bool kept);
 int layout_hold(const struct menu_layout *l, int row, int pos,
                 struct gui_synclist *lists, int more_lang);
 /* A carry of row 'row', at list position 'pos', started from a hold menu of

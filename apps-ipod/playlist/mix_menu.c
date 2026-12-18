@@ -28,6 +28,7 @@
 #include "widgets/list.h"
 #include "widgets/splash.h"
 #include "widgets/yesno.h"
+#include "system/activity.h"
 #include "playlist/catalog.h"
 #include "playlist/stations.h"
 #include "playlist/mix_menu.h"
@@ -125,6 +126,7 @@ bool mix_menu_rows(const char *name, int kind, uint32_t id, int vary,
 {
     struct simplelist_info info;
     int n_rows = 0, on = -1, add = -1;
+    bool to_root;
 
     if (chosen)
     {
@@ -152,7 +154,12 @@ bool mix_menu_rows(const char *name, int kind, uint32_t id, int vary,
 
     simplelist_info_init(&info, (char *)name, n_rows, NULL);
     info.get_name = row_name;
-    if (simplelist_show_list(&info))
+    /* A context menu's look, not that of the list it opens over */
+    push_current_activity(ACTIVITY_CONTEXTMENU);
+    to_root = simplelist_show_list(&info);
+    if (get_current_activity() == ACTIVITY_CONTEXTMENU)
+        pop_current_activity();
+    if (to_root)
         return true;
     if (info.selection < 0)
         return false;
