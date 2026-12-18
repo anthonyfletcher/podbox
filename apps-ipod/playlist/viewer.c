@@ -47,6 +47,7 @@
 #include "save_screen.h"
 #include <stdlib.h>   /* qsort */
 #include "dir.h"      /* ATTR_DIRECTORY, the ticked tracks' menu */
+#include "file.h"     /* file_exists(), for Remove Missing Tracks */
 #include "screens/settings/exported_settings.h"
 #include "widgets/yesno.h"
 #include "audio/playback.h"
@@ -449,7 +450,7 @@ static bool playlist_viewer_init(struct playlist_viewer * viewer,
     {
         /* Viewing playlist on disk */
         const char *dir, *file;
-        char *temp_ptr;
+        char *temp_ptr, *ext;
 
         /* Separate directory from filename */
         temp_ptr = strrchr(filename+1,'/');
@@ -466,9 +467,9 @@ static bool playlist_viewer_init(struct playlist_viewer * viewer,
         }
         /* Named as Now Playing names it: no ".m3u8" */
         strlcpy(viewer->title_buf, file, sizeof(viewer->title_buf));
-        temp_ptr = strrchr(viewer->title_buf, '.');
-        if (temp_ptr && temp_ptr != viewer->title_buf)
-            *temp_ptr = '\0';
+        ext = strrchr(viewer->title_buf, '.');
+        if (ext && ext != viewer->title_buf)
+            *ext = '\0';
         viewer->title = viewer->title_buf;
 
         if (require_index_buffer)
@@ -918,6 +919,40 @@ static int select_remove(void)
     return ONPLAY_OK;
 }
 
+/* Every track whose file is gone, from the highest index down so each still
+ * names its track, in batches the size of the ticked tracks' array */
+static int menu_remove_missing(void)
+{
+    static struct playlist_track_info info;
+    int index = playlist_amount_ex(viewer.playlist) - 1;
+    int removed = 0;
+
+    menu_abort_move();
+    splash(0, ID2P(LANG_WAIT));
+    while (index >= 0)
+    {
+        int n = 0;
+
+        for (; index >= 0 && n < SELECT_TRACKS_MAX; index--)
+        {
+            if (playlist_get_track_info(viewer.playlist, index, &info) == 0
+                && !file_exists(info.filename))
+                select_index[n++] = index;
+            yield();
+        }
+        if (n > 0)
+        {
+            n = playlist_delete_tracks(viewer.playlist, select_index, n);
+            if (n > 0)
+                removed += n;
+        }
+    }
+    splashf(HZ * 2, (const char *)str(LANG_MISSING_TRACKS_REMOVED_N), removed);
+    if (removed > 0)
+        menu_result = PV_CONTEXT_MODIFIED;
+    return ONPLAY_OK;
+}
+
 static int select_dest[SELECT_TRACKS_MAX];
 
 /* The cursor's track stays where it is, ticked or not, and the other ticked
@@ -1075,6 +1110,7 @@ static enum pv_context_result context_menu(int index)
         { LANG_TRACK_INFO,              menu_info,     false },
         { LANG_SELECT_MANY,             menu_select,   false },
         { LANG_SHUFFLE,                 menu_shuffle,  true },
+        { LANG_REMOVE_MISSING_TRACKS,   menu_remove_missing, true },
         { LANG_SAVE,                    menu_save,     true },
         { LANG_PLAYLISTVIEWER_SETTINGS, menu_settings, true },
         { LANG_SOUND_REORDER,           menu_reorder,  true },
@@ -1254,11 +1290,30 @@ static void update_gui(struct gui_synclist * playlist_lists, bool init)
     gui_synclist_speak_item(playlist_lists);
 }
 
+/* A saved playlist keeps each change as it is made, written back under its
+ * own name, so leaving asks nothing. An emptied one is left for leaving to
+ * offer to delete, and one that could not be written stays marked, for
+ * leaving to ask about. Static: playlist_save() takes the name it writes to
+ * while the playlist's own copy of it may change under it. */
+static void write_back(void)
+{
+    static char path[MAX_PATH];
+
+    if (!viewer.playlist || playlist_amount_ex(viewer.playlist) <= 0)
+        return;
+    strlcpy(path, viewer.playlist->filename, sizeof(path));
+    if (playlist_save(viewer.playlist, path) == 0)
+        playlist_set_modified(viewer.playlist, false);
+}
+
 static bool update_viewer(struct gui_synclist *playlist_lists, enum pv_context_result res)
 {
     bool exit = false;
     if (res == PV_CONTEXT_MODIFIED)
+    {
         playlist_set_modified(viewer.playlist, true);
+        write_back();
+    }
 
     if (res == PV_CONTEXT_MODIFIED || res == PV_CONTEXT_PL_UPDATE)
     {
@@ -1438,6 +1493,7 @@ enum playlist_viewer_result playlist_viewer_ex(const char* filename,
                     }
 
                     playlist_set_modified(viewer.playlist, true);
+                    write_back();
 
                     update_playlist(true);
                     viewer.moving_track = -1;

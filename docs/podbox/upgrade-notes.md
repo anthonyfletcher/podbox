@@ -40,3 +40,7 @@
   `Settings > Appearance > Load Theme` to have it: loading an iClassic theme
   turns Scroll Bar on, loading Scrim turns it off. With it on, text boxes
   such as **Explain** show their own bar as before.
+- A saved playlist now keeps each change as you make it: removing, moving
+  or shuffling tracks writes the file at once, and leaving no longer asks
+  whether to save. Its menu has a new **Remove Missing Tracks**, which takes
+  out every track whose file has been moved, renamed or deleted.

@@ -32918,3 +32918,31 @@
     *: "Moved"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_REMOVE_MISSING_TRACKS
+  desc: playlist viewer menu row that takes out every track whose file is gone
+  user: core
+  <source>
+    *: "Remove Missing Tracks"
+  </source>
+  <dest>
+    *: "Remove Missing Tracks"
+  </dest>
+  <voice>
+    *: "Remove Missing Tracks"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MISSING_TRACKS_REMOVED_N
+  desc: splash after Remove Missing Tracks; %d is how many tracks were taken out
+  user: core
+  <source>
+    *: "Missing tracks removed: %d"
+  </source>
+  <dest>
+    *: "Missing tracks removed: %d"
+  </dest>
+  <voice>
+    *: "Missing tracks removed"
+  </voice>
+</phrase>
