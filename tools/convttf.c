@@ -731,18 +731,19 @@ void convttf(char* path, char* destfile, FT_Long face_index)
     /* check if we need to use long offsets */
     use_long_offset = (export_font.header.nbits >= 0xFFDB );
 
-    /* allocate memory */
+    /* allocate memory: zeroed, as a code whose glyph fails to load or has
+       no width is skipped below and its offset and width left as they are */
     export_font.offset = NULL;
     export_font.offset_long = NULL;
     if (use_long_offset)
         export_font.offset_long =
-            malloc( sizeof(FT_Long)* export_font.header.noffset );
+            calloc( export_font.header.noffset, sizeof(FT_Long) );
     else
         export_font.offset =
-            malloc( sizeof(unsigned short)* export_font.header.noffset );
+            calloc( export_font.header.noffset, sizeof(unsigned short) );
 
     export_font.width =
-            malloc( sizeof(unsigned char) * export_font.header.nwidth );
+            calloc( export_font.header.nwidth, sizeof(unsigned char) );
     export_font.chars_data =
             malloc( sizeof(unsigned char) * export_font.header.nbits );
 
