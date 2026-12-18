@@ -34,6 +34,7 @@
 #ifdef HAVE_LCD_SLEEP
 /* Included only for lcd_awake() prototype */
 #include "backlight-target.h"
+#include "hwcompat.h"
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 #include <string.h>
@@ -89,11 +90,18 @@
 /* The following might do more depending on word at 0xE00000 */
 #define BCMCMD_LCD_UPDATERECT BCM_CMD(5)
 #define BCMCMD_LCD_SLEEP      BCM_CMD(8)
+/* Apple's bootloader sends this 50 ms after the panel's model: probably the
+   panel's power-on */
+#define BCMCMD_LCD_ON         BCM_CMD(10)
 /* BCM_CMD(12) involved in shutdown */
 /* Macrovision analog copy prevention is on by default on TV output.
    Execute this command after enabling TV out to turn it off.
  */
 #define BCMCMD_TV_MVOFF       BCM_CMD(14)
+/* The panel's model: the vmcs powers the panel on with the gamma and power
+   registers of the model sent since its upload, model 1 (the 5G's) if none.
+   Apple sends model 2 on hardware revision 0xB0010 and above, the 5.5G. */
+#define BCMCMD_PANEL_MODEL2   BCM_CMD(20)
 
 enum lcd_status
 {
@@ -777,6 +785,26 @@ static void bcm_command(unsigned cmd)
     }
 }
 
+/* bcm_command() for one a vmcs might never answer: given up after 200 ms */
+static void bcm_command_bounded(unsigned cmd)
+{
+    unsigned status;
+    unsigned long start = USEC_TIMER;
+
+    bcm_write32(BCMA_COMMAND, cmd);
+
+    BCM_CONTROL = 0x31;
+
+    while (1)
+    {
+        status = bcm_read32(BCMA_COMMAND);
+        if ((status != cmd && status != 0xFFFF)
+            || USEC_TIMER - start > 200000)
+            break;
+        yield();
+    }
+}
+
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 /*** TV output ***
  * One bitmap command puts the BCM's TV encoder in PAL or NTSC mode. From
@@ -1235,6 +1263,16 @@ static void bcm_init(void)
 
     while (bcm_read32(BCMA_COMMAND) == 0)
         yield();
+
+    /* The 5.5G's panel model, as Apple's bootloader sends it after each
+       upload, before the first update powers the panel on: without it the
+       panel runs the 5G's setup, black and the darkest greys lifted. */
+    if ((IPOD_HW_REVISION >> 16) == 0xB && (IPOD_HW_REVISION & 0xFFFF) >= 0x10)
+    {
+        bcm_command_bounded(BCMCMD_PANEL_MODEL2);
+        sleep(HZ/20);
+        bcm_command_bounded(BCMCMD_LCD_ON);
+    }
 
     /* sleep(HZ/2) apparently unneeded */
 }

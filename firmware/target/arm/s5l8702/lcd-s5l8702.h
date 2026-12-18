@@ -22,6 +22,7 @@
 #define __LCD_S5L8702_H__
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #include "config.h"
 #include "lcd-target.h"
@@ -91,6 +92,16 @@ void lcd_read_display_id(int mupiface, uint8_t *lcd_id);
 #endif
 
 extern struct lcd_info_rec* lcd_target_get_info(void);
+
+#ifdef HAVE_LCD_TE_SYNC
+/* set_cpu_frequency()'s, before it lowers the clock: waits, yielding, for an
+ * update timed for the boosted clock to have gone out, or till another
+ * thread boosts again; true if it waited */
+bool lcd_te_wait_unboost(void);
+/* ROLO's, before interrupts go off: no update left waiting on TIMERH or the
+ * TE interrupt, which the firmware it starts may not handle */
+void lcd_te_rolo(void);
+#endif
 
 #ifdef HAVE_HW_VIDEO_DISPLAY
 /* Exclusive, bounded LCD interface access for a display controller that

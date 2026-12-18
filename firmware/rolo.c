@@ -37,6 +37,9 @@
 #include "rolo.h"
 
 #include "loader_strerror.h"
+#ifdef IPOD_6G
+#include "lcd-s5l8702.h"
+#endif
 #if defined(IPOD_6G) && defined(IPOD_ACCESSORY_PROTOCOL)
 #include "serial.h"
 #include "powermgmt.h"
@@ -368,6 +371,11 @@ int rolo_load(const char* filename)
      * variant detection, but can be changed if we switch SD card. */
     if (amsv2_variant == 1)
         GPIOB_PIN(5) = 1 << 5;
+#endif
+
+#ifdef HAVE_LCD_TE_SYNC
+    /* the image started may have no handler for the TE interrupt */
+    lcd_te_rolo();
 #endif
 
 #if CONFIG_CPU != IMX31L /* We're not finished yet */

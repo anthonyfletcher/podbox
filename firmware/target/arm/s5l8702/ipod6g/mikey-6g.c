@@ -168,7 +168,7 @@ int mikey_probe(unsigned char *reg0)
 static volatile int mikey_btn = BUTTON_NONE;
 static volatile bool mic_active = false;
 static volatile bool mikey_detected = false;
-static long mikey_stack[DEFAULT_STACK_SIZE/2/sizeof(long)];
+static long mikey_stack[DEFAULT_STACK_SIZE/sizeof(long)];
 
 bool mikey_present(void)
 {
@@ -221,6 +221,15 @@ static void mikey_decode_vol(unsigned char evt, unsigned char dn,
  * reading as a stuck center button. */
 #define MIKEY_ARM_WINDOW_POLLS  50      /* 1s after (re)arming */
 
+/* The centre button's counterpart: while the plug is pushed in and the
+ * detection engine arms, reg4 can read released, pressed and released
+ * again, which the "armed" guard alone takes for a click -- play/pause,
+ * resuming playback as the headphones go in. So no centre press counts
+ * this long after arming, and one still held when it ends must be released
+ * first. Set at the re-arm only: a stray NAK mid-use must not swallow the
+ * second click of a double. */
+#define MIKEY_CENTER_ARM_POLLS  50      /* 1s after arming */
+
 /* A generic headset names its button 30-60ms after release; see
  * mikey_line_gate(). */
 #define MIKEY_LINE_WINDOW   (HZ*15/100)
@@ -238,6 +247,7 @@ struct mikey_decode {
     bool poll_seen;      /* last_poll is valid */
     int arm_window;      /* polls left of phantom-press suppression window */
     bool up_suppressed, dn_suppressed;
+    int center_window;   /* polls left in which no centre press counts */
     bool center_down;    /* debounced "press already reported" */
     int center_off;      /* consecutive released polls */
     int center_pulse;    /* click pulse countdown */
@@ -278,6 +288,7 @@ static void mikey_decode_reset(struct mikey_decode *d)
 /* The click state, dropped only when the jack empties. */
 static void mikey_clicks_reset(struct mikey_decode *d)
 {
+    d->center_window = 0;
     d->center_pulse = 0;
     d->pulse_btn = BUTTON_NONE;
     d->clicks = 0;
@@ -432,9 +443,15 @@ static int mikey_decode_poll(struct mikey_decode *d,
                      &d->vol_dn, &d->dn_click, &d->dn_since);
 
     /* reg4 can read pressed while the mode settles; don't report the
-     * center button until it has been seen released once */
+     * center button until it has been seen released once, and not at all
+     * within MIKEY_CENTER_ARM_POLLS of arming */
     bool raw = (btn & MIKEY_BTN_CENTER) != 0;
-    if (!raw)
+    if (d->center_window > 0)
+    {
+        d->center_window--;
+        d->armed = false;
+    }
+    else if (!raw)
         d->armed = true;
 
     /* click-only: a fixed pulse at each debounced rise, either at once or
@@ -642,6 +659,7 @@ static void mikey_thread(void)
         {
             mikey_write(MIKEY_REG_MODE, MIKEY_MODE_REMOTE);
             mikey_decode_reset(&decode);
+            decode.center_window = MIKEY_CENTER_ARM_POLLS;
             mikey_report(BUTTON_NONE);
             sleep(HZ/50);
             continue;
