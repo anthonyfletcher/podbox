@@ -266,6 +266,7 @@ static const struct tag_row tag_rows[] = {
 { "debug log tagcache",        TAG_ADVANCED|TAG_LIBRARY|TAG_DATABASE|TAG_SYSTEM, "log debug scan" },
 { "search max rows",     TAG_ADVANCED|TAG_LIBRARY,               "search find results" },
 { "search min letters",  TAG_ADVANCED|TAG_LIBRARY,               "search find letters" },
+{ "search restrict letters", TAG_ADVANCED|TAG_LIBRARY,           "search find letters wheel skip only matching" },
 { "search order",        TAG_ADVANCED|TAG_LIBRARY,               "search find order music" },
 { "search order audiobooks", TAG_ADVANCED|TAG_LIBRARY,           "search find order audiobook chapters authors" },
 { "search order podcasts", TAG_ADVANCED|TAG_LIBRARY,             "search find order podcast episodes shows" },

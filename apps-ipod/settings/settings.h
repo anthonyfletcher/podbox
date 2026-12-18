@@ -732,6 +732,7 @@ struct user_settings
      * lists, not the values themselves. */
     int db_search_max_rows;      /* 0..7 -> 25..200 results, in steps of 25 */
     int db_search_min_letters;   /* 0..2 -> 1..3 letters before a scan runs */
+    bool db_search_restrict_letters; /* the wheel offers only what finds */
     int db_search_order;         /* DB_SEARCH_ORDER_*, for music */
     int audiobook_search_order;  /* the same, for Audiobooks' Search */
     int podcast_search_order;    /* PODCAST_SEARCH_*: episodes or shows first */

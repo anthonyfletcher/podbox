@@ -8,10 +8,12 @@
  * Parts, in order:
  *   - geometry
  *   - the dialog state
+ *   - the letters a name allows
  *   - measure, draw, actions
  *   - the entry point
  ****************************************************************************/
 
+#include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include "config.h"
@@ -93,7 +95,70 @@ struct search_dlg {
     int    scroll_wait;         /* polls to hold still at each end */
     int    scroll_row;          /* the row the marquee belongs to */
     int    chosen;              /* the row SELECT accepted, or -1 */
+
+    /* The text around the bar that ed.offer was last worked out for */
+    bool   letters_known;
+    char   before[SEARCH_MAX_QUERY + 1];
+    char   after[SEARCH_MAX_QUERY + 1];
 };
+
+/* ---- the letters a name allows ------------------------------------------ */
+
+/* Past `q` where it matches at `t`, or NULL: the comparison the searches
+ * make, a byte at a time with ASCII case folded */
+static const char *match_at(const char *t, const char *q, bool curly)
+{
+    for (; *q; q++)
+    {
+        if (curly && *q == '\'' && !strncmp(t, "\xe2\x80\x99", 3))
+            t += 3;
+        else if (tolower((unsigned char)*t) == tolower((unsigned char)*q))
+            t++;
+        else
+            return NULL;
+    }
+    return t;
+}
+
+uint64_t search_letters_in(const char *text, const char *before,
+                           const char *after, bool curly)
+{
+    uint64_t bits = 0;
+
+    for (; *text; text++)
+    {
+        const char *slot, *next;
+        ucschar_t ch;
+
+        if ((*text & 0xc0) == 0x80)
+            continue;           /* inside a character: nothing starts here */
+        slot = match_at(text, before, curly);
+        if (!slot || !*slot)
+            continue;
+        next = (const char *)utf8decode((const unsigned char *)slot, &ch);
+        if (curly && ch == 0x2019)
+            ch = '\'';
+        if (match_at(next, after, curly))
+            bits |= edit_line_char_bit(ch);
+    }
+    return bits;
+}
+
+/* Narrow the wheel to the characters that leave the query finding something,
+ * asking the provider again only when the text around the bar has changed */
+static void offer_letters(struct search_dlg *s)
+{
+    char before[sizeof(s->before)], after[sizeof(s->after)];
+
+    edit_line_context(&s->ed, before, after, sizeof(before));
+    if (s->letters_known && !strcmp(before, s->before)
+        && !strcmp(after, s->after))
+        return;
+    strcpy(s->before, before);
+    strcpy(s->after, after);
+    s->ed.offer = s->p->letters(before, after, edit_line_all_bits(), s->ctx);
+    s->letters_known = true;
+}
 
 /* ---- measure, draw, actions --------------------------------------------- */
 
@@ -230,6 +295,9 @@ static int search_on_action(struct dialog *d, int action, void *data)
     {
         if (s->selected < 0)
         {
+            if (s->p->letters
+                && (action == ACTION_KBD_UP || action == ACTION_KBD_DOWN))
+                offer_letters(s);
             if (edit_line_action(&s->ed, action))
             {
                 /* Trimmed: a fresh wheel character starts as a space, so a
@@ -381,6 +449,7 @@ int search_dialog_run(const struct search_provider *p, void *ctx,
     s.scroll_dir = 1;
     s.scroll_wait = SCROLL_PAUSE;
     s.chosen = -1;
+    s.letters_known = false;
 
     /* Rows are buttons, but a list of forty outlined boxes reads as clutter.
      * An unselected row is therefore borderless and takes the box's own fill,

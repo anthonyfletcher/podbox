@@ -2135,6 +2135,9 @@ const struct settings_list settings[] = {
                          "1,2,3", NULL, 3,
                          TALK_ID(1, UNIT_INT), TALK_ID(2, UNIT_INT),
                          TALK_ID(3, UNIT_INT)),
+    OFFON_SETTING(F_BANFROMQS, db_search_restrict_letters,
+                  LANG_DB_SEARCH_RESTRICT_LETTERS, false,
+                  "search restrict letters", NULL),
     CHOICE_SETTING(F_BANFROMQS, db_search_order, LANG_DB_SEARCH_ORDER,
                    DB_SEARCH_ORDER_TRACK_ALBUM_ARTIST, "search order",
                    "track album artist,track artist album,"

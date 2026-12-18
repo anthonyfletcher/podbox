@@ -384,6 +384,7 @@ Audiobooks lists have no <All Tracks> or <Random> rows.
 |---|---|---|---|
 | Maximum Results | How many results a search keeps, in Music, Audiobooks, Podcasts and Books. More results take longer to scroll than to find; another letter is usually quicker. | 50 | **Adv** |
 | Minimum Letters | How many letters must be typed before searching starts, in Music, Audiobooks, Podcasts and Books. Raise it if one-letter searches return more than they are worth. | 1 | **Adv** |
+| Restrict Letters | The wheel skips any letter that would leave a search finding nothing, in Music, Audiobooks, Podcasts and Books. Each new place in the text takes one read of the library, so on a large one the first turn there can pause. | Off | **Adv** |
 | Music Order | Which of tracks, albums and artists Music's search lists first. | Tracks, Albums, Artists | **Adv** |
 | Audiobook Order | Which of chapters, books and authors Audiobooks' search lists first. | Books, Authors, Chapters | **Adv** |
 | Podcast Order | Whether Podcasts' search lists matching episodes or matching shows first. | Episodes, Shows | **Adv** |

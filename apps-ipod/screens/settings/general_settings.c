@@ -1216,6 +1216,8 @@ MAKE_MENU(wps_settings, ID2P(LANG_WPS), 0, Icon_Playback_menu
 MENUITEM_SETTING(db_search_max_rows, &global_settings.db_search_max_rows, NULL);
 MENUITEM_SETTING(db_search_min_letters,
                  &global_settings.db_search_min_letters, NULL);
+MENUITEM_SETTING(db_search_restrict_letters,
+                 &global_settings.db_search_restrict_letters, NULL);
 MENUITEM_SETTING(db_search_order, &global_settings.db_search_order, NULL);
 MENUITEM_SETTING(audiobook_search_order,
                  &global_settings.audiobook_search_order, NULL);
@@ -1223,7 +1225,8 @@ MENUITEM_SETTING(podcast_search_order,
                  &global_settings.podcast_search_order, NULL);
 MENUITEM_SETTING(book_search_order, &global_settings.book_search_order, NULL);
 MAKE_MENU(search_menu, ID2P(LANG_DB_SEARCH), 0, Icon_NOICON,
-          &db_search_max_rows, &db_search_min_letters, &db_search_order,
+          &db_search_max_rows, &db_search_min_letters,
+          &db_search_restrict_letters, &db_search_order,
           &audiobook_search_order, &podcast_search_order, &book_search_order
           );
 

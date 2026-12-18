@@ -19650,6 +19650,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_DB_SEARCH_RESTRICT_LETTERS
+  desc: Library > Search: the wheel offers only letters that still find something
+  user: core
+  <source>
+    *: "Restrict Letters"
+  </source>
+  <dest>
+    *: "Restrict Letters"
+  </dest>
+  <voice>
+    *: "Restrict Letters"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_DB_SEARCH_ORDER
   desc: Library > Search: which kind of result Music's search lists first
   user: core

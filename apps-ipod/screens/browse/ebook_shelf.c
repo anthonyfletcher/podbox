@@ -964,6 +964,21 @@ static int search_scan(const char *query, void *ctx)
     return n;
 }
 
+/* The letters search_scan() would find something with, over the same names */
+static uint64_t search_letters(const char *before, const char *after,
+                               uint64_t want, void *ctx)
+{
+    uint64_t found = 0;
+    (void)ctx;
+
+    for (int i = 0; i < book_ct && (found & want) != want; i++)
+        found |= search_letters_in(names + books[i].author, before, after,
+                                   false)
+                 | search_letters_in(names + books[i].title, before, after,
+                                     false);
+    return found;
+}
+
 static const char *search_row(int i, void *ctx)
 {
     (void)ctx;
@@ -992,6 +1007,8 @@ static int search_books(char *out, size_t size, bool *author)
     int chosen;
 
     p.title = str(LANG_DB_SEARCH);
+    if (global_settings.db_search_restrict_letters)
+        p.letters = search_letters;
     out[0] = '\0';
     *author = false;
     if (!claim())

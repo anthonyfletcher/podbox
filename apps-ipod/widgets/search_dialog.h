@@ -35,6 +35,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include "lcd.h"
 
 /* Longest query the box will accept, and so the smallest buffer a caller may
@@ -63,7 +64,25 @@ struct search_provider
     /* Optional (may be NULL, and may return NULL per row): a 1bpp bitmap drawn
      * at the left of the row in the row's own colour. */
     const struct bitmap *(*row_icon)(int i, void *ctx);
+
+    /* Optional (NULL offers every character): the characters that can stand
+     * between `before` and `after` with the query still finding something, as
+     * edit_line_char_bit() bits -- search_letters_in() reads them out of one
+     * name. It may stop once it has every bit in `want`.
+     *
+     * Asked on the first turn of the wheel after the text around the bar
+     * changes, so it holds that turn up for as long as it takes, and unlike
+     * scan() it cannot stop at a row limit. */
+    uint64_t (*letters)(const char *before, const char *after, uint64_t want,
+                        void *ctx);
 };
+
+/* The characters that follow `before` in `text` where `after` comes straight
+ * after them, as edit_line_char_bit() bits. Case does not matter to letters
+ * of ASCII; with `curly`, a typed apostrophe in `before` or `after` also
+ * matches U+2019, and U+2019 in `text` counts as the apostrophe. */
+uint64_t search_letters_in(const char *text, const char *before,
+                           const char *after, bool curly);
 
 /* What search_dialog_run() returns instead of a row index. USB is distinct
  * from cancel deliberately: the caller has to unwind to the root rather than

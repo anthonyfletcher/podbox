@@ -10,13 +10,15 @@
  *
  * The scan passes no filter and no clause, so tagcache_get_next() crawls the
  * tag file sequentially instead of walking the master index. It runs when the
- * query settles, not per keystroke.
+ * query settles, not per keystroke; with Restrict Letters, a second crawl
+ * finds the letters the wheel may offer, on its first turn at a new place.
  *
  * Selecting a result returns a GO_TO_* code for root_menu.c to dispatch.
  *
- * Three settings shape it, under Library > Music > Search: how many results
- * are kept, how many letters must be typed before a scan runs, and which of
- * the three tags leads.
+ * Four settings shape it, under Library > Music > Search: how many results
+ * are kept, how many letters must be typed before a scan runs, which of the
+ * three tags leads, and whether the wheel offers only letters that find
+ * something.
  *
  * Parts, in order:
  *   - the matches
@@ -264,15 +266,21 @@ static bool add_artist_match(const char *name, long seek, const char *query)
     return add_match(tag_albumartist, name, seek, -1);
 }
 
+/* The tags this scope searches, in the order its setting lists them */
+static const int *scope_tags(void)
+{
+    return active_scope == DB_SEARCH_PODCAST
+           ? podcast_tags[global_settings.podcast_search_order]
+           : search_tags[active_scope == DB_SEARCH_SPOKEN
+                         ? global_settings.audiobook_search_order
+                         : global_settings.db_search_order];
+}
+
 static int run_search(const char *query, void *ctx)
 {
     char buf[TAGCACHE_BUFSZ];
     struct tagcache_search tcs;
-    const int *tags = active_scope == DB_SEARCH_PODCAST
-                      ? podcast_tags[global_settings.podcast_search_order]
-                      : search_tags[active_scope == DB_SEARCH_SPOKEN
-                                    ? global_settings.audiobook_search_order
-                                    : global_settings.db_search_order];
+    const int *tags = scope_tags();
     unsigned int i;
     bool split = db_names_active();
 
@@ -316,6 +324,59 @@ static int run_search(const char *query, void *ctx)
     }
 
     return match_count;
+}
+
+/* An album-artist string's letters as run_search() reads it: under Split
+ * Album Artists, those of each artist it names, else its own */
+static uint64_t artist_letters(const char *name, long seek,
+                               const char *before, const char *after)
+{
+    int parts[DB_FEATURED_MAX_GUESTS];
+    int n = db_names_joint_parts(seek, parts, ARRAYLEN(parts));
+    uint64_t bits = 0;
+
+    if (n == 0)
+        return search_letters_in(name, before, after, true);
+    for (int i = 0; i < n; i++)
+        bits |= search_letters_in(db_names_name(parts[i]), before, after,
+                                  true);
+    return bits;
+}
+
+/* The same names and scope as run_search(), read to the end unless every
+ * letter turns up first */
+static uint64_t run_letters(const char *before, const char *after,
+                            uint64_t want, void *ctx)
+{
+    char buf[TAGCACHE_BUFSZ];
+    struct tagcache_search tcs;
+    const int *tags = scope_tags();
+    bool split = db_names_active();
+    uint64_t found = 0;
+
+    (void)ctx;
+
+    for (unsigned int i = 0; i < ARRAYLEN(search_tags[0]); i++)
+    {
+        if (tags[i] < 0 || !tagcache_search(&tcs, tags[i]))
+            continue;
+
+        while ((found & want) != want
+               && tagcache_get_next(&tcs, buf, sizeof(buf)))
+        {
+            uint64_t bits = split && tags[i] == tag_albumartist
+                ? artist_letters(buf, tcs.result_seek, before, after)
+                : search_letters_in(buf, before, after, true);
+
+            /* the scope test costs more than the letters, so only for news */
+            if ((bits & ~found) && match_in_scope(tags[i], &tcs))
+                found |= bits;
+        }
+
+        tagcache_search_finish(&tcs);
+    }
+
+    return found;
 }
 
 /* ---- the provider ------------------------------------------------------- */
@@ -419,6 +480,8 @@ int db_search_run(void)
     /* str() is not a constant expression, so the title is filled in here
      * rather than in the initialiser above. */
     p.title = str(LANG_DB_SEARCH);
+    if (global_settings.db_search_restrict_letters)
+        p.letters = run_letters;
 
     match_count = 0;
     arena_used = 0;

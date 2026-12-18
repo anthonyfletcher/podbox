@@ -959,6 +959,11 @@ How many letters must be typed before searching starts, in Music,
 Audiobooks, Podcasts and Books. Raise it if one-letter searches return more
 than they are worth.
 
+[search restrict letters]
+The wheel skips any letter that would leave a search finding nothing, in
+Music, Audiobooks, Podcasts and Books. Each new place in the text takes one
+read of the library, so on a large one the first turn there can pause.
+
 [search order]
 Which of tracks, albums and artists Music's search lists first.
 
