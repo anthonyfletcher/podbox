@@ -2012,7 +2012,9 @@ void iap_handlepkt_mode4(const unsigned int len, const unsigned char *buf)
              * EndFFRew             0x07 1.00
              * NextChapter          0x08 1.06
              * Previous Chapter     0x09 1.06
-             * Reserved             0x0A - 0xFF
+             * Play                 0x0A  (later revisions; the iPod
+             * Pause                0x0B   Classic firmware handles both)
+             * Reserved             0x0C - 0xFF
              *
              */
             CHECKLEN(4);
@@ -2057,6 +2059,16 @@ void iap_handlepkt_mode4(const unsigned int len, const unsigned char *buf)
                 case 0x09: /* previous: the chapter, else the track */
                     if (!iap_skip_chapter(-1))
                         restart_or_prev();
+                    break;
+                case 0x0A: /* play */
+                    if ((audio_status() & (AUDIO_STATUS_PLAY|AUDIO_STATUS_PAUSE))
+                        != AUDIO_STATUS_PLAY)
+                        ok = iap_play_or_resume();
+                    break;
+                case 0x0B: /* pause */
+                    if ((audio_status() & (AUDIO_STATUS_PLAY|AUDIO_STATUS_PAUSE))
+                        == AUDIO_STATUS_PLAY)
+                        audio_pause();
                     break;
                 default:
                     cmd_ack(cmd, IAP_ACK_BAD_PARAM);

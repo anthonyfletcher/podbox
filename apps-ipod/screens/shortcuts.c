@@ -348,6 +348,23 @@ static void shortcuts_ata_idle_callback(void)
     }
 }
 
+/* A folder shortcut's path ends in a slash, so the folder is opened rather
+ * than selected */
+static void set_shortcut_path(struct shortcut* sc, const char* value)
+{
+    char *p = strmemccpy(sc->u.path, value, MAX_PATH);
+    /* the path's length, with room for a slash after it or not: one of
+       MAX_PATH - 1 had it written past u.path, and an empty one read before
+       it */
+    const size_t len = p ? (size_t)(p - sc->u.path) - 1 : 0;
+    if (sc->type == SHORTCUT_BROWSER && len > 0 && len + 1 < MAX_PATH
+        && sc->u.path[len - 1] != '/' && dir_exists(value))
+    {
+        sc->u.path[len] = '/';
+        sc->u.path[len + 1] = '\0';
+    }
+}
+
 void shortcuts_add(enum shortcut_type type, const char* value)
 {
     struct shortcut* sc = get_shortcut(shortcut_count++, NULL);
@@ -362,7 +379,7 @@ void shortcuts_add(enum shortcut_type type, const char* value)
         cfg_to_string(sc->setting, sc->u.path,  sizeof(sc->u.path));
     }
     else
-        strmemccpy(sc->u.path, value, MAX_PATH);
+        set_shortcut_path(sc, value);
 
     /* A write already owed covers this one: an append from its own first
      * index, or a rewrite of the whole list */
@@ -420,21 +437,8 @@ static int readline_cb(int n, char *buf, void *parameters)
                     *param = NULL;
                     break;
                 case SHORTCUT_BROWSER:
-                {
-                    char *p = strmemccpy(sc->u.path, value, MAX_PATH);
-                    /* the path's length, with room for a slash after it or
-                       not: one of MAX_PATH - 1 had it written past u.path,
-                       and an empty one read before it */
-                    const size_t len = p ? (size_t)(p - sc->u.path) - 1 : 0;
-                    if (len > 0 && len + 1 < MAX_PATH
-                        && sc->u.path[len - 1] != '/' && dir_exists(value))
-                    {
-                        /* ensure ending slash */
-                        sc->u.path[len] = '/';
-                        sc->u.path[len + 1] = '\0';
-                    }
+                    set_shortcut_path(sc, value);
                     break;
-                }
                 case SHORTCUT_FILE:
                 case SHORTCUT_DEBUGITEM:
                 case SHORTCUT_PLAYLISTMENU:

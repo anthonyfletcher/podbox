@@ -133,6 +133,7 @@ struct skin_draw_info {
 };
 
 extern void sb_set_info_vp(enum screen_type screen, OFFSETTYPE(char*) label);
+extern void sb_unset_info_vp(enum screen_type screen, OFFSETTYPE(char*) label);
 
 typedef bool (*skin_render_func)(struct skin_element* alternator, struct skin_draw_info *info);
 bool skin_render_alternator(struct skin_element* alternator, struct skin_draw_info *info);
@@ -1047,6 +1048,11 @@ static void do_tags_in_hidden_conditional(struct skin_element* branch,
     struct gui_wps *gwps = info->gwps;
     struct wps_data *data = gwps->data;
 
+    /* the skin is drawn from deeper in the UI than it was parsed: a branch
+     * nested deeper than the stack left allows is skipped, not drawn */
+    if (thread_stack_left() < SKIN_RENDER_STACK_RESERVE)
+        return;
+
     /* Tags here are ones which need to be "turned off" or cleared
      * if they are in a conditional branch which isnt being used */
     if (branch->type == LINE_ALTERNATOR)
@@ -1100,7 +1106,7 @@ static void do_tags_in_hidden_conditional(struct skin_element* branch,
             }
             else if (token->type == SKIN_TOKEN_UIVIEWPORT_ENABLE)
             {
-                sb_set_info_vp(gwps->display->screen_type, VP_DEFAULT_LABEL);
+                sb_unset_info_vp(gwps->display->screen_type, token->value.data);
             }
             else if (token->type == SKIN_TOKEN_VIEWPORT_ENABLE)
             {
@@ -1278,6 +1284,27 @@ static bool skin_render_line(struct skin_element* line, struct skin_draw_info *i
                         backdrop_flipped = true;
                 }
 
+                /* When the chosen branch is nothing but another conditional,
+                 * and nothing follows this one on the line, as in else-if
+                 * chains (%?a<x|%?b<y|...>>): carry on with it here instead
+                 * of recursing, so a long chain needs no stack per link.
+                 * The refresh mode is restored when the chain ends. */
+                if (se_child->type == LINE && se_child->children_count &&
+                    !SKINOFFSETTOPTR(skin_buffer, child->next))
+                {
+                    struct skin_element *only = get_child(se_child->children, 0);
+                    if (only->type == CONDITIONAL &&
+                        !SKINOFFSETTOPTR(skin_buffer, only->next))
+                    {
+                        needs_update = needs_update || (last_value != value);
+                        child = only;
+                        continue;
+                    }
+                }
+
+                if (thread_stack_left() < SKIN_RENDER_STACK_RESERVE)
+                    break; /* nested deeper than the stack allows */
+
                 if (func(se_child, info))
                     needs_update = true;
                 else
@@ -1335,6 +1362,7 @@ static bool skin_render_line(struct skin_element* line, struct skin_draw_info *i
 
         child = SKINOFFSETTOPTR(skin_buffer, child->next);
     }
+    info->refresh_type = old_refresh_mode; /* in case a chain changed it */
     return needs_update;
 }
 

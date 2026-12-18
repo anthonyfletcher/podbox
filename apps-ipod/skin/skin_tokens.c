@@ -879,6 +879,9 @@ static int NOINLINE get_strfind_value(struct gui_wps *gwps,
      * arrives without one today; a tag whose arguments are all optional
      * would. */
     if (!element || !SKINOFFSETTOPTR(skinbuffer, element->params)) return -1;
+    /* these text tags nest through their arguments as %if() does, each
+     * level with a MAX_PATH buffer: give up rather than overflow */
+    if (thread_stack_left() < SKIN_IF_TAG_STACK_RESERVE) return -1;
     struct skin_tag_parameter *params =
             SKINOFFSETTOPTR(skinbuffer, element->params);
 
@@ -916,6 +919,7 @@ static const char* NOINLINE get_pad_value(struct gui_wps *gwps,
      * the recursion hands buf_size on unchanged -- but that is a proof spanning
      * four functions, and this one comparison means nobody has to redo it. */
     if (buf_size <= 0) return NULL;
+    if (thread_stack_left() < SKIN_IF_TAG_STACK_RESERVE) return NULL;
     struct skin_tag_parameter *params =
             SKINOFFSETTOPTR(skinbuffer, element->params);
 
@@ -993,6 +997,7 @@ static const char* NOINLINE get_trim_value(struct gui_wps *gwps,
 
     if (!element || !SKINOFFSETTOPTR(skinbuffer, element->params)) return NULL;
     if (buf_size <= 0) return NULL;
+    if (thread_stack_left() < SKIN_IF_TAG_STACK_RESERVE) return NULL;
     struct skin_tag_parameter *params =
             SKINOFFSETTOPTR(skinbuffer, element->params);
 
@@ -1044,6 +1049,7 @@ static const char* NOINLINE get_wordwrap_token_value(struct gui_wps *gwps,
     struct font *pf;
 
     if (!element || !SKINOFFSETTOPTR(skinbuffer, element->params)) return NULL;
+    if (thread_stack_left() < SKIN_IF_TAG_STACK_RESERVE) return NULL;
     struct skin_tag_parameter *params =
             SKINOFFSETTOPTR(skinbuffer, element->params);
 
@@ -1134,6 +1140,9 @@ static const char* NOINLINE get_lif_token_value(struct gui_wps *gwps,
     int a = lif->num_options;
     int b;
     bool number_set = true;
+    /* %if()s nest through their arguments: give up rather than overflow */
+    if (thread_stack_left() < SKIN_IF_TAG_STACK_RESERVE)
+        return NULL;
     struct wps_token *liftoken = SKINOFFSETTOPTR(get_skin_buffer(gwps->data), lif->token);
     const char* out_text = get_token_value(gwps, liftoken, offset, buf, buf_size, &a);
     if (a == -1 && liftoken->type != SKIN_TOKEN_VOLUME)

@@ -526,6 +526,7 @@ struct wps_data
     OFFSETTYPE(int16_t *) font_ids;
     int16_t font_count;
     int16_t backdrop_id;
+    int16_t max_depth;
     bool use_extra_framebuffer;
     /* Owed: redraw the viewports holding a busy indicator in full. */
     bool busy_redraw;
