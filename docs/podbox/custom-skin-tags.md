@@ -69,6 +69,7 @@ preceding group repeats.
 | [`%Lm`](#lm--is-this-row-ticked) | is this row ticked |
 | [`%LH([field])`](#lhfield--the-lists-header) | the album, book or show over its tracks |
 | [`%Cl(...[, filters, radius, label])`](#changed-behaviour-cl-album-art-filters-rounded-corners-and-names) | changed: art filters, a reflection, corners, names |
+| [`%LB(x, y, width, height, thumb)`](#lbx-y-width-height-thumb--a-scroll-bars-thumb) | changed: a scroll bar's thumb, sized to the page |
 | [`%Cd([name][, x, y, width, height])`](#showing-part-of-an-artwork) | changed: named art, a window of it |
 | [`%dr(...[, opacity, radius])`](#changed-behaviour-dr-opacity-and-rounded-corners) | changed: tint, rounded corners |
 | [`!rrggbb`](#changed-behaviour-fixed-colours-rrggbb) | a colour dynamic colours leave alone |
@@ -890,6 +891,41 @@ Give the shorter list its own `%Vi` and switch to it, as for episode notes:
 %Vl(AlbumHead,84,46,220,20,-)
 %s%LH(name)
 ```
+
+### `%LB(x, y, width, height, thumb)` — a scroll bar's thumb
+
+A change to the standard `%LB`: with `thumb` among its options it draws a scroll
+bar's thumb, as long as the share of the list on screen and placed at the
+first row showing, in the viewport's foreground colour. Without it `%LB` is a
+bar filled to the selected row, as on stock Rockbox. A vertical thumb runs
+top to bottom; `invert` turns it over.
+
+```
+%V(312,20,8,220,-)%Vf(accent<50:3c8cde)
+%?LB<%LB(0,0,8,220,vertical,noborder,thumb)>
+```
+
+With a border the thumb sits in a 1px outline; with `noborder` it fills the
+box, and the rest of the box is cleared to the backdrop. Put the track in the
+`%VB` layer and it shows through. For shading, draw narrower thumbs over a
+wider one in viewports of their own, each with its own colour; they keep
+step.
+
+`%?LB` is true while the list runs past the screen, and it has the answer
+before the rows draw, so it can choose a row layout: narrower rows only while
+the bar shows.
+
+```
+%?LB<%Lb(RowsN,312,24)|%Lb(Rows,320,24)>
+```
+
+While the bar shows beside rows narrower than the list's `%Vi`, the list
+leaves the strip right of its rows to the skin, so a bar drawn there does not
+flicker as the list moves.
+
+To follow the Scroll Bar setting, read it with `%?St(scrollbar)<off|left|right>`.
+A theme that draws its own bar sets `scrollbar:` in its `.cfg` to the default it
+wants.
 
 ---
 

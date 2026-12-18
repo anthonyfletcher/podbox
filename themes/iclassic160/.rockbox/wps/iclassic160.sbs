@@ -35,6 +35,10 @@
 # Quick settings boxes
 %?if(%cs,=,10)<%?if(%QL,!=,ERR)<%dr(2,18,77,52,aaaaaa,-,15,3)>%?if(%QT,!=,ERR)<%dr(81,18,77,52,aaaaaa,-,15,3)>%?if(%QR,!=,ERR)<%dr(2,73,77,52,aaaaaa,-,15,3)>%?if(%QB,!=,ERR)<%dr(81,73,77,52,aaaaaa,-,15,3)>>
 #
+#- Scroll bar track, with the Scroll Bar setting on, when the list
+#  runs past the screen
+%?St(scrollbar)<|%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/iclassic160.preferences,album_header:),!=,off))<%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%dr(155,46,5,1,000000)%dr(155,93,5,1,000000)%dr(155,46,1,48,000000)%dr(159,46,1,48,000000)>|%?LB<%dr(155,58,5,1,000000)%dr(155,121,5,1,000000)%dr(155,58,1,64,000000)%dr(159,58,1,64,000000)>>|%?Ld<%?LB<%dr(155,16,5,1,000000)%dr(155,127,5,1,000000)%dr(155,16,1,112,000000)%dr(159,16,1,112,000000)>|%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%dr(155,16,5,1,000000)%dr(155,95,5,1,000000)%dr(155,16,1,80,000000)%dr(159,16,1,80,000000)>|%?LB<%dr(155,16,5,1,000000)%dr(155,127,5,1,000000)%dr(155,16,1,112,000000)%dr(159,16,1,112,000000)>>>>>>|%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/iclassic160.preferences,album_header:),!=,off))<%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%dr(155,46,5,1,000000)%dr(155,93,5,1,000000)%dr(155,46,1,48,000000)%dr(159,46,1,48,000000)>|%?LB<%dr(155,58,5,1,000000)%dr(155,121,5,1,000000)%dr(155,58,1,64,000000)%dr(159,58,1,64,000000)>>|%?Ld<%?LB<%dr(155,16,5,1,000000)%dr(155,127,5,1,000000)%dr(155,16,1,112,000000)%dr(159,16,1,112,000000)>|%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%dr(155,16,5,1,000000)%dr(155,95,5,1,000000)%dr(155,16,1,80,000000)%dr(159,16,1,80,000000)>|%?LB<%dr(155,16,5,1,000000)%dr(155,127,5,1,000000)%dr(155,16,1,112,000000)%dr(159,16,1,112,000000)>>>>>>>
+#
 #--- Foreground layer ---#
 #
 # Order is load-bearing. A conditional that flips clears its line's rect
@@ -52,7 +56,14 @@
 #
 # Rows: 16px, 28px where the list draws art; an album's tracks numbered, in
 # a wider column on an album of several discs
-%?if(%LH,=,album)<%?LH(discs)<%Lb(Discs,160,16)|%Lb(Tracks,160,16)>|%Lb(Rows,160,16,-,28)>
+#With the Scroll Bar setting on, a list that runs past the screen
+#takes the narrow rows below, which leave the bar its column
+%?St(scrollbar)<%?if(%LH,=,album)<%?LH(discs)<%Lb(Discs,160,16)|%Lb(Tracks,160,16)>|%Lb(Rows,160,16,-,28)>|%?LB<%?if(%LH,=,album)<%?LH(discs)<%Lb(DiscsN,155,16)|%Lb(TracksN,155,16)>|%Lb(RowsN,155,16,-,28)>|%?if(%LH,=,album)<%?LH(discs)<%Lb(Discs,160,16)|%Lb(Tracks,160,16)>|%Lb(Rows,160,16,-,28)>>|%?LB<%?if(%LH,=,album)<%?LH(discs)<%Lb(DiscsN,155,16)|%Lb(TracksN,155,16)>|%Lb(RowsN,155,16,-,28)>|%?if(%LH,=,album)<%?LH(discs)<%Lb(Discs,160,16)|%Lb(Tracks,160,16)>|%Lb(Rows,160,16,-,28)>>>
+#
+#- Scroll bar thumb, with the Scroll Bar setting on: as long as the
+#  share of the list on screen, over the track
+%V(156,16,3,112,-)%Vf(000000)
+%?St(scrollbar)<|%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/iclassic160.preferences,album_header:),!=,off))<%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%LB(0,31,3,46,vertical,noborder,thumb)>|%?LB<%LB(0,43,3,62,vertical,noborder,thumb)>>|%?Ld<%?LB<%LB(0,1,3,110,vertical,noborder,thumb)>|%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%LB(0,1,3,78,vertical,noborder,thumb)>|%?LB<%LB(0,1,3,110,vertical,noborder,thumb)>>>>>>|%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/iclassic160.preferences,album_header:),!=,off))<%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%LB(0,31,3,46,vertical,noborder,thumb)>|%?LB<%LB(0,43,3,62,vertical,noborder,thumb)>>|%?Ld<%?LB<%LB(0,1,3,110,vertical,noborder,thumb)>|%?and(%LD,%if(%ft(themes/iclassic160.preferences,episode_notes:),!=,off))<%?LB<%LB(0,1,3,78,vertical,noborder,thumb)>|%?LB<%LB(0,1,3,110,vertical,noborder,thumb)>>>>>>>
 #
 # - Play state, on the left as on the iPod
 %Vl(Chrome,2,2,14,12,2)%Vf(000000)
@@ -130,6 +141,30 @@
 %Vl(Discs,0,0,26,16,3)%Vy
 %?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(555555)>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%Ls-%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A)>>
 %Vl(Discs,26,0,134,16,-)%Vy
+%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%s %?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>
+#
+#The same rows 5px narrower, for a list that shows the scroll bar in
+#its last 5 columns: the parts that reach the right edge move in, the
+#rest are as above
+%Vl(RowsN,0,0,141,16,-)%Vy
+%?La<|%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%s %?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>
+%Vl(RowsN,141,0,14,16,2)%Vy
+%?La<|%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%?if(%Lm,=,u)<%Vf(555555)|%Vf(000000)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?and(%Lr,%if(%Lk,!=,3),%if(%Lr,!=,100))<%sel(%Lr,0,ø,%sel(%ma(%ma(%Lr,*,8),/,100),0,ù,1,ú,2,û,3,ü,4,ý,5,þ,6,ÿ,7,Ā))|%?and(%Lc,%or(%if(%Lk,=,1),%if(%Lk,=,6),%if(%Lk,=,10),%if(%Lk,=,11),%and(%if(%cs,=,13),%if(%Lk,=,8))))<Þ| >>>>
+%Vl(RowsN,0,0,28,28,2)%Vy
+%?La<%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%ac%sel(%LT,%Sx([All Tracks]),A,%Sx([Random]),V,%Sx([Shuffle Albums]),H,%Sx([Resume]),T,%Sx([Featured In]),Z,%Sx([Untagged]),¿,%Sx([By album]),d,%Sx(In Progress),ē,%Sx(Not Started),đ,%Sx(Finished),Ē,%Sx(Reading Stats),Ĕ,%Sx(All Episodes),Ė,%Sx([Play Unplayed]),A,%Sx([In Progress]),ē,%Sx([Not Started]),đ,%Sx([Finished]),Ē,%Sx(Search),®,%Sx(By Title),%sel(%cs,38,č,ë),%Sx(By Author),ì,%Sx(By Subject),l,%Sx(High Scores),Ĕ,Single,a,EP,b,Compilation,Ĉ,Mixtape,Ĉ,Live Album,Z,Soundtrack,ĉ,Album,d,%sel(%cs,40,%sel(%LI,9,ĥ)))>
+%Vl(RowsN,2,2,24,24,-)
+%?and(%La,%if(%Lk,!=,5),%if(%LT,!=,%Sx([Untagged])),%if(%LI,!=,9))<%La>
+%Vl(RowsN,28,0,113,28,-)%Vy
+%?La<%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%s %?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>>
+%Vl(RowsN,141,0,14,28,2)%Vy
+%?La<%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%?if(%Lm,=,u)<%Vf(555555)|%Vf(000000)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?and(%Lr,%if(%Lk,!=,3),%if(%Lr,!=,100))<%sel(%Lr,0,ø,%sel(%ma(%ma(%Lr,*,8),/,100),0,ù,1,ú,2,û,3,ü,4,ý,5,þ,6,ÿ,7,Ā))|%?and(%Lc,%or(%if(%Lk,=,1),%if(%Lk,=,6),%if(%Lk,=,10),%if(%Lk,=,11)))<Þ| >>>>
+%Vl(TracksN,0,0,18,16,3)%Vy
+%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(555555)>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A)>>
+%Vl(TracksN,18,0,137,16,-)%Vy
+%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%s %?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>
+%Vl(DiscsN,0,0,26,16,3)%Vy
+%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(555555)>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%Ls-%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A)>>
+%Vl(DiscsN,26,0,129,16,-)%Vy
 %?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%s %?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>
 #
 # Quick settings boxes: the direction, the setting's name, its icon and

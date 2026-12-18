@@ -13,6 +13,10 @@ a spectrum and the progress bar. It draws in the screen's four greys, black on
 white, and dithers the covers into them; `Settings > Appearance > Interface
 Elements > Art Dithering` chooses how. For the iPod 4G only.
 
+With `Settings > Appearance > Interface Elements > Scroll Bar` on, a list too long for the screen has a grey line
+at its right edge with a black marker, as long as the share of the list on
+screen; its rows narrow to make room. Loading Scrim 160 switches it off.
+
 Scrim 160 P is the other playing screen: the cover centred on white, the
 title and artist under it, and the progress along the foot with the times
 either side.

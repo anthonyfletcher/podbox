@@ -398,6 +398,9 @@ const struct bitmap* skinlist_get_item_albumart(int offset, bool wrap,
 bool skinlist_item_is_art_row(enum screen_type screen, int offset, bool wrap);
 bool skinlist_needs_scrollbar(enum screen_type screen);
 void skinlist_get_scrollbar(int* nb_item, int* first_shown, int* last_shown);
+/* The list as %LB(thumb) shows it: its length, its first row on screen and
+ * how many rows the screen holds */
+void skinlist_get_scrollbar_page(int *nb_items, int *first, int *shown);
 int skinlist_get_line_count(enum screen_type screen, struct gui_synclist *list);
 /* The skin's own row pitch (%Lb) when a non-tiled skinned list is drawing
  * `list`; -1 otherwise, so the caller falls back to the font height. */

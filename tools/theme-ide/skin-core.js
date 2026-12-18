@@ -154,7 +154,7 @@ const UPSTREAM = {
   LI:["|IS","Icon of a list row",["offset","nowrap"]],
   Lb:["Sii|si","Draw list rows using the viewports under this label, at this row size",["label","width","height","tile","art height"]],
   Lc:["","Set while drawing the selected row"],
-  LB:["?[iP][iP][iP][iP]|s*","Set when the list needs a scrollbar",["x","y","width","height"]],
+  LB:["?[iP][iP][iP][iP]|s*","Set when the list needs a scrollbar; as a bar, filled to the selected row, or with thumb a scroll thumb",["x","y","width","height"]],
 
   QT:["","Name of the top quickscreen setting"], Qt:["","Value of the top quickscreen setting"],
   QR:["","Name of the right quickscreen setting"], Qr:["","Value of the right quickscreen setting"],
@@ -549,6 +549,7 @@ const BAR_OPTIONS = {
   soffset: "offset within that setting",
   hold: "peak meter bars (%pL, %pR): fall back slowly and mark the held peak; an optional number after it is the mark's thickness in pixels",
   track: "%pb on the radio's .fms: the track's progress, not the tuner's needle",
+  thumb: "%LB: a scroll thumb, as long as the share of the list on screen, at its first row",
 };
 
 /* Every tag using BAR_PARAMS — x,y,w,h then any number of option words. */

@@ -425,6 +425,7 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
     struct mp3entry *id3 = state->id3;
     int x = pb->x, y = pb->y, width = pb->width, height = pb->height;
     unsigned long length, end;
+    unsigned long start = 0;    /* where the fill begins: 0 but for a thumb */
     int flags = HORIZONTAL;
 
     if (height < 0)
@@ -487,6 +488,14 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
         length = playlist_amount();
         end = playlist_get_display_index();
     }
+    else if (pb->type == SKIN_TOKEN_LIST_SCROLLBAR && pb->thumb)
+    {
+        int items, first, shown;
+        skinlist_get_scrollbar_page(&items, &first, &shown);
+        length = items;
+        start = first;
+        end = MIN(first + shown, items);
+    }
     else if (pb->type == SKIN_TOKEN_LIST_SCROLLBAR)
     {
         int val, min, max;
@@ -522,14 +531,14 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
     if (length == 0)
     {
         length = 1;
+        start = 0;
         end = (pb->type == SKIN_TOKEN_LIST_SCROLLBAR);
     }
 
+    /* A bar fills upwards, which is technically inverted; a thumb reads
+     * down the list like the rows it stands for */
     if (!pb->horizontal)
-    {
-        /* we want to fill upwards which is technically inverted. */
-        flags = INVERTFILL;
-    }
+        flags = pb->thumb ? 0 : INVERTFILL;
 
     if (pb->invert_fill_direction)
     {
@@ -580,11 +589,11 @@ void draw_progressbar(struct gui_wps *gwps, struct skin_viewport* skin_viewport,
             img->bm.data = img_data;
             gui_bitmap_scrollbar_draw(display, &img->bm,
                                     x, y, width, height,
-                                    length, 0, end, flags);
+                                    length, start, end, flags);
         }
         else
             gui_scrollbar_draw(display, x, y, width, height,
-                               length, 0, end, flags);
+                               length, start, end, flags);
     }
 
     /* the held peak of a peak meter bar: a block hold_size pixels thick

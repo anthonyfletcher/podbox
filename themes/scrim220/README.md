@@ -13,6 +13,10 @@ track number and a spectrum, between black bars across the top and foot,
 and the song's title and artist in a box over both. Its colours follow the
 cover that is playing. For the iPod photo only.
 
+With `Settings > Appearance > Interface Elements > Scroll Bar` on, a list too long for the screen has a thin line
+beside it with a marker in the selection's colour, as long as the share of the
+list on screen. Loading Scrim 220 switches it off.
+
 Scrim 220 P is the other playing screen: the cover centred near the top, the
 title and sub-line under it, and the progress along the foot with the times
 either side, over a blurred copy of the cover.

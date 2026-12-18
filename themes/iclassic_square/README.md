@@ -16,6 +16,11 @@ screen, a header over an album's tracks, a book's chapters and a podcast's
 episodes, the iPod's blue dot for what is left to hear of an episode or
 chapter, and Cover Flow full screen with a tall reflection.
 
+A list too long for the screen has the iPod's scroll bar beside it: a grey
+track and a shaded thumb in the selected row's colours, as long as the share
+of the list on screen. Loading iClassic Square turns on `Settings > Appearance > Interface Elements > Scroll Bar`; turn it off
+there and the rows run to the edge.
+
 With `Settings > Playback > Now Playing Screen > Select Action` set to
 `Scrub`, Select turns the progress bar into the iPod's scrubber: the bare
 track with a diamond that the wheel moves through the song.

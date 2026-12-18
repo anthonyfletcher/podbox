@@ -24,6 +24,11 @@ station comes in.
 It draws in the screen's four greys, black on white, so nothing but the
 covers is dithered. For the iPod 4G only.
 
+A list too long for the screen has the 4G's scroll bar beside it: an outlined
+box with a black thumb, as long as the share of the list on screen. Loading
+iClassic 160 turns on `Settings > Appearance > Interface Elements > Scroll Bar`; turn it off there and the
+rows run to the edge.
+
 ## Galmuri Font
 - Copyright 2019-2025 Lee Minseo (https://github.com/quiple/galmuri)
 - Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org/).

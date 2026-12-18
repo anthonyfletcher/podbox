@@ -73,6 +73,9 @@ static void skinlist_stop_selected_scroll(enum screen_type screen)
 static int current_row;
 static int current_column;
 static bool needs_scrollbar[NB_SCREENS];
+/* What %?LB last answered, and whether the skin asks at all: a skin that
+ * lays its rows out by it must hear the answer before the rows draw */
+static bool scrollbar_seen[NB_SCREENS], scrollbar_asked[NB_SCREENS];
 
 /* Times the row layout has been dropped, which skinlist_settle() asks after */
 static unsigned cfg_drops[NB_SCREENS];
@@ -88,8 +91,11 @@ void skinlist_set_cfg(enum screen_type screen,
         if (listcfg[screen])
             skinlist_stop_selected_scroll(screen);
         listcfg[screen] = cfg;
-        /* the old list's scrollbar must go with it */
-        needs_scrollbar[screen] = false;
+        /* The old list's scrollbar goes with the layout, but only when the
+         * layout goes: a skin choosing between two by %?LB swaps them for the
+         * same list, and clearing it then would swap them back. */
+        if (!cfg)
+            needs_scrollbar[screen] = scrollbar_seen[screen] = false;
         current_list = NULL;
         current_column = -1;
         current_row = -1;
@@ -414,8 +420,11 @@ int skinlist_get_line_count(enum screen_type screen, struct gui_synclist *list)
 
 static int current_item;
 static int current_nbitems;
+static int current_first, current_shown;
 bool skinlist_needs_scrollbar(enum screen_type screen)
 {
+    scrollbar_asked[screen] = true;
+    scrollbar_seen[screen] = needs_scrollbar[screen];
     return needs_scrollbar[screen];
 }
 
@@ -433,6 +442,15 @@ void skinlist_get_scrollbar(int* nb_item, int* first_shown, int* last_shown)
         *first_shown = 0;
         *last_shown = current_nbitems - 1; /* an index, not a count */
     }
+}
+
+void skinlist_get_scrollbar_page(int *nb_items, int *first, int *shown)
+{
+    bool live = skinlist_is_configured(0, NULL);
+
+    *nb_items = live ? current_nbitems : 0;
+    *first = live ? current_first : 0;
+    *shown = live ? current_shown : 0;
 }
 
 bool skinlist_draw(struct screen *display, struct gui_synclist *list)
@@ -491,10 +509,32 @@ bool skinlist_draw(struct screen *display, struct gui_synclist *list)
     }
     display->set_foreground(parent->fg_pattern);
     display->set_background(parent->bg_pattern);
-    display->clear_viewport();
     current_item = list->selected_item;
     current_nbitems = list->nb_items;
+    current_first = list_start_item;
+    current_shown = display_lines;
     needs_scrollbar[screen] = list->nb_items > display_lines;
+    /* The bar chose this layout before the list knew whether it overflows:
+     * render the bar again with the answer, and draw by what it chooses */
+    static bool resettling;
+    if (scrollbar_asked[screen] && !resettling
+        && scrollbar_seen[screen] != needs_scrollbar[screen])
+    {
+        bool drawn;
+        resettling = true;
+        sb_skin_settle(screen);
+        drawn = skinlist_draw(display, list);
+        resettling = false;
+        return drawn;
+    }
+    /* A skin's scroll bar beside rows narrower than the list is the skin's to
+     * draw: clearing it here would flush a frame without it on every move */
+    if (scrollbar_asked[screen] && needs_scrollbar[screen]
+        && !listcfg[screen]->tile && listcfg[screen]->width < parent->width)
+        screen_clear_area(display, 0, 0, listcfg[screen]->width,
+                          parent->height);
+    else
+        display->clear_viewport();
 
     const int row_height = list_item_height(list, screen);  /* uniform */
     int row_top = 0;    /* top of the current row, relative to parent */

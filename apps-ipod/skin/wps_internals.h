@@ -137,6 +137,10 @@ struct progressbar {
     /* %pb(..., track): the track's progress even on the FM screen, where a
      * bare %pb is the tuner's needle */
     bool track;
+    /* %LB(..., thumb): a scroll bar's thumb, as long as the share of the
+     * list on screen and placed at its first row, rather than a bar filled
+     * to the selected row */
+    bool thumb;
     /* peak meter bars: fall back at the peak release rate and mark the
      * held peak */
     bool hold;

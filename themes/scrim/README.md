@@ -5,6 +5,10 @@
 - Created by: Anthony Fletcher
 - License: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.en)
 
+With `Settings > Appearance > Interface Elements > Scroll Bar` on, a list too long for the screen has a thin line at its
+right edge with a marker in the selection's colour, as long as the share of
+the list on screen. Loading Scrim switches it off.
+
 ## Radio
 
 `Playlists > Radio` has Scrim's own tuner. It shows no cover, so a station

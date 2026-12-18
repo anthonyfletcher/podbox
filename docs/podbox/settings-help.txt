@@ -1321,7 +1321,9 @@ separator has a height to draw.
 Whether the clock and battery strip is drawn, and at which edge.
 
 [scrollbar]
-Whether a scroll bar is drawn beside lists, and on which side.
+Whether a scroll bar is drawn beside lists, and on which side. A theme
+that draws its own lists can draw its own bar instead, where it chooses;
+loading a theme sets this to the theme's own choice.
 
 [scrollbar width]
 How wide the scroll bar beside lists is, in pixels.

@@ -35,6 +35,10 @@
 # rows fit between the two.
 %?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%dr(5,40,310,58,ffffff,-,3,6)|%dr(5,40,310,70,ffffff,-,3,6)>>
 #
+# Scroll bar track, with the Scroll Bar setting on, beside a list that
+# runs past the screen
+%?St(scrollbar)<|%?LB<%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%dr(315,100,1,90,ffffff,-,4)|%dr(315,114,1,120,ffffff,-,4)>|%?Ld<%dr(315,41,1,192,ffffff,-,4)|%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%dr(315,46,1,122,ffffff,-,4)|%dr(315,46,1,184,ffffff,-,4)>>>>>>|%?LB<%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%dr(315,100,1,90,ffffff,-,4)|%dr(315,114,1,120,ffffff,-,4)>|%?Ld<%dr(315,41,1,192,ffffff,-,4)|%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%dr(315,46,1,122,ffffff,-,4)|%dr(315,46,1,184,ffffff,-,4)>>>>>>>
+#
 # Quick settings boxes
 %?if(%cs,=,10)<%?if(%QL,!=,ERR)<%dr(12,62,144,72,ffffff,-,3,10)>%?if(%QT,!=,ERR)<%dr(164,62,144,72,ffffff,-,3,10)>%?if(%QR,!=,ERR)<%dr(12,142,144,72,ffffff,-,3,10)>%?if(%QB,!=,ERR)<%dr(164,142,144,72,ffffff,-,3,10)>>
 #
@@ -54,6 +58,11 @@
 #
 # Setup rows
 %Lb(Rows,300,30,-,48)
+#
+# Scroll bar thumb, with the Scroll Bar setting on: as long as the share
+# of the list on screen, in the selection bar's colour over the track
+%V(314,0,3,240,-)%Vf(vivid>60:ffffff)
+%?St(scrollbar)<|%?LB<%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%LB(0,100,3,90,vertical,noborder,thumb)|%LB(0,114,3,120,vertical,noborder,thumb)>|%?Ld<%LB(0,41,3,192,vertical,noborder,thumb)|%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%LB(0,46,3,122,vertical,noborder,thumb)|%LB(0,46,3,184,vertical,noborder,thumb)>>>>>>|%?LB<%?if(%cs,=,10)<|%?if(%cs,=,22)<|%?and(%LH,%if(%ft(themes/scrim.preferences,album header:),!=,off))<%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%LB(0,100,3,90,vertical,noborder,thumb)|%LB(0,114,3,120,vertical,noborder,thumb)>|%?Ld<%LB(0,41,3,192,vertical,noborder,thumb)|%?and(%LD,%if(%ft(themes/scrim.preferences,episode notes:),!=,off))<%LB(0,46,3,122,vertical,noborder,thumb)|%LB(0,46,3,184,vertical,noborder,thumb)>>>>>>>
 #
 # A numeric battery display adds the percentage after the time, so the title
 # and the time have a ChromeG (graphic) and a ChromeN (numeric) copy: the

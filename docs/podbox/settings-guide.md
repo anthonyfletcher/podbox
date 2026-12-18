@@ -537,7 +537,7 @@ and Night Until only while it is Auto Night.
 | `database art row height` | Row height in the database browser when album or artist art is shown beside rows. A theme-author setting -- it has to match the artwork the theme draws. | 52 px | **Cfg** |
 | Show Icons | Draws an icon beside each row in lists and menus. Turning them off gives the text more room. | Yes |  |
 | Status Bar | Whether the clock and battery strip is drawn, and at which edge. | Top |  |
-| Scroll Bar ▸ Scroll Bar | Whether a scroll bar is drawn beside lists, and on which side. | Left |  |
+| Scroll Bar ▸ Scroll Bar | Whether a scroll bar is drawn beside lists, and on which side. A theme that draws its own lists can draw its own bar instead, where it chooses; loading a theme sets this to the theme's own choice. | Left |  |
 | Scroll Bar ▸ Scroll Bar Width | How wide the scroll bar beside lists is, in pixels. | 6 px | **Adv** |
 | Battery Display | Whether the status bar shows the battery as an icon or as a percentage. | Graphic |  |
 | Volume Display | Whether the status bar shows the volume as a bar or as a number. | Graphic |  |

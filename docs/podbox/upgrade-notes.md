@@ -34,3 +34,9 @@
 - The **Database Log** no longer lists every file a scan looks at, which
   filled its five files within a minute on a large library. It keeps the
   database's loads, scans and rebuilds, and each file a scan could not read.
+- The iClassic themes now draw the iPod's scroll bar beside a list too long
+  for the screen, and Scrim draws its own when **Settings > Appearance >
+  Interface Elements > Scroll Bar** is on. Load your theme again from
+  `Settings > Appearance > Load Theme` to have it: loading an iClassic theme
+  turns Scroll Bar on, loading Scrim turns it off. With it on, text boxes
+  such as **Explain** show their own bar as before.

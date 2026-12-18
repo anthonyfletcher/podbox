@@ -15,6 +15,11 @@ title and five rows of your choosing beside it, shuffle and repeat under the
 battery, and a two-tone progress bar with the times either side. For the iPod
 photo only.
 
+A list too long for the screen has the iPod's scroll bar beside it: a grey
+track and a shaded thumb in the selected row's colours, as long as the share
+of the list on screen. Loading iClassic 220 turns on `Settings > Appearance > Interface Elements > Scroll Bar`; turn it off
+there and the rows run to the edge.
+
 With `Settings > Playback > Now Playing Screen > Select Action` set to
 `Scrub`, Select turns the progress bar into the iPod's scrubber: the bare
 track with a diamond that the wheel moves through the song.

@@ -1484,6 +1484,7 @@ static int parse_progressbar_tag(struct skin_element* element,
     pb->noborder = false;
     pb->nobar = false;
     pb->track = false;
+    pb->thumb = false;
     pb->hold = false;
     pb->hold_size = 1;
     pb->level = pb->hold_pos = 0;
@@ -1573,7 +1574,7 @@ static int parse_progressbar_tag(struct skin_element* element,
     {
         eINVERT = 0, eNOFILL, eNOBORDER, eNOBAR, eSLIDER, eIMAGE,
         eBACKDROP, eVERTICAL, eHORIZONTAL, eNOTOUCH, eSETTING, eSETTING_OFFSET,
-        eHOLD, eTRACK, e_PB_TAG_COUNT
+        eHOLD, eTRACK, eTHUMB, e_PB_TAG_COUNT
     };
 
     static const char *pb_options[e_PB_TAG_COUNT + 1] = {[eINVERT] = "invert",
@@ -1582,7 +1583,7 @@ static int parse_progressbar_tag(struct skin_element* element,
                  [eVERTICAL] = "vertical", [eHORIZONTAL] = "horizontal",
                  [eNOTOUCH] = "notouch", [eSETTING] = "setting",
                  [eSETTING_OFFSET] = "soffset", [eHOLD] = "hold",
-                 [eTRACK] = "track",
+                 [eTRACK] = "track", [eTHUMB] = "thumb",
                  [e_PB_TAG_COUNT] = NULL};
     int pb_op;
 
@@ -1603,6 +1604,8 @@ static int parse_progressbar_tag(struct skin_element* element,
             pb->nobar = true;
         else if (pb_op == eTRACK)
             pb->track = true;
+        else if (pb_op == eTHUMB)
+            pb->thumb = true;
         else if (pb_op == eHOLD)
         {
             pb->hold = true;
