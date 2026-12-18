@@ -508,9 +508,9 @@ void rm_ac3_swap_bytes(uint8_t *buf, int bufsize)
     }
 }
 
-int rm_get_packet(uint8_t **src,RMContext *rmctx, RMPacket *pkt)
+int rm_get_packet(uint8_t **src, size_t len, RMContext *rmctx, RMPacket *pkt)
 {   
-    int consumed = 0;
+    size_t consumed = 0;
     int headerlen;
     /* rockbox: comment 'set but unused' variables
     uint8_t unknown;
@@ -527,6 +527,8 @@ int rm_get_packet(uint8_t **src,RMContext *rmctx, RMPacket *pkt)
     do
     {
         y = rmctx->sub_packet_cnt;
+        if (len - consumed < PACKET_HEADER_SIZE)
+            return -1;
         pkt->version       = rm_get_uint16be(*src);
 
         /* Simple error checking */
@@ -537,6 +539,8 @@ int rm_get_packet(uint8_t **src,RMContext *rmctx, RMPacket *pkt)
         }
         
         headerlen = PACKET_HEADER_SIZE + (pkt->version ? 1 : 0);
+        if (len - consumed < (size_t)headerlen)
+            return -1;
         pkt->length        = rm_get_uint16be(*src+2);
         pkt->stream_number = rm_get_uint16be(*src+4);
         pkt->timestamp     = rm_get_uint32be(*src+6);
@@ -562,6 +566,8 @@ int rm_get_packet(uint8_t **src,RMContext *rmctx, RMPacket *pkt)
         advance_buffer(src, headerlen);
         consumed += headerlen;
         if (rmctx->codec_type == CODEC_COOK || rmctx->codec_type == CODEC_ATRAC) {
+            if (len - consumed < (size_t)(w/sps) * sps)
+                return -1;
             for(x = 0 ; x < w/sps; x++)
             {
                 pkt->frames[h*x+((h+1)/2)*(y&1)+(y>>1)] = *src;
@@ -570,23 +576,39 @@ int rm_get_packet(uint8_t **src,RMContext *rmctx, RMPacket *pkt)
             }
         }
         else if (rmctx->codec_type == CODEC_AAC) {
+            size_t end = MIN(pkt->length, len);
+            size_t subs = 0;
+
+            if (len - consumed < 2)
+                return -1;
             rmctx->sub_packet_cnt = (rm_get_uint16be(*src) & 0xf0) >> 4;
             advance_buffer(src, 2);
             consumed += 2;
             if (rmctx->sub_packet_cnt) {
+                if (len - consumed < 2u * rmctx->sub_packet_cnt)
+                    return -1;
                 for(x = 0; x < rmctx->sub_packet_cnt; x++) {
                     rmctx->sub_packet_lengths[x] = rm_get_uint16be(*src);
+                    subs += rmctx->sub_packet_lengths[x];
                     advance_buffer(src, 2);
                     consumed += 2;
                 }                
+                /* the sub-packets, which the codec decodes from *src on,
+                   within the packet and len */
+                if (end < consumed || subs > end - consumed)
+                    return -1;
                 rmctx->audio_pkt_cnt = rmctx->sub_packet_cnt;
             }
             break;
         } 
 
         else if (rmctx->codec_type == CODEC_AC3) {
+            size_t end = MIN(pkt->length, len);
+            size_t data = end > consumed ? end - consumed : 0;
+
         /* The byte order of the data is reversed from standard AC3 */
-            rm_ac3_swap_bytes(*src, pkt->length - headerlen);
+            rm_ac3_swap_bytes(*src, data);
+            consumed += data;
             break;
         }
         else return -1; /* invalid codec type */
@@ -596,6 +618,36 @@ int rm_get_packet(uint8_t **src,RMContext *rmctx, RMPacket *pkt)
 
     return consumed;
 }
+
+#ifdef ROCKBOX
+int rm_request_unit(int size, uint8_t *copy, size_t copy_size,
+                    RMContext *rmctx, RMPacket *pkt)
+{
+    int consumed;
+    while (1)
+    {
+        size_t n;
+        uint8_t *buffer = ci->request_buffer(&n, size);
+        if (!n || ci->filesize - ci->curpos < size)
+            return 0;
+        if (n < (size_t)size)
+        {
+            /* request_buffer() gives a request longer than its guard area
+               only up to the guard's end, at the end of the ring */
+            if ((size_t)size > copy_size)
+                return -1;
+            n = ci->read_filebuf(copy, size);
+            ci->seek_buffer(ci->curpos - n);
+            buffer = copy;
+        }
+        consumed = rm_get_packet(&buffer, n, rmctx, pkt);
+        if (consumed < 0 || consumed == size)
+            break;
+        ci->advance_buffer(size);
+    }
+    return consumed;
+}
+#endif
 
 #ifdef DEBUG
 void dump_rm_context(RMContext *rmctx)

@@ -325,7 +325,8 @@ static vorbis_info_floor *floor0_unpack (vorbis_info *vi,oggpack_buffer *opb){
   info->numbooks=oggpack_read(opb,4)+1;
   
   if(info->order<1)goto err_out;
-  if(info->rate<1)goto err_out;
+  /* floor0_look() divides by toBARK(rate/2), which is 0 for a rate of 1 */
+  if(info->rate<2)goto err_out;
   if(info->barkmap<1)goto err_out;
   if(info->numbooks<1)goto err_out;
     

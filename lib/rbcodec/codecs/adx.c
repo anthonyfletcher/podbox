@@ -197,6 +197,11 @@ enum codec_status codec_run(void)
         return CODEC_ERROR;
     }
 
+    /* a loop holds a frame: playing one that doesn't would go back to its
+       start for ever, playing nothing */
+    if (start_adr > end_adr-18*channels)
+        looping = 0;
+
     /* is file using encryption */
     if (buf[0x13]==0x08) {
         DEBUGF("ADX: error, encrypted ADX not supported\n");
@@ -278,9 +283,14 @@ enum codec_status codec_run(void)
             newpos = (((uint64_t)avgbytespersec*param)
                       / (1000LL*18*channels))*(18*channels);
             bufoff = chanstart + newpos;
-            while (bufoff > end_adr-18*channels) {
-                bufoff-=end_adr-start_adr;
-                loop_count++;
+            /* a place past a loop's end is that far round it; a file
+               that doesn't loop plays on to its end */
+            if (looping && bufoff > end_adr-18*channels) {
+                off_t loops = (bufoff - (end_adr-18*channels)
+                               + (end_adr-start_adr) - 1)
+                              / (end_adr-start_adr);
+                bufoff -= loops * (end_adr-start_adr);
+                loop_count += loops;
             }
             ci->seek_buffer(bufoff);
 

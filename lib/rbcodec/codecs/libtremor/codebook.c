@@ -108,6 +108,12 @@ static_codebook *vorbis_staticbook_unpack(oggpack_buffer *opb){
     /* implicitly populated value mapping */
     /* explicitly populated value mapping */
 
+    /* A value mapping needs vectors of at least one value. With dimension
+       0, _book_maptype1_quantvals() divides by it when
+       vorbis_book_init_decode() sets the book up, as it does every book,
+       used or not. stb_vorbis and FFmpeg refuse such a book too. */
+    if(s->dim<1)goto _errout;
+
     s->q_min=oggpack_read(opb,32);
     s->q_delta=oggpack_read(opb,32);
     s->q_quant=oggpack_read(opb,4)+1;

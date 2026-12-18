@@ -90,9 +90,16 @@ uint8_t stream_read_uint8(stream_t *stream)
     return v;
 }
 
+/* No further than the end of the file: the iPod's 32-bit offset would take
+   a skip of 2 GB or more back, to atoms already read */
 void stream_skip(stream_t *stream, size_t skip)
 {
-    stream->ci->advance_buffer(skip);
+    off_t rest = stream->ci->filesize - stream->ci->curpos;
+
+    if (rest < 0 || skip > (size_t)rest)
+        stream->ci->seek_buffer(stream->ci->filesize);
+    else
+        stream->ci->advance_buffer(skip);
 }
 
 void stream_seek(stream_t *stream, size_t offset)

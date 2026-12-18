@@ -592,6 +592,9 @@ blip_time_t run( struct Vgm_Emu* this, vgm_time_t end_time )
 {
 	vgm_time_t vgm_time = this->vgm_time; 
 	byte const* pos = this->pos;
+	// the time at the last end command, which a loop takes the song back
+	// from: a loop taking none would keep vgm_time short of end_time
+	vgm_time_t looped_at = -1;
 	/* if ( pos > this->file_end )
 	{
 		warning( "Stream lacked end event" );
@@ -623,6 +626,18 @@ blip_time_t run( struct Vgm_Emu* this, vgm_time_t end_time )
 		switch ( *pos++ )
 		{
 		case cmd_end:
+			if ( vgm_time == looped_at )
+			{
+				// the song ends, as at the end of its data
+				if ( this->stream )
+				{
+					this->stream_end = true;
+					this->file_end = pos;
+				}
+				pos = this->file_end;
+				break;
+			}
+			looped_at = vgm_time;
 			if ( this->stream )
 				pos = stream_loop( this, pos );
 			else

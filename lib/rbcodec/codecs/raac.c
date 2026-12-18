@@ -37,6 +37,17 @@ static void init_rm(RMContext *rmctx)
 static RMContext rmctx;
 static RMPacket pkt;
 
+/* the packet at the read position, whole: as long as its header gives, which
+   can be more than the first request */
+static uint8_t *request_packet(size_t *n)
+{
+    uint8_t *buffer = ci->request_buffer(n, rmctx.audio_framesize + 1000);
+
+    if (*n >= 4 && rm_get_uint16be(buffer + 2) > *n)
+        buffer = ci->request_buffer(n, rm_get_uint16be(buffer + 2));
+    return buffer;
+}
+
 /* this is the codec entry point */
 enum codec_status codec_main(enum codec_entry_call_reason reason)
 {
@@ -150,9 +161,12 @@ enum codec_status codec_run(void)
             
             skipped = 0;                                                                                       
             while(1) {                
-                buffer = ci->request_buffer(&n,rmctx.audio_framesize + 1000);               
+                buffer = request_packet(&n);
                 pkt_offset = skipped - pkt.length;
-                consumed = rm_get_packet(&buffer, &rmctx, &pkt);
+                consumed = rm_get_packet(&buffer, n, &rmctx, &pkt);
+                /* a packet shorter than its header would hold the walk */
+                if (pkt.length < PACKET_HEADER_SIZE)
+                    consumed = -1;
                 if(consumed < 0 && playback_on != 0) {
                     if(playback_on == -1) {
                     /* Error only if packet-parsing failed and playback hadn't started */
@@ -183,8 +197,11 @@ enum codec_status codec_run(void)
         action = CODEC_ACTION_NULL;
 
         /* Request the required number of bytes from the input buffer */ 
-        buffer=ci->request_buffer(&n,rmctx.audio_framesize + 1000);        
-        consumed = rm_get_packet(&buffer, &rmctx, &pkt);
+        buffer = request_packet(&n);
+        consumed = rm_get_packet(&buffer, n, &rmctx, &pkt);
+        /* a packet shorter than its header would hold playback on it */
+        if (pkt.length < PACKET_HEADER_SIZE)
+            consumed = -1;
 
         if(consumed < 0 && playback_on != 0) {
             if(playback_on == -1) {

@@ -164,12 +164,21 @@ long _book_maptype1_quantvals(const static_codebook *b){
   int vals=b->entries>>((bits-1)*(b->dim-1)/b->dim);
 
   while(1){
-    long acc=1;
-    long acc1=1;
+    /* vals^dim and (vals+1)^dim, each multiplied only until it passes the
+       entry count: a 32-bit long wraps at large dimensions, and the wrong
+       count makes _book_unquantize() divide by zero. vals never passes the
+       count, which is below 2^24, so each multiply is of at most 2^24 by at
+       most 2^24 and fits in 64 bits. */
+    ogg_int64_t acc=1;
+    ogg_int64_t acc1=1;
     int i;
     for(i=0;i<b->dim;i++){
       acc*=vals;
+      if(acc>b->entries)break;
+    }
+    for(i=0;i<b->dim;i++){
       acc1*=vals+1;
+      if(acc1>b->entries)break;
     }
     if(acc<=b->entries && acc1>b->entries){
       return(vals);

@@ -66,6 +66,7 @@ static bool parse_nsfe(int fd, struct mp3entry *id3)
 
     struct NSFE_INFOCHUNK info;
     memset(&info, 0, sizeof(struct NSFE_INFOCHUNK));
+    const off_t end = ffilesize(fd);
 
      /* default values */
     info.nTrackCount = 1;
@@ -155,9 +156,12 @@ static bool parse_nsfe(int fd, struct mp3entry *id3)
                 if (len < 0)
                     return false;
 
+                /* the next string goes past what was kept of this one:
+                   len counts the bytes read, which may be more */
+                const long kept = strlen(p) + 1;
                 *ar[i] = p;
-                p += len;
-                buf_rem -= len;
+                p += kept;
+                buf_rem -= kept;
 
                 if (chunk_size >= (uint32_t)len)
                     chunk_size -= len;
@@ -207,6 +211,10 @@ static bool parse_nsfe(int fd, struct mp3entry *id3)
             }
         } /* end switch */
 
+        /* the rest of the chunk, refused past the file's end: a size of
+           2 GB or more would take the iPod's 32-bit offset back */
+        if (chunk_size > (uint32_t)(end - lseek(fd, 0, SEEK_CUR)))
+            return false;
         lseek(fd, chunk_size, SEEK_CUR);
     } /* end while */
 
@@ -227,6 +235,18 @@ static bool parse_nsfe(int fd, struct mp3entry *id3)
             (CHUNK_INFO | CHUNK_DATA);
 }
 
+/* A header field of size bytes, which may fill it with no nil, kept at p as
+   strlcpy() would keep a string: returns past its nil */
+static char *copy_field(char *p, const uint8_t *field, size_t size)
+{
+    const uint8_t *nil = memchr(field, '\0', size - 1);
+    const size_t len = nil ? (size_t)(nil - field) : size - 1;
+
+    memcpy(p, field, len);
+    p[len] = '\0';
+    return p + len + 1;
+}
+
 static bool parse_nesm(int fd, struct mp3entry *id3)
 {
     struct NESM_HEADER hdr;
@@ -241,15 +261,15 @@ static bool parse_nesm(int fd, struct mp3entry *id3)
 
     /* Title */
     id3->title = p;
-    p += strlcpy(p, hdr.szGameTitle, 32) + 1;
+    p = copy_field(p, hdr.szGameTitle, sizeof(hdr.szGameTitle));
 
     /* Artist */
     id3->artist = p;
-    p += strlcpy(p, hdr.szArtist, 32) + 1;
+    p = copy_field(p, hdr.szArtist, sizeof(hdr.szArtist));
 
     /* Copyright (per codec) */
     id3->album = p;
-    strlcpy(p, hdr.szCopyright, 32);
+    copy_field(p, hdr.szCopyright, sizeof(hdr.szCopyright));
         
     return true;
 }

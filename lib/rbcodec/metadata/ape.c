@@ -28,7 +28,8 @@
 #include "metadata_parsers.h"
 
 #define APETAG_HEADER_LENGTH        32
-#define APETAG_ITEM_TYPE_MASK       3
+/* an item's type, of its flags' bits 1-2 (bit 0 is read-only): 0 is text */
+#define APETAG_ITEM_TYPE(flags)     (((flags) >> 1) & 3)
 
 struct apetag_header 
 {
@@ -144,7 +145,7 @@ bool read_ape_tags(int fd, struct mp3entry* id3)
 
             tag_remaining -= r + item.length;
 
-            if ((item.flags & APETAG_ITEM_TYPE_MASK) == 0) 
+            if (APETAG_ITEM_TYPE(item.flags) == 0)
             {
                 long len;
 

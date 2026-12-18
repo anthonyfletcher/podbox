@@ -1297,6 +1297,11 @@ int atrac3_decode_init(ATRAC3Context *q, struct mp3entry *id3, uint16_t channels
     if(id3->bytesperframe >= UINT16_MAX/2)
         return -1;
 
+    /* a frame goes into decoded_bytes_buffer, descrambled by decode_bytes()
+       in whole words, up to 6 bytes more, or reversed for joint stereo */
+    if (q->bytes_per_frame + 6 > (int)sizeof(q->decoded_bytes_buffer))
+        return -1;
+
 
     /* Initialize the VLC tables. */
     if (!vlcs_initialized) {

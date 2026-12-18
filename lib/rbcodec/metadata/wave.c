@@ -329,8 +329,14 @@ static bool read_header(int fd, struct mp3entry* id3, const unsigned char *chunk
         offset += len;
 
         /* get chunk size (when the header is wave64, chunksize includes GUID and data length) */
-        chunksize = (is_64) ? get_uint64_le(buf + namelen) - len :
+        chunksize = (is_64) ? get_uint64_le(buf + namelen) :
                               get_long_le(buf + namelen);
+        /* a wave64 size within its own header, as a zeroed tail's, would
+           take offset back onto it */
+        if (is_64 && chunksize < len)
+            break;
+        if (is_64)
+            chunksize -= len;
 
         read_data = 0;
         if (memcmp(buf, chunknames + FMT_CHUNK * namelen, namelen) == 0)
@@ -379,11 +385,13 @@ static bool read_header(int fd, struct mp3entry* id3, const unsigned char *chunk
         /* padded to next chunk */
         chunksize += ((is_64)? ((1 + ~chunksize) & 0x07) : (chunksize & 1));
 
-        offset += chunksize;
-        if (offset >= id3->filesize)
+        /* against what is left, as offset + chunksize can wrap */
+        if (offset >= id3->filesize || chunksize >= id3->filesize - offset)
             break;
+        offset += chunksize;
 
-        lseek(fd, chunksize - read_data, SEEK_CUR);
+        /* offset is the next chunk's place in the file */
+        lseek(fd, offset, SEEK_SET);
     }
 
     if (fmt.numbytes == 0)

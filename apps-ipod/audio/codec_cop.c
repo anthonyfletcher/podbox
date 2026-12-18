@@ -406,9 +406,9 @@ static void *cop_request_buffer(size_t *realsize, size_t reqsize)
 {
     /* 32 KB from here, if the file has them, whatever is asked: on the CPU
        the buffer runs on past what a request gives, at least as far as its
-       32 KB guard, and a codec may read on into it (RealMedia AAC reads a
-       packet longer than it asked for). An emulator asks for the whole file
-       and plays it from there: all of it, as the CPU's buffer has it */
+       32 KB guard, and a codec may read on into it. An emulator asks for
+       the whole file and plays it from there: all of it, as the CPU's
+       buffer has it */
     const size_t have = win_fill(sh.whole ? MIN(reqsize, sh.win_size)
                                           : COP_WIN_LEAST);
     *realsize = MIN(have, reqsize);

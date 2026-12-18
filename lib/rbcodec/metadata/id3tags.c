@@ -1134,7 +1134,11 @@ retry_with_limit:
 
             if(flags & 0x000c) /* Compression or encryption */
             {
-                /* Skip it */
+                /* Skip it. A length past the tag's end ends the walk: on
+                   the iPod one of 2 GB or more is negative, and would seek
+                   backwards */
+                if (framelen < 0 || framelen > size)
+                    return;
                 size -= framelen;
                 lseek(fd, framelen, SEEK_CUR);
                 continue;

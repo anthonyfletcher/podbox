@@ -250,6 +250,8 @@ static inline int rm_parse_header(int fd, RMContext *rmctx, struct mp3entry *id3
     uint32_t next_data_off;
     uint16_t pkt_version;
     uint8_t  header_end;
+    const off_t end = ffilesize(fd);
+    off_t obj_start;
 
     memset(&obj,0,sizeof(obj));
     curpos = lseek(fd, 0, SEEK_SET);    
@@ -298,6 +300,7 @@ static inline int rm_parse_header(int fd, RMContext *rmctx, struct mp3entry *id3
 
     DEBUGF("Object: %s, size: %d bytes, version: 0x%04x, pos: %d\n",fourcc2str(obj.fourcc),(int)obj.size,obj.version,(int)curpos);
 
+    obj_start = lseek(fd, 0, SEEK_CUR);
     res = real_read_object_header(fd, &obj);
     header_end = 0;
     while(res)
@@ -466,7 +469,14 @@ static inline int rm_parse_header(int fd, RMContext *rmctx, struct mp3entry *id3
                 break; 
         }
         if(header_end) break;
-        curpos = lseek(fd, obj.size - skipped, SEEK_CUR);
+        /* the next object, from this one's start, which what was read of
+           it may have passed (an MDPR without type-specific data): a size
+           below the header's, as 0 that would read it again, or past the
+           end of the file ends the walk */
+        if (obj.size < 10 || obj.size > (uint32_t)(end - obj_start))
+            break;
+        obj_start += obj.size;
+        curpos = lseek(fd, obj_start, SEEK_SET);
         res = real_read_object_header(fd, &obj);
     }
 

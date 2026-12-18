@@ -48,23 +48,28 @@ static inline void render_line_unrolled(int x, int y, int x1,
     }
 }
 
-static inline void render_line(int x0, int y0, int x1, int y1,
+/* The line from x0 to x1, stopped at n if x1 is past it: the slope stays the
+   whole line's, so the values below n are those of the full line. x0 must
+   be below n. */
+static inline void render_line(int x0, int y0, int x1, int y1, int n,
                                const ogg_int32_t *lookup, ogg_int32_t *buf)
 {
     int dy  = y1 - y0;
     int adx = x1 - x0;
     int ady = abs(dy);
     int sy  = dy < 0 ? -1 : 1;
+    int end = x1 < n ? x1 : n;
     buf[x0] = MULT31_SHIFT15(buf[x0],lookup[y0]);
     if (ady*2 <= adx) { // optimized common case
-        render_line_unrolled(x0, y0, x1, sy, ady, adx, lookup, buf);
+        /* its x1 is only where it stops; adx and ady give the slope */
+        render_line_unrolled(x0, y0, end, sy, ady, adx, lookup, buf);
     } else {
         int base = dy / adx;
         int x    = x0;
         int y    = y0;
         int err  = -adx;
         ady -= abs(base) * adx;
-        while (++x < x1) {
+        while (++x < end) {
             y += base;
             err += ady;
             if (err >= 0) {

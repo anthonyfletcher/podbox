@@ -38,21 +38,9 @@ static void init_rm(RMContext *rmctx)
     memcpy(ci->id3->id3v2buf, (char*)rmctx->codec_extradata, rmctx->extradata_size*sizeof(char));
 }
 
-static int request_packet(int size)
-{
-    int consumed = 0;
-    while (1)
-    {
-        uint8_t *buffer = ci->request_buffer((size_t *)(&consumed), size);
-        if (!consumed)
-            break;
-        consumed = rm_get_packet(&buffer, &rmctx, &pkt);
-        if (consumed < 0 || consumed == size)
-            break;
-        ci->advance_buffer(size);
-    }
-    return consumed;
-}
+/* a scrambling unit the ring gives less of at once: one longer than its
+   guard area, as ATRAC3's are from 132 kbps on, at the end of the ring */
+static uint8_t unit_copy[96 * 1024];
 
 /* this is the codec entry point */
 enum codec_status codec_main(enum codec_entry_call_reason reason)
@@ -141,7 +129,8 @@ enum codec_status codec_run(void)
 seek_start :
     while((unsigned)elapsed < rmctx.duration)
     {
-        consumed = request_packet(scrambling_unit_size);
+        consumed = rm_request_unit(scrambling_unit_size, unit_copy,
+                                   sizeof(unit_copy), &rmctx, &pkt);
         if (!consumed)
             break;
         if(consumed < 0 && playback_on != 0) {
@@ -187,7 +176,8 @@ seek_start :
                 }
                 num_units = (param/(sps*1000*8/rmctx.bit_rate))/spn;
                 ci->seek_buffer(rmctx.data_offset + DATA_HEADER_SIZE + scrambling_unit_size * num_units);
-                consumed = request_packet(scrambling_unit_size);
+                consumed = rm_request_unit(scrambling_unit_size, unit_copy,
+                                           sizeof(unit_copy), &rmctx, &pkt);
                 if (!consumed)
                     return CODEC_OK;
                 if(consumed < 0 && playback_on != 0) {
@@ -205,7 +195,8 @@ seek_start :
                 while (rmctx.audiotimestamp > (unsigned)param && num_units-- > 0) {
                     rmctx.audio_pkt_cnt = 0;
                     ci->seek_buffer(rmctx.data_offset + DATA_HEADER_SIZE + scrambling_unit_size * num_units);
-                    consumed = request_packet(scrambling_unit_size);
+                    consumed = rm_request_unit(scrambling_unit_size, unit_copy,
+                                               sizeof(unit_copy), &rmctx, &pkt);
                     if (!consumed)
                         return CODEC_OK;
                     if(consumed < 0 && playback_on != 0) {

@@ -865,6 +865,11 @@ int cook_decode_init(RMContext *rmctx, COOKContext *q)
     if(rmctx->block_align >= UINT16_MAX/2)
         return -1;
 
+    /* decode_bytes() writes whole words into decoded_bytes_buffer: up to 6
+       bytes more than a subpacket's */
+    if (q->bits_per_subpacket/8 + 6 > (int)sizeof(q->decoded_bytes_buffer))
+        return -1;
+
     q->gains1.now      = q->gain_1;
     q->gains1.previous = q->gain_2;
     q->gains2.now      = q->gain_3;

@@ -53,7 +53,7 @@ const char eof_error [] = "Unexpected end of file";
 // Read n bytes from memory buffer
 static blargg_err_t in_read( void* dst, long bytes, void* data, long* offset, long size )
 {
-	if ((*offset + bytes) > size) return eof_error;
+	if (bytes < 0 || bytes > size - *offset) return eof_error;
 	
 	memcpy(dst, (char*) data + *offset, bytes);
 	*offset += bytes;
@@ -62,7 +62,7 @@ static blargg_err_t in_read( void* dst, long bytes, void* data, long* offset, lo
 
 static blargg_err_t in_skip( long bytes, long *offset, long size )
 {
-	if ((*offset + bytes) > size) return eof_error;
+	if (bytes < 0 || bytes > size - *offset) return eof_error;
 	
 	*offset += bytes;
 	return 0;
@@ -75,10 +75,11 @@ static int read_strs( void* data, long bytes, long* offset, long size,
 		const char* strs [4] )
 {
 	char* chars = (char*) data + *offset;
-	chars [bytes - 1] = 0; // in case last string doesn't have terminator
-	
 	if ( in_skip( bytes, offset, size) )
 		return -1;
+	if ( bytes == 0 )
+		return 0;
+	chars [bytes - 1] = 0; // in case last string doesn't have terminator
 
 	int count = 0, i;
 	for ( i = 0; i < bytes; i++ )
@@ -200,8 +201,10 @@ blargg_err_t Info_load( struct Nsfe_Info* this, void* data, long size, struct Ns
 			}
 			
 			case BLARGG_4CHAR('e','m','i','t'):
-				this->track_times_size = chunk_size / 4;
+				// as many times as there is room for, the rest skipped
+				this->track_times_size = min( chunk_size / 4, (int) (sizeof this->track_times / sizeof this->track_times [0]) );
 				RETURN_ERR( in_read( this->track_times, this->track_times_size * 4, data, &offset, size ) );
+				RETURN_ERR( in_skip( chunk_size - this->track_times_size * 4, &offset, size ) );
 				break;
 			
 			case BLARGG_4CHAR('l','b','l','t'):
@@ -209,8 +212,10 @@ blargg_err_t Info_load( struct Nsfe_Info* this, void* data, long size, struct Ns
 				break;
 			
 			case BLARGG_4CHAR('t','s','l','p'):
-				this->playlist_size = chunk_size;
-				RETURN_ERR( in_read( &this->playlist [0], chunk_size, data, &offset, size ) );
+				// as many tracks as there is room for, the rest skipped
+				this->playlist_size = min( chunk_size, (int) sizeof this->playlist );
+				RETURN_ERR( in_read( &this->playlist [0], this->playlist_size, data, &offset, size ) );
+				RETURN_ERR( in_skip( chunk_size - this->playlist_size, &offset, size ) );
 				break;
 			
 			case BLARGG_4CHAR('A','T','A','D'): {
@@ -223,7 +228,7 @@ blargg_err_t Info_load( struct Nsfe_Info* this, void* data, long size, struct Ns
 				else
 				{
 					// Avoid unexpected end of file
-					if ( (offset + chunk_size) > size )
+					if ( chunk_size < 0 || chunk_size > size - offset )
 						return eof_error;
 						
 					RETURN_ERR( Rom_load( &nsf_emu->rom, (char*) data + offset, chunk_size, 0, 0, 0 ) );

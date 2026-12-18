@@ -36,22 +36,6 @@ static void init_rm(RMContext *rmctx)
     memcpy(rmctx, (void*)(( (intptr_t)ci->id3->id3v2buf + 3 ) &~ 3), sizeof(RMContext));
 }
 
-static int request_packet(int size)
-{
-    int consumed = 0;
-    while (1)
-    {
-        uint8_t *buffer = ci->request_buffer((size_t *)(&consumed), size);
-        if (!consumed)
-            break;
-        consumed = rm_get_packet(&buffer, &rmctx, &pkt);
-        if (consumed < 0 || consumed == size)
-            break;
-        ci->advance_buffer(size);
-    }
-    return consumed;
-}
-
 /* this is the codec entry point */
 enum codec_status codec_main(enum codec_entry_call_reason reason)
 {
@@ -135,7 +119,8 @@ enum codec_status codec_run(void)
 seek_start :         
     while(packet_count)
     {  
-        consumed = request_packet(scrambling_unit_size);
+        consumed = rm_request_unit(scrambling_unit_size, NULL, 0,
+                                   &rmctx, &pkt);
         if (!consumed)
             break;
         if(consumed < 0) {
@@ -175,7 +160,8 @@ seek_start :
                 }                                                                
                 num_units = (param/(sps*1000*8/rmctx.bit_rate))/spn;
                 ci->seek_buffer(rmctx.data_offset + DATA_HEADER_SIZE + scrambling_unit_size * num_units);
-                consumed = request_packet(scrambling_unit_size);
+                consumed = rm_request_unit(scrambling_unit_size, NULL, 0,
+                                           &rmctx, &pkt);
                 if (!consumed) {
                     ci->seek_complete();
                     return CODEC_OK;
@@ -191,7 +177,8 @@ seek_start :
                 while(rmctx.audiotimestamp > (unsigned)param && num_units-- > 0) {
                     rmctx.audio_pkt_cnt = 0;
                     ci->seek_buffer(rmctx.data_offset + DATA_HEADER_SIZE + scrambling_unit_size * num_units);
-                    consumed = request_packet(scrambling_unit_size);
+                    consumed = rm_request_unit(scrambling_unit_size, NULL, 0,
+                                               &rmctx, &pkt);
                     if (!consumed) {
                         ci->seek_complete();
                         return CODEC_OK;

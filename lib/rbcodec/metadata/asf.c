@@ -199,9 +199,9 @@ static void asf_utf16LEdecode(int fd,
     while ((n = read(fd, utf16buf, MIN(sizeof(utf16buf) - 2, utf16bytes))) >= 2)
     {
         // If the UTF-16 string ends with an incomplete surrogate pair, try to complete it.
-        if (!is_valid_utf16(utf16buf, n))
+        if (!is_valid_utf16(utf16buf, n) && utf16bytes - n >= 2)
         {
-            n += read(fd, utf16buf + n, 2);
+            n += MAX(read(fd, utf16buf + n, 2), 0);
         }
         newutf8 = utf16decode(utf16buf, newutf8, n>>1, *utf8bytes - reserve_bytes, true);
         *utf8bytes = utf8bytes_initial - (newutf8 - *utf8);
@@ -211,7 +211,11 @@ static void asf_utf16LEdecode(int fd,
             break;
     }
 
+    /* a value stored without its UTF-16 null keeps this 0 as its end: the
+       next string starts past it */
     *newutf8 = 0;
+    if (*utf8bytes > 1 && (newutf8 == *utf8 || newutf8[-1] != 0))
+        newutf8++;
     --*utf8bytes;
     *utf8 = newutf8;
 
@@ -255,7 +259,10 @@ static int asf_parse_header(int fd, struct mp3entry* id3,
     if (subobjects > 0) {
         header.datalen = header.size - 30;
 
-        /* TODO: Check that we have datalen bytes left in the file */
+        /* the header's objects lie within the file */
+        if (header.datalen
+            > (uint64_t)(ffilesize(fd) - lseek(fd, 0, SEEK_CUR)))
+            return ASF_ERROR_OBJECT_SIZE;
         datalen = header.datalen;
 
         for (i=0; i<(int)subobjects; i++) {
@@ -578,9 +585,14 @@ static int asf_parse_header(int fd, struct mp3entry* id3,
                         } else if (!strncmp("replaygain_", utf8buf, 11) ||
                                    (type == 0 &&
                                     !strcasecmp("series-part", utf8buf))) {
-                            char *value = id3buf;
-                            asf_utf16LEdecode(fd, length, &id3buf, &id3buf_remaining);
-                            parse_replaygain(utf8buf, value, id3);
+                            /* in room of its own: in a full area it would
+                               be "", which reads as a gain of 0 dB */
+                            unsigned char value[32];
+                            unsigned char *end = value;
+                            int room = sizeof(value);
+                            asf_utf16LEdecode(fd, length, &end, &room);
+                            if (value[0])
+                                parse_replaygain(utf8buf, (char *)value, id3);
                         } else {
                             lseek(fd, length, SEEK_CUR);
                         }

@@ -59,11 +59,13 @@ bool get_aiff_metadata(int fd, struct mp3entry* id3)
     }
 
 
+    const off_t end = ffilesize(fd);
     while (read(fd, &buf[0], 8) == 8)
     {
         size_t size = get_long_be(&buf[4]); /* chunkSize */
+        const off_t at = lseek(fd, 0, SEEK_CUR);
         /* odd chunk sizes must be padded */
-        off_t next = lseek(fd, 0, SEEK_CUR) + size + (size & 1);
+        off_t next = at + size + (size & 1);
         char **field = NULL;
 
         if (memcmp(&buf[0], "SSND", 4) == 0)
@@ -134,8 +136,10 @@ bool get_aiff_metadata(int fd, struct mp3entry* id3)
             }
         }
 
-        /* to the next chunk; a truncated last chunk ends the walk */
-        if (lseek(fd, next, SEEK_SET) != next)
+        /* to the next chunk. One said to go past the end ends the walk, as
+           a truncated last chunk does: a size of nearly 4 GB would wrap the
+           iPod's 32-bit next back onto its own header */
+        if (size > (size_t)(end - at) || lseek(fd, next, SEEK_SET) != next)
             break;
     }
 

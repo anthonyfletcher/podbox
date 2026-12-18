@@ -91,8 +91,24 @@ int real_parse_header(int fd, RMContext *rmctx);
 
 void rm_ac3_swap_bytes(uint8_t *buf, int bufsize);
 
-/* Get a (sub_packet_h*frames_per_packet) number of audio frames from a memory buffer */
-int rm_get_packet(uint8_t **src,RMContext *rmctx, RMPacket *pkt);
+/* Get a (sub_packet_h*frames_per_packet) number of audio frames from the len
+   bytes of a memory buffer at *src, which is left past what was read (for AAC
+   and AC3 at the packet's data). Returns the bytes read, for AC3 with the
+   data swapped in place, or -1 if a header or the frames it gives pass len,
+   an AAC packet's sub-packets pass its length, the packet's version is
+   other than 0 or 1, or the codec type is unknown */
+int rm_get_packet(uint8_t **src, size_t len, RMContext *rmctx, RMPacket *pkt);
+
+#ifdef ROCKBOX
+/* The scrambling unit of size bytes at the read position, its frames in pkt,
+   stepping over any that isn't one whole. One that the buffer gives less of
+   at once is read into copy, of copy_size bytes, the read position left at
+   the unit. Returns size; 0 at the end of the file or where it cuts a unit;
+   or -1 for a unit rm_get_packet() refuses, or one longer than copy that the
+   buffer gives less of */
+int rm_request_unit(int size, uint8_t *copy, size_t copy_size,
+                    RMContext *rmctx, RMPacket *pkt);
+#endif
 
 #ifdef TEST
 

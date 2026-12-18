@@ -101,7 +101,9 @@ typedef struct {
     //@}
     //@{
     /** data buffers */    
-    uint8_t             decoded_bytes_buffer[1024] MEM_ALIGN_ATTR;
+    /* a frame, and the up to 6 bytes of whole words decode_bytes()
+       writes past it */
+    uint8_t             decoded_bytes_buffer[1024 + 8] MEM_ALIGN_ATTR;
     int32_t             tempBuf[1070]              MEM_ALIGN_ATTR;
     //@}
     //@{

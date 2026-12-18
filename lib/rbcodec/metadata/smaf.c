@@ -209,6 +209,7 @@ static unsigned int search_chunk(int fd, const unsigned char *name, int nlen)
 {
     unsigned char buf[8];
     unsigned int chunksize;
+    const off_t end = ffilesize(fd);
 
     while (read(fd, buf, 8) == 8)
     {
@@ -216,6 +217,10 @@ static unsigned int search_chunk(int fd, const unsigned char *name, int nlen)
         if (memcmp(buf, name, nlen) == 0)
             return chunksize;
 
+        /* a chunk past the file's end ends the search: a size of 2 GB or
+           more would take the iPod's 32-bit offset back */
+        if (chunksize > (unsigned int)(end - lseek(fd, 0, SEEK_CUR)))
+            break;
         lseek(fd, chunksize, SEEK_CUR);
     }
     DEBUGF("metadata error: missing '%s' chunk\n", name);

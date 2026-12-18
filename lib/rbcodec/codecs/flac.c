@@ -487,6 +487,15 @@ static bool flac_seek(FLACContext* fc, uint32_t target_sample) {
                     got_a_frame = true;
             }
             if(!got_a_frame) {
+                /* A guess inside the last frame (one for the end, when
+                   that frame is larger than the guessed size) sees no
+                   frame start before the file ends: guess again further
+                   back */
+                if(needs_seek && pos > (off_t)lower_bound &&
+                   buff_size >= (size_t)(ci->filesize - ci->curpos)) {
+                    approx_bytes_per_frame *= 2;
+                    continue;
+                }
                 ci->seek_buffer(orig_pos);
                 return false;
             }

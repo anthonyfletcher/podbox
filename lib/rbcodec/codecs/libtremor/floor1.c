@@ -108,6 +108,10 @@ static vorbis_info_floor *floor1_unpack (vorbis_info *vi,oggpack_buffer *opb){
 
   for(j=0,k=0;j<info->partitions;j++){
     count+=info->class_dim[info->partitionclass[j]]; 
+    /* Vorbis I allows a floor 1 at most 65 points with its two ends (spec
+       7.2.2): postlist and the arrays sized like it, here and in
+       floor1_look(), hold no more. */
+    if(count>VIF_POSIT)goto err_out;
     for(;k<count;k++){
       int t=info->postlist[k+2]=oggpack_read(opb,rangebits);
       if(t<0 || t>=(1<<rangebits))
@@ -405,7 +409,10 @@ static int floor1_inverse2(vorbis_block *vb,vorbis_look_floor *in,void *memo,
         /* guard lookup against out-of-range values */
         hy=(hy<0?0:hy>255?255:hy);
 
-        render_line(lx, ly, hx, hy, FLOOR_fromdB_LOOKUP, out);
+        /* X values may run past the block's n values; the spec (7.2.4)
+           draws such a line and keeps what falls below n */
+        if(lx<n)
+          render_line(lx, ly, hx, hy, n, FLOOR_fromdB_LOOKUP, out);
         
         lx=hx;
         ly=hy;

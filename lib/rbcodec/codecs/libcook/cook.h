@@ -115,7 +115,9 @@ typedef struct cook {
 
     /* data buffers */
 
-    uint8_t             decoded_bytes_buffer[1024]  MEM_ALIGN_ATTR;
+    /* a subpacket, and the up to 6 bytes of whole words decode_bytes()
+       writes past it */
+    uint8_t             decoded_bytes_buffer[1024 + 8] MEM_ALIGN_ATTR;
     REAL_T              mono_mdct_output[2048]      MEM_ALIGN_ATTR;
     REAL_T              mono_previous_buffer1[1024] MEM_ALIGN_ATTR;
     REAL_T              mono_previous_buffer2[1024] MEM_ALIGN_ATTR;

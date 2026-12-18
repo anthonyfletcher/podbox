@@ -85,8 +85,16 @@ static int icount(unsigned int v){
   return(ret);
 }
 
+/* Residue 0's decoder, vorbis_book_decodevs_add(), alloca()s two arrays of
+   grouping/dim words on the codec's stack, which is 9 KB on the iPods: 512
+   entries take 4 KB, about half of what that stack has left at the call.
+   libvorbis wrote residue 0 only before 1.0, with partitions of 64 values
+   at most. Residues 1 and 2 put nothing on the stack per vector. */
+#define RES0_MAX_STEP 512
+
 /* vorbis_info is for range checking */
-static vorbis_info_residue *res0_unpack(vorbis_info *vi,oggpack_buffer *opb){
+static vorbis_info_residue *res_unpack(vorbis_info *vi,oggpack_buffer *opb,
+                                       int res0){
   int j,acc=0;
   vorbis_info_residue0 *info=(vorbis_info_residue0 *)_ogg_calloc(1,sizeof(*info));
   codec_setup_info     *ci=(codec_setup_info *)vi->codec_setup;
@@ -123,6 +131,20 @@ static vorbis_info_residue *res0_unpack(vorbis_info *vi,oggpack_buffer *opb){
   for(j=0;j<acc;j++){
     if(info->booklist[j]>=ci->books)goto errout;
     if(ci->book_param[info->booklist[j]]->maptype==0)goto errout;
+    /* The spec requires a partition to hold a whole number of each of its
+       books' vectors (residue 2's partition is of the interleaved vector).
+       codebook.c's decoders for residues 1 and 2 rely on this upper-layer
+       guard and don't stop a vector at a partition's end: with any other
+       grouping they write past the partition, at the last one possibly
+       past the channel vectors, and vorbis_book_decodevv_add_2ch_even()'s
+       count wraps and decodes on to the packet's end. A book of dimension
+       0 never fits (vorbis_book_decodevs_add() divides by it). libvorbis
+       and Tremor clip in the decoders instead. */
+    {
+      int dim=ci->book_param[info->booklist[j]]->dim;
+      if(dim<1 || info->grouping%dim)goto errout;
+      if(res0 && info->grouping/dim>RES0_MAX_STEP)goto errout;
+    }
   }
 
   /* verify the phrasebook is not specifying an impossible or
@@ -148,6 +170,14 @@ static vorbis_info_residue *res0_unpack(vorbis_info *vi,oggpack_buffer *opb){
  errout:
   res0_free_info(info);
   return(NULL);
+}
+
+static vorbis_info_residue *res0_unpack(vorbis_info *vi,oggpack_buffer *opb){
+  return(res_unpack(vi,opb,1));
+}
+
+static vorbis_info_residue *res12_unpack(vorbis_info *vi,oggpack_buffer *opb){
+  return(res_unpack(vi,opb,0));
 }
 
 static vorbis_look_residue *res0_look(vorbis_dsp_state *vd,vorbis_info_mode *vm,
@@ -358,7 +388,7 @@ const vorbis_func_residue residue0_exportbundle ICONST_ATTR ={
 };
 
 const vorbis_func_residue residue1_exportbundle ICONST_ATTR ={
-  &res0_unpack,
+  &res12_unpack,
   &res0_look,
   &res0_free_info,
   &res0_free_look,
@@ -366,7 +396,7 @@ const vorbis_func_residue residue1_exportbundle ICONST_ATTR ={
 };
 
 const vorbis_func_residue residue2_exportbundle ICONST_ATTR ={
-  &res0_unpack,
+  &res12_unpack,
   &res0_look,
   &res0_free_info,
   &res0_free_look,

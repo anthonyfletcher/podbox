@@ -116,10 +116,11 @@ static bool parse_ay_header(int fd, struct mp3entry *id3)
     int read_bytes;
 
     lseek(fd, 0, SEEK_SET);
-    if ((read_bytes = read(fd, buf, ID3V2_BUF_SIZE)) < header_size)
+    /* with room for a nil after it, which ends the strings in it */
+    if ((read_bytes = read(fd, buf, ID3V2_BUF_SIZE - 1)) < header_size)
         return false;
 
-    buf [ID3V2_BUF_SIZE] = '\0';
+    buf [read_bytes] = '\0';
     if ( parse_header( buf, read_bytes, &file ) ) 
         return false;
 

@@ -222,8 +222,9 @@ enum codec_status codec_run(void)
                 break;
             }
 
-            if (n)
-                rm_ac3_swap_bytes(filebuf, (rmctx.flags & RM_RAW_DATASTREAM) ? n : rmctx.block_align);
+            /* a packet's data is swapped back before the advance past it */
+            if (n && (rmctx.flags & RM_RAW_DATASTREAM))
+                rm_ac3_swap_bytes(filebuf, n);
             /* without a bitrate to find a packet's time by, the start */
             packet_offset = 0;
             if (rmctx.bit_rate && (rmctx.block_align*8*1000)/rmctx.bit_rate)
@@ -258,12 +259,20 @@ enum codec_status codec_run(void)
             }
         }
         else {
+            uint8_t *packet;
+            int got;
+            size_t frame;
+
             filebuf = ci->request_buffer(&n, packet_size);
 
             if (n == 0)
                 break;
 
-            if (rm_get_packet(&filebuf, &rmctx, &pkt) < 0 && playback_on != 0) {
+            packet = filebuf;
+            got = rm_get_packet(&filebuf, n, &rmctx, &pkt);
+            /* a packet shorter than its header would hold playback on it */
+            if ((got < 0
+                 || pkt.length < PACKET_HEADER_SIZE) && playback_on != 0) {
                 if(playback_on == -1) {
                     /* Error only if packet-parsing failed and playback hadn't started */
                     DEBUGF("rm_get_packet failed\n");
@@ -274,11 +283,15 @@ enum codec_status codec_run(void)
                 }
             }
 
+            /* the data rm_get_packet swapped: block_align bytes, or less of
+               a shorter packet or at the end of the file */
+            frame = packet + got - filebuf;
+
             playback_on = 1;
             consumed = 0;
-            while (consumed < rmctx.block_align)
-                consumed += a52_decode_data(filebuf + consumed, filebuf + rmctx.block_align);
-            rm_ac3_swap_bytes(filebuf, rmctx.block_align);
+            while (consumed < frame)
+                consumed += a52_decode_data(filebuf + consumed, filebuf + frame);
+            rm_ac3_swap_bytes(filebuf, frame);
             ci->advance_buffer(pkt.length);
         }
     }
