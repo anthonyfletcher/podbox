@@ -458,8 +458,13 @@ IAPBool iap_platform_set_shuffle_setting(struct IAPContext* iap_ctx, uint8_t sta
     if(shuffle == global_settings.playlist_shuffle) {
         return iap_true;
     }
-    if(restore_on_exit && plt->saved_shuffle < 0) {
-        plt->saved_shuffle = global_settings.playlist_shuffle;
+    if(restore_on_exit) {
+        /* the owner's: one chosen on the player since the accessory's last
+         * such change is the one to put back */
+        if(plt->saved_shuffle < 0 || global_settings.playlist_shuffle != plt->acc_shuffle) {
+            plt->saved_shuffle = global_settings.playlist_shuffle;
+        }
+        plt->acc_shuffle = shuffle;
     }
     apply_shuffle(shuffle, !restore_on_exit);
     return iap_true;
@@ -504,17 +509,23 @@ IAPBool iap_platform_set_repeat_setting(struct IAPContext* iap_ctx, uint8_t stat
     check_act(status < ARRAY_SIZE(table), return iap_false);
     /* a Volvo XC40 sets repeat all, restored on exit, whenever it starts
      * playback: kept to the session rather than saved */
-    if(restore_on_exit && plt->saved_repeat_mode < 0) {
-        plt->saved_repeat_mode = global_settings.repeat_mode;
+    if(restore_on_exit) {
+        if(plt->saved_repeat_mode < 0 || global_settings.repeat_mode != plt->acc_repeat_mode) {
+            plt->saved_repeat_mode = global_settings.repeat_mode;
+        }
+        plt->acc_repeat_mode = table[status];
     }
     apply_repeat(table[status], !restore_on_exit);
     return iap_true;
 }
 
+/* each mode only while it is still the accessory's: one chosen on the
+ * player since stays */
 void iap_platform_restore_on_exit(struct Platform* plt) {
     bool restored = false;
     if(plt->saved_repeat_mode >= 0) {
-        if(global_settings.repeat_mode != plt->saved_repeat_mode) {
+        if(global_settings.repeat_mode == plt->acc_repeat_mode &&
+           global_settings.repeat_mode != plt->saved_repeat_mode) {
             apply_repeat(plt->saved_repeat_mode, false);
             restored = true;
         }
@@ -522,7 +533,8 @@ void iap_platform_restore_on_exit(struct Platform* plt) {
     }
     if(plt->saved_shuffle >= 0) {
         /* a lent Queue is not reordered, as the setter refuses to */
-        if(global_settings.playlist_shuffle != plt->saved_shuffle &&
+        if(global_settings.playlist_shuffle == plt->acc_shuffle &&
+           global_settings.playlist_shuffle != plt->saved_shuffle &&
            !iap_library_queue_lent()) {
             apply_shuffle(plt->saved_shuffle, false);
             restored = true;

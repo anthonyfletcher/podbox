@@ -3379,17 +3379,20 @@ int playlist_next(int steps)
     {
         if (repeat_mode != REPEAT_AB && repeat_mode != REPEAT_ONE)
         {
-            int i, j;
-            /* We need to delete all the queued songs */
-            for (i=0, j=steps; i<j; i++)
+            int i, j, at;
+            /* We need to delete all the queued songs: the song after one
+               removed moves into its step, and is looked at there */
+            for (i=0, j=steps, at=0; i<j; i++)
             {
-                index = get_next_index(playlist, i, -1);
+                index = get_next_index(playlist, at, repeat_mode);
 
                 if (index >= 0 && playlist->indices[index] & PLAYLIST_QUEUED)
                 {
                     remove_track_unlocked(playlist, index, true);
                     steps--; /* one less track */
                 }
+                else
+                    at++;
             }
         }
     } /*steps > 0*/
@@ -4584,26 +4587,37 @@ int playlist_save(struct playlist_info* playlist, char *filename)
     if (pathlen < 0)
         return -1;
 
+    /* Ask about the queued tracks before taking the lock: the audio thread
+     * takes it at the next track change, so a question under it stops the
+     * music and deadlocks an unplug's pause. */
+    bool queued = false;
+    playlist_read_lock(playlist);
+    for (int i = 0; i < playlist->amount && !queued; i++)
+        queued = playlist->indices[i] & PLAYLIST_QUEUED;
+    const unsigned long created = playlist->created_tick;
+    playlist_read_unlock(playlist);
+    const bool remove_queued = queued
+        && yesno_pop(ID2P(LANG_REMOVE_QUEUED_TRACKS));
+
     cpu_boost(true);
     dc_thread_stop(playlist);
     playlist_write_lock(playlist);
 
-    if (playlist->amount <= 0)
+    /* Another list may have replaced the one asked about while the question
+     * was up; the name was chosen for that one, so nothing is saved. */
+    if (playlist->amount <= 0 || playlist->created_tick != created)
     {
         rc = -1;
         goto error;
     }
 
-    /* Ask if queued tracks should be removed before the playlist is saved */
-    for (int i = playlist->amount - 1; i >= 0; i--)
-        if (playlist->indices[i] & PLAYLIST_QUEUED)
-        {
-            if (reload_tracks || (reload_tracks =
-                (yesno_pop(ID2P(LANG_REMOVE_QUEUED_TRACKS)))))
+    if (remove_queued)
+        for (int i = playlist->amount - 1; i >= 0; i--)
+            if (playlist->indices[i] & PLAYLIST_QUEUED)
+            {
                 remove_track_unlocked(playlist, i, false);
-            else
-                break;
-        }
+                reload_tracks = true;
+            }
 
     rc = pl_save_playlist(playlist, save_path, tmpbuf, sizeof(tmpbuf));
     if (rc < 0)

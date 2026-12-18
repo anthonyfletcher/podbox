@@ -46,6 +46,10 @@ struct Platform {
      * change it asked to have restored on exit (-1: nothing to restore) */
     int8_t saved_repeat_mode;
     int8_t saved_shuffle;
+    /* the modes the accessory set last for its session, read only while one
+     * is saved: a mode other than these was chosen on the player since */
+    int8_t acc_repeat_mode;
+    int8_t acc_shuffle;
 };
 
 /* At disconnect: the settings the accessory changed for its session only */

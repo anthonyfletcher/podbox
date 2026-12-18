@@ -176,7 +176,9 @@ void setvol(void)
 #endif
     iap_on_volume(volume);
     global_status.last_volume_change = current_tick;
-    status_save(false);
+    /* soon after the wheel stops, as a setting is, so a reset keeps it; a
+       sleeping disk still waits for its idle */
+    settings_save();
 }
 
 static short norm_tab[MAX_NORM_VOLUME_STEPS+2];

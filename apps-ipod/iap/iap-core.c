@@ -132,6 +132,11 @@ int iap_repeatbtn = 0;
  * or -1, see iap_set_shuffle() and iap_set_repeat() */
 static int iap_saved_shuffle = -1;
 static int iap_saved_repeat = -1;
+/* The modes the accessory set last with Restore on Exit, read only while
+ * one is saved: a mode other than these was chosen on the player since,
+ * and stays */
+static int iap_acc_shuffle = -1;
+static int iap_acc_repeat = -1;
 /* Set when a session ends with saved modes to restore */
 static bool iap_restore_pending = false;
 /* Set once the modes are final for this power cycle */
@@ -1361,7 +1366,8 @@ static void apply_repeat(int mode)
 }
 
 /* iAP thread: put back the shuffle and repeat modes an accessory changed
- * with Restore on Exit, once it has gone */
+ * with Restore on Exit, once it has gone, each only while it is still the
+ * accessory's */
 static void iap_restore_modes(void)
 {
     if (!iap_restore_pending)
@@ -1371,9 +1377,10 @@ static void iap_restore_modes(void)
     if (iap_saved_shuffle < 0 && iap_saved_repeat < 0)
         return;
     /* a lent Queue is not reordered, as SetShuffle is refused */
-    if (iap_saved_shuffle >= 0 && !iap_library_queue_lent())
+    if (iap_saved_shuffle >= 0 && !iap_library_queue_lent()
+        && global_settings.playlist_shuffle == iap_acc_shuffle)
         apply_shuffle(iap_saved_shuffle);
-    if (iap_saved_repeat >= 0)
+    if (iap_saved_repeat >= 0 && global_settings.repeat_mode == iap_acc_repeat)
         apply_repeat(iap_saved_repeat);
     iap_saved_shuffle = -1;
     iap_saved_repeat = -1;
@@ -1389,6 +1396,11 @@ static void iap_restore_modes(void)
 void iap_prepare_shutdown(bool save_playlist)
 {
     iap_modes_final = true;
+    /* a mode chosen on the player since the accessory's change stays */
+    if (global_settings.playlist_shuffle != iap_acc_shuffle)
+        iap_saved_shuffle = -1;
+    if (global_settings.repeat_mode != iap_acc_repeat)
+        iap_saved_repeat = -1;
     if (!save_playlist)
     {
         if (iap_saved_shuffle >= 0)
@@ -1420,8 +1432,14 @@ void iap_set_shuffle(bool shuffle, bool restore)
 
     if (restore)
     {
-        if (iap_saved_shuffle < 0)
+        /* the user's: one chosen on the player since the accessory's last
+         * such change is the one to put back */
+        if (iap_saved_shuffle < 0
+            || global_settings.playlist_shuffle != iap_acc_shuffle)
             iap_saved_shuffle = global_settings.playlist_shuffle;
+        /* before the apply, which may yield to a power-off's
+         * iap_prepare_shutdown() */
+        iap_acc_shuffle = shuffle;
         apply_shuffle(shuffle);
     }
     else
@@ -1446,8 +1464,9 @@ void iap_set_repeat(int mode, bool restore)
 
     if (restore)
     {
-        if (iap_saved_repeat < 0)
+        if (iap_saved_repeat < 0 || global_settings.repeat_mode != iap_acc_repeat)
             iap_saved_repeat = global_settings.repeat_mode;
+        iap_acc_repeat = mode;
         apply_repeat(mode);
     }
     else

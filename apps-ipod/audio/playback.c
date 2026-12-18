@@ -4293,11 +4293,9 @@ static void audio_on_skip(void)
     /* Manual skip */
     track_event_flags = TEF_NONE;
     codec_failures_in_a_row = 0;
-
-    if (toskip == 1 && global_settings.repeat_mode == REPEAT_ONE)
-    {
-        audio_reset_and_rebuffer(TRACK_LIST_KEEP_CURRENT, 1);
-    }
+    /* playlist_next() below leaves Repeat One's song only on a manual
+       change, whatever the last change was */
+    track_skip_is_manual = true;
 
     /* If there was an auto skip in progress, there will be residual
        advancement of the playlist and/or track list so compensation will be
@@ -4356,7 +4354,10 @@ static void audio_on_skip(void)
     int trackstat = LOAD_TRACK_OK;
 
     struct track_info info;
-    if (!track_list_advance_current(track_list_delta, &info)
+    /* With Repeat One the tracks buffered after the song are the song again,
+       so the song skipped to is always loaded anew */
+    if (global_settings.repeat_mode == REPEAT_ONE
+        || !track_list_advance_current(track_list_delta, &info)
         || info.audio_hid < 0)
     {
         /* We don't know the next track thus we know we don't have it */

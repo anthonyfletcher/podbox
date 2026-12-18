@@ -118,7 +118,14 @@ static void handle_remote_buttons(struct IAPContext* ctx, uint8_t bits[4], unsig
     if(released.repeat_advance) {
         uint8_t current;
         if(iap_platform_get_repeat_setting(ctx, &current)) {
-            iap_platform_set_repeat_setting(ctx, (current + 1) % IAPIPodStateRepeatSettingState_All, iap_false);
+            /* Off, All, One, as the player's Settings order them */
+            uint8_t next = IAPIPodStateRepeatSettingState_Off;
+            if(current == IAPIPodStateRepeatSettingState_Off) {
+                next = IAPIPodStateRepeatSettingState_All;
+            } else if(current == IAPIPodStateRepeatSettingState_All) {
+                next = IAPIPodStateRepeatSettingState_One;
+            }
+            iap_platform_set_repeat_setting(ctx, next, iap_false);
         }
     }
 }
