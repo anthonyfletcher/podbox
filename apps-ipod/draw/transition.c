@@ -27,7 +27,11 @@
  * The copy is static: taken from the heap when the setting is switched on,
  * it would come out of the audio buffer and stop the music.
  *
- * Parts: the list area, the slide's frames, then the three calls. */
+ * The copy is lent between slides to a box that must put back what it
+ * covered (transition_keep_screen()); no slide begins while it is lent.
+ *
+ * Parts: the list area, the slide's frames, the three calls, then the copy
+ * lent. */
 
 #include "config.h"
 #include <string.h>
@@ -51,6 +55,7 @@ struct area
 };
 
 static fb_data old_screen[LCD_WIDTH * LCD_HEIGHT];
+static bool lent;       /* old_screen holds a box's screen, not a slide's */
 static bool armed;
 static bool whole;
 static bool deferred;
@@ -175,7 +180,7 @@ void transition_begin(enum transition_dir dir)
         return;
     }
     transition_cancel();
-    if (!global_settings.screen_transitions || !is_backlight_on(true))
+    if (lent || !global_settings.screen_transitions || !is_backlight_on(true))
         return;
 #ifdef HAVE_LCD_SLEEP
     if (!lcd_active())
@@ -281,5 +286,39 @@ void transition_run(void)
     cpu_boost(false);
 
     lcd_release_updates();
+    lcd_set_viewport(vp);
+}
+
+/* ---- the copy lent ------------------------------------------------------ */
+
+bool transition_keep_screen(void)
+{
+    if (lent || armed)
+        return false;
+
+    struct viewport *vp = lcd_set_viewport(NULL);
+    memcpy(old_screen, FBADDR(0, 0), sizeof(old_screen));
+    lcd_set_viewport(vp);
+    lent = true;
+    return true;
+}
+
+void transition_put_back(int x, int y, int w, int h)
+{
+    if (!lent)
+        return;
+    lent = false;
+
+    x = MAX(x, 0);
+    y = MAX(y, 0);
+    w = MIN(x + w, LCD_WIDTH) - x;
+    h = MIN(y + h, LCD_HEIGHT) - y;
+    if (w <= 0 || h <= 0)
+        return;
+
+    struct viewport *vp = lcd_set_viewport(NULL);
+    for (int row = y; row < y + h; row++)
+        memcpy(FBADDR(x, row), &old_screen[row * LCD_WIDTH + x],
+               w * sizeof(fb_data));
     lcd_set_viewport(vp);
 }

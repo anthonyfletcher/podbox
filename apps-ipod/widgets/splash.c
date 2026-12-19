@@ -23,6 +23,7 @@
 #include "draw/transition.h"
 #include "font.h"
 #include "system/activity.h"
+#include "skin/skin_engine.h"   /* skin_owes_opened */
 #include "dialog.h"
 
 static long progress_next_tick, talked_tick, progress_last_call;
@@ -174,6 +175,28 @@ static bool splash_internal(struct screen * screen, const char *fmt, va_list ap,
     return true; /* needs update */
 }
 
+/* What a splash at `box` covered, its shadow too, put back and sent -- but
+ * not sent over a screen opened and still loading, which the panel has not
+ * been shown and which arrives whole once it draws */
+static void put_back(const struct viewport *box)
+{
+    int size = dialog_get_default_style()->box_shadow_size;
+    int x = MAX(box->x - size, 0);
+    int y = MAX(box->y - size, 0);
+    int w = MIN(box->x + box->width + size, LCD_WIDTH) - x;
+    int h = MIN(box->y + box->height + size + (size + 1) / 2,
+                LCD_HEIGHT) - y;
+
+    if (box->width <= 0 || w <= 0 || h <= 0)
+    {
+        transition_put_back(0, 0, 0, 0);
+        return;
+    }
+    transition_put_back(x, y, w, h);
+    if (!skin_owes_opened(SCREEN_MAIN))
+        screens[SCREEN_MAIN].update_rect(x, y, w, h);
+}
+
 void splashf(int ticks, const char *fmt, ...)
 {
     va_list ap;
@@ -203,6 +226,13 @@ void splashf(int ticks, const char *fmt, ...)
         talk_force_enqueue_next();
     }
 
+    /* A splash that goes away puts back what it covered: what is drawn
+     * after it need not reach there, as an art panel beside a list does not.
+     * The splash cancels any slide, which frees the slide's copy for this. */
+    transition_cancel();
+    bool kept = ticks > 0 && transition_keep_screen();
+    struct viewport covered = { .width = 0 };
+
     FOR_NB_SCREENS(i)
     {
         struct screen * screen = &(screens[i]);
@@ -213,13 +243,19 @@ void splashf(int ticks, const char *fmt, ...)
         va_start(ap, fmt);
         if (splash_internal(screen, fmt, ap, &vp, 0, screen->lcdwidth,
                             screen->lcdheight, true))
+        {
             screen->update_viewport();
+            if (i == SCREEN_MAIN)
+                covered = vp;
+        }
         va_end(ap);
 
         screen->set_viewport(last_vp);
     }
     if (ticks)
         sleep(ticks);
+    if (kept)
+        put_back(&covered);
 }
 
 void splashf_in(struct viewport *area, const char *fmt, ...)

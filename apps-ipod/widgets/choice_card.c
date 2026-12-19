@@ -22,6 +22,7 @@
 #include "input/action.h"
 #include "draw/round_rect.h"
 #include "draw/screen_access.h"
+#include "draw/transition.h"        /* the screen kept under a wide card */
 #include "settings/settings.h"
 #include "skin/skin_engine.h"
 #include "skin/statusbar_skinned.h"
@@ -63,6 +64,8 @@ struct card
     bool redrawing;                 /* drawing the list under the card */
     bool drawn;                     /* the card is on screen */
     bool list_stale;                /* wiped before the card was drawn */
+    bool placed;                    /* over_screen decided */
+    bool over_screen;               /* over a list, but too wide for it */
     bool usb;
 };
 
@@ -174,24 +177,31 @@ static int choices_width(const struct card *c, struct screen *display)
     return widest + 3 * LABEL_PAD + MARK;
 }
 
+/* The list's own area, inside which a card's shadow stays too */
+static void list_area(const struct dialog *d, struct viewport *ui,
+                      struct viewport *area)
+{
+    int size = d->style.box_shadow_size, dy = (size + 1) / 2;
+
+    area->x = ui->x + size;
+    area->y = ui->y + MAX(size - dy, 0);
+    area->width = ui->width - 2 * size;
+    area->height = ui->height - MAX(size - dy, 0) - (size + dy);
+}
+
 /* Where the card may go. Over a list it stays inside the list's own area,
  * shadow and all, so drawing the list again takes all of it away and nothing
- * else on the screen need be drawn. Otherwise the screen, clear of its top
- * and bottom edges. */
+ * else on the screen need be drawn -- unless the area is narrower than the
+ * card would be over the screen, as a list beside an art panel is. Then, and
+ * with no list under it, the screen, clear of its top and bottom edges. */
 static void card_area(const struct card *c, const struct dialog *d,
                       struct screen *display, struct viewport *area)
 {
-    struct viewport *ui = c->beneath
+    struct viewport *ui = c->beneath && !c->over_screen
                           ? sb_skin_get_info_vp(display->screen_type) : NULL;
-    int size = d->style.box_shadow_size, dy = (size + 1) / 2;
 
     if (ui)
-    {
-        area->x = ui->x + size;
-        area->y = ui->y + MAX(size - dy, 0);
-        area->width = ui->width - 2 * size;
-        area->height = ui->height - MAX(size - dy, 0) - (size + dy);
-    }
+        list_area(d, ui, area);
     else
     {
         area->x = 0;
@@ -199,6 +209,25 @@ static void card_area(const struct card *c, const struct dialog *d,
         area->width = display->lcdwidth;
         area->height = display->lcdheight - 2 * CARD_EDGE_Y;
     }
+}
+
+/* Over a list too narrow for it, the card takes the screen, and keeps what
+ * is under it to put back as it closes: drawing the list again would leave
+ * it on whatever is beside the list. Kept in the list's area when the copy
+ * is not to be had. */
+static void place(struct card *c, const struct dialog *d,
+                  struct screen *display, int content_w)
+{
+    struct viewport *ui = sb_skin_get_info_vp(display->screen_type);
+    struct viewport area;
+
+    c->placed = true;
+    if (!c->beneath || !ui)
+        return;
+    list_area(d, ui, &area);
+    if (area.width < dialog_compact_width(&d->style, content_w,
+                                          display->lcdwidth))
+        c->over_screen = transition_keep_screen();
 }
 
 /* Whole rows, as many as fit and no more than there are. Over the whole
@@ -212,7 +241,7 @@ static void card_measure(struct dialog *d, struct screen *display,
     struct dialog_insets in;
     struct viewport area;
     int row_h = row_height(display);
-    int chrome, rows, content_w, box_h;
+    int chrome, rows, content_w, title_w = 0, box_h;
 
     if (c->list_stale)
     {
@@ -226,12 +255,24 @@ static void card_measure(struct dialog *d, struct screen *display,
 
     if (c->choices_w < 0)
         c->choices_w = choices_width(c, display);
+    if (d->title)
+    {
+        int bold = font_get_ui_bold();
+
+        font_getstringsize((const unsigned char *)d->title, &title_w, NULL,
+                           bold >= 0 ? bold : display->getuifont());
+    }
+    /* Placed by the width with a scroll bar, so the bar cannot push it out
+     * of the list's area once the rows are counted */
+    if (!c->placed)
+        place(c, d, display,
+              MAX(c->choices_w + BAR_GAP + BAR_W, title_w));
 
     card_area(c, d, display, &area);
     dialog_get_insets(&d->style, &in);
     chrome = in.top + in.bottom + dialog_heading_height(d);
     rows = (area.height - chrome + ROW_GAP) / (row_h + ROW_GAP);
-    if (!c->beneath && rows > MIN_ROWS)
+    if ((!c->beneath || c->over_screen) && rows > MIN_ROWS)
         rows--;
     rows = MAX(MIN(rows, c->count), 1);
     c->visible_rows = rows;
@@ -239,15 +280,7 @@ static void card_measure(struct dialog *d, struct screen *display,
     content_w = c->choices_w;
     if (c->count > rows)
         content_w += BAR_GAP + BAR_W;
-    if (d->title)
-    {
-        int bold = font_get_ui_bold();
-        int tw;
-
-        font_getstringsize((const unsigned char *)d->title, &tw, NULL,
-                           bold >= 0 ? bold : display->getuifont());
-        content_w = MAX(content_w, tw);
-    }
+    content_w = MAX(content_w, title_w);
 
     box_h = MIN(chrome + rows * (row_h + ROW_GAP) - ROW_GAP,
                 area.height);
@@ -466,6 +499,8 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
     c.redrawing = false;
     c.drawn = false;
     c.list_stale = false;
+    c.placed = false;
+    c.over_screen = false;
     c.usb = false;
     c.beneath = list_on_screen();
 
@@ -487,7 +522,9 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
     {
         remove_event_ex(GUI_EVENT_NEED_UI_UPDATE, ui_update, &c);
         /* The list takes back all the card covered, shadow included, and
-         * the panel has it in one frame */
+         * the panel has it in one frame; beside the list, the screen kept */
+        if (c.over_screen)
+            transition_put_back(0, 0, LCD_WIDTH, LCD_HEIGHT);
         draw_list(&c);
         FOR_NB_SCREENS(i)
             screens[i].update();

@@ -35,6 +35,7 @@ static void push_current_activity_refresh(enum current_activity screen, bool ref
             skin_inhibit_flush(true);
             skin_update(CUSTOM_STATUSBAR, i, SKIN_REFRESH_ALL);
             skin_inhibit_flush(false);
+            skin_mark_opened(i);
         }
     }
     if (refresh)
@@ -53,6 +54,7 @@ static void pop_current_activity_refresh(bool refresh)
             skin_inhibit_flush(true);
             skin_update(CUSTOM_STATUSBAR, i, SKIN_REFRESH_ALL);
             skin_inhibit_flush(false);
+            skin_mark_opened(i);
         }
     }
     if (refresh)

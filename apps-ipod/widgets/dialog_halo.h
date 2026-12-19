@@ -41,8 +41,9 @@ struct dialog_halo
 };
 
 /* The life of a dialog_run() box: open before its first draw, close after
- * its last. Closing puts back what was under the shadow, flushed to the
- * screen when `s` is given. */
+ * its last. Closing puts back what was under the shadow, owed to the next
+ * flush of the skin when `s` is given -- so the shadow leaves the panel in
+ * the same frame as the box, which the screen drawn again under it takes. */
 void dialog_halo_open(struct dialog_halo *h);
 void dialog_halo_close(struct dialog_halo *h, struct screen *s);
 

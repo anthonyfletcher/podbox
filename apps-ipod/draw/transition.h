@@ -36,4 +36,12 @@ void transition_run_deferred(void);
  * must show at once, such as a splash. */
 void transition_cancel(void);
 
+/* The copy a slide keeps is lent, while no slide is begun, to a box that
+ * comes and goes over a screen that will not draw again under it. Keeps the
+ * framebuffer; false when a slide or another box has the copy. */
+bool transition_keep_screen(void);
+/* Puts the kept framebuffer back within (x, y, w, h) and ends the loan.
+ * Sends nothing to the panel. */
+void transition_put_back(int x, int y, int w, int h);
+
 #endif /* TRANSITION_H */

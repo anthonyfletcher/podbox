@@ -356,6 +356,10 @@ dialog box shadow colour: 000000
 
 `dialog box shadow: 0` turns it off.
 
+A box that opens while a screen is still loading, such as "Loading..." over
+the menu it was opened from, is drawn square and without its shadow, so
+nothing of the next screen shows round it before that screen is ready.
+
 **These two ignore `dialog colours`** — unlike the nine below, they apply on
 `off`, `on` and `auto` alike, so you can style the shadow without taking over
 the whole palette to do it.

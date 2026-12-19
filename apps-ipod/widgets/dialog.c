@@ -447,16 +447,28 @@ void dialog_frame_box(struct screen *screen, struct viewport *box,
                                                : dialog_halo_transient();
         unsigned black = LCD_RGBPACK(0, 0, 0);
         unsigned white = LCD_RGBPACK(255, 255, 255);
+        /* A message over a screen opened and still loading -- drawn in the
+         * framebuffer, while the panel shows the one before -- goes over
+         * what the panel shows, so it sends its own pixels alone: no shadow
+         * and no corner blended from the framebuffer, which would show the
+         * new screen in a band round it. The new screen arrives whole once
+         * it draws. A dialog is a screen of its own and sends the one it
+         * opened over first. */
+        bool unsent = on_lcd && !halo_active
+                      && skin_owes_opened(screen->screen_type);
 
         /* What is about to be copied from under the box is sent to the
          * panel with the shadow, so the panel must show it already: a skin
-         * render not yet flushed -- a list's screen torn down for the next,
-         * say -- would otherwise appear only in the band round the box. */
-        if (on_lcd && !dialog_halo_current(halo))
+         * render not yet flushed would otherwise appear only in the band
+         * round the box. */
+        if (on_lcd && !unsent && !dialog_halo_current(halo))
             skin_flush_dirty();
 
-        if (dialog_halo_prepare(halo, box->buffer, box->x, box->y, w, h, r,
-                                size, MAX(size - dy, 0), size, size + dy))
+        if (unsent)
+            draw_card_hard(screen, box, 0, bw, 0, bg, bc, sc);
+        else if (dialog_halo_prepare(halo, box->buffer, box->x, box->y, w, h,
+                                     r, size, MAX(size - dy, 0), size,
+                                     size + dy))
         {
             if (size > 0)
                 dialog_halo_shadow(halo, sc,

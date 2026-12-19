@@ -83,10 +83,12 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode);
  * repaints one small viewport should not pay for the other 99% of the screen.
  * `whole` is the escape hatch for a caller that knows something changed but
  * not where; a full refresh takes it, since that repaints the ground between
- * viewports as well and there is nothing left to save. */
+ * viewports as well and there is nothing left to save. `opened` says the
+ * whole is a screen just opened, drawn ahead of the rows it will list. */
 static struct
 {
     bool whole;
+    bool opened;
     int  count;
     struct { int x1, y1, x2, y2; } r[SKIN_MAX_DIRTY_RECTS];  /* x2/y2 exclusive */
 } pending[NB_SCREENS];
@@ -126,6 +128,7 @@ bool skin_hold_scrolling(bool hold)
 static void pending_clear(enum screen_type screen)
 {
     pending[screen].whole = false;
+    pending[screen].opened = false;
     pending[screen].count = 0;
 }
 
@@ -139,6 +142,22 @@ bool skin_take_dirty(enum screen_type screen)
 void skin_mark_dirty(enum screen_type screen)
 {
     pending[screen].whole = true;
+}
+
+bool skin_owes_whole(enum screen_type screen)
+{
+    return pending[screen].whole;
+}
+
+void skin_mark_opened(enum screen_type screen)
+{
+    pending[screen].whole = true;
+    pending[screen].opened = true;
+}
+
+bool skin_owes_opened(enum screen_type screen)
+{
+    return pending[screen].opened;
 }
 
 /* Area a box would grow by to swallow another -- the cost of merging them. */

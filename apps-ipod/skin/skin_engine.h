@@ -52,6 +52,14 @@ void skin_mark_dirty_rect(enum screen_type screen, int x, int y, int w, int h);
  * there since the last flush. */
 bool skin_dirty_rect_intersects(enum screen_type screen,
                                 int x, int y, int w, int h);
+/* Whether a whole screen is owed: one is drawn in the framebuffer that the
+ * panel has not been sent. */
+bool skin_owes_whole(enum screen_type screen);
+/* A screen just opened is owed whole, its status bar drawn and its rows
+ * still to come: what it lists may take a while to load. Marked by the
+ * activity that opened it, until the screen is sent. */
+void skin_mark_opened(enum screen_type screen);
+bool skin_owes_opened(enum screen_type screen);
 /* Take the pending-flush flag for a screen: says whether one is owed, and
  * clears it. Named for the clearing rather than the answer -- the caller is
  * taking responsibility for the flush, and one site calls it for that alone

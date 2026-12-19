@@ -16,6 +16,7 @@
 #include "config.h"
 #include "lcd.h"
 #include "draw/screen_access.h"
+#include "skin/skin_engine.h"   /* skin_mark_dirty_rect */
 #include "dialog_halo.h"
 
 /* Only a colour panel blends. The 4G draws hard edges, which need nothing
@@ -189,7 +190,7 @@ void dialog_halo_close(struct dialog_halo *h, struct screen *s)
         if (s && h->fb == &lcd_framebuffer_default)
             for (int i = 0; i < HALO_BANDS; i++)
                 if (halo_part(h, i, &x, &y, &w, &hh))
-                    s->update_rect(x, y, w, hh);
+                    skin_mark_dirty_rect(s->screen_type, x, y, w, hh);
     }
     h->valid = false;
     arena_top = h->base;

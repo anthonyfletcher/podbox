@@ -178,15 +178,23 @@ static OFFSETTYPE(char*) oldinfovp_label[NB_SCREENS];
 /* Take a UI viewport switch: the theme is toggled, which clears the title.
  * The list on screen keeps it, so put it back, or a skin choosing its viewport
  * by %Lt chooses again from no title and switches once more on the next draw,
- * which draws unskinned. */
+ * which draws unskinned. A screen opened and not yet sent stays owed: the
+ * theme going off drops what is owed, and the screen would then reach the
+ * panel only where something else is drawn over it. */
 static void sb_switch_info_vp(enum screen_type screen)
 {
     const char *title = sbs_title[screen];
     enum themable_icons icon = sbs_icon[screen] - 2;
+    bool owed = skin_owes_whole(screen);
+    bool opened = skin_owes_opened(screen);
 
     oldinfovp_label[screen] = infovp_label[screen];
     viewportmanager_theme_enable(screen, false, NULL);
     viewportmanager_theme_undo(screen, true);
+    if (opened)
+        skin_mark_opened(screen);
+    else if (owed)
+        skin_mark_dirty(screen);
     sb_set_title_text(title, icon, screen);
 }
 
