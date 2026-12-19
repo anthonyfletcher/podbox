@@ -76,6 +76,7 @@ SRC := artcache_pb.c stubs.c \
        $(APPS)/database/db_featured_parse.c \
        $(APPS)/database/db_episode.c \
        $(APPS)/database/unreadable.c \
+       $(APPS)/system/collate.c \
        $(APPS)/system/strutil.c \
        $(FIRM)/buflib_mempool.c \
        $(ROOT)/lib/fixedpoint/fixedpoint.c \

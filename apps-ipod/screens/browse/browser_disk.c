@@ -56,6 +56,7 @@
 #include "skin/skin_engine.h"
 #include "skin/statusbar_skinned.h"
 #include "strnatcmp.h"
+#include "system/collate.h"
 #include "widgets/keyboard.h"
 
 #include "mv.h"
@@ -85,10 +86,15 @@ static int strnatcmp_n(const char *a, const char *b, size_t n)
     (void)n;
      return strnatcmp(a, b);
 }
-static int strnatcasecmp_n(const char *a, const char *b, size_t n)
+static int collate_natcmp_n(const char *a, const char *b, size_t n)
 {
     (void)n;
-     return strnatcasecmp(a, b);
+    return collate_natcmp(a, b);
+}
+static int collate_cmp_n(const char *a, const char *b, size_t n)
+{
+    (void)n;
+    return collate_cmp(a, b);
 }
 
 int browser_disk_build_playlist(struct browser_context* c, int start_index)
@@ -564,9 +570,9 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
     else
     {
         if (global_settings.interpret_numbers == SORT_INTERPRET_AS_NUMBER)
-            cmp_data._compar = strnatcasecmp_n;
+            cmp_data._compar = collate_natcmp_n;
         else
-            cmp_data._compar = strncasecmp;
+            cmp_data._compar = collate_cmp_n;
     }
 
     /* The Search row sorts nowhere: it is not a filename and it has to stay at

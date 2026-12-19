@@ -219,7 +219,8 @@ def similarity(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, na, nb).ratio()
 
 
-# The player's name key (apps-ipod/metadata/art_name.c), reproduced exactly:
+# The player's name key (apps-ipod/metadata/art_name.c, its fold table in
+# apps-ipod/system/collate.c), reproduced exactly:
 # what it hashes, these return as a string, so two names the player takes
 # for one person give equal strings here. U+00C0-U+017F fold to a base
 # letter; upper case stands for two letters and '-' for none.

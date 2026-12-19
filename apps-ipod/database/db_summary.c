@@ -33,6 +33,7 @@
 #include "lang.h"
 #include "settings/settings.h"
 #include "database/tagcache.h"
+#include "system/collate.h"
 #include "database/db_spoken.h"
 #include "database/db_names.h"
 #include "widgets/splash.h"
@@ -315,8 +316,8 @@ static int compare_artist_rows(const void *a_v, const void *b_v)
         || !tagcache_seek_string(tag_albumartist, a.seek, an, sizeof(an))
         || !tagcache_seek_string(tag_albumartist, b.seek, bn, sizeof(bn)))
         return ra - rb;
-    int res = order_articles ? strcasecmp(tagcache_sort_name(an),
-                                          tagcache_sort_name(bn))
+    int res = order_articles ? collate_cmp(tagcache_sort_name(an),
+                                           tagcache_sort_name(bn))
                              : 0;
     return res ? res : ra - rb;
 }

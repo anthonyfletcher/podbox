@@ -34,7 +34,7 @@
 #include "kernel.h"
 #include "file.h"
 #include "lang.h"
-#include "strnatcmp.h"
+#include "system/collate.h"
 #include "widgets/list.h"
 #include "widgets/menu.h"
 #include "widgets/search_dialog.h"
@@ -314,8 +314,8 @@ static bool collect_place(const char *path, int pct, bool finished,
 
 static int compare_rows(const void *a, const void *b)
 {
-    return strnatcasecmp(names + books[*(const int *)a].title,
-                         names + books[*(const int *)b].title);
+    return collate_natcmp(names + books[*(const int *)a].title,
+                          names + books[*(const int *)b].title);
 }
 
 static int compare_recent(const void *a, const void *b)
@@ -327,8 +327,8 @@ static int compare_recent(const void *a, const void *b)
 
 static int compare_authors(const void *a, const void *b)
 {
-    int c = strnatcasecmp(names + books[*(const int *)a].author,
-                          names + books[*(const int *)b].author);
+    int c = collate_natcmp(names + books[*(const int *)a].author,
+                           names + books[*(const int *)b].author);
 
     return c ? c : compare_rows(a, b);
 }
@@ -336,7 +336,7 @@ static int compare_authors(const void *a, const void *b)
 /* By Subject's rows are the subjects themselves, as offsets into the names */
 static int compare_subjects(const void *a, const void *b)
 {
-    return strnatcasecmp(names + *(const int *)a, names + *(const int *)b);
+    return collate_natcmp(names + *(const int *)a, names + *(const int *)b);
 }
 
 /* A series' books by their number in it, the unnumbered last by title */
@@ -916,8 +916,8 @@ static int show(char *path, size_t size, int *selection, int *list)
 
 static int compare_search_authors(const void *a, const void *b)
 {
-    return strnatcasecmp(names + (*(const int *)a & ~SEARCH_AUTHOR),
-                         names + (*(const int *)b & ~SEARCH_AUTHOR));
+    return collate_natcmp(names + (*(const int *)a & ~SEARCH_AUTHOR),
+                          names + (*(const int *)b & ~SEARCH_AUTHOR));
 }
 
 static int search_scan(const char *query, void *ctx)

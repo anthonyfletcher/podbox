@@ -46,6 +46,7 @@
 #include "kernel.h"           /* threads, mutex, queue, current_tick */
 #include "core_alloc.h"       /* buflib types for buf_ctx (see init()) */
 #include "database/tagcache.h"
+#include "system/collate.h"
 #include "database/db_summary.h"   /* the album/artist index, and playing one */
 #include "database/db_spoken.h"    /* whether the track playing is a book */
 #include "database/db_names.h"     /* a joint album artist: shown, sorted */
@@ -218,7 +219,7 @@ const char *carousel_sort_name(const char *name)
 
 /* The first letter of the name a slide sorts by, which is what the letter
  * jumps compare. */
-static char get_slide_initial(const int slide_index, bool artist)
+static int get_slide_initial(const int slide_index, bool artist)
 {
     char name[TAGCACHE_BUFSZ];
 
@@ -226,7 +227,7 @@ static char get_slide_initial(const int slide_index, bool artist)
         get_album_artist(slide_index, name, sizeof(name));
     else
         get_album_name(slide_index, name, sizeof(name));
-    return carousel_sort_name(name)[0];
+    return collate_initial(carousel_sort_name(name));
 }
 
 /* Whether the slides run in year order alone, which is what the jumps step
@@ -265,7 +266,7 @@ static int jmp_idx_prev(void)
     else
     {
         bool by_artist = carousel_album_order() != SORT_BY_NAME;
-        char initial = get_slide_initial(i, by_artist);
+        int initial = get_slide_initial(i, by_artist);
 
         while (i > 0 && get_slide_initial(i - 1, by_artist) == initial)
             i--;
@@ -286,7 +287,7 @@ static int jmp_idx_next(void)
     else
     {
         bool by_artist = carousel_album_order() != SORT_BY_NAME;
-        char current_selection = get_slide_initial(center_index, by_artist);
+        int current_selection = get_slide_initial(center_index, by_artist);
         for (int i = center_index + 1; i < carousel_idx.album_ct; i++ )
             if(get_slide_initial(i, by_artist) != current_selection)
                 return i;
@@ -399,7 +400,7 @@ static int name_order(int tag, long a, long b)
     if (a == b || !carousel_skips_articles())
         return (int)(a - b);
 
-    int res = strcasecmp(
+    int res = collate_cmp(
         tagcache_skip_article(db_summary_name(&carousel_idx, tag, a,
                                               an, sizeof(an))),
         tagcache_skip_article(db_summary_name(&carousel_idx, tag, b,

@@ -64,6 +64,7 @@
 #include "playlist/mood_screen.h"
 #include "playlist/on_repeat.h"
 #include "database/tagcache.h"
+#include "system/collate.h"
 #include "database/path_key.h"
 #include "database/sound_index.h"
 #include "database/sound_mix.h"
@@ -474,7 +475,7 @@ static const char *value_name(const struct entry *e, int tag, char *buf)
 
 static int compare_name(const void *p1, const void *p2)
 {
-    int res = strcasecmp(
+    int res = collate_cmp(
         tagcache_sort_name(value_name(p1, sort_tag, block->name)),
         tagcache_sort_name(value_name(p2, sort_tag, block->other)));
 
@@ -490,8 +491,8 @@ static int compare_song_tag(const struct entry *e1, const struct entry *e2,
     if (!tagcache_entry_string(e2->idx, tag, block->other,
                                sizeof(block->other)))
         *block->other = '\0';
-    return strcasecmp(tagcache_sort_name(block->name),
-                      tagcache_sort_name(block->other));
+    return collate_cmp(tagcache_sort_name(block->name),
+                       tagcache_sort_name(block->other));
 }
 
 static int compare_song_number(const struct entry *e1, const struct entry *e2,

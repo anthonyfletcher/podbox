@@ -115,6 +115,7 @@
 
 #include "lang.h"
 #include "widgets/splash.h"
+#include "system/collate.h"
 #include "eeprom_settings.h"
 /* Whether the commit in progress should give up. It is honoured up to the
  * swap: until then the merge writes only .new files and the filename file's
@@ -2168,14 +2169,14 @@ inline static bool str_begins_ends_oneof(const char *str, const char *list, bool
 {
     logf_clauses("%s %s (%s) %s", str, __func__, begins ? "begins" : "ends", list);
     const char *sep;
-    int l, p, len = strlen(str);
+    int l, len = strlen(str);
 
     while (*list)
     {
         sep = strchr(list, '|');
         l = sep ? (intptr_t)sep - (intptr_t)list : (int)strlen(list);
-        p = begins ? 0 : len - l;
-        if (l <= len && !strncasecmp(&str[p], list, l))
+        if (begins ? collate_begins(str, list, l)
+                   : l <= len && !strncasecmp(&str[len - l], list, l))
             return true;
         list += sep ? l + 1 : l;
     }
@@ -2283,9 +2284,10 @@ static bool check_against_clause(long numeric, const char *str,
             case clause_not_contains:
                 return (strcasestr(str, clause->str) == NULL);
             case clause_begins_with:
-                return (strcasestr(str, clause->str) == str);
+                return collate_begins(str, clause->str, strlen(clause->str));
             case clause_not_begins_with:
-                return (strcasestr(str, clause->str) != str);
+                return !collate_begins(str, clause->str,
+                                       strlen(clause->str));
             case clause_ends_with:
                 return str_ends_with(str, clause->str);
             case clause_not_ends_with:
@@ -3847,7 +3849,7 @@ static int compare(const void *p1, const void *p2)
     else if (strcmp(e2->str, UNTAGGED) == 0)
         return 1;
 
-    return strncasecmp(e1->str, e2->str, TAG_MAXLEN);
+    return collate_cmp(e1->str, e2->str);
 }
 
 /* Writes go through this, a few sectors at a time: tempbuf_sort() produces a

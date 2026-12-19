@@ -65,3 +65,8 @@
   or shuffling tracks writes the file at once, and leaving no longer asks
   whether to save. Its menu has a new **Remove Missing Tracks**, which takes
   out every track whose file has been moved, renamed or deleted.
+- Names that start with an accented letter now sort with the plain letter:
+  **Álvaro** beside **Alvaro** rather than after **Z**, in every list and
+  in the letter jumps of Cover Flow. The **Artists**, **Albums** and other
+  library lists take the new order once you run **Rebuild Database** (your
+  play counts and ratings are kept); until then they keep the old one.

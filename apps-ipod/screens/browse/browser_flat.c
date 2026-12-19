@@ -45,7 +45,7 @@
 #include "files/path_list.h"
 #include "files/filetypes.h"
 #include "system/bg_task.h"         /* a file gone: the walk again */
-#include "strnatcmp.h"
+#include "system/collate.h"
 #include "root_menu.h"
 #include "browser_flat.h"
 
@@ -85,8 +85,8 @@ static int compare_files(const void *a, const void *b)
     int x = *(const int *)a, y = *(const int *)b;
     int order = flat_images ? global_settings.sort_images
                             : global_settings.sort_documents;
-    int by_name = strnatcasecmp(path_list_leaf(&list, x),
-                                path_list_leaf(&list, y));
+    int by_name = collate_natcmp(path_list_leaf(&list, x),
+                                 path_list_leaf(&list, y));
 
     if (order == FLAT_SORT_NEWEST && flat_time(x) != flat_time(y))
         return flat_time(x) < flat_time(y) ? 1 : -1;

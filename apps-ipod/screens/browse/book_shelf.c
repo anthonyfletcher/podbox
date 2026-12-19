@@ -53,7 +53,7 @@
 #include "dir.h"                      /* ATTR_DIRECTORY */
 #include "audio.h"
 #include "lang.h"
-#include "strnatcmp.h"
+#include "system/collate.h"
 #include "widgets/list.h"
 #include "widgets/menu.h"             /* MENUITEM_STRINGLIST, do_menu */
 #include "widgets/splash.h"
@@ -623,7 +623,7 @@ static int compare_rows(const void *a_v, const void *b_v)
     long la, lb;
 
     if (shelf_kind == BOOK_SHELF_NOT_STARTED)
-        return strnatcasecmp(row_name(a), row_name(b));
+        return collate_natcmp(row_name(a), row_name(b));
 
     if (shelf_kind == BOOK_SHELF_IN_PROGRESS && (ra >= 0 || rb >= 0))
     {

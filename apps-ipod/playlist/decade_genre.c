@@ -37,6 +37,7 @@
 #include "timefuncs.h"
 #include "settings/settings.h"
 #include "database/tagcache.h"
+#include "system/collate.h"
 #include "database/db_spoken.h"
 #include "database/sound_index.h"
 #include "database/sound_mix.h"
@@ -197,7 +198,7 @@ static int compare_genres(const void *a, const void *b)
         na[0] = '\0';
     if (!genre_name(*(const int16_t *)b, nb, sizeof(nb)))
         nb[0] = '\0';
-    return strcasecmp(na, nb);
+    return collate_cmp(na, nb);
 }
 
 /* The slot of the track at idx_id, or NULL for one no playlist here may hold:

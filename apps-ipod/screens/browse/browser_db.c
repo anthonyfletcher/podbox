@@ -91,7 +91,7 @@
 #include "dir.h"
 #include "dircache.h"                 /* whether a folder listing is free */
 #include "audio/playback.h"
-#include "strnatcmp.h"
+#include "system/collate.h"
 #include "panic.h"
 #include "screens/context_menu.h"
 #include "system/app_buffer.h"
@@ -380,20 +380,26 @@ static uint32_t uniqbuf[UNIQBUF_SIZE / sizeof(uint32_t)];
 #define RELOAD_BROWSER_DB (-1024)
 
 static int(*qsort_fn)(const char*, const char*, size_t);
-/* dummmy functions to allow compatibility strncasecmp */
-static int strnatcasecmp_n(const char *a, const char *b, size_t n)
+/* The two orders, either way round, in qsort_fn's shape */
+static int collate_natcmp_n(const char *a, const char *b, size_t n)
 {
     (void)n;
-     return strnatcasecmp(a, b);
+    return collate_natcmp(a, b);
 }
-static int strnatcasecmp_n_inv(const char *a, const char *b, size_t n)
+static int collate_natcmp_n_inv(const char *a, const char *b, size_t n)
 {
     (void)n;
-     return strnatcasecmp(b, a);
+    return collate_natcmp(b, a);
 }
-static int strncasecmp_inv(const char *a, const char *b, size_t n)
+static int collate_cmp_n(const char *a, const char *b, size_t n)
 {
-    return strncasecmp(b, a, n);
+    (void)n;
+    return collate_cmp(a, b);
+}
+static int collate_cmp_n_inv(const char *a, const char *b, size_t n)
+{
+    (void)n;
+    return collate_cmp(b, a);
 }
 
 /*
@@ -2882,8 +2888,8 @@ static int header_row_compare(const void *p1, const void *p2)
     const char *a = ((const struct header_value *)p1)->name;
     const char *b = ((const struct header_value *)p2)->name;
 
-    return global_settings.interpret_numbers ? strnatcasecmp(a, b)
-                                             : strcasecmp(a, b);
+    return global_settings.interpret_numbers ? collate_natcmp(a, b)
+                                             : collate_cmp(a, b);
 }
 
 static int header_rows_fill(int level, char *buf, long bufsz)
@@ -3784,9 +3790,9 @@ entry_skip_formatter:
          * ordered it, a character at a time, as Cover Flow does: the setting
          * must not also move names that start with a number. */
         if (global_settings.interpret_numbers && !articles_only)
-            qsort_fn = sort_inverse ? strnatcasecmp_n_inv : strnatcasecmp_n;
+            qsort_fn = sort_inverse ? collate_natcmp_n_inv : collate_natcmp_n;
         else
-            qsort_fn = sort_inverse ? strncasecmp_inv : strncasecmp;
+            qsort_fn = sort_inverse ? collate_cmp_n_inv : collate_cmp_n;
 
         sort_prefix = -1;
         if (tagcache_tag_skips_articles(tag) && strip == order_prefix)
@@ -7710,7 +7716,7 @@ static bool artist_by_name(int tag, long seek, struct tagcache_artist *ar)
             return false;
         cmp = tagcache_seek_string(tag_albumartist, ar->seek,
                                    other, sizeof(other))
-              ? strcasecmp(other, name) : -1;
+              ? collate_cmp(other, name) : -1;
         if (cmp == 0)
             return true;
         if (cmp < 0)

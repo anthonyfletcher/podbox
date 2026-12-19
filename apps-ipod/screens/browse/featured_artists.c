@@ -32,7 +32,7 @@
 #include "cpu.h"                     /* cpu_boost */
 #include "file.h"                    /* MAX_PATH */
 #include "lang.h"
-#include "strnatcmp.h"
+#include "system/collate.h"
 #include "widgets/list.h"
 #include "widgets/splash.h"
 #include "input/action.h"
@@ -72,8 +72,8 @@ static int order_ct;
 
 static int compare_guests(const void *a, const void *b)
 {
-    return strnatcasecmp(db_featured_name(*(const uint16_t *)a),
-                         db_featured_name(*(const uint16_t *)b));
+    return collate_natcmp(db_featured_name(*(const uint16_t *)a),
+                          db_featured_name(*(const uint16_t *)b));
 }
 
 static void sort_guests(void)

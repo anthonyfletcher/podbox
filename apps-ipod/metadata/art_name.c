@@ -15,23 +15,13 @@
  * "Terry Pratchett", which matching tries as well; the cache key is always
  * the first.
  *
- * Parts, in order: the Latin fold table, the character rule, the hashes.
+ * Parts, in order: the character rule, the hashes.
  ****************************************************************************/
 
 #include <string.h>
 #include "rbunicode.h"
+#include "system/collate.h"
 #include "art_name.h"
-
-/* U+00C0-U+017F to a lowercase base letter. Upper case stands for two
- * letters: A "ae", O "oe", S "ss", T "th", I "ij"; '-' is dropped. */
-static const char latin_fold[] =
-    "aaaaaaAceeeeiiiidnooooo-ouuuuyTS"      /* U+00C0 */
-    "aaaaaaAceeeeiiiidnooooo-ouuuuyTy"      /* U+00E0 */
-    "aaaaaaccccccccddddeeeeeeeeeegggg"      /* U+0100 */
-    "gggghhhhiiiiiiiiiiIIjjkkklllllll"      /* U+0120 */
-    "lllnnnnnnnnnooooooOOrrrrrrssssss"      /* U+0140 */
-    "ssttttttuuuuuuuuuuuuwwyyyzzzzzzs";     /* U+0160 */
-_Static_assert(sizeof(latin_fold) == 0x180 - 0xC0 + 1, "latin_fold size");
 
 struct name_hash
 {
@@ -74,7 +64,7 @@ static void add_char(struct name_hash *nh, unsigned int c)
         return;
     if (c < 0x180)
     {
-        char f = latin_fold[c - 0xC0];
+        char f = collate_latin_fold(c);
         const char *p;
 
         if (f == '-')

@@ -9,11 +9,12 @@
  ****************************************************************************/
 
 #include <string.h>
-#include "string-extra.h"    /* strcasecmp */
+#include "string-extra.h"    /* strmemccpy */
 #include "config.h"
 #include "system.h"          /* ALIGN_BUFFER */
 #include "settings/settings.h"        /* global_settings */
 #include "database/tagcache.h"   /* UNTAGGED */
+#include "system/collate.h"
 #include "metadata.h"        /* struct mp3entry */
 #include "audio.h"           /* audio_status, audio_current_track */
 #include "draw/screen_access.h"   /* screens[], SCREEN_MAIN */
@@ -93,8 +94,8 @@ static int compare_artists_by_name(const void *a_v, const void *b_v)
 {
     char an[TAGCACHE_BUFSZ], bn[TAGCACHE_BUFSZ];
 
-    return strcasecmp(carousel_sort_name(entry_name(a_v, an, sizeof(an))),
-                      carousel_sort_name(entry_name(b_v, bn, sizeof(bn))));
+    return collate_cmp(carousel_sort_name(entry_name(a_v, an, sizeof(an))),
+                       carousel_sort_name(entry_name(b_v, bn, sizeof(bn))));
 }
 
 /* Most played first, ties by name, so a library where nothing has been
@@ -178,17 +179,18 @@ static int artist_enter(int index)
 
 /* The first letter of the name an artist sorts by, which is what the letter
  * jumps compare. */
-static char artist_initial(int index)
+static int artist_initial(int index)
 {
     char name[TAGCACHE_BUFSZ];
 
-    return carousel_sort_name(artist_name(index, name, sizeof(name)))[0];
+    return collate_initial(carousel_sort_name(artist_name(index, name,
+                                                          sizeof(name))));
 }
 
 /* Jump to the next/previous artist whose name starts with a different letter. */
 static int artist_jump_next(void)
 {
-    char current = artist_initial(center_index);
+    int current = artist_initial(center_index);
     for (int i = center_index + 1; i < carousel_idx.artist_ct; i++)
         if (artist_initial(i) != current)
             return i;
@@ -201,7 +203,7 @@ static int artist_jump_next(void)
 static int artist_jump_prev(void)
 {
     int i = center_index - 1;
-    char current;
+    int current;
 
     if (i <= 0)
         return 0;

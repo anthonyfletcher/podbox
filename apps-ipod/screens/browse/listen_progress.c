@@ -46,7 +46,7 @@
 #include "cpu.h"                     /* cpu_boost */
 #include "file.h"                    /* MAX_PATH */
 #include "lang.h"
-#include "strnatcmp.h"
+#include "system/collate.h"
 #include "widgets/list.h"
 #include "widgets/splash.h"
 #include "settings/settings.h"
@@ -256,7 +256,7 @@ static int compare_albums(const void *a_v, const void *b_v)
     const struct lp_album *a = a_v;
     const struct lp_album *b = b_v;
 
-    return strnatcasecmp(arena + a->off, arena + b->off);
+    return collate_natcmp(arena + a->off, arena + b->off);
 }
 
 /* Every album under the browse row, with what has been heard of each.

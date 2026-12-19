@@ -469,6 +469,7 @@ system/output_pause.c
 system/screen_colour.c
 #endif
 system/output_sound.c
+system/collate.c
 system/strutil.c
 system/volume.c
 
