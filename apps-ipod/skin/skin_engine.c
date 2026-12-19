@@ -265,6 +265,15 @@ static char* get_skin_filename(char *buf, size_t buf_size,
     {
         snprintf(buf, buf_size, WPS_DIR "/%s.%s", setting, ext);
     }
+    /* No .fms named: the one beside the theme's .wps, so a theme that
+     * gained one has it without being loaded again */
+    else if (skin == FM_SCREEN && strcmp(global_settings.wps_file, "-")
+             && strcmp(global_settings.wps_file, FAILSAFENAME))
+    {
+        snprintf(buf, buf_size, WPS_DIR "/%s.fms", global_settings.wps_file);
+        if (!file_exists(buf))
+            buf[0] = '\0';
+    }
     return buf;
 }
 
