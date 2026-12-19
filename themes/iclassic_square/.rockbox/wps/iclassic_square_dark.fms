@@ -60,14 +60,15 @@
 %V(264,104,36,17,7)%VB%Vb(!2a2a2a)%Vf(!d0d0d0)
 %ac108
 #
-#- The card's reflection, fading into the page
+#- The card's reflection, fading into the page, its corners rounded as
+#  the card's are
 %V(14,122,292,8,-)%VB%Vb(!000000)
-%dr(0,0,292,1,!2a2a2a,-,5)
-%dr(0,1,292,1,!2a2a2a,-,4)
-%dr(0,2,292,1,!2a2a2a,-,3)
-%dr(0,3,292,1,!2a2a2a,-,3)
-%dr(0,4,292,1,!2a2a2a,-,2)
-%dr(0,5,292,1,!2a2a2a,-,2)
+%dr(6,0,280,1,!2a2a2a,-,5)
+%dr(4,1,284,1,!2a2a2a,-,4)
+%dr(2,2,288,1,!2a2a2a,-,3)
+%dr(2,3,288,1,!2a2a2a,-,3)
+%dr(1,4,290,1,!2a2a2a,-,2)
+%dr(1,5,290,1,!2a2a2a,-,2)
 %dr(0,6,292,1,!2a2a2a,-,1)
 %dr(0,7,292,1,!2a2a2a,-,1)
 #
@@ -95,17 +96,17 @@
 %?tt<%tf MHz|>
 #
 #- ON AIR
-%Vl(AirOn,243,45,8,8,-)%Vf(!ff3b30)
+%Vl(AirOn,235,45,8,8,-)%Vf(!ff3b30)
 %xd(light)
-%Vl(AirOn,256,42,48,18,7)%Vf(!ffffff)
+%Vl(AirOn,248,42,48,18,7)%Vf(!ffffff)
 ON AIR
-%Vl(AirOff,243,45,8,8,-)%Vf(!555555)
+%Vl(AirOff,235,45,8,8,-)%Vf(!555555)
 %xd(light)
-%Vl(AirOff,256,42,48,18,7)%Vf(!707070)
+%Vl(AirOff,248,42,48,18,7)%Vf(!707070)
 ON AIR
-%Vl(AirPaused,243,45,8,8,-)%Vf(!555555)
+%Vl(AirPaused,235,45,8,8,-)%Vf(!555555)
 %xd(light)
-%Vl(AirPaused,256,42,48,18,7)%Vf(!ffffff)
+%Vl(AirPaused,248,42,48,18,7)%Vf(!ffffff)
 OFF AIR
 #
 #- The needle and a mark at each station, clear of the frequency above.
