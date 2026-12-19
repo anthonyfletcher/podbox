@@ -53,6 +53,7 @@
 #include "buffering.h"
 #include "speech/talk.h"
 #include "playlist/playlist.h"
+#include "playlist/stations.h"
 #include "database/sound_mix.h"
 #include "database/path_key.h"
 #include "ab_repeat.h"
@@ -1712,8 +1713,10 @@ static void keep_buffered(char *buf, size_t len, unsigned int unwritten)
 static void write_playbacklog(struct mp3entry *id3)
 {
     /* Off logs nothing new, but lines already buffered are still plays and
-     * are flushed to the files of their own modes. */
-    if (!global_settings.playback_log)
+     * are flushed to the files of their own modes. A station's jingle is
+     * not a play. */
+    if (!global_settings.playback_log
+        || (id3 && stations_is_jingle(id3->path)))
         id3 = NULL;
     unsigned long timestamp = 0;
     ssize_t used = 0;

@@ -27,10 +27,16 @@
  * was created on; anything that replaces it ends the station without having
  * to say so.
  *
+ * Stations play jingles: the listener's own files, from a folder named for
+ * the station under JINGLES_DIR or from JINGLES_ALL there, one every few
+ * tracks of a batch. A jingle is in the playlist like a track, but has no
+ * key: it is not remembered, so tuning back never replays it.
+ *
  * Parts, in order:
  *   - the presets, the file and the memory checkpoints
  *   - the line-up: which stations, on which frequencies
  *   - building a batch, a playlist station's from its file
+ *   - jingles
  *   - tuning, live joining and keeping a station going
  *   - editing the band
  ****************************************************************************/
@@ -87,8 +93,17 @@
 #define JOIN_FROM      10
 #define JOIN_TO        90
 
+/* Jingles: the folder, the one every station shares within it, and the
+ * tracks between one and the next */
+#define JINGLES_DIR    "/Stations"
+#define JINGLES_ALL    "all"
+#define JINGLE_GAP_MIN 4
+#define JINGLE_GAP_MAX 6
+#define JINGLES_MAX    ((BATCH + JINGLE_GAP_MIN - 1) / JINGLE_GAP_MIN)
+#define JINGLE_KEY     0           /* a jingle's in the mirror: no track's */
+
 /* The playlist a station keeps, mirrored: entry i is playlist index i */
-#define QUEUE_MAX      (BATCH * 3 + LIVE_MAX)
+#define QUEUE_MAX      (BATCH * 3 + LIVE_MAX + 3 * JINGLES_MAX)
 
 /* Days of play serials kept, for Station Memory's longest */
 #define CHECKPOINTS    32
@@ -934,6 +949,98 @@ static int build(const struct preset *p, uint64_t *keys, int32_t *len)
     return build_with(p, keys, len, excl, who);
 }
 
+/** Jingles **/
+
+/* The tracks still to play before the next jingle, under st_mutex, and the
+ * jingles a batch is given, picked before it is added */
+static int jingle_gap;
+static char jingles[JINGLES_MAX][MAX_PATH];
+static char jingle_dirs[2][MAX_PATH];
+
+bool stations_is_jingle(const char *path)
+{
+    return path != NULL && !strncasecmp(path, JINGLES_DIR "/",
+                                        sizeof(JINGLES_DIR));
+}
+
+static void next_gap(void)
+{
+    jingle_gap = JINGLE_GAP_MIN + rand() % (JINGLE_GAP_MAX - JINGLE_GAP_MIN + 1);
+}
+
+/* A station's folder: its name, with what a FAT name cannot hold as _ */
+static void jingle_folder(const struct preset *p, char *buf, size_t size)
+{
+    char name[64];
+    char *c;
+
+    kind_name(p->kind, p->id, p->name, name, sizeof(name));
+    for (c = name; *c; c++)
+        if (strchr("/\\:*?\"<>|", *c))
+            *c = '_';
+    snprintf(buf, size, JINGLES_DIR "/%s", name);
+}
+
+/* The audio files in a folder: how many, or with 'pick' 0 or more, that one
+ * of them into 'out', counting no further */
+static int jingle_scan(const char *dir, int pick, char *out)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int n = 0;
+
+    if (d == NULL)
+        return 0;
+    while ((e = readdir(d)) != NULL)
+    {
+        const char *name = (const char *)e->d_name;
+
+        if (name[0] == '.' || (dir_get_info(d, e).attribute & ATTR_DIRECTORY)
+            || probe_file_format(name) == AFMT_UNKNOWN)
+            continue;
+        if (n++ == pick)
+        {
+            snprintf(out, MAX_PATH, "%s/%s", dir, name);
+            break;
+        }
+    }
+    closedir(d);
+    return n;
+}
+
+/* Jingles for preset p into jingles[]: each at random from its own folder
+ * and the shared one together, never the same twice running. How many.
+ * Background thread: it reads the card. */
+static int pick_jingles(const struct preset *p)
+{
+    static char last[MAX_PATH];
+    int count[2], total, i, r, tries;
+
+    jingle_folder(p, jingle_dirs[0], MAX_PATH);
+    strmemccpy(jingle_dirs[1], JINGLES_DIR "/" JINGLES_ALL, MAX_PATH);
+    count[0] = jingle_scan(jingle_dirs[0], -1, NULL);
+    count[1] = jingle_scan(jingle_dirs[1], -1, NULL);
+    total = count[0] + count[1];
+    for (i = 0; i < JINGLES_MAX && total > 0; i++)
+    {
+        r = rand() % total;
+        for (tries = 0; tries < total; tries++, r = (r + 1) % total)
+        {
+            jingles[i][0] = '\0';
+            if (r < count[0])
+                jingle_scan(jingle_dirs[0], r, jingles[i]);
+            else
+                jingle_scan(jingle_dirs[1], r - count[0], jingles[i]);
+            if (jingles[i][0] && (total == 1 || strcasecmp(jingles[i], last)))
+                break;
+        }
+        if (tries == total)
+            break;
+        strmemccpy(last, jingles[i], MAX_PATH);
+    }
+    return i;
+}
+
 /** Tuning, live joining and keeping a station going **/
 
 #define STATIONS_EVENT_EXTEND  20   /* unique on the thread */
@@ -977,10 +1084,12 @@ static void remember(unsigned long elapsed_ms)
     if (cur < 0 || cur >= q_n)
         return;
     l->n = 0;
-    for (i = cur; i < q_n && l->n < LIVE_MAX; i++, l->n++)
+    for (i = cur; i < q_n && l->n < LIVE_MAX; i++)
     {
+        if (q_key[i] == JINGLE_KEY)
+            continue;
         l->keys[l->n] = q_key[i];
-        l->len[l->n] = q_len[i];
+        l->len[l->n++] = q_len[i];
     }
     for (i = rest_from; i < rest_to && l->n < LIVE_MAX; i++, l->n++)
     {
@@ -1040,26 +1149,37 @@ static bool key_path(uint64_t key, struct tagcache_search *tcs, bool *open,
            && tagcache_retrieve(tcs, idx_id, tag_filename, path, MAX_PATH);
 }
 
-/* Add keys to the playlist, from its end. Returns how many went in. */
-static int append(const uint64_t *keys, const int32_t *len, int n)
+/* Add keys to the playlist, from its end, with the first 'n_jingles' of
+ * jingles[] between them as jingle_gap falls due. Returns how many tracks
+ * went in. */
+static int append(const uint64_t *keys, const int32_t *len, int n,
+                  int n_jingles)
 {
     struct playlist_insert_context context;
     struct tagcache_search tcs;
     static char path[MAX_PATH];
     bool open = false;
-    int i, added = 0;
+    int i, j = 0, added = 0;
 
     if (playlist_insert_context_create(NULL, &context, PLAYLIST_INSERT_LAST,
                                        false, false) >= 0)
     {
         for (i = 0; i < n && q_n < QUEUE_MAX; i++)
         {
+            if (jingle_gap <= 0 && j < n_jingles && q_n < QUEUE_MAX - 1
+                && playlist_insert_context_add(&context, jingles[j++]) >= 0)
+            {
+                q_key[q_n] = JINGLE_KEY;
+                q_len[q_n++] = 0;
+                next_gap();
+            }
             if (!key_path(keys[i], &tcs, &open, path)
                 || playlist_insert_context_add(&context, path) < 0)
                 continue;
             q_key[q_n] = keys[i];
             q_len[q_n++] = len[i];
             added++;
+            jingle_gap--;
         }
     }
     /* create() keeps the playlist lock even when it fails */
@@ -1161,11 +1281,12 @@ static bool tune_held(int n)
     active_tick = playlist_get_current()->created_tick;
     q_n = 0;
     rest_from = rest_to = 0;
+    next_gap();
     first = MIN(count, TUNE_FIRST);
-    if (append(keys, len, first) == 0
+    if (append(keys, len, first, 0) == 0
         && (first = count) > TUNE_FIRST
         && append(keys + TUNE_FIRST, len + TUNE_FIRST,
-                  count - TUNE_FIRST) == 0)
+                  count - TUNE_FIRST, 0) == 0)
     {
         active = -1;
         return false;
@@ -1271,11 +1392,25 @@ static void after_tune(void)
 
 static void add_rest(void)
 {
+    static struct preset copy;
+    int n_jingles = 0;
+    bool due;
+
+    /* The jingles it is due, picked unlocked from a copy */
+    mutex_lock(&st_mutex);
+    due = rest_from < rest_to && owned()
+          && jingle_gap <= rest_to - rest_from;
+    if (due)
+        copy = band.p[active];
+    mutex_unlock(&st_mutex);
+    if (due)
+        n_jingles = pick_jingles(&copy);
+
     mutex_lock(&st_mutex);
     playlist_defer_sync(true);
     if (rest_from < rest_to && owned())
         append(tune_keys + rest_from, tune_len + rest_from,
-               rest_to - rest_from);
+               rest_to - rest_from, n_jingles);
     rest_from = rest_to = 0;
     playlist_defer_sync(false);
     mutex_unlock(&st_mutex);
@@ -1319,7 +1454,7 @@ static void extend(void)
     static uint32_t who[BATCH];
     static struct preset copy;
     unsigned long tick;
-    int count, cur, drop;
+    int count, cur, drop, n_jingles = 0;
 
     stand_aside();
 
@@ -1335,13 +1470,16 @@ static void extend(void)
     mutex_unlock(&st_mutex);
 
     count = build_with(&copy, keys, len, excl, who);
+    /* Read unlocked: at worst a batch goes without the jingle it was due */
+    if (count > 0 && jingle_gap <= count)
+        n_jingles = pick_jingles(&copy);
 
     mutex_lock(&st_mutex);
     playlist_defer_sync(true);
     if (owned() && active_tick == tick)
     {
         if (count > 0)
-            append(keys, len, count);
+            append(keys, len, count, n_jingles);
         cur = playing_index();
         drop = cur - BATCH;
         while (drop-- > 0 && owned() && q_n > 0)
@@ -1480,7 +1618,8 @@ static void track_skipped(unsigned short id, void *data)
 
     (void)id;
     (void)data;
-    if (!owned() || id3 == NULL || id3->elapsed >= SKIP_MS)
+    if (!owned() || id3 == NULL || id3->elapsed >= SKIP_MS
+        || stations_is_jingle(id3->path))
         return;
     p = &band.p[active];
     if (p->n_skips == SKIPS_MAX)

@@ -62,6 +62,9 @@ int  stations_playing(void);
 /* Remember where the station playing is, for when it is tuned to again */
 void stations_save(void);
 
+/* Whether a path is a station's jingle, which is not counted as a play */
+bool stations_is_jingle(const char *path);
+
 /* Editing the band. Once edited, a library change no longer redraws it. */
 void stations_remove(int n);
 void stations_reset(void);
