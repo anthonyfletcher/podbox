@@ -43,6 +43,9 @@ int volume_stepped(int vol, int steps);
 void loudness_enable(bool on);
 void loudness_set_reference(int reference);
 void loudness_update(void);
+/* What Loudness and Hearing Correction take off the audio in the DSP, which
+ * the analog volume makes up: tenths of a dB */
+int volume_dsp_cut(void);
 /* The hearing test's hold on the codec's volume: loudness_update() does
  * nothing while held */
 void volume_hold(bool held);

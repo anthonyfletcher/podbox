@@ -68,6 +68,7 @@
 #include "playlist/playlist.h"
 #include "playlist/decade_genre.h"
 #include "playlist/stations.h"
+#include "playlist/station_silence.h"
 #include "playlist/catalog.h"
 #include "system/strutil.h"
 #include "audio/pcmbuf.h"
@@ -625,6 +626,7 @@ static void init_once(void)
     mutex_init(&pl_mutex);
     add_event(PLAYBACK_EVENT_TRACK_CHANGE, track_changed);
     add_event(PLAYBACK_EVENT_TRACK_SKIP, track_skipped);
+    station_silence_init();
     ready = true;
 }
 
@@ -1424,6 +1426,7 @@ bool stations_tune(int n)
 
     if (n < 0 || n >= band.count)
         return false;
+    station_silence_stop();
     mutex_lock(&st_mutex);
     /* Where the one playing was, for when it is tuned back to */
     if (owned() && active != n)

@@ -45,6 +45,7 @@ playlist/mood_screen.c
 playlist/on_repeat.c
 playlist/decade_genre.c
 playlist/stations.c
+playlist/station_silence.c
 playlist/mix_menu.c
 audio/radio_static.c
 screens/playback/radio_tuner.c

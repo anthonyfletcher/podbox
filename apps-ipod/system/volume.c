@@ -120,13 +120,21 @@ static int hearing_follow(int volume, int cut)
 }
 
 /* The stages that follow the volume, through sound.c's one hook */
+static int dsp_cut;
+
 static int volume_follow(int volume)
 {
     int cut;
 
     valve_follow(volume);
     cut = loudness_follow(volume);
-    return cut + hearing_follow(volume, cut);
+    dsp_cut = cut + hearing_follow(volume, cut);
+    return dsp_cut;
+}
+
+int volume_dsp_cut(void)
+{
+    return dsp_cut;
 }
 
 /* While the hearing test holds the codec's volume, the stages that follow
