@@ -114,8 +114,8 @@ Ordered by how much they own, as above:
   the sound scan and its library summary, the beat and sound-probe debug
   screens, about
 
-and at the top level: bookmark, context_menu, shortcuts, main_menu, and the two
-menu editors behind it (main_menu_config, music_menu_config).
+and at the top level: bookmark, context_menu, shortcuts, main_menu, and the
+menu editor behind it (main_menu_config).
 
 ### Services
 

@@ -11,8 +11,9 @@ photos sit beside every list, and the whole interface takes its colours from wha
 playing.
 
 It goes further than the iPod ever did: build playlists from how your music actually sounds,
-look back on a year of listening, read lyrics as they are sung, keep your place in every
-audiobook, read eBooks, and play games made for the click wheel - all on the player.
+tune across your library as radio stations on an FM dial, look back on a year of listening,
+read lyrics as they are sung, keep your place in every audiobook, read eBooks, and play games
+made for the click wheel - all on the player.
 
 <a href='https://ko-fi.com/P3J3200FZY' target='_blank'><img height='36' style='border:0px;height:36px;' src='docs/podbox/images/support_me_on_kofi_dark.png' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
@@ -66,8 +67,9 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
   - Reset them with `Settings > Appearance > Forget My Changes`
 - Choose what is on the main menu and in what order, including items promoted from the Music menu
   - `Settings > Appearance > Menus > Edit Menus > Main Menu`
-- Choose what is in the Music menu and all the context menus
-  - `Settings > Appearance > Menus`
+- Hide or move the rows of Music, Audiobooks, Podcasts, Playlists, Books, System and every
+  context menu
+  - `Settings > Appearance > Menus > Edit Menus`, or hold `Select` on a row
 - Change a theme's configuration on the player
   - `Settings > Appearance > Theme Options`, when the theme offers them.
   - Put an option on a Now Playing button: hold `Select` on it, select `Assign to Button`, then
@@ -94,8 +96,16 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
 - Start a sleep timer from the Now Playing screen, with your usual length already chosen
   - Hold `Select` and select `Sleep Timer`
 - Message, input, confirmation, search, colour, date and time and folder dialogs share one
-  themed design
+  themed design: a rounded card over the screen, coloured like the EQ and System Info screens
   - `Settings > Appearance > Dialogs`
+  - Choosing a setting's value, a theme option or a button's action opens a card over the menu,
+    rather than a screen of its own
+- A scroll bar beside a list too long for the screen: the iClassic themes draw the iPod's, and
+  Scrim its own
+  - `Settings > Appearance > Interface Elements > Scroll Bar`. Loading an iClassic theme turns
+    it on, loading Scrim turns it off
+- iClassic Square turns the cover on Now Playing towards the song, as the iPod classic does
+  - `Tilted Cover` in its Theme Options, on by default
 - Slide from screen to screen, as an iPod does: into menus, lists and Now Playing, and back
   - `Settings > Appearance > Interface Elements > Screen Transitions`. Off by default; a theme
     can turn it on, as iClassic Square does, and a change you make is kept with the theme
@@ -165,6 +175,9 @@ random and shuffled albums, playback history, and listening progress**
   - An album on several discs numbers each disc from 1: 1-1, 1-2, then 2-1
 - Adding a track to a saved playlist that already holds it asks first; adding an album, folder or
   selection leaves out the tracks already there and says how many
+- Names that start with an accented letter sort with the plain letter: "Álvaro" beside "Alvaro",
+  not after "Z"
+  - A library built before this update takes the new order once you run `Rebuild Database`
 - Rate a track, or every track of an album, from 0 to 10
   - Hold `Select` on it and select `Set Song Rating` or `Set Album Rating`
 - Choose a track while the queue plays and pick `Play Now`: it plays at once, and the rest of
@@ -172,44 +185,6 @@ random and shuffled albums, playback history, and listening progress**
   - Choosing the track that is already playing goes to Now Playing, without starting it again
 - See your most played, most recently played and forgotten albums and artists
   - `Music > Playback History`
-- Play what you have had on repeat: your most played tracks of last week, last month or the
-  last seven days
-  - `On Repeat` on the Playlists screen, once there is something in it
-  - `Settings > Playback > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
-    tracks it holds, 30 by default
-  - It counts the plays `Settings > Playback > Logging` records
-- Listen to your library as radio: `Radio` on the Playlists screen
-  - Twelve stations to start with, chosen from what your library has most of: All Music, your
-    biggest decades, genres and - with the Playlist Engine on - moods and Around the Clock, a
-    mood that follows the time of day
-  - Turn the wheel to tune between them through the static: a station fades in as the needle
-    nears it and comes in clear once it locks on. Or hold `Select` to pick one by name;
-    `Previous` and `Next` jump from station to station, `Play` pauses, and pressed again brings
-    the station back where it would be by now, and holding `Play` stops the radio
-  - Press `Select` and the wheel turns the volume, until you leave it for three seconds
-  - Stations never end, and they carry on while you are away: tune back after ten minutes and
-    you are ten minutes on
-  - While a station is on, Now Playing opens the radio
-  - In the list holding `Select` opens, `Add Station` at the top adds a genre, decade or mood,
-    or one of your own playlists, shuffled; holding `Select` on a station removes it, and
-    `Reset Stations` puts back the ones chosen for you. Delete a playlist and its station goes
-    with it
-  - Or hold `Select` on a decade, genre, mood or one of your playlists in Playlists and select
-    `Add as Station` or `Remove Station`
-  - `Settings > Playback > Playlists > Station Memory` keeps what a station has played off the
-    air for a while, a week by default
-  - Scrim and iClassic draw their own tuner dial on every player, coloured from the album
-    playing (iClassic's Dark and Light keep theirs grey);
-    a theme made for a player with an FM tuner draws its radio screen too
-- Play a decade or a genre: `Decades` and `Genres` on the Playlists screen list each one your
-  library has enough music for, by enough artists to keep any one from coming round too often
-  - No more than two tracks by one artist where there are artists enough, never two within
-    three tracks of each other, and nothing under 90 seconds
-  - With the Playlist Engine on, the tracks are put in an order where each leads into the next
-  - `Settings > Playback > Playlists > Decades and Genres` picks whether they change every
-    time, every week or not at all, and `Decades and Genres Length` how many tracks they hold
-  - Hold `Select` on one and select `Save as Playlist` to keep the list it plays as a playlist
-    named after it. Not offered when they change every time
 - Scrobble to Last.fm: set `Settings > Playback > Logging` to `On + Last.fm`, and it also
   writes a scrobble log a computer can upload
 - See how much of an album or artist you have listened to
@@ -234,6 +209,11 @@ choose**
 
 - `Music > Search`
 - Choose how results are ordered in `Settings > Library > Search`
+- Type without accents: `A` finds "Ä" and `SS` finds "ß". Japanese is typed in romaji, Korean
+  in its romanised spelling and Chinese in pinyin, whole or by first letters: `ZJL` and
+  `ZHOUJIELUN` both find 周杰伦
+- Have the wheel skip any letter that would leave a search finding nothing
+  - Off by default. `Settings > Library > Search > Restrict Letters`
 
 </details>
 
@@ -563,43 +543,100 @@ albums, the songs you skip, and earned achievements**
 
 </details>
 
-## Playlist Engine
+## Playlists
 
 <img src="docs/podbox/images/ss_grid_playlist_engine.png" alt="Screenshot"/>
 
-PodBox listens to your library and measures how each track actually sounds - its tempo,
-loudness, tonal balance, key and how busy it is - then builds playlists of tracks that work
-together.
+PodBox builds the music for you. Its Playlist Engine listens to your library and measures how
+each track actually sounds - its tempo, loudness, tonal balance, key and how busy it is - and
+that is what makes the Playlists screen work at its best: radio stations by mood, one that
+follows the time of day, journeys from one mood to another, and decades and genres in an order
+where each track leads into the next.
 
-Features include: **Play Similar, moods, journeys from one mood to another, Wind Down,
-ordering a playlist by sound, music that keeps going when a list runs out, and what a track,
-an album or your whole library sounds like**
+Radio puts it all on an FM dial. Turn the wheel to tune through the static between stations
+drawn from what your library has most of; they never stop, and play on while you are away.
+
+Features include: **Radio, mood stations and Around the Clock, moods and journeys, Decades and
+Genres, On Repeat, Play Similar, Wind Down, music that keeps going when a list runs out, and
+what a track, an album or your whole library sounds like**
 
 <details>
 <summary>Details</summary>
 
-- Turn it on with `Settings > Library > Playlist Engine > Enabled`, which starts the analysis.
-  This takes a long time on the player; `soundscan.exe` does it much faster from a Windows PC
-  (see [First run](#first-run))
-- Play tracks like one you love
-  - Hold `Select` on the track and select `Play Similar`
-  - On an album or folder, the playlist is built around it as a whole
+- Turn the Playlist Engine on with `Settings > Library > Playlist Engine > Enabled`, which starts
+  the analysis. This takes a long time on the player; `soundscan.exe` does it much faster from
+  a Windows PC (see [First run](#first-run))
+  - Radio, Decades, Genres and On Repeat play without it. With it, Radio gains its mood
+    stations and Around the Clock, and Decades and Genres an order where each track leads into
+    the next; everything else below needs it
+- Listen to your library as radio: `Radio` on the Playlists screen
+  - Twelve stations to start with, chosen from what your library has most of: All Music, your
+    biggest decades, genres and - with the Playlist Engine on - moods and Around the Clock, a
+    mood that follows the time of day
+  - Turn the wheel to tune between them through the static: a station fades in as the needle
+    nears it and comes in clear once it locks on. Or hold `Select` to pick one by name;
+    `Previous` and `Next` jump from station to station, `Play` pauses, and pressed again brings
+    the station back where it would be by now, and holding `Play` stops the radio
+  - Press `Select` and the wheel turns the volume, until you leave it for three seconds; hold
+    `Menu` for the quick screen, as on Now Playing
+  - Stations never end, and they carry on while you are away: tune back after ten minutes and
+    you are ten minutes on
+  - Jingles every few songs, if you have some: audio files in a `Stations` folder at the top of
+    the player, in `Stations/all` for every station or in a folder named after one, such as
+    `Stations/1980s` or `Stations/Calm` (a `/` in a name is written `_`). Put an empty
+    `database.ignore` file in `Stations`, or the library lists them as music. Jingles are not
+    counted as plays
+  - A track that goes silent with half a minute or more still to come, as a CD rip does before
+    a hidden track, moves on to the next after ten seconds of quiet
+  - While a station is on, Now Playing opens the radio
+  - In the list holding `Select` opens, `Add Station` at the top adds a genre, decade or mood,
+    or one of your own playlists, shuffled; holding `Select` on a station removes it, and
+    `Reset Stations` puts back the ones chosen for you. Delete a playlist and its station goes
+    with it
+  - Or hold `Select` on a decade, genre, mood or one of your playlists in Playlists and select
+    `Add as Station` or `Remove Station`
+  - `Settings > Playback > Playlists > Station Memory` keeps what a station has played off the
+    air for a while, a week by default
+  - Scrim and iClassic draw their own tuner dial on every player, coloured from the album
+    playing (iClassic's Dark and Light keep theirs grey);
+    a theme made for a player with an FM tuner draws its radio screen too
 - Play a mood - Calm, Energetic, Dark, Warm, Punchy, Hypnotic and ten more
   - `Playlists > Moods`
 - Travel from one mood to another
   - `Playlists > Journeys`
 - Keep a mood or a journey: hold `Select` on it and select `Save as Playlist`, unless
   `Settings > Library > Playlist Engine > Mood Playlist` is Variable
+- Play a decade or a genre: `Decades` and `Genres` on the Playlists screen list each one your
+  library has enough music for, by enough artists to keep any one from coming round too often
+  - No more than two tracks by one artist where there are artists enough, never two within
+    three tracks of each other, and nothing under 90 seconds
+  - With the Playlist Engine on, the tracks are put in an order where each leads into the next
+  - `Settings > Playback > Playlists > Decades and Genres` picks whether they change every
+    time, every week or not at all, and `Decades and Genres Length` how many tracks they hold
+  - Hold `Select` on one and select `Save as Playlist` to keep the list it plays as a playlist
+    named after it. Not offered when they change every time
+- Play what you have had on repeat: your most played tracks of last week, last month or the
+  last seven days
+  - `On Repeat` on the Playlists screen, once there is something in it
+  - `Settings > Playback > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
+    tracks it holds, 30 by default
+  - It counts the plays `Settings > Playback > Logging` records
+- A saved playlist keeps each removal, move or shuffle made in the playlist viewer as you make it
+  - Hold `Select` in the playlist viewer and select `More... > Remove Missing Tracks` to take out
+    every track whose file has been moved, renamed or deleted
+- Play tracks like one you love
+  - Hold `Select` on the track and select `Play Similar`
+  - On an album or folder, the playlist is built around it as a whole
 - Wind down from a track you choose, each track calmer than the last
   - Hold `Select` on the track and select `Wind Down`, then choose how long it runs: 15 minutes
     to two hours, or Default to end with your sleep timer (or at your Playlist Length)
-- Order a playlist so each track leads into the next
-  - Hold `Select` in the playlist viewer and select `More... > Order by Sound`
 - Keep the music going when anything runs out - an album, a saved playlist or a queue - with more
   of the same
   - `Settings > Library > Playlist Engine > Continue Playing`
 - Choose whether Play Similar and Wind Down start with the track you chose
   - `Settings > Library > Playlist Engine > Play Selected First`
+- Order a playlist so each track leads into the next
+  - Hold `Select` in the playlist viewer and select `More... > Order by Sound`
 - See what a track sounds like, in words - its moods, energy, pace, tone, key and more
   - Hold `Select` on the track, select `Show Track Info` and open the `Sound` row
 - See what an album or folder sounds like as a whole
@@ -773,7 +810,8 @@ of settings you've changed, and an explanation of every setting**
 <details>
 <summary>Details</summary>
 
-- Find a setting by name or by what it does
+- Find a setting by name or by what it does, or a screen of settings by its name: "menus" finds
+  `Edit Menus`
   - `Settings > Search` (scroll up from the top of Settings)
 - Hide the settings most people never change
   - `Settings > Settings Mode`: `Standard` or `Everything`
@@ -841,6 +879,8 @@ music**
 <summary>Details</summary>
 
 - Faster decoding with more ARM assembly resulting in less CPU usage - particularly beneficial for the iPod Video
+  - DSD decodes about 3.4 times faster, so DSD64 now plays on the iPod Video
+  - Sound Scan decodes faster, an SACD file in about two thirds of the time
 - Faster equalizer, Reduce Harshness and Bass Enhancement with more ARM
   assembly resulting in less CPU usage - again - particularly beneficial for the iPod Video
 - Art is cached at the sizes the screens use, so lists and carousels stay smooth
@@ -1077,7 +1117,7 @@ The tools are for Windows only. On a Mac or Linux, leave the player to do the wo
 2. **`artcache_pb.exe`** builds the art cache - run it after `database_pb.exe` if you have added
    music. It does what `Update Art Cache` does, and `artcache_pb.exe --rebuild` what
    `Rebuild Art Cache` does.
-3. **`soundscan.exe`** analyses your music for the [Playlist Engine](#playlist-engine), in about
+3. **`soundscan.exe`** analyses your music for the [Playlist Engine](#playlists), in about
    an hour rather than many on the player. Then turn the engine on with
    `Settings > Library > Playlist Engine > Enabled`.
 
@@ -1360,6 +1400,13 @@ layouts and behaviour to support the iAP2 development. Which fact came from wher
   Report 7948 (Elovitz, Johnson, McHugh and Shore, 1976), in John A. Wasser's public-domain
   transcription
   - How the words the dictionary lacks are said
+
+### Search
+
+- The Unihan database by the Unicode Consortium (https://www.unicode.org/charts/unihan.html)
+  - Copyright Unicode, Inc.
+  - Licensed under the Unicode License v3 — [full text](docs/LICENSES)
+  - Each Chinese character's pinyin, by which Search finds names written in them
 
 ### Bluetooth (HiFi Walker H2)
 

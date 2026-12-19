@@ -1203,9 +1203,11 @@ out for `35`. It joins the rest of the chain like any filter, so
 
 It reuses the cover's own pixels, so it costs no second artwork size.
 
-The older way still works: `%Cd([name],-,-,-,-,reflect[,strength])` in a
-viewport of its own directly under the cover's draws the reflection as tall
-as that viewport, at the cover's x. Use `reflect` in `%Cl` for a new theme.
+**Deprecated:** `%Cd([name],-,-,-,-,reflect[,strength])`, in a viewport of
+its own directly under the cover's, draws the reflection as tall as that
+viewport, at the cover's x. Existing themes that use it still draw, but it
+may be removed: move them to `reflect` in `%Cl`, and don't use it in a new
+theme.
 
 ### A turned cover
 
