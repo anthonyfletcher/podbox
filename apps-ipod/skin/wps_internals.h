@@ -603,6 +603,9 @@ const char *get_token_value(struct gui_wps *gwps,
                            struct wps_token *token, int offset,
                            char *buf, int buf_size,
                            int *intval);
+/* On for the length of one %Vp pass: each row's track is looked up once,
+ * however many tags its line reads. */
+void skin_tokens_offset_memo(bool on);
 
 /* Get the id3 fields from the cuesheet */
 /* whole-playlist progress backing %pX (number and bar forms) */

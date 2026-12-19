@@ -2548,6 +2548,7 @@ void skin_render_playlistviewer(struct playlistviewer* viewer,
         max = start_item + nb_lines;
 
     line = SKINOFFSETTOPTR(skin_buffer, viewer->line);
+    skin_tokens_offset_memo(true);
     while (start_item < max)
     {
         linebuf[0] = '\0';
@@ -2589,6 +2590,7 @@ void skin_render_playlistviewer(struct playlistviewer* viewer,
         info.offset++;
         start_item++;
     }
+    skin_tokens_offset_memo(false);
 
     flush_pending_blends(display, skin_viewport, &info);
 }

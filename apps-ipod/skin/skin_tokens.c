@@ -700,6 +700,20 @@ const char *get_id3_token(struct wps_token *token, struct mp3entry *id3,
  * track change. */
 static struct mp3entry offset_id3;
 
+/* While a %Vp pass runs, the offset offset_id3 was last looked up for, and
+ * what that lookup gave: a row's tags all read one offset, so the row costs
+ * one peek and one lookup. 0 is no offset, since offset 0 never peeks. */
+static bool offset_memo_on;
+static int offset_memo;
+static bool offset_memo_found;
+static char *offset_memo_fname;
+
+void skin_tokens_offset_memo(bool on)
+{
+    offset_memo_on = on;
+    offset_memo = 0;
+}
+
 static struct mp3entry* get_mp3entry_from_offset(int offset, char **filename)
 {
     struct mp3entry* pid3 = NULL;
@@ -713,6 +727,12 @@ static struct mp3entry* get_mp3entry_from_offset(int offset, char **filename)
         pid3 = state->id3;
     else if (offset == 1 && state->nid3)
         pid3 = state->nid3;
+    else if (offset_memo_on && offset == offset_memo)
+    {
+        *filename = offset_memo_fname;
+        if (offset_memo_found)
+            pid3 = &offset_id3;
+    }
     else if (audio_status() & AUDIO_STATUS_PLAY)
     {
         struct mp3entry *bufid3 = &offset_id3;
@@ -732,6 +752,12 @@ static struct mp3entry* get_mp3entry_from_offset(int offset, char **filename)
             /* ensure *filename gets the path, audio_peek_track() cleared it */
             fname = playlist_peek(offset, bufid3->path, sizeof(bufid3->path));
             *filename = (char*)fname;
+        }
+        if (offset_memo_on)
+        {
+            offset_memo = offset;
+            offset_memo_found = pid3 != NULL;
+            offset_memo_fname = (char*)fname;
         }
     }
 
