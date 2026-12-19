@@ -95,15 +95,15 @@
 %?tt<%tf MHz|>
 #
 #- ON AIR
-%Vl(AirOn,243,48,8,8,-)%Vf(!ff3b30)
+%Vl(AirOn,243,45,8,8,-)%Vf(!ff3b30)
 %xd(light)
 %Vl(AirOn,256,42,48,18,7)%Vf(!ffffff)
 ON AIR
-%Vl(AirOff,243,48,8,8,-)%Vf(!555555)
+%Vl(AirOff,243,45,8,8,-)%Vf(!555555)
 %xd(light)
 %Vl(AirOff,256,42,48,18,7)%Vf(!707070)
 ON AIR
-%Vl(AirPaused,243,48,8,8,-)%Vf(!555555)
+%Vl(AirPaused,243,45,8,8,-)%Vf(!555555)
 %xd(light)
 %Vl(AirPaused,256,42,48,18,7)%Vf(!ffffff)
 OFF AIR
