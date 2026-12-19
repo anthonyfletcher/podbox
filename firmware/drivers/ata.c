@@ -169,50 +169,40 @@ static inline bool ata_power_off_timed_out(void)
 #include "ata-common.c"
 
 #ifndef ATA_TARGET_POLLING
-/* A wait past a few ticks, or any during a spin-up, sleeps a tick at a time:
- * a thread that only yields keeps the CPU from idling for the whole wait. */
-#define ATA_WAIT_YIELD_TICKS 3
-
-static ICODE_ATTR int wait_for_bsy(void)
+/* Each poll yields and never sleeps: a disk wait that sleeps a tick at a
+ * time hangs the iPod photo's screen within a minute. The waits are not in
+ * IRAM: each poll yields, so they run at the drive's pace, and core IRAM is
+ * kept for code the CPU is the limit of. */
+static int wait_for_bsy(void)
 {
-    long start = current_tick;
-    long timeout = start + HZ*30;
+    long timeout = current_tick + HZ*30;
 
     do
     {
         if (!(ATA_IN8(ATA_STATUS) & STATUS_BSY))
             return 1;
         keep_ata_active();
-        if (ata_state == ATA_SPINUP
-            || TIME_AFTER(current_tick, start + ATA_WAIT_YIELD_TICKS))
-            sleep(1);
-        else
-            yield();
+        yield();
     } while (TIME_BEFORE(current_tick, timeout));
 
     return 0; /* timeout */
 }
 
-static ICODE_ATTR int wait_for_rdy(void)
+static int wait_for_rdy(void)
 {
-    long start, timeout;
+    long timeout;
 
     if (!wait_for_bsy())
         return 0;
 
-    start = current_tick;
-    timeout = start + HZ*10;
+    timeout = current_tick + HZ*10;
 
     do
     {
         if (ATA_IN8(ATA_ALT_STATUS) & STATUS_RDY)
             return 1;
         keep_ata_active();
-        if (ata_state == ATA_SPINUP
-            || TIME_AFTER(current_tick, start + ATA_WAIT_YIELD_TICKS))
-            sleep(1);
-        else
-            yield();
+        yield();
     } while (TIME_BEFORE(current_tick, timeout));
 
     return 0; /* timeout */
@@ -334,7 +324,7 @@ int ata_flush(void)
 #define DRQ_WAIT_TICKS 2
 #define DRQ_BSY_AGAIN  8
 
-static ICODE_ATTR int wait_for_start_of_transfer(void)
+static int wait_for_start_of_transfer(void)
 {
     long timeout = 0;
     bool waiting = false;
