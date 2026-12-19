@@ -252,6 +252,7 @@ static const struct tag_row tag_rows[] = {
 { "database sort artists by",  TAG_LIBRARY,                      "sorting artists most played" },
 { "audiobook sort books by", TAG_ADVANCED|TAG_LIBRARY,           "sorting audiobooks books order author title" },
 { "podcast sort shows by",  TAG_ADVANCED|TAG_LIBRARY,            "sorting podcasts shows newest episode latest" },
+{ "podcast sort episodes by", TAG_ADVANCED|TAG_LIBRARY,          "sorting podcasts episodes oldest newest first order" },
 { "sort ignoring articles",    TAG_LIBRARY,                      "sorting ignore the a an artists albums" },
 { "album show year",           TAG_LIBRARY,                      "albums release date" },
 { "show all tracks row",       TAG_LIBRARY,                      "extra rows hide all tracks list top" },

@@ -917,6 +917,11 @@ each author's books sit together.
 The order of the shows in Podcasts: by name, or the show with the newest
 episode first. Newest goes by when an episode's file arrived on the player.
 
+[podcast sort episodes by]
+The order of a show's episodes in Podcasts: newest at the top, or oldest at
+the top to work through a show from the start. The In Progress, Not Started,
+Finished and All Episodes lists keep their own order.
+
 [sort ignoring articles]
 Sorts artists and albums as if a leading "The", "A" or "An" were not there, so
 The Beatles sits among the Bs. The names still show in full.

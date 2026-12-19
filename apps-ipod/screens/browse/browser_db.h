@@ -45,6 +45,13 @@ enum podcast_sort_shows {
     PODCAST_SHOWS_NEWEST,
 };
 
+/* global_settings.podcast_sort_episodes_by: how a show's own list orders its
+ * episodes. The episode state lists keep theirs. */
+enum podcast_sort_episodes {
+    PODCAST_EPISODES_NEWEST = 0,
+    PODCAST_EPISODES_OLDEST,
+};
+
 /* The parent an album list hangs under, which is what decides its order.
  * The level above is the whole identity, so every menu grouping by the same
  * artist tag shares one slot: Genre, Year and the history lists all land in
@@ -298,6 +305,8 @@ bool browser_db_episodes_have_notes(struct browser_context *c);
 /* Whether the list on screen is tracks newest first, numbered from the end,
  * or tracks whose order numbers nothing, not numbered at all */
 bool browser_db_counts_down(struct browser_context *c);
+/* Whether the list on screen is a show's episodes turned oldest first */
+bool browser_db_oldest_first(struct browser_context *c);
 bool browser_db_unnumbered(struct browser_context *c);
 /* What spoken word the list on screen is of, as tag_virt_spoken answers:
  * 1 books, 2 podcasts, 0 either or neither */

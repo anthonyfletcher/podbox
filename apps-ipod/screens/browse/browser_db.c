@@ -131,6 +131,7 @@ static void position_recall(struct browser_context *c, int count);
 static int loaded_head_rows;
 static bool loaded_years_valid;
 static bool loaded_count_down;
+static bool loaded_oldest_first;
 static bool loaded_unnumbered;
 static bool loaded_podcast_shows;
 static bool loaded_show_unplayed;
@@ -2350,6 +2351,8 @@ static struct tagentry* get_entries(struct browser_context *tc)
 static bool album_years_valid;
 /* The list loaded is of podcast episodes sorted newest first */
 static bool tracks_count_down;
+/* ...or a show's own, turned round by Episodes By */
+static bool tracks_oldest_first;
 /* ...of every show's, in one state or all, whose order numbers nothing */
 static bool tracks_unnumbered;
 
@@ -3406,10 +3409,14 @@ static int retrieve_entries(struct browser_context *c, int offset, bool init)
 
     tracks_count_down = fmt && fmt->sort_inverse && tag == tag_title
                         && csi_spoken_kind() == 2;
+    tracks_oldest_first = tracks_count_down && episodes == 0
+        && global_settings.podcast_sort_episodes_by == PODCAST_EPISODES_OLDEST;
+    if (tracks_oldest_first)
+        tracks_count_down = false;
     tracks_unnumbered = episodes != 0;
     if (fmt)
     {
-        sort_inverse = fmt->sort_inverse;
+        sort_inverse = fmt->sort_inverse && !tracks_oldest_first;
         sort_limit = fmt->limit;
         strip = fmt->strip;
         sort = true;
@@ -5425,6 +5432,7 @@ int browser_db_load(struct browser_context* c)
                 head_rows = loaded_head_rows;
                 album_years_valid = loaded_years_valid;
                 tracks_count_down = loaded_count_down;
+                tracks_oldest_first = loaded_oldest_first;
                 tracks_unnumbered = loaded_unnumbered;
                 podcast_shows = loaded_podcast_shows;
                 show_unplayed = loaded_show_unplayed;
@@ -6743,6 +6751,7 @@ static void remember_loaded(struct browser_context* c)
     loaded_head_rows = head_rows;
     loaded_years_valid = album_years_valid;
     loaded_count_down = tracks_count_down;
+    loaded_oldest_first = tracks_oldest_first;
     loaded_unnumbered = tracks_unnumbered;
     loaded_podcast_shows = podcast_shows;
     loaded_show_unplayed = show_unplayed;
@@ -6776,6 +6785,11 @@ void browser_db_keep_loaded(struct browser_context* c)
 bool browser_db_counts_down(struct browser_context *c)
 {
     return c->currtable != TABLE_ROOT && tracks_count_down;
+}
+
+bool browser_db_oldest_first(struct browser_context *c)
+{
+    return c->currtable != TABLE_ROOT && tracks_oldest_first;
 }
 
 bool browser_db_unnumbered(struct browser_context *c)
@@ -6972,8 +6986,10 @@ bool browser_db_mark_episodes(struct browser_context *c, int id,
             return true;
 
         case BROWSER_DB_MARK_OLDER:
-            /* Below it, the list running newest first */
-            for (i = id + 1; i < c->filesindir; i++)
+            /* Below it newest first, above it oldest first; the rows above
+             * the episodes are not tracks */
+            for (i = tracks_oldest_first ? 0 : id + 1;
+                 i < (tracks_oldest_first ? id : c->filesindir); i++)
             {
                 entry = browser_db_get_entry(c, i);
                 if (entry && entry->newtable == TABLE_PLAYTRACK)
@@ -7013,15 +7029,17 @@ static int play_episodes(struct browser_context *c, const int *ids, int n)
 }
 
 /* Play Unplayed: the show's episodes not finished, oldest first, which is
- * the list read from its end */
+ * the list read from its end unless it runs oldest first already */
 static int play_unplayed(struct browser_context *c)
 {
     static int ids[256];
     int i, n = 0;
+    int first = c->special_entry_count, last = c->filesindir - 1;
 
-    for (i = c->filesindir - 1; i >= c->special_entry_count && n < 256; i--)
+    for (i = first; i <= last && n < 256; i++)
     {
-        struct tagentry *e = browser_db_get_entry(c, i);
+        struct tagentry *e = browser_db_get_entry(c,
+                                 tracks_oldest_first ? i : first + last - i);
 
         if (e && e->newtable == TABLE_PLAYTRACK
             && episode_state(e->idx_id) != EPISODES_FINISHED)

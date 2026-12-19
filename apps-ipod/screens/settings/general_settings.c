@@ -1325,13 +1325,16 @@ MENUITEM_SETTING_W_LABEL(sort_ignore_articles,
 MENUITEM_SETTING_W_LABEL(podcast_sort_shows_by,
                          &global_settings.podcast_sort_shows_by,
                          ID2P(LANG_SORT_SHOWS_BY_SHORT), NULL);
+MENUITEM_SETTING_W_LABEL(podcast_sort_episodes_by,
+                         &global_settings.podcast_sort_episodes_by,
+                         ID2P(LANG_SORT_EPISODES_BY_SHORT), NULL);
 MENUITEM_SETTING_W_LABEL(audiobook_sort_books_by,
                          &global_settings.audiobook_sort_books_by,
                          ID2P(LANG_SORT_AUDIOBOOKS_BY_SHORT), NULL);
 MAKE_MENU(music_sort_menu, ID2P(LANG_SORT_MENU), 0, Icon_NOICON,
           &album_sort_menu, &albums_by_standard, &database_sort_artists_by,
           &audiobook_sort_books_by, &podcast_sort_shows_by,
-          &sort_ignore_articles);
+          &podcast_sort_episodes_by, &sort_ignore_articles);
 MENUITEM_SETTING(album_show_year, &global_settings.album_show_year, NULL);
 MENUITEM_SETTING(show_all_tracks_row, &global_settings.show_all_tracks_row,
                  NULL);

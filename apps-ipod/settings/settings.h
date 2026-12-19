@@ -920,6 +920,8 @@ struct user_settings
     int  database_sort_artists_by;
     /* PODCAST_SHOWS_*: how the Podcasts list orders its shows */
     int  podcast_sort_shows_by;
+    /* PODCAST_EPISODES_*: how a show's list orders its episodes */
+    int  podcast_sort_episodes_by;
     /* BOOKS_SORT_*: how Audiobooks' and Books' lists order their books */
     int  audiobook_sort_books_by;
     int  book_sort_by;

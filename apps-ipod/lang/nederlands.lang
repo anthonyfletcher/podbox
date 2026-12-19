@@ -26359,6 +26359,62 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_SORT_EPISODES_BY
+  desc: in Settings, the order of a podcast show's episodes
+  user: core
+  <source>
+    *: "Sort Episodes By"
+  </source>
+  <dest>
+    *: "Afleveringen sorteren op"
+  </dest>
+  <voice>
+    *: "Afleveringen sorteren op"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SORT_EPISODES_BY_SHORT
+  desc: in Music > Sort: the row for LANG_SORT_EPISODES_BY
+  user: core
+  <source>
+    *: "Episodes By"
+  </source>
+  <dest>
+    *: "Afleveringen op"
+  </dest>
+  <voice>
+    *: "Afleveringen op"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EPISODES_NEWEST_FIRST
+  desc: a choice of Episodes By: the newest episode at the top
+  user: core
+  <source>
+    *: "Newest First"
+  </source>
+  <dest>
+    *: "Nieuwste eerst"
+  </dest>
+  <voice>
+    *: "Nieuwste eerst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EPISODES_OLDEST_FIRST
+  desc: a choice of Episodes By: the oldest episode at the top
+  user: core
+  <source>
+    *: "Oldest First"
+  </source>
+  <dest>
+    *: "Oudste eerst"
+  </dest>
+  <voice>
+    *: "Oudste eerst"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_PODCAST_DELETE_PLAYED
   desc: in a podcast show's context menu: delete the files of its finished episodes
   user: core
