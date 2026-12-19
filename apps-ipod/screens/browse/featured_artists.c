@@ -72,8 +72,11 @@ static int order_ct;
 
 static int compare_guests(const void *a, const void *b)
 {
-    return collate_natcmp(db_featured_name(*(const uint16_t *)a),
-                          db_featured_name(*(const uint16_t *)b));
+    const char *na = db_featured_name(*(const uint16_t *)a);
+    const char *nb = db_featured_name(*(const uint16_t *)b);
+
+    return global_settings.interpret_numbers ? collate_natcmp(na, nb)
+                                             : collate_cmp(na, nb);
 }
 
 static void sort_guests(void)
