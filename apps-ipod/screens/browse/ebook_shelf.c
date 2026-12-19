@@ -114,21 +114,21 @@ static char series_shown[TS_BOOK_SERIES];
 static char search_text[SEARCH_MAX_QUERY + 1];
 static char select_path[MAX_PATH];  /* a book to put the cursor on, or "" */
 
-/* The top level's rows: those with a book to show, in this order */
+/* The top level's rows: those with a book to show, in this order, named by
+ * books_rows[] */
 static const struct
 {
-    int lang_id;
     int kind;                   /* enum book_shelf, or a SHOW_ */
 } top_row[] = {
-    { LANG_DB_SEARCH,               SHOW_SEARCH },
-    { LANG_BOOK_SHELF_ROW_FINISHED, BOOK_SHELF_FINISHED },
-    { LANG_BOOK_SHELF_ROW_PROGRESS, BOOK_SHELF_IN_PROGRESS },
-    { LANG_BOOK_SHELF_ROW_NEW,      BOOK_SHELF_NOT_STARTED },
-    { LANG_BY_TITLE,                SHOW_TITLES },
-    { LANG_BY_AUTHOR,               SHOW_AUTHORS },
-    { LANG_BY_SUBJECT,              SHOW_SUBJECTS },
-    { LANG_BY_SERIES,               SHOW_SERIES_ALL },
-    { LANG_READING_STATS,           SHOW_STATS },
+    { SHOW_SEARCH },
+    { BOOK_SHELF_FINISHED },
+    { BOOK_SHELF_IN_PROGRESS },
+    { BOOK_SHELF_NOT_STARTED },
+    { SHOW_TITLES },
+    { SHOW_AUTHORS },
+    { SHOW_SUBJECTS },
+    { SHOW_SERIES_ALL },
+    { SHOW_STATS },
 };
 static int top_kinds[ARRAYLEN(top_row)];
 static int top_ct;
@@ -520,7 +520,7 @@ static const char *get_name(int n, void *data, char *buffer, size_t len)
     if (showing == SHOW_SUBJECTS || showing == SHOW_SERIES_ALL)
         return names + rows[n];
     if (b < 0)
-        return str(top_row[top_kinds[n]].lang_id);
+        return str(books_rows[top_kinds[n]].lang_id);
     return names + books[b].title;  /* how far through is %Lr's, for a gauge */
 }
 

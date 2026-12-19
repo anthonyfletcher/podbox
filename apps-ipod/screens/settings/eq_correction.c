@@ -450,7 +450,8 @@ static bool kept_sound(const struct kept_fit *f)
             || f->fk[e] < 0 || f->fk[e] > EQ_NUM_BANDS)
             return false;
     return f->job.n >= 0 && f->job.n <= EQ_DSP_SLOTS && f->job.nv >= 0
-        && f->job.nv <= f->job.n && f->count <= EQ_NUM_BANDS
+        && f->job.nv <= f->job.n && f->job.nv <= VSPEAKERS_PEAKS
+        && f->count <= EQ_NUM_BANDS
         && f->count >= EQ_FIT_NONE;
 }
 

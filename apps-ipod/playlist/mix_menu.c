@@ -62,7 +62,7 @@ static void save(const char *name, int (*build)(void *data, uint64_t *keys),
 {
     static uint64_t keys[SOUND_MIX_MAX];
     static char dir[MAX_PATH], file[MAX_PATH], path[MAX_PATH], base[64];
-    struct tagcache_search tcs;
+    static struct tagcache_search tcs;
     int n, i, fd, written = 0;
 
     splash(0, ID2P(LANG_WAIT));
@@ -117,12 +117,12 @@ static void save(const char *name, int (*build)(void *data, uint64_t *keys),
 bool mix_menu(const char *name, int kind, uint32_t id, int vary,
               int (*build)(void *data, uint64_t *keys), void *data)
 {
-    return mix_menu_rows(name, kind, id, vary, build, data, false, NULL);
+    return mix_menu_rows(name, kind, id, vary, build, data, NULL);
 }
 
 bool mix_menu_rows(const char *name, int kind, uint32_t id, int vary,
                    int (*build)(void *data, uint64_t *keys), void *data,
-                   bool may_hide, int *chosen)
+                   int *chosen)
 {
     struct simplelist_info info;
     int n_rows = 0, on = -1, add = -1;
@@ -132,8 +132,7 @@ bool mix_menu_rows(const char *name, int kind, uint32_t id, int vary,
     {
         *chosen = 0;
         rows[n_rows++] = ROW_MOVE;
-        if (may_hide)
-            rows[n_rows++] = ROW_HIDE;
+        rows[n_rows++] = ROW_HIDE;
     }
 
     if (kind >= 0 && stations_offered())

@@ -513,6 +513,8 @@ enum codec_status codec_run(void)
     int64_t pkt_end = -1;
     int64_t room = -1;      /* what the last page has left, -1 for no end */
     bool decoded = false;       /* a packet was */
+    /* samples per channel the last packet decoded to, 120 ms before one */
+    int last_samples = MAX_FRAME_SIZE / 2;
 
     ogg_malloc_init();
 
@@ -654,12 +656,18 @@ enum codec_status codec_run(void)
                     }
                     skip = header->preskip;
 
-                    st = opus_decoder_create(sample_rate, header->channels, &ret);
-                    if (ret != OPUS_OK) {
-                        LOGF("opus_decoder_create failed %d", ret);
-                        goto done;
-                    }
-                    LOGF("Decoder inited");
+                    /* a seek to the start parses this same header again,
+                       and keeps the decoder it made */
+                    if (st == NULL) {
+                        st = opus_decoder_create(sample_rate, header->channels,
+                                                 &ret);
+                        if (ret != OPUS_OK) {
+                            LOGF("opus_decoder_create failed %d", ret);
+                            goto done;
+                        }
+                        LOGF("Decoder inited");
+                    } else
+                        opus_decoder_ctl(st, OPUS_RESET_STATE);
 
                     codec_set_replaygain(ci->id3);
 
@@ -703,14 +711,16 @@ enum codec_status codec_run(void)
 
                     /* Decode audio packets, into the room output has for
                        each channel: a lost (zero-length) packet is
-                       concealed for all of it */
+                       concealed for as long as the packet before it */
                     ret = opus_decode(st, op.packet, op.bytes, output,
-                                      MAX_FRAME_SIZE / header->channels, 0);
+                            op.bytes ? MAX_FRAME_SIZE / header->channels
+                                     : last_samples, 0);
                     if (ret < 0) {
                         LOGF("opus_decode failed %d", ret);
                         goto done;
                     }
                     decoded = true;
+                    last_samples = ret;
 
                     /* the last page: no further than its granule position */
                     if (room >= 0) {

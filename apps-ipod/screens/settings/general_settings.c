@@ -24,7 +24,6 @@
 #include "exported_settings.h"
 #include "screens/browse/browser.h"
 #include "screens/browse/browser_db.h"
-#include "screens/music_menu_config.h"
 #include "usb.h"
 #ifdef IPOD_ACCESSORY_PROTOCOL
 #include "iap.h"                 /* iap_accessory_present */
@@ -1342,9 +1341,10 @@ MENUITEM_SETTING(show_shuffle_albums_row,
 MAKE_MENU(extra_rows_menu, ID2P(LANG_EXTRA_ROWS), 0, Icon_NOICON,
           &show_all_tracks_row, &show_random_row, &show_shuffle_albums_row);
 
-MENUITEM_FUNCTION(music_menu_config_item, MENU_FUNC_CHECK_RETVAL,
-                  ID2P(LANG_MUSIC_MENU_SETTINGS),
-                  music_menu_config, NULL, Icon_NOICON);
+MENUITEM_FUNCTION_W_PARAM(music_menu_config_item, MENU_FUNC_CHECK_RETVAL,
+                          ID2P(LANG_MUSIC_MENU_SETTINGS),
+                          browser_db_layout_editor, (void *)0, NULL,
+                          Icon_NOICON);
 MENUITEM_SETTING(featured_artists, &global_settings.featured_artists, NULL);
 MENUITEM_SETTING(split_album_artists, &global_settings.split_album_artists,
                  NULL);

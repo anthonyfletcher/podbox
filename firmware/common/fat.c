@@ -1630,14 +1630,18 @@ static long find_write_cluster(struct bpb *fat_bpb, long oldcluster)
 }
 
 /* the new end first: a dirty FAT sector evicted between the two then leaves
-   a cluster taken, never a link to a free one */
-static void link_write_cluster(struct bpb *fat_bpb, long oldcluster,
-                               long cluster)
+   a cluster taken, never a link to a free one. Below zero when either FAT
+   write fails: the cluster is then not to be used. */
+static int link_write_cluster(struct bpb *fat_bpb, long oldcluster,
+                              long cluster)
 {
-    update_fat_entry(fat_bpb, cluster, FAT_EOF_MARK);
+    if (update_fat_entry(fat_bpb, cluster, FAT_EOF_MARK) < 0)
+        return -1;
 
-    if (oldcluster)
-        update_fat_entry(fat_bpb, oldcluster, cluster);
+    if (oldcluster && update_fat_entry(fat_bpb, oldcluster, cluster) < 0)
+        return -2;
+
+    return 0;
 }
 
 static long next_write_cluster(struct bpb *fat_bpb, long oldcluster)
@@ -1656,8 +1660,8 @@ static long next_write_cluster(struct bpb *fat_bpb, long oldcluster)
         dc_lock_cache();
 
         cluster = find_write_cluster(fat_bpb, oldcluster);
-        if (cluster)
-            link_write_cluster(fat_bpb, oldcluster, cluster);
+        if (cluster && link_write_cluster(fat_bpb, oldcluster, cluster) < 0)
+            cluster = 0;
 
         dc_unlock_cache();
     }
@@ -1719,7 +1723,11 @@ static int fat_extend_dir(struct bpb *fat_bpb, struct fat_filestr *dirstr)
        writes the FAT, and a cut then would leave old data read as entries.
        Callers hold the writer lock, so no write takes the cluster first. */
     if (add)
-        link_write_cluster(fat_bpb, cluster, newcluster);
+    {
+        rc = link_write_cluster(fat_bpb, cluster, newcluster);
+        if (rc < 0)
+            FAT_ERROR(rc * 10 - 3);
+    }
 
     if (!dirstr->fatfilep->firstcluster)
         dirstr->fatfilep->firstcluster = newcluster;
@@ -2011,11 +2019,11 @@ static int free_direntries(struct bpb *fat_bpb, struct fat_file *file,
 /* Readies the count entries from first for a new run, before any entry is
    written: each must be free. By the FAT spec the entries from the folder's
    end mark (0x00) on, at end (-1: none found), are free and no reader shows
-   them, but a cut may have left live ones there: another system's, or ours
-   before write_longname() kept a run's sectors in order. Those the run takes,
-   and the entry after it, which becomes the end mark, are cleared and
-   committed first, so that once the run replaces the end mark, even cut
-   between its sectors, no hidden entry shows after it. */
+   them, but a cut may have left live ones there, from any writer that puts
+   a run's sectors out of order (write_longname() keeps them in order). Those
+   the run takes, and the entry after it, which becomes the end mark, are
+   cleared and committed first, so that once the run replaces the end mark,
+   even cut between its sectors, no hidden entry shows after it. */
 static int ready_run(struct bpb *fat_bpb, struct fat_filestr *dirstr,
                      int first, int count, int end)
 {

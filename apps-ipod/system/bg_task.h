@@ -146,6 +146,13 @@ void bg_task_init(struct bg_task *task);
 /* Start the thread every task shares. Once, after every bg_task_init(). */
 void bg_task_start(void);
 
+/* Event ids in this range are short work someone is waiting on: a ranked
+ * task's pass stands down for one, as it would for a task that outranks it,
+ * and is taken up again once it is handled, without counting a failure. Any
+ * other id waits for the pass to end. */
+#define BG_EVENT_PROMPT      0x100
+#define BG_EVENT_PROMPT_LAST 0x1ff
+
 /* Queue an event for the task's handle_event(), to run on the thread. One
  * that arrives during a USB session is thrown away unhandled. */
 void bg_task_post(struct bg_task *task, long id);
@@ -163,9 +170,10 @@ size_t bg_task_reserve_bytes(void);
  * stale, as the other's own tick would have. */
 bool bg_task_preempted(const struct bg_task *task);
 
-/* Whether a pass should stop where it stands: preempted, a USB host arriving,
- * or a shutdown. A pass checks this as it goes and, if set, returns
- * BG_INTERRUPTED -- it will be retried later. */
+/* Whether a pass should stop where it stands: preempted, a prompt event
+ * waiting (ranked tasks only), a USB host arriving, or a shutdown. A pass
+ * checks this as it goes and, if set, returns BG_INTERRUPTED -- it will be
+ * retried later. */
 bool bg_task_should_stop(const struct bg_task *task);
 
 /* Stop every background pass and wait, up to `timeout` ticks, for the one

@@ -42,6 +42,7 @@
 #include "audio/codec_cop.h"
 #include "system/debug_log.h"
 #include "settings/settings.h"
+#include "playlist/playlist.h"
 
 /* Define LOGF_ENABLE to enable logf output in this file */
 /*#define LOGF_ENABLE*/
@@ -422,7 +423,7 @@ static long codec_get_command_callback(intptr_t *param)
 
 static bool codec_loop_track_callback(void)
 {
-    return global_settings.repeat_mode == REPEAT_ONE;
+    return playlist_repeat_mode() == REPEAT_ONE;
 }
 
 void codec_strip_filesize_callback(off_t size)

@@ -43,7 +43,8 @@
 #define ROW_GAP         DIALOG_PX_Y(2)
 #define MIN_ROWS        3
 #define LABEL_PAD       4                /* dialog_draw_button_ex()'s inset */
-#define MARK            DIALOG_PX_X(6)   /* the dot on the choice it opened at */
+/* The dot on the choice it opened at */
+#define MARK            DIALOG_PX_X(6)
 #define BAR_W           MAX(DIALOG_PX_X(3), 2)
 #define BAR_GAP         DIALOG_PX_X(4)
 
@@ -130,9 +131,9 @@ static void redraw_beneath(struct card *c)
 }
 
 /* The status bar was drawn whole -- waking the backlight does it, and the
- * theme coming on as the card opens -- and took the list with it. The list redraws itself on this event
- * only while it is the one reading the buttons, so it is drawn here, and the
- * card over it. */
+ * theme coming on as the card opens -- and took the list with it. The list
+ * redraws itself on this event only while it is the one reading the buttons,
+ * so it is drawn here, and the card over it. */
 static void ui_update(unsigned short id, void *event_data, void *user_data)
 {
     struct card *c = user_data;
@@ -477,9 +478,10 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
         .draw      = card_draw,
         .on_action = card_on_action,
     };
-    struct card c;
-    struct dialog d;
-    struct dialog_style style;
+    /* Static, off the UI stack: one card is open at a time, and nothing it
+     * runs opens another */
+    static struct card c;
+    static struct dialog d;
     int res;
 
     if (count <= 0)
@@ -504,16 +506,14 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
     c.usb = false;
     c.beneath = list_on_screen();
 
-    /* Rows as the search sheet's: borderless and in the box's own fill, so
-     * only the selected choice is a shape */
-    style = *dialog_get_default_style();
-    style.button_border_width = 0;
-    style.button_bg = DIALOG_COLOR_INHERIT;
-    style.button_fg = DIALOG_COLOR_INHERIT;
-
     speak(&c);
 
-    dialog_init(&d, CONTEXT_LIST, title, &style, &cb, &c);
+    dialog_init(&d, CONTEXT_LIST, title, NULL, &cb, &c);
+    /* Rows as the search sheet's: borderless and in the box's own fill, so
+     * only the selected choice is a shape */
+    d.style.button_border_width = 0;
+    d.style.button_bg = DIALOG_COLOR_INHERIT;
+    d.style.button_fg = DIALOG_COLOR_INHERIT;
     d.redraws_beneath = c.beneath != NULL;
     if (c.beneath)
         add_event_ex(GUI_EVENT_NEED_UI_UPDATE, false, ui_update, &c);
@@ -524,7 +524,13 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
         /* The list takes back all the card covered, shadow included, and
          * the panel has it in one frame; beside the list, the screen kept */
         if (c.over_screen)
+        {
             transition_put_back(0, 0, LCD_WIDTH, LCD_HEIGHT);
+            /* The copy is the screen as the card opened: the status bar
+             * draws whole at its next update, over anything since */
+            skin_request_full_update(CUSTOM_STATUSBAR);
+            sb_skin_force_next_update();
+        }
         draw_list(&c);
         FOR_NB_SCREENS(i)
             screens[i].update();

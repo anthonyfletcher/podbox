@@ -222,6 +222,13 @@ bool bg_task_preempted(const struct bg_task *task)
     return false;
 }
 
+/* Whether short work someone is waiting on is queued behind the pass */
+static bool bg_prompt_waiting(void)
+{
+    return queue_peek_ex(&bg_queue, NULL, 0,
+                         QPEEK_FILTER2(BG_EVENT_PROMPT, BG_EVENT_PROMPT_LAST));
+}
+
 /* The event is peeked, never taken. The queue is in the broadcast list, so the
  * storage handover counts an acknowledgement from it and hands the host the
  * disk only once every count is in -- and the thread loop is what sends it. A
@@ -240,6 +247,10 @@ bool bg_task_should_stop(const struct bg_task *task)
     };
 
     if (bg_halted || bg_task_preempted(task))
+        return true;
+
+    /* Only a pass: a fit run from an event is not taken up again */
+    if (task->rank > 0 && bg_prompt_waiting())
         return true;
 
     /* Trap: the queue alone is too late for a host. Nothing arrives on it
@@ -434,6 +445,10 @@ static void bg_task_tick(struct bg_task *task)
         return;
     }
 
+    /* Stood down for a prompt event: taken up again once it is handled */
+    if (bg_prompt_waiting())
+        return;
+
     /* Keep announcing the intent while the failure might still be someone
      * else's doing -- the likeliest reason a pass fails outright is that it
      * wanted memory a lower-ranked task has pinned, and that task only lets go
@@ -492,9 +507,11 @@ static void bg_thread(void)
                 if (usb_session_checks_pending())
                     break;
                 bg_working = true;
-                for (i = 0; i < bg_tasks_count && !bg_halted; i++)
+                for (i = 0; i < bg_tasks_count && !bg_halted
+                            && !bg_prompt_waiting(); i++)
                     bg_task_tick(bg_tasks[i]);
-                for (i = 0; i < bg_steps_count && !bg_halted; i++)
+                for (i = 0; i < bg_steps_count && !bg_halted
+                            && !bg_prompt_waiting(); i++)
                     bg_steps[i]->tick();
                 bg_working = false;
                 break;

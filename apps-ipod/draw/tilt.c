@@ -18,7 +18,7 @@
  * source column it shows and the height it is drawn at, then filled
  * bilinearly, top to bottom, cover then reflection. The opacity is the
  * pixel's coverage of the cover's outline, so the sloping edges are smooth,
- * ordered-dithered down to the mask's 16 levels.
+ * ordered-dithered down to the mask's 16 levels, or to two on the 4G.
  *
  * Everything is Q16 fixed point: pixel positions, the projection and the
  * source coordinates. */
@@ -126,6 +126,9 @@ void tilt_render(const fb_data *src, int stride, int sw, int sh, int size,
     unsigned char *mask = (unsigned char *)(buf + w * h);
     struct shape t;
 
+    /* The pixels the mask leaves clear are black, not stale: the 4G's
+     * grey_art() diffuses across the whole box */
+    memset(buf, 0, (size_t)w * h * sizeof(fb_data));
     memset(mask, 0xff, (size_t)mstride * h);
     if (sw <= 0 || sh <= 0)
         return;
@@ -202,8 +205,17 @@ void tilt_render(const fb_data *src, int stride, int sw, int sh, int size,
 
             /* Opacity in sixteenths of a mask level, 240 being opaque */
             const int o = (int)(((int64_t)MIN(a, ONE) * ccov * 240) >> 24);
+#ifdef HAVE_LCD_SHADOW_GREY
+            /* A grey panel snaps a blend to the nearer of its two colours,
+             * so a translucent edge or fade would vanish: each pixel is
+             * opaque or clear, as draw_reflection() makes them, and the
+             * ordered dither decides how many are opaque */
+            const int level = o * 16 / 15 > bayer[y & 3][xd & 3] * 16 + 8
+                              ? 15 : 0;
+#else
             const int level = MIN(15, (o >> 4)
                                       + ((o & 15) > bayer[y & 3][xd & 3]));
+#endif
             unsigned char *m = &mask[y * mstride + (xd >> 1)];
 
             buf[y * w + xd] = px;

@@ -59,11 +59,10 @@ void layout_unbind(struct menu_layout *l);
 bool layout_is_default(const struct menu_layout *l);
 
 bool layout_hidden(const struct menu_layout *l, int row);
+/* Refuses to hide a LAYOUT_KEEP row, or the last row shown */
 void layout_set_hidden(const struct menu_layout *l, int row, bool hidden);
 /* The row at a position, counting hidden rows */
 int layout_row_at(const struct menu_layout *l, int position);
-/* Moves the row at 'from' to 'to', positions counting hidden rows */
-void layout_move(const struct menu_layout *l, int from, int to);
 
 /* config.cfg: an ordered list, "key, !key, ...". Unknown keys are ignored;
  * a row the line leaves out keeps its default visibility and goes after the
@@ -81,9 +80,9 @@ int layout_editor(const struct menu_layout *l, const char *title,
                   bool (*row_offered)(int row));
 
 /* Hold Select on a layout's row where the menu is shown: Move (if the menu
- * moves) and Hide (unless the row must stay), then 'more_lang' if it is not
- * -1 -- the row's own choice, such as Explain. Hide is saved at once; Move
- * starts a carry from list position 'pos'. */
+ * moves) and Hide (unless the row must stay or is the last shown), then
+ * 'more_lang' if it is not -1 -- the row's own choice, such as Explain. Hide
+ * is saved at once; Move starts a carry from list position 'pos'. */
 enum { LAYOUT_HOLD_NONE, LAYOUT_HOLD_HIDDEN, LAYOUT_HOLD_MOVE,
        LAYOUT_HOLD_MORE, LAYOUT_HOLD_USB };
 struct gui_synclist;
@@ -93,8 +92,7 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
                 struct gui_synclist *lists, int more_lang);
 /* A carry of row 'row', at list position 'pos', started from a hold menu of
  * the list's own */
-void layout_carry_begin(const struct menu_layout *l, int row, int pos,
-                        struct gui_synclist *lists);
+void layout_carry_begin(const struct menu_layout *l, int row, int pos);
 
 /* The layout of a static menu (MAKE_MENU) whose rows are laid out by one --
  * row i being its submenus[i] -- or NULL */

@@ -60,6 +60,7 @@
 #include "core_alloc.h"
 
 #include "playlist/playlist.h"
+#include "playlist/stations.h"
 #include "audio/playback.h"
 #include "audio.h"
 #include "settings.h"
@@ -1345,8 +1346,8 @@ static void apply_shuffle(bool shuffle)
 
     global_settings.playlist_shuffle = shuffle;
     /* A loaded playlist is saved in its play order, so it is reordered
-     * even while stopped */
-    if (playlist_amount() > 0)
+     * even while stopped. A radio station keeps its own. */
+    if (playlist_amount() > 0 && stations_playing() < 0)
     {
         if (shuffle)
             playlist_randomise(NULL, current_tick, true);
@@ -2308,7 +2309,7 @@ void iap_shuffle_state(const bool state)
     {
         global_settings.playlist_shuffle = 1;
         settings_save();
-        if (audio_status() & AUDIO_STATUS_PLAY)
+        if ((audio_status() & AUDIO_STATUS_PLAY) && stations_playing() < 0)
             playlist_randomise(NULL, current_tick, true);
     }
     /* Set shuffle to disabled */
@@ -2316,7 +2317,7 @@ void iap_shuffle_state(const bool state)
     {
         global_settings.playlist_shuffle = 0;
         settings_save();
-        if (audio_status() & AUDIO_STATUS_PLAY)
+        if ((audio_status() & AUDIO_STATUS_PLAY) && stations_playing() < 0)
             playlist_sort(NULL, true);
     }
 }

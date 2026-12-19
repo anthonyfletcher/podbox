@@ -130,6 +130,7 @@
 #include "panic.h"
 #include "crc32.h"
 #include "database/path_key.h"
+#include "playlist/stations.h"
 #include "widgets/yesno.h"
 #include "dir.h"
 #ifdef HAVE_HOTSWAP_STORAGE_AS_MAIN
@@ -535,6 +536,8 @@ static void empty_playlist_unlocked(struct playlist_info* playlist, bool resume)
 
     playlist->utf8 = true;
     playlist->control_created = false;
+    playlist->load_cut_short = false;
+    playlist->load_had_comments = false;
     playlist->flags = 0;
     playlist->created_tick = current_tick;
 
@@ -812,10 +815,13 @@ static int add_indices_to_playlist(struct playlist_info* playlist,
             {
                 store_index = false;
 
-                if(*p != '#')
+                if(*p == '#')
+                    playlist->load_had_comments = true;
+                else
                 {
                     if ( playlist->amount >= playlist->max_playlist_size ) {
                         notify_buffer_full();
+                        playlist->load_cut_short = true;
                         result = -1;
                         goto exit;
                     }
@@ -1817,6 +1823,11 @@ static int calculate_step_count(const struct playlist_info *playlist, int steps)
     return steps;
 }
 
+int playlist_repeat_mode(void)
+{
+    return stations_playing() >= 0 ? REPEAT_OFF : global_settings.repeat_mode;
+}
+
 /*
  * returns the index of the track that is "steps" away from current playing
  * track.
@@ -1831,7 +1842,7 @@ static int get_next_index(const struct playlist_info* playlist, int steps,
         return -1;
 
     if (repeat_mode == -1)
-        repeat_mode = global_settings.repeat_mode;
+        repeat_mode = playlist_repeat_mode();
 
     if (repeat_mode == REPEAT_SHUFFLE && playlist->amount <= 1)
     {
@@ -2333,7 +2344,7 @@ bool playlist_check(int steps)
 
     int index = get_next_index(playlist, steps, -1);
 
-    if (index < 0 && steps >= 0 && global_settings.repeat_mode == REPEAT_SHUFFLE)
+    if (index < 0 && steps >= 0 && playlist_repeat_mode() == REPEAT_SHUFFLE)
         index = get_next_index(playlist, steps, REPEAT_ALL);
 
     return (index >= 0);
@@ -3369,7 +3380,7 @@ int playlist_next(int steps)
     playlist_write_lock(playlist);
 
     int index;
-    int repeat_mode = global_settings.repeat_mode;
+    int repeat_mode = playlist_repeat_mode();
     if (repeat_mode == REPEAT_ONE)
     {
         if (is_manual_skip())
@@ -4578,6 +4589,7 @@ int playlist_save(struct playlist_info* playlist, char *filename)
     ssize_t pathlen;
     int rc = 0;
     bool reload_tracks = false;
+    bool failed = false;
 
     if (!playlist)
         playlist = &current_playlist;
@@ -4620,6 +4632,21 @@ int playlist_save(struct playlist_info* playlist, char *filename)
             }
 
     rc = pl_save_playlist(playlist, save_path, tmpbuf, sizeof(tmpbuf));
+    if (rc < 0 && playlist != &current_playlist)
+    {
+        /* A failed save can leave the indices pointing into the file it did
+         * not write, so the list is read again from its own file, which is
+         * untouched: the unsaved changes are lost, never the file. */
+        char *file;
+
+        strmemccpy(save_path, playlist->filename, sizeof(save_path));
+        file = strrchr(save_path, '/');
+        *file++ = '\0';
+        new_playlist_unlocked(playlist, save_path, file);
+        add_indices_to_playlist(playlist, tmpbuf, sizeof(tmpbuf));
+        failed = true;
+        goto error;
+    }
     if (rc < 0)
     {
         /* TODO: If we fail here, we just need to reparse the old playlist file */
@@ -4656,5 +4683,7 @@ error:
     if (reload_tracks && playlist->started &&
         (audio_status() & AUDIO_STATUS_PLAY))
         audio_flush_and_reload_tracks();
+    if (failed)
+        splash(HZ*2, ID2P(LANG_PLAYLIST_ACCESS_ERROR));
     return rc;
 }

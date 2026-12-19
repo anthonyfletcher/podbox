@@ -20,4 +20,9 @@ extern const char pinyin_syllables[][7];
  * with none */
 extern const uint16_t pinyin_of[PINYIN_LAST - PINYIN_FIRST + 1];
 
+/* The characters with a second reading, in order: each its offset from
+ * PINYIN_FIRST and that reading's index into pinyin_syllables */
+extern const uint16_t pinyin_second[][2];
+extern const int pinyin_second_count;
+
 #endif /* _TEXT_PINYIN_H_ */

@@ -63,6 +63,7 @@
 #include "skin/statusbar.h"
 #include "screens/context_menu.h"
 #include "playlist/playlist.h"
+#include "playlist/stations.h"
 #include "screens/browse/browser.h"
 #include "screens/browse/browser_disk.h"     /* playlists layout */
 #include "screens/browse/ebook_shelf.h"      /* books layout */
@@ -909,7 +910,9 @@ static void debug_log_callback(bool on)
 static void shuffle_playlist_callback(bool shuffle)
 {
     struct playlist_info *playlist = playlist_get_current();
-    if (playlist->started)
+    /* A radio station keeps its own order: the setting waits for the next
+     * playlist */
+    if (playlist->started && stations_playing() < 0)
     {
         if ((audio_status() & AUDIO_STATUS_PLAY) == AUDIO_STATUS_PLAY)
         {
@@ -2562,9 +2565,9 @@ const struct settings_list settings[] = {
                   ID2P(LANG_ARTIST_PLUS_YEAR),
                   ID2P(LANG_ARTIST_PLUS_YEAR_DESC)),
     /* Which Music menu rows are turned off, and the row set that was chosen
-     * against. Never shown as settings themselves -- the screen in
-     * screens/music_menu_config.c is the UI -- so the lang ids here are only
-     * there because the table wants one. */
+     * against, in a config.cfg with no "music menu layout" line: read once
+     * into that layout, then cleared. Never shown as settings themselves, so
+     * the lang ids here are only there because the table wants one. */
     INT_SETTING(F_BANFROMQS, music_menu_hidden, LANG_MUSIC_BROWSER, 0,
                 "music menu hidden", UNIT_INT, 0, 0x7fffffff, 1,
                 NULL, NULL, NULL),
@@ -3005,8 +3008,8 @@ const struct settings_list settings[] = {
                    &tree_hotkey_default, "hotkey tree",
                    wps_context_menu_load_from_cfg, wps_context_menu_write_to_cfg,
                    wps_context_menu_is_changed, wps_context_menu_set_default),
-    /* Rows hidden from each kind of context menu, a bit per row, saved by the
-     * rows' names. Never shown as settings themselves -- Appearance > Menus >
+    /* Each kind of context menu's layout: which rows are hidden, saved by the
+     * rows' keys. Never shown as settings themselves -- Appearance > Menus >
      * Context Menus is the UI -- so the lang ids here are only there because
      * the table wants one. */
 #define CONTEXT_HIDDEN_SETTING(kind, name)                                    \

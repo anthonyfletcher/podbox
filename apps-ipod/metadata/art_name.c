@@ -38,8 +38,6 @@ static void add(struct name_hash *nh, unsigned int c)
 /* One character of a name into the hash: kept, folded or dropped */
 static void add_char(struct name_hash *nh, unsigned int c)
 {
-    static const char * const pairs = "AaeOoeSssTthIij";
-
     if (c >= 0xFF01 && c <= 0xFF5E)
         c -= 0xFEE0;                        /* fullwidth ASCII */
     if (c < 0x80)
@@ -64,19 +62,11 @@ static void add_char(struct name_hash *nh, unsigned int c)
         return;
     if (c < 0x180)
     {
-        char f = collate_latin_fold(c);
-        const char *p;
+        char s[2];
+        int n = collate_latin_spell(c, s);
 
-        if (f == '-')
-            return;
-        if (f >= 'a')
-        {
-            add(nh, f);
-            return;
-        }
-        p = strchr(pairs, f);
-        add(nh, p[1]);
-        add(nh, p[2]);
+        for (int i = 0; i < n; i++)
+            add(nh, s[i]);
         return;
     }
     add(nh, c);

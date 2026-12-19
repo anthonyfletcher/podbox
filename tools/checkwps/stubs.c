@@ -41,6 +41,7 @@
 #include "system/debug_log.h"
 #include "settings/settings.h"
 #include "settings/settings_list.h"
+#include "settings/menu_layout.h"
 #include "draw/screen_access.h"
 #include "draw/viewport.h"
 #include "draw/icon.h"
@@ -357,6 +358,11 @@ void dsp_valve_set_preset(int preset) { (void)preset; }
 void dsp_valve_set_sag(int sag) { (void)sag; }
 void valve_set_drive(int mode) { (void)mode; }
 void hearing_correction_set(int strength) { (void)strength; }
+void hearing_afr_set(int value) { (void)value; }
+void hearing_channels_set(int value) { (void)value; }
+void hearing_pbe_set(int value) { (void)value; }
+void hearing_surround_set(int value) { (void)value; }
+void hearing_valve_set(int value) { (void)value; }
 void dsp_room_set_preset(int preset) { (void)preset; }
 void dsp_room_set_level(int percent) { (void)percent; }
 void dsp_room_set_reflections(int choice) { (void)choice; }
@@ -392,6 +398,28 @@ void iap_identity_set(int choice) { (void)choice; }
 void iap_on_repeat_state(int state) { (void)state; }
 void iap_on_shuffle_state(bool state) { (void)state; }
 #endif
+/* The menu layouts' CUSTOM_SETTING handlers, which only settings.c calls.
+ * LAYOUT_CFG_DECLARE keeps each stub's signature that of the real one. */
+#define CHECKWPS_LAYOUT_STUBS(prefix)                                       \
+    LAYOUT_CFG_DECLARE(prefix);                                             \
+    void prefix##_load_from_cfg(void *setting, char *value)                 \
+    { (void)setting; (void)value; }                                         \
+    char *prefix##_write_to_cfg(void *setting, char *buf, int buf_len)      \
+    { (void)setting; (void)buf_len; return buf; }                           \
+    bool prefix##_is_changed(void *setting, void *defaultval)               \
+    { (void)setting; (void)defaultval; return false; }                      \
+    void prefix##_set_default(void *setting, void *defaultval)              \
+    { (void)setting; (void)defaultval; }
+
+CHECKWPS_LAYOUT_STUBS(music_layout)
+CHECKWPS_LAYOUT_STUBS(audiobooks_layout)
+CHECKWPS_LAYOUT_STUBS(podcasts_layout)
+CHECKWPS_LAYOUT_STUBS(books_layout)
+CHECKWPS_LAYOUT_STUBS(playlists_layout)
+CHECKWPS_LAYOUT_STUBS(journeys_layout)
+CHECKWPS_LAYOUT_STUBS(moods_layout)
+CHECKWPS_LAYOUT_STUBS(system_layout)
+
 void lcd_bidir_scroll(int threshold) { (void)threshold; }
 void lcd_scroll_delay(int ms) { (void)ms; }
 void lcd_scroll_speed(int speed) { (void)speed; }
@@ -438,6 +466,9 @@ int playlist_sort(struct playlist_info *playlist, bool start_current)
 {
     (void)playlist; (void)start_current; return 0;
 }
+
+/* Shuffle's callback: no station plays */
+int stations_playing(void) { return -1; }
 
 void reload_directory(void) { }
 void replaygain_update(void) { }

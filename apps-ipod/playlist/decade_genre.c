@@ -551,11 +551,12 @@ static bool path_of(struct tagcache_search *tcs, uint64_t key, char *path,
            && tagcache_retrieve(tcs, idx_id, tag_filename, path, size);
 }
 
+/* UI thread, never re-entered: its buffers are static, off the main stack */
 static bool start(const uint64_t *keys, int n)
 {
     struct playlist_insert_context context;
-    struct tagcache_search tcs;
-    char path[MAX_PATH];
+    static struct tagcache_search tcs;
+    static char path[MAX_PATH];
     int i, added = 0;
 
     if (!tagcache_search(&tcs, tag_filename))
@@ -649,12 +650,8 @@ static bool play(int kind, int which)
 static const char *get_name(int n, void *data, char *buffer, size_t size)
 {
     int kind = (intptr_t)data;
-    int which = offer[kind][n];
 
-    if (kind == DECADE_GENRE_DECADES)
-        snprintf(buffer, size, str(LANG_DECADE_NAME),
-                 DG_FIRST_YEAR + 10 * which);
-    else if (!genre_name(which, buffer, size))
+    if (!decade_genre_name(kind, offer[kind][n], buffer, size))
         buffer[0] = '\0';
     return buffer;
 }
@@ -868,9 +865,7 @@ int decade_genre_station_set(const uint64_t *set, int set_count, int want,
     dg_lock();
     set_keys = set;
     set_n = set_count;
-    n = survey_held() ? draw(DG_SET, 0, out->keys, out->who, out->len_ms,
-                             MIN(want, SOUND_MIX_MAX), out)
-                      : 0;
+    n = decade_genre_station(DG_SET, 0, want, out);
     set_keys = NULL;
     set_n = 0;
     mutex_unlock(&dg_mutex);

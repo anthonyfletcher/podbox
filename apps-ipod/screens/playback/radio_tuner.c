@@ -545,6 +545,8 @@ static void tune_ahead(int near, int off)
         return;
     if (stations_tune(near))
         t.ahead = near;
+    else
+        t.refused = near;
 }
 
 /* Each pass: what the needle, rested or not, brings in */
@@ -801,6 +803,13 @@ int radio_tuner(void)
             }
             if (t.locked >= 0)
                 t.locked = t.tuned;
+            /* The others name presets by where they were: one started
+             * unheard stops, and a refused one may be tried again */
+            if (t.ahead >= 0 && t.tuned < 0 && stations_playing() >= 0
+                && (audio_status() & AUDIO_STATUS_PLAY)
+                && !(audio_status() & AUDIO_STATUS_PAUSE))
+                audio_pause();
+            t.ahead = t.refused = -1;
             if (n == -2)
             {
                 ret = GO_TO_ROOT;
@@ -825,6 +834,8 @@ int radio_tuner(void)
                 qs = quick_screen_quick(action);
             if (qs == QUICKSCREEN_GOTO_SHORTCUTS_MENU)
                 ret = do_shortcut_menu(NULL);
+            /* Either can change the theme, and its .fms with it */
+            t.skin = skin_get_gwps_loaded(FM_SCREEN, SCREEN_MAIN);
             begin_screen(&vp);
             if (qs == QUICKSCREEN_IN_USB)
                 ret = GO_TO_ROOT;

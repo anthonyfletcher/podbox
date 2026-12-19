@@ -180,11 +180,12 @@ void register_storage_idle_func_soon(void (*function)(void))
     soon_func = function;
 }
 
-/* nothing to spin up, as on an iFlash */
+/* nothing to spin up, as on an iFlash: the owner's storage mode, which
+ * overrides what the drive says of itself */
 static bool storage_is_flash(void)
 {
 #if CONFIG_STORAGE_HAS(ATA)
-    return ata_disk_isssd();
+    return ata_get_ssd_mode();
 #else
     return true;
 #endif

@@ -1888,7 +1888,8 @@ static bool reflect_amount(const char **p, int def, uint8_t *out)
     return true;
 }
 
-/* `angle[-][degrees]`: 1 to TILT_MAX_ANGLE either way, 25 when bare. */
+/* `angle[[-]degrees]`: 1 to TILT_MAX_ANGLE either way, 25 when bare. A
+ * minus needs its degrees. */
 static bool angle_amount(const char *p, const char *end, int8_t *out)
 {
     int sign = 1, v = 25;
@@ -1896,7 +1897,8 @@ static bool angle_amount(const char *p, const char *end, int8_t *out)
     if (p < end && *p == '-')
     {
         sign = -1;
-        p++;
+        if (++p == end)
+            return false;
     }
     if (p < end)
     {

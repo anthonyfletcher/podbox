@@ -4359,7 +4359,7 @@ static void audio_on_skip(void)
     struct track_info info;
     /* With Repeat One the tracks buffered after the song are the song again,
        so the song skipped to is always loaded anew */
-    if (global_settings.repeat_mode == REPEAT_ONE
+    if (playlist_repeat_mode() == REPEAT_ONE
         || !track_list_advance_current(track_list_delta, &info)
         || info.audio_hid < 0)
     {

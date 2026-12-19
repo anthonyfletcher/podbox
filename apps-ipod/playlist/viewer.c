@@ -920,10 +920,15 @@ static int select_remove(void)
 }
 
 /* Every track whose file is gone, from the highest index down so each still
- * names its track, in batches the size of the ticked tracks' array */
+ * names its track, in batches the size of the ticked tracks' array. The scan
+ * yields, and another thread can change the playlist meanwhile (the audio
+ * thread drops a played queued track): a batch whose playlist changed is
+ * thrown away and the scan starts again from the top. */
 static int menu_remove_missing(void)
 {
     static struct playlist_track_info info;
+    const struct playlist_info *pl = viewer.playlist ? viewer.playlist
+                                                     : playlist_get_current();
     int index = playlist_amount_ex(viewer.playlist) - 1;
     int removed = 0;
 
@@ -931,6 +936,7 @@ static int menu_remove_missing(void)
     splash(0, ID2P(LANG_WAIT));
     while (index >= 0)
     {
+        unsigned int changes = pl->changes;
         int n = 0;
 
         for (; index >= 0 && n < SELECT_TRACKS_MAX; index--)
@@ -939,6 +945,11 @@ static int menu_remove_missing(void)
                 && !file_exists(info.filename))
                 select_index[n++] = index;
             yield();
+        }
+        if (pl->changes != changes)
+        {
+            index = playlist_amount_ex(viewer.playlist) - 1;
+            continue;
         }
         if (n > 0)
         {
@@ -1292,14 +1303,19 @@ static void update_gui(struct gui_synclist * playlist_lists, bool init)
 
 /* A saved playlist keeps each change as it is made, written back under its
  * own name, so leaving asks nothing. An emptied one is left for leaving to
- * offer to delete, and one that could not be written stays marked, for
- * leaving to ask about. Static: playlist_save() takes the name it writes to
- * while the playlist's own copy of it may change under it. */
+ * offer to delete, and one that could not be written is read back from its
+ * file. One whose file holds what a save drops -- tracks past Max Files in
+ * Playlist, or '#' lines such as #EXTINF -- stays marked, for leaving to ask
+ * about. Static:
+ * playlist_save() takes the name it writes to while the playlist's own copy
+ * of it may change under it. */
 static void write_back(void)
 {
     static char path[MAX_PATH];
 
-    if (!viewer.playlist || playlist_amount_ex(viewer.playlist) <= 0)
+    if (!viewer.playlist || playlist_amount_ex(viewer.playlist) <= 0
+        || viewer.playlist->load_cut_short
+        || viewer.playlist->load_had_comments)
         return;
     strlcpy(path, viewer.playlist->filename, sizeof(path));
     if (playlist_save(viewer.playlist, path) == 0)

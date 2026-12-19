@@ -33,6 +33,9 @@
 /* Whether a mood playlist started, so the caller knows to leave for the
  * playing screen rather than stay in the browser. */
 static bool mood_started;
+/* Whether USB took over inside a row's hold menu: the caller unwinds to the
+ * root, as it does for USB in the list itself */
+static bool mood_usb;
 
 /* The journeys offered. Any two moods make one mechanically; these are the
  * pairs that describe a way an evening actually goes. */
@@ -242,12 +245,16 @@ static int hold_callback(int action, const struct menu_item_ex *this_item,
         c.from = c.to = n;
         lang = sound_mood_name(n);
     }
-    mix_menu_rows(str(lang), journey ? -1 : STATION_MOOD, (uint32_t)n,
-                  global_settings.mood_playlist, build_for_save, &c, true,
-                  &chosen);
+    if (mix_menu_rows(str(lang), journey ? -1 : STATION_MOOD, (uint32_t)n,
+                      global_settings.mood_playlist, build_for_save, &c,
+                      &chosen))
+    {
+        /* Out the way MENU goes */
+        mood_usb = true;
+        return ACTION_STD_MENU;
+    }
     if (chosen == MIX_MOVE)
-        layout_carry_begin(l, n, gui_synclist_get_sel_pos(this_list),
-                           this_list);
+        layout_carry_begin(l, n, gui_synclist_get_sel_pos(this_list));
     else if (chosen == MIX_HIDE)
     {
         layout_set_hidden(l, n, true);
@@ -274,6 +281,7 @@ int mood_screen_pick(bool journey)
     int rc;
 
     mood_started = false;
+    mood_usb = false;
 
     /* Its own activity, and not the catalogue's. A theme decides whether a
      * list has an icon column from the activity it is drawn under, so
@@ -286,7 +294,7 @@ int mood_screen_pick(bool journey)
 
     pop_current_activity();
 
-    if (rc == MENU_ATTACHED_USB)
+    if (rc == MENU_ATTACHED_USB || mood_usb)
         return GO_TO_ROOT;
     return mood_started ? GO_TO_WPS : GO_TO_PREVIOUS;
 }

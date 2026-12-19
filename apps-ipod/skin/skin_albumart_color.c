@@ -48,7 +48,6 @@
 
 
 #include <string.h>
-#include <stdlib.h>                  /* abs */
 #include "lcd.h"
 #include "settings/settings.h"
 #include "kernel.h"
@@ -75,15 +74,6 @@
  * colour. */
 #define AA_SETTLE_TICKS   (HZ / 5)   /* 200ms */
 
-/* How many pixels the histogram wants to see. The cached thumbnail below is
- * exactly this many, so it is counted whole; the fallback path reads a skin's
- * slot bitmap, which can be full-screen, and strides down to about this.
- *
- * Not fewer, because the bucket count is the floor: at one sample per bucket
- * the winning bucket is decided by counts in single figures, and the
- * saturation weight below multiplies that noise rather than damping it. Three
- * passes over 16384 pixels is a couple of milliseconds, once per track. */
-#define SAMPLE_TARGET     16384      /* one whole 128px thumbnail */
 #define NO_ART_TIMEOUT    HZ         /* 1s timeout before concluding no art */
 
 /* How far off the theme's own background-to-foreground line a colour has to
@@ -164,15 +154,10 @@ static void forget_transforms(void)
     memset(word_from, WORD_UNKNOWN, sizeof word_from);
 }
 
-static int compute_luminance(int r8, int g8, int b8)
-{
-    return (r8 * 77 + g8 * 150 + b8 * 29) >> 8;
-}
-
 static int color_luminance(unsigned int c)
 {
-    return compute_luminance(RGB_UNPACK_RED(c), RGB_UNPACK_GREEN(c),
-                             RGB_UNPACK_BLUE(c));
+    return (RGB_UNPACK_RED(c) * 77 + RGB_UNPACK_GREEN(c) * 150
+            + RGB_UNPACK_BLUE(c) * 29) >> 8;
 }
 
 /* Change to a new pair of colours, or back to the theme's, in one step.

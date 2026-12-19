@@ -24,8 +24,8 @@
  * skipped out of early is refused for as long as the preset lasts.
  *
  * A station owns the playlist it made, and knows it by the tick the playlist
- * was created on; anything that replaces it ends the station without having
- * to say so.
+ * was created on and its count of changes; anything that replaces or edits
+ * it ends the station without having to say so.
  *
  * Stations play jingles: the listener's own files, from a folder named for
  * the station under JINGLES_DIR or from JINGLES_ALL there, one every few
@@ -70,6 +70,7 @@
 #include "playlist/stations.h"
 #include "playlist/station_silence.h"
 #include "playlist/catalog.h"
+#include "files/filetypes.h"
 #include "system/strutil.h"
 #include "audio/pcmbuf.h"
 #include "dir.h"
@@ -77,6 +78,8 @@
 
 #define STATIONS_FILE  ROCKBOX_DIR "/stations.dat"
 #define STATIONS_MAGIC 0x53544e31   /* "STN1" */
+/* Bumped by any change to the file's layout: a file of another is rebuilt */
+#define STATIONS_VERSION 0
 
 /* Tracks added at a time, and how near the end the next batch is added */
 #define BATCH          10
@@ -152,7 +155,7 @@ static struct
     uint8_t  edited;           /* the band is the listener's: keep it */
     uint8_t  engine;           /* the engine was on when it was drawn */
     uint8_t  count;
-    uint8_t  pad;
+    uint8_t  version;          /* STATIONS_VERSION */
     int32_t  commit;           /* the database it was drawn from */
     int32_t  index_count;      /* and the sound index */
     uint16_t cp_day[CHECKPOINTS];
@@ -197,6 +200,7 @@ static void save_held(void)
     if (fd < 0)
         return;
     band.magic = STATIONS_MAGIC;
+    band.version = STATIONS_VERSION;
     write(fd, &band, sizeof(band));
     close(fd);
 }
@@ -216,6 +220,7 @@ static void save_owed(void)
     }
     held_dirty = false;
     band.magic = STATIONS_MAGIC;
+    band.version = STATIONS_VERSION;
     memcpy(copy, &band, sizeof(band));
     mutex_unlock(&st_mutex);
     fd = open(STATIONS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
@@ -225,15 +230,37 @@ static void save_owed(void)
     close(fd);
 }
 
+/* Whether a preset read from the file is safe to use: each count within its
+ * array, and a mood's or decade's number within its table */
+static bool preset_ok(const struct preset *p)
+{
+    if (p->live.n > LIVE_MAX || p->n_skips > SKIPS_MAX
+        || p->name[sizeof(p->name) - 1] != '\0')
+        return false;
+    switch (p->kind)
+    {
+    case STATION_MOOD:
+        return p->id < MOOD_COUNT;
+    case STATION_DECADE:
+        return p->id >= DECADE_FIRST && p->id < DECADE_FIRST + DECADE_COUNT;
+    default:
+        return p->kind <= STATION_PLAYLIST;
+    }
+}
+
 static bool read_file(void)
 {
     int fd = open(STATIONS_FILE, O_RDONLY);
     bool ok;
+    int i;
 
     if (fd < 0)
         return false;
     ok = read(fd, &band, sizeof(band)) == (ssize_t)sizeof(band)
-         && band.magic == STATIONS_MAGIC && band.count <= STATIONS_MAX;
+         && band.magic == STATIONS_MAGIC && band.version == STATIONS_VERSION
+         && band.count <= STATIONS_MAX;
+    for (i = 0; ok && i < band.count; i++)
+        ok = preset_ok(&band.p[i]);
     close(fd);
     if (!ok)
         memset(&band, 0, sizeof(band));
@@ -502,6 +529,17 @@ static int compare_freq(const void *a, const void *b)
     return ((const struct preset *)a)->freq - ((const struct preset *)b)->freq;
 }
 
+/* Where kind and id are among the first n of set, or -1 */
+static int find_in(const struct preset *set, int n, int kind, uint32_t id)
+{
+    int i;
+
+    for (i = 0; i < n; i++)
+        if (set[i].kind == kind && set[i].id == id)
+            return i;
+    return -1;
+}
+
 /* Twelve stations, largest first, each kind discounted by a quarter for
  * every station of that kind already chosen, skipping any that is mostly
  * one already chosen */
@@ -512,22 +550,24 @@ static void lineup(void)
     int least;
     int old_count = band.count;
     int chosen[STATIONS_LINEUP];
+    uint8_t kinds[STATIONS_LINEUP];
+    uint32_t ids[STATIONS_LINEUP];
     int per_kind[STATION_GENRE + 1] = { 0 };
-    int n_chosen = 0, count = 0, i, j;
+    int n_chosen = 0, n = 0, count = 0, i, j;
 
     memcpy(old, band.p, sizeof(old));
     count_library(engine);
     least = decade_genre_least();
 
-    preset_set(&band.p[count], STATION_ALL, 0, count);
-    count++;
+    kinds[n] = STATION_ALL;
+    ids[n++] = 0;
     if (engine)
     {
-        preset_set(&band.p[count], STATION_CLOCK, 0, count);
-        count++;
+        kinds[n] = STATION_CLOCK;
+        ids[n++] = 0;
     }
 
-    while (count < STATIONS_LINEUP)
+    while (n < STATIONS_LINEUP)
     {
         long best_score = 0;
         int best = -1;
@@ -563,16 +603,22 @@ static void lineup(void)
             break;
         chosen[n_chosen++] = best;
         per_kind[bit_kind(best)]++;
-        preset_set(&band.p[count], bit_kind(best), bit_id(best), count);
-        count++;
+        kinds[n] = (uint8_t)bit_kind(best);
+        ids[n++] = bit_id(best);
     }
-    band.count = (uint8_t)count;
 
-    /* A station that survives keeps its place and where it was */
-    for (i = 0; i < count; i++)
-        for (j = 0; j < old_count; j++)
-            if (old[j].kind == band.p[i].kind && old[j].id == band.p[i].id)
-                band.p[i] = old[j];
+    /* A station that survives keeps its place and where it was; the new ones
+     * are placed after, around them */
+    for (i = 0; i < n; i++)
+        if ((j = find_in(old, old_count, kinds[i], ids[i])) >= 0)
+            band.p[count++] = old[j];
+    for (i = 0; i < n; i++)
+        if (find_in(old, old_count, kinds[i], ids[i]) < 0)
+        {
+            preset_set(&band.p[count], kinds[i], ids[i], count);
+            count++;
+        }
+    band.count = (uint8_t)count;
 
     qsort(band.p, count, sizeof(band.p[0]), compare_freq);
     band.engine = engine;
@@ -612,6 +658,7 @@ static void refind_active(int kind, uint32_t id)
 }
 
 static bool ready;
+static bool owned(void);
 static void track_changed(unsigned short id, void *data);
 static void track_skipped(unsigned short id, void *data);
 static void drop_lost_playlists(void);
@@ -630,15 +677,21 @@ static void init_once(void)
     ready = true;
 }
 
-int stations_load(void)
+/* The stations file, read the first time it is wanted. st_mutex held. */
+static void load_held(void)
 {
-    init_once();
-    mutex_lock(&st_mutex);
     if (!loaded)
     {
         read_file();
         loaded = true;
     }
+}
+
+int stations_load(void)
+{
+    init_once();
+    mutex_lock(&st_mutex);
+    load_held();
     if (tagcache_is_in_ram() && lineup_stale())
     {
         int kind = active >= 0 ? band.p[active].kind : -1;
@@ -759,14 +812,6 @@ static char pl_dir[MAX_PATH], pl_path[MAX_PATH];
 static char pl_line[MAX_PATH], pl_track[MAX_PATH];
 static uint64_t pl_keys[PLAYLIST_KEYS];
 
-static bool is_playlist(const char *name)
-{
-    const char *ext = strrchr(name, '.');
-
-    return ext != NULL
-           && (!strcasecmp(ext, ".m3u8") || !strcasecmp(ext, ".m3u"));
-}
-
 static uint32_t playlist_id(const char *file)
 {
     uint32_t id = (uint32_t)path_key_fold_hash(file);
@@ -814,7 +859,7 @@ static void playlists_each(bool (*each)(const char *file, void *data),
     while ((e = readdir(dir)) != NULL)
     {
         if ((dir_get_info(dir, e).attribute & ATTR_DIRECTORY)
-            || !is_playlist((const char *)e->d_name))
+            || filetype_get_attr((const char *)e->d_name) != FILE_ATTR_M3U)
             continue;
         if (!each((const char *)e->d_name, data))
             break;
@@ -951,6 +996,14 @@ static int build(const struct preset *p, uint64_t *keys, int32_t *len)
     return build_with(p, keys, len, excl, who);
 }
 
+/* The background thread's batch and the preset it is drawn for, shared by
+ * its handlers, which run one at a time. A tune runs on the UI thread and
+ * uses build()'s own. */
+static uint64_t bg_keys[BATCH], bg_excl[EXCL_MAX];
+static int32_t bg_len[BATCH];
+static uint32_t bg_who[BATCH];
+static struct preset bg_copy;
+
 /** Jingles **/
 
 /* The tracks still to play before the next jingle, under st_mutex, and the
@@ -959,10 +1012,12 @@ static int jingle_gap;
 static char jingles[JINGLES_MAX][MAX_PATH];
 static char jingle_dirs[2][MAX_PATH];
 
+/* Only while a station plays: a file under JINGLES_DIR played from Files is
+ * music like any other */
 bool stations_is_jingle(const char *path)
 {
-    return path != NULL && !strncasecmp(path, JINGLES_DIR "/",
-                                        sizeof(JINGLES_DIR));
+    return path != NULL && owned()
+           && !strncasecmp(path, JINGLES_DIR "/", sizeof(JINGLES_DIR));
 }
 
 static void next_gap(void)
@@ -1045,18 +1100,28 @@ static int pick_jingles(const struct preset *p)
 
 /** Tuning, live joining and keeping a station going **/
 
-#define STATIONS_EVENT_EXTEND  20   /* unique on the thread */
-#define STATIONS_EVENT_PREPARE 21
-#define STATIONS_EVENT_REST    22
-#define STATIONS_EVENT_SYNC    23
+/* Each unique on the thread, and prompt: a tune or the station playing is
+ * waiting on it, so a long pass on the thread stands down for it */
+#define STATIONS_EVENT_EXTEND  (BG_EVENT_PROMPT + 0)
+#define STATIONS_EVENT_PREPARE (BG_EVENT_PROMPT + 1)
+#define STATIONS_EVENT_REST    (BG_EVENT_PROMPT + 2)
+#define STATIONS_EVENT_SYNC    (BG_EVENT_PROMPT + 3)
 
 static struct bg_task stations_task;
+
+/* The playlist's change count after the station's own last edit. Any other
+ * edit -- Play Next, a row removed or moved in the viewer -- moves it and
+ * puts the mirror out of step, which ends the station. While q_editing, the
+ * station's own edit is under way, under st_mutex. */
+static unsigned int q_changes;
+static bool q_editing;
 
 static bool owned(void)
 {
     struct playlist_info *pl = playlist_get_current();
 
     return active >= 0 && pl != NULL && pl->created_tick == active_tick
+           && (q_editing || pl->changes == q_changes)
            && playlist_amount() > 0;
 }
 
@@ -1071,12 +1136,13 @@ static int playing_index(void)
     return playlist_get_display_index() - 1;
 }
 
-/* Remember what the station has coming, from the track playing, as starting
- * 'elapsed_ms' ago, with a tune's rest not yet added. Called at each track
- * change with 0, and on leaving. */
-static void remember(unsigned long elapsed_ms)
+/* Remember what the station has coming, from the track playing, id3, which
+ * may be NULL. Called at each track change, and on leaving. On a jingle, the
+ * first song remembered begins when the jingle ends. */
+static void remember(const struct mp3entry *id3)
 {
     struct live *l;
+    long ms = id3 != NULL ? (long)id3->elapsed : 0;
     int cur, i;
 
     if (!owned())
@@ -1085,6 +1151,8 @@ static void remember(unsigned long elapsed_ms)
     cur = playing_index();
     if (cur < 0 || cur >= q_n)
         return;
+    if (q_key[cur] == JINGLE_KEY && id3 != NULL)
+        ms -= (long)id3->length;
     l->n = 0;
     for (i = cur; i < q_n && l->n < LIVE_MAX; i++)
     {
@@ -1098,22 +1166,20 @@ static void remember(unsigned long elapsed_ms)
         l->keys[l->n] = tune_keys[i];
         l->len[l->n] = tune_len[i];
     }
-    l->began = (uint32_t)(now_secs() - elapsed_ms / 1000);
+    l->began = (uint32_t)((long)now_secs() - ms / 1000);
 }
 
 void stations_save(void)
 {
-    struct mp3entry *id3 = audio_current_track();
-
     mutex_lock(&st_mutex);
-    remember(id3 != NULL ? id3->elapsed : 0);
+    remember(audio_current_track());
     save_held();
     mutex_unlock(&st_mutex);
 }
 
 /* The paths of what each station plays next, looked up by the background
  * task, so a tune adds its first tracks without asking the database */
-#define AHEAD_EACH  3       /* a tune's first two, and the one after */
+#define AHEAD_EACH  3       /* a tune's first few */
 #define AHEAD_PATHS (STATIONS_MAX * AHEAD_EACH)
 static struct
 {
@@ -1151,6 +1217,24 @@ static bool key_path(uint64_t key, struct tagcache_search *tcs, bool *open,
            && tagcache_retrieve(tcs, idx_id, tag_filename, path, MAX_PATH);
 }
 
+/* The search and path of the two below, which run under st_mutex: kept off
+ * the stack of the UI thread that tunes */
+static struct tagcache_search held_tcs;
+static char held_path[MAX_PATH];
+
+/* Whether any of the keys has a file to play */
+static bool any_found(const uint64_t *keys, int n)
+{
+    bool open = false, found = false;
+    int i;
+
+    for (i = 0; i < n && !found; i++)
+        found = key_path(keys[i], &held_tcs, &open, held_path);
+    if (open)
+        tagcache_search_finish(&held_tcs);
+    return found;
+}
+
 /* Add keys to the playlist, from its end, with the first 'n_jingles' of
  * jingles[] between them as jingle_gap falls due. Returns how many tracks
  * went in. */
@@ -1158,8 +1242,6 @@ static int append(const uint64_t *keys, const int32_t *len, int n,
                   int n_jingles)
 {
     struct playlist_insert_context context;
-    struct tagcache_search tcs;
-    static char path[MAX_PATH];
     bool open = false;
     int i, j = 0, added = 0;
 
@@ -1175,8 +1257,8 @@ static int append(const uint64_t *keys, const int32_t *len, int n,
                 q_len[q_n++] = 0;
                 next_gap();
             }
-            if (!key_path(keys[i], &tcs, &open, path)
-                || playlist_insert_context_add(&context, path) < 0)
+            if (!key_path(keys[i], &held_tcs, &open, held_path)
+                || playlist_insert_context_add(&context, held_path) < 0)
                 continue;
             q_key[q_n] = keys[i];
             q_len[q_n++] = len[i];
@@ -1187,7 +1269,7 @@ static int append(const uint64_t *keys, const int32_t *len, int n,
     /* create() keeps the playlist lock even when it fails */
     playlist_insert_context_release(&context);
     if (open)
-        tagcache_search_finish(&tcs);
+        tagcache_search_finish(&held_tcs);
     return added;
 }
 
@@ -1200,9 +1282,16 @@ static int live_point(const struct preset *p, unsigned long *into_ms)
     unsigned long t;
     int i;
 
-    if (p->live.n == 0 || now == 0 || now < p->live.began
-        || now - p->live.began > LIVE_SECS + (unsigned long)
-           (p->live.len[0] / 1000))
+    if (p->live.n == 0 || now == 0)
+        return -1;
+    /* Remembered on a jingle: its first track is still to begin */
+    if (now < p->live.began)
+    {
+        *into_ms = 0;
+        return 0;
+    }
+    if (now - p->live.began > LIVE_SECS + (unsigned long)
+                              (p->live.len[0] / 1000))
         return -1;
     t = (now - p->live.began) * 1000;
     for (i = 0; i < p->live.n; i++)
@@ -1217,15 +1306,6 @@ static int live_point(const struct preset *p, unsigned long *into_ms)
     return -1;
 }
 
-/* What a tune plays: the first TUNE_FIRST added before it starts, the rest
- * by add_rest() on the background thread once the station has been listened
- * to for SETTLE_TICKS, then the next batch if that leaves it near the end.
- * Done while the needle still moves, that work holds up the next tune and
- * takes the disk from it; sooner if what is added runs out first. */
-#define TUNE_FIRST   2
-#define SETTLE_TICKS (HZ * 8)
-static struct timeout settle_tmo;
-
 /* The background work stands aside for a while after each tune: the disk
  * is the new track's while it fills the buffer */
 #define QUIET_TICKS (HZ * 2)
@@ -1236,6 +1316,15 @@ static void stand_aside(void)
     while (TIME_BEFORE(current_tick, quiet_until) && !usb_host_wants_storage())
         sleep(HZ / 10);
 }
+
+/* What a tune plays: the first TUNE_FIRST added before it starts, the rest
+ * by add_rest() on the background thread once the station has been listened
+ * to for SETTLE_TICKS, then the next batch if that leaves it near the end.
+ * Done while the needle still moves, that work holds up the next tune and
+ * takes the disk from it; sooner if what is added runs out first. */
+#define TUNE_FIRST   2
+#define SETTLE_TICKS (HZ * 8)
+static struct timeout settle_tmo;
 
 static int settled(struct timeout *tmo)
 {
@@ -1254,7 +1343,6 @@ static bool tune_held(int n)
     long left = 0;
     int from, count = 0, first, i;
 
-    timeout_cancel(&settle_tmo);
     checkpoint();
 
     /* Live: what it had coming, from where it would be now */
@@ -1269,33 +1357,44 @@ static bool tune_held(int n)
     }
     else
     {
+        /* Drawn without refusing what the station playing has coming, which
+         * a failure leaves as it was */
+        int playing_n = q_n;
+
         q_n = 0;
         count = build(p, keys, len);
+        q_n = playing_n;
         if (count == 0)
             return false;
         into = (unsigned long)len[0] / 100
                * (JOIN_FROM + rand() % (JOIN_TO - JOIN_FROM));
     }
 
-    if (playlist_create(NULL, NULL) < 0)
+    /* The playlist playing is replaced only once there is a track to put in
+     * its place */
+    if (!any_found(keys, count) || playlist_create(NULL, NULL) < 0)
         return false;
+    timeout_cancel(&settle_tmo);
     active = n;
     active_tick = playlist_get_current()->created_tick;
     q_n = 0;
     rest_from = rest_to = 0;
     next_gap();
+    /* The rest goes in now only when none of the first could */
     first = MIN(count, TUNE_FIRST);
-    if (append(keys, len, first, 0) == 0
-        && (first = count) > TUNE_FIRST
-        && append(keys + TUNE_FIRST, len + TUNE_FIRST,
-                  count - TUNE_FIRST, 0) == 0)
+    if (append(keys, len, first, 0) == 0)
     {
-        active = -1;
-        return false;
+        if (append(keys + first, len + first, count - first, 0) == 0)
+        {
+            active = -1;
+            return false;
+        }
+        first = count;
     }
     /* Set before the start, whose track change asks what is to come */
     rest_from = first;
     rest_to = count;
+    q_changes = playlist_get_current()->changes;
     pcmbuf_quick_start();
     playlist_start(0, into, 0);
     /* What it has coming: what is added so far and the rest to come */
@@ -1324,8 +1423,6 @@ static bool tune_held(int n)
     }
     return true;
 }
-
-static void extend(void);
 
 /* Each station's next tracks' paths, as ahead[] keeps them: those still
  * wanted stay, the rest are looked up into the slots left over */
@@ -1392,34 +1489,6 @@ static void after_tune(void)
     look_ahead();
 }
 
-static void add_rest(void)
-{
-    static struct preset copy;
-    int n_jingles = 0;
-    bool due;
-
-    /* The jingles it is due, picked unlocked from a copy */
-    mutex_lock(&st_mutex);
-    due = rest_from < rest_to && owned()
-          && jingle_gap <= rest_to - rest_from;
-    if (due)
-        copy = band.p[active];
-    mutex_unlock(&st_mutex);
-    if (due)
-        n_jingles = pick_jingles(&copy);
-
-    mutex_lock(&st_mutex);
-    playlist_defer_sync(true);
-    if (rest_from < rest_to && owned())
-        append(tune_keys + rest_from, tune_len + rest_from,
-               rest_to - rest_from, n_jingles);
-    rest_from = rest_to = 0;
-    playlist_defer_sync(false);
-    mutex_unlock(&st_mutex);
-    playlist_sync(NULL);
-    extend();
-}
-
 bool stations_tune(int n)
 {
     bool ok;
@@ -1430,14 +1499,12 @@ bool stations_tune(int n)
     mutex_lock(&st_mutex);
     /* Where the one playing was, for when it is tuned back to */
     if (owned() && active != n)
-    {
-        struct mp3entry *id3 = audio_current_track();
-
-        remember(id3 != NULL ? id3->elapsed : 0);
-    }
+        remember(audio_current_track());
     srand((unsigned)current_tick);
     playlist_defer_sync(true);
+    q_editing = true;
     ok = tune_held(n);
+    q_editing = false;
     playlist_defer_sync(false);
     quiet_until = current_tick + QUIET_TICKS;
     mutex_unlock(&st_mutex);
@@ -1452,10 +1519,6 @@ bool stations_tune(int n)
  * still plays. */
 static void extend(void)
 {
-    static uint64_t keys[BATCH], excl[EXCL_MAX];
-    static int32_t len[BATCH];
-    static uint32_t who[BATCH];
-    static struct preset copy;
     unsigned long tick;
     int count, cur, drop, n_jingles = 0;
 
@@ -1468,21 +1531,22 @@ static void extend(void)
         return;
     }
     checkpoint();
-    copy = band.p[active];
+    bg_copy = band.p[active];
     tick = active_tick;
     mutex_unlock(&st_mutex);
 
-    count = build_with(&copy, keys, len, excl, who);
+    count = build_with(&bg_copy, bg_keys, bg_len, bg_excl, bg_who);
     /* Read unlocked: at worst a batch goes without the jingle it was due */
     if (count > 0 && jingle_gap <= count)
-        n_jingles = pick_jingles(&copy);
+        n_jingles = pick_jingles(&bg_copy);
 
     mutex_lock(&st_mutex);
     playlist_defer_sync(true);
     if (owned() && active_tick == tick)
     {
+        q_editing = true;
         if (count > 0)
-            append(keys, len, count, n_jingles);
+            append(bg_keys, bg_len, count, n_jingles);
         cur = playing_index();
         drop = cur - BATCH;
         while (drop-- > 0 && owned() && q_n > 0)
@@ -1493,12 +1557,50 @@ static void extend(void)
             memmove(&q_len[0], &q_len[1], (q_n - 1) * sizeof(q_len[0]));
             q_n--;
         }
+        q_changes = playlist_get_current()->changes;
+        q_editing = false;
         held_dirty = true;
     }
     playlist_defer_sync(false);
     mutex_unlock(&st_mutex);
     playlist_sync(NULL);
     save_owed();
+}
+
+/* The tune's rest, with the jingles it is due, then the next batch. The
+ * jingles are picked unlocked from a copy, and kept only if the same tune
+ * still plays. */
+static void add_rest(void)
+{
+    unsigned long tick;
+    int n_jingles = 0;
+    bool due, jingles_due;
+
+    mutex_lock(&st_mutex);
+    due = rest_from < rest_to && owned();
+    jingles_due = due && jingle_gap <= rest_to - rest_from;
+    if (jingles_due)
+        bg_copy = band.p[active];
+    tick = active_tick;
+    mutex_unlock(&st_mutex);
+    if (jingles_due)
+        n_jingles = pick_jingles(&bg_copy);
+
+    mutex_lock(&st_mutex);
+    playlist_defer_sync(true);
+    if (due && rest_from < rest_to && owned() && active_tick == tick)
+    {
+        q_editing = true;
+        append(tune_keys + rest_from, tune_len + rest_from,
+               rest_to - rest_from, n_jingles);
+        rest_from = rest_to = 0;
+        q_changes = playlist_get_current()->changes;
+        q_editing = false;
+    }
+    playlist_defer_sync(false);
+    mutex_unlock(&st_mutex);
+    playlist_sync(NULL);
+    extend();
 }
 
 /* A batch for each preset with nothing live to join, joined part-way into
@@ -1510,10 +1612,6 @@ static int prepare_from;
 
 static void prepare(void)
 {
-    static uint64_t keys[BATCH], excl[EXCL_MAX];
-    static int32_t len[BATCH];
-    static uint32_t who[BATCH];
-    static struct preset copy;
     uint32_t tried = 0;
     unsigned long into;
 
@@ -1543,21 +1641,21 @@ static void prepare(void)
         }
         tried |= 1u << best;
         checkpoint();
-        copy = band.p[best];
+        bg_copy = band.p[best];
         mutex_unlock(&st_mutex);
 
-        count = build_with(&copy, keys, len, excl, who);
+        count = build_with(&bg_copy, bg_keys, bg_len, bg_excl, bg_who);
 
         mutex_lock(&st_mutex);
         p = &band.p[best];
         if (count > 0 && best < band.count && best != active
-            && p->kind == copy.kind && p->id == copy.id
+            && p->kind == bg_copy.kind && p->id == bg_copy.id
             && live_point(p, &into) < 0)
         {
             p->live.n = MIN(count, LIVE_MAX);
-            memcpy(p->live.keys, keys, p->live.n * sizeof(keys[0]));
-            memcpy(p->live.len, len, p->live.n * sizeof(len[0]));
-            into = (unsigned long)len[0] / 100
+            memcpy(p->live.keys, bg_keys, p->live.n * sizeof(bg_keys[0]));
+            memcpy(p->live.len, bg_len, p->live.n * sizeof(bg_len[0]));
+            into = (unsigned long)bg_len[0] / 100
                    * (JOIN_FROM + rand() % (JOIN_TO - JOIN_FROM));
             p->live.began = (uint32_t)(now_secs() - into / 1000);
         }
@@ -1593,7 +1691,7 @@ static void track_changed(unsigned short id, void *data)
     if (!owned())
         return;
     /* A track joined part-way began that long ago */
-    remember(id3 != NULL ? id3->elapsed : 0);
+    remember(id3);
     /* A tune's rest counts as added: it is on its way */
     if (q_n + rest_to - rest_from - (playing_index() + 1) <= BATCH_AHEAD
         && !bg_task_queued(&stations_task, STATIONS_EVENT_EXTEND))
@@ -1625,11 +1723,11 @@ static void track_skipped(unsigned short id, void *data)
         || stations_is_jingle(id3->path))
         return;
     p = &band.p[active];
-    if (p->n_skips == SKIPS_MAX)
+    if (p->n_skips >= SKIPS_MAX)
     {
         memmove(&p->skips[0], &p->skips[1],
                 (SKIPS_MAX - 1) * sizeof(p->skips[0]));
-        p->n_skips--;
+        p->n_skips = SKIPS_MAX - 1;
     }
     p->skips[p->n_skips++] = path_key(id3->path);
 }
@@ -1698,12 +1796,7 @@ static int n_addable;
 
 int stations_find(int kind, uint32_t id)
 {
-    int i;
-
-    for (i = 0; i < band.count; i++)
-        if (band.p[i].kind == kind && band.p[i].id == id)
-            return i;
-    return -1;
+    return find_in(band.p, band.count, kind, id);
 }
 
 uint32_t stations_playlist_id(const char *file)
@@ -1717,11 +1810,7 @@ int stations_find_playlist(const char *file)
 
     init_once();
     mutex_lock(&st_mutex);
-    if (!loaded)
-    {
-        read_file();
-        loaded = true;
-    }
+    load_held();
     n = stations_find(STATION_PLAYLIST, playlist_id(file));
     mutex_unlock(&st_mutex);
     return n;

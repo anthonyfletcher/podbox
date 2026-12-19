@@ -304,7 +304,6 @@ screens/settings/eq_fit_arm.S
 screens/main_menu.c
 screens/main_menu_config.c
 screens/context_menu_config.c
-screens/music_menu_config.c
 screens/settings/common_settings.c
 screens/settings/settings_walk.c
 screens/settings/settings_search.c

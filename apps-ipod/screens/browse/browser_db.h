@@ -13,6 +13,7 @@
 #include "database/tagcache.h"
 #include "browser.h"
 #include "widgets/list.h"               /* enum list_row_kind */
+#include "settings/menu_layout.h"
 
 #define TAGNAVI_VERSION    "#! rockbox/tagbrowser/2.0"
 #define TAGMENU_MAX_ITEMS  64
@@ -354,25 +355,15 @@ int browser_db_main_menu_slot_of_key(const char *key);
 /* Music, Audiobooks and Podcasts are layouts (settings/menu_layout.c): the
  * layout of the menu list c shows, or NULL for any other list, and the row of
  * it at list position 'pos', or -1 */
-struct menu_layout;
 const struct menu_layout *browser_db_menu_layout(
                                             const struct browser_context *c);
 int browser_db_layout_row_at(const struct browser_context *c, int pos);
 /* Edit Menus > Music (0), Audiobooks (1) or Podcasts (2), as a pointer */
 int browser_db_layout_editor(void *which);
 /* config.cfg's "music menu layout", "audiobooks layout", "podcasts layout" */
-void music_layout_load_from_cfg(void *setting, char *value);
-char *music_layout_write_to_cfg(void *setting, char *buf, int buf_len);
-bool music_layout_is_changed(void *setting, void *defaultval);
-void music_layout_set_default(void *setting, void *defaultval);
-void audiobooks_layout_load_from_cfg(void *setting, char *value);
-char *audiobooks_layout_write_to_cfg(void *setting, char *buf, int buf_len);
-bool audiobooks_layout_is_changed(void *setting, void *defaultval);
-void audiobooks_layout_set_default(void *setting, void *defaultval);
-void podcasts_layout_load_from_cfg(void *setting, char *value);
-char *podcasts_layout_write_to_cfg(void *setting, char *buf, int buf_len);
-bool podcasts_layout_is_changed(void *setting, void *defaultval);
-void podcasts_layout_set_default(void *setting, void *defaultval);
+LAYOUT_CFG_DECLARE(music_layout);
+LAYOUT_CFG_DECLARE(audiobooks_layout);
+LAYOUT_CFG_DECLARE(podcasts_layout);
 
 int browser_db_get_filename(struct browser_context* c, char *buf, int buflen);
 int browser_db_get_custom_action(struct browser_context* c);

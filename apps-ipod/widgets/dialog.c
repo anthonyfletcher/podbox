@@ -491,7 +491,8 @@ void dialog_frame_box(struct screen *screen, struct viewport *box,
         screen->set_foreground(fg);          /* interior draws in the box fg */
         screen->set_drawmode(DRMODE_SOLID);
 
-        /* so set_viewport(content) reloads the style's colours, not the theme's */
+        /* so set_viewport(content) reloads the style's colours, not the
+         * theme's */
         box->fg_pattern = fg;
         box->bg_pattern = bg;
     }
@@ -550,8 +551,8 @@ static void draw_button_content(struct screen *screen, int x, int y,
     {
         /* mono_bitmap paints set bits in the current foreground, so the icon
          * takes the label's colour and needs no palette of its own. */
-        screen->set_drawmode(selected && !colour ? DRMODE_SOLID | DRMODE_INVERSEVID
-                                                 : DRMODE_FG);
+        screen->set_drawmode(selected && !colour
+                             ? DRMODE_SOLID | DRMODE_INVERSEVID : DRMODE_FG);
         if (colour)
             screen->set_foreground(text);
         screen->mono_bitmap(icon->data, x + BTN_PAD_X,
@@ -636,8 +637,9 @@ void dialog_draw_button_ex(struct screen *screen,
                           : resolve_bg(screen, style->button_bg);
         text   = selected ? resolve_bg(screen, style->button_fg_selected)
                           : resolve_fg(screen, style->button_fg);
-        border = selected ? resolve_fg(screen, style->button_border_color_selected)
-                          : resolve_fg(screen, style->button_border_color);
+        border = resolve_fg(screen,
+                            selected ? style->button_border_color_selected
+                                     : style->button_border_color);
         text   = grey_exact_apart(text, fill);
 
         screen->set_drawmode(DRMODE_FG);
@@ -693,8 +695,9 @@ void dialog_draw_button_ex(struct screen *screen,
     draw_button_content(screen, x, y, w, h, lw, lh, label, align, icon,
                         scroll_px, overflow_out, selected, colour, fill, text);
 
+    /* Restored for the rest of the box */
     if (colour)
-        screen->set_foreground(box_fg);      /* restore for the rest of the box */
+        screen->set_foreground(box_fg);
     screen->set_drawmode(DRMODE_SOLID);
 
     if (style->button_font != DIALOG_FONT_INHERIT)

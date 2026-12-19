@@ -56,13 +56,15 @@ void stations_prepare(int freq);
  * it first */
 void stations_needle(int freq);
 
-/* The preset playing, or -1 once anything else has replaced its playlist */
+/* The preset playing, or -1 once anything else has replaced or edited its
+ * playlist */
 int  stations_playing(void);
 
 /* Remember where the station playing is, for when it is tuned to again */
 void stations_save(void);
 
-/* Whether a path is a station's jingle, which is not counted as a play */
+/* Whether a path is a station's jingle, which is not counted as a play:
+ * under the jingles folder while a station plays */
 bool stations_is_jingle(const char *path);
 
 /* Editing the band. Once edited, a library change no longer redraws it. */

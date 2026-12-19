@@ -2771,8 +2771,8 @@ static int playlist_station_run(void)
     add = stations_addable_find(STATION_PLAYLIST, stations_playlist_id(file));
     if (add == -2)
         splash(HZ, ID2P(LANG_STATIONS_FULL));
-    else if (add >= 0)
-        stations_add(add);
+    else if (add < 0 || !stations_add(add))
+        splash(HZ, ID2P(LANG_FAILED));
     return 0;
 }
 
@@ -3926,13 +3926,9 @@ static bool notes_label_hidden(int lang_id)
 
 static bool row_hidden(const struct menu_item_ex *row)
 {
-    int bit;
-
     if (row == &notes_item || row == &album_notes_item)
         return false;
-    bit = row_bit(ctx_kind, row);
-
-    return bit >= 0 && layout_hidden(&kinds[ctx_kind].layout, bit);
+    return notes_label_hidden(row_lang_id(row));
 }
 
 static bool row_hideable(const struct menu_item_ex *row)
@@ -3967,9 +3963,9 @@ static void hiding_end(void)
 }
 
 /* config.cfg: one line per kind, a layout (settings/menu_layout.c). A line
- * with a capital letter or a '+' is in the form written before rows had keys:
- * the hidden rows' English labels, '+' for one shown against its default. It
- * is read as such, and written back with keys. */
+ * with a capital letter or a '+' names rows by their English labels instead
+ * of keys: a label hides its row, '+label' shows one hidden by default. It is
+ * written back with keys. */
 static const struct menu_layout *setting_layout(void *setting)
 {
     return &kinds[(struct layout_state *)setting

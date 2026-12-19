@@ -413,8 +413,6 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
     c->special_entry_count = 0;
     if (search_rows)
     {
-        struct { int attr; int lang; } rows[ARRAYLEN(playlists_rows)];
-        int nrows = 0, n;
         /* Moods and Journeys, because what they build is a playlist and this
          * is where the playlists are. Only with an engine switched on and an
          * index to read: without both they would open on an apology. */
@@ -433,26 +431,22 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
         for (int pos = 0; pos < playlists_layout.count; pos++)
         {
             int k = layout_row_at(&playlists_layout, pos);
+            struct entry* dptr;
+            const char *label;
+            int len;
 
             if (!have[k] || layout_hidden(&playlists_layout, k))
                 continue;
-            rows[nrows].attr = playlists_attrs[k];
-            rows[nrows++].lang = playlists_rows[k].lang_id;
-        }
-
-        for (n = 0; n < nrows; n++)
-        {
-            struct entry* dptr = browser_get_entry_at(c, files_in_dir);
-            const char *label = str(rows[n].lang);
-            int len = strlen(label);
-
+            dptr = browser_get_entry_at(c, files_in_dir);
+            label = str(playlists_rows[k].lang_id);
+            len = strlen(label);
             if (!dptr
                 || name_buffer_used + len + 1 > c->cache.name_buffer_size)
             {
                 break;
             }
 
-            dptr->attr = rows[n].attr;
+            dptr->attr = playlists_attrs[k];
             dptr->time_write = 0;
             dptr->name = (char *)core_get_data(c->cache.name_buffer_handle)
                          + name_buffer_used;

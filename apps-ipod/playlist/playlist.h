@@ -70,6 +70,10 @@ struct playlist_info
     unsigned int changes;
     bool utf8;           /* playlist is in .m3u8 format             */
     bool control_created; /* has control file been created?         */
+    /* what the last load found in the file that a save would not write
+     * back: tracks past max_playlist_size, and '#' lines (#EXTINF) */
+    bool load_cut_short;
+    bool load_had_comments;
     unsigned int flags;  /* flags for misc. state */
     int  fd;             /* descriptor of the open playlist file    */
     int  control_fd;     /* descriptor of the open control file     */
@@ -140,6 +144,9 @@ bool playlist_next_dir(int direction);
 int playlist_get_resume_info(int *resume_index);
 int playlist_update_resume_info(const struct mp3entry* id3);
 int playlist_get_display_index(void);
+/* The repeat mode playback follows: Repeat's setting, but Off while a radio
+ * station plays, which keeps its own order and goes on of itself */
+int playlist_repeat_mode(void);
 int playlist_amount(void);
 void playlist_set_last_shuffled_start(void);
 void playlist_forget_inserts(void);

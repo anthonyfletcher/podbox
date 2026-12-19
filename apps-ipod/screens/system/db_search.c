@@ -27,7 +27,6 @@
  *   - acting on a result
  ****************************************************************************/
 
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -313,16 +312,25 @@ static uint64_t artist_letters(const char *name, long seek,
     return bits;
 }
 
+/* Names read between yields, so playback is not starved */
+#define LETTERS_YIELD   64
+/* Matching names in a row that add no letter before the scan stops: past
+ * that, a letter still missing is one only a few names allow, and leaving
+ * it off the wheel costs less than holding the wheel for the whole library */
+#define LETTERS_STALE   2000
+
 /* The same names and scope as run_search(), read to the end unless every
- * letter turns up first */
+ * letter turns up first or LETTERS_STALE matches in a row add none. Static
+ * buffers: only the UI thread runs it, and nothing it calls runs it again. */
 static uint64_t run_letters(const char *before, const char *after,
                             uint64_t want, void *ctx)
 {
-    char buf[TAGCACHE_BUFSZ];
-    struct tagcache_search tcs;
+    static char buf[TAGCACHE_BUFSZ];
+    static struct tagcache_search tcs;
     const int *tags = scope_tags();
     bool split = db_names_active();
     uint64_t found = 0;
+    int names = 0, stale = 0;
 
     (void)ctx;
 
@@ -331,16 +339,25 @@ static uint64_t run_letters(const char *before, const char *after,
         if (tags[i] < 0 || !tagcache_search(&tcs, tags[i]))
             continue;
 
-        while ((found & want) != want
+        while ((found & want) != want && stale < LETTERS_STALE
                && tagcache_get_next(&tcs, buf, sizeof(buf)))
         {
             uint64_t bits = split && tags[i] == tag_albumartist
                 ? artist_letters(buf, tcs.result_seek, before, after)
                 : search_letters_in(buf, before, after);
 
+            if (++names % LETTERS_YIELD == 0)
+                yield();
+            if (!bits)
+                continue;
             /* the scope test costs more than the letters, so only for news */
             if ((bits & ~found) && match_in_scope(tags[i], &tcs))
+            {
                 found |= bits;
+                stale = 0;
+            }
+            else
+                stale++;
         }
 
         tagcache_search_finish(&tcs);

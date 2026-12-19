@@ -1709,12 +1709,10 @@ struct menu_table *root_menu_get_options(int *nb_options)
 const char *root_menu_option_key(const struct menu_table *option, char *buf,
                                  size_t size)
 {
-    int start = MAX_MENU_ITEMS - TAGNAVI_MAIN_MENU_SLOTS;
+    int slot = tagnavi_slot_of_item(option->item);
 
-    for (int i = start; i < (int)MAX_MENU_ITEMS; i++)
-        if (menu_table[i].item == option->item
-            && browser_db_main_menu_slot_key(i - start, buf, size))
-            return buf;
+    if (slot >= 0 && browser_db_main_menu_slot_key(slot, buf, size))
+        return buf;
     return option->string;
 }
 

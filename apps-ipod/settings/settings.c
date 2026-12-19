@@ -1126,13 +1126,15 @@ static bool settings_write_config(const char* filename, int options)
     if (close(fd) < 0)
         ok = false;
 
-    /* removed first, as in rename_temp_file() */
-    if (ok)
-        remove(filename);
-    if (!ok || rename(part, filename) < 0)
-    {
+    /* removed first, as in rename_temp_file(); once it is gone, a failed
+     * rename keeps the part file, the only copy left */
+    if (!ok)
         remove(part);
-        ok = false;
+    else
+    {
+        remove(filename);
+        if (rename(part, filename) < 0)
+            ok = false;
     }
     mutex_unlock(&settings_line_mtx);
     return ok;

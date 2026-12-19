@@ -353,9 +353,8 @@ static void shortcuts_ata_idle_callback(void)
 static void set_shortcut_path(struct shortcut* sc, const char* value)
 {
     char *p = strmemccpy(sc->u.path, value, MAX_PATH);
-    /* the path's length, with room for a slash after it or not: one of
-       MAX_PATH - 1 had it written past u.path, and an empty one read before
-       it */
+    /* the path's length, 0 for one cut short: the slash goes in only with
+       room for it and its terminator, and never before u.path */
     const size_t len = p ? (size_t)(p - sc->u.path) - 1 : 0;
     if (sc->type == SHORTCUT_BROWSER && len > 0 && len + 1 < MAX_PATH
         && sc->u.path[len - 1] != '/' && dir_exists(value))

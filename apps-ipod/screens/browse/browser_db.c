@@ -4165,9 +4165,9 @@ static void bind_tagnavi_layout(int k, int menu_index)
     layout_bind(&t->layout, t->rows, n);
 }
 
-/* Rows hidden from Music before it was a layout: a mask of positions in the
- * root menu, meaningful while its signature still matches. Read once into the
- * layout, when no layout line has been saved, then cleared. */
+/* "music menu hidden", the rows hidden from Music in a config.cfg with no
+ * layout line: a mask of positions in the root menu, meaningful while its
+ * signature still matches. Read once into the layout, then cleared. */
 static void migrate_music_mask(void)
 {
     const struct menu_layout *l = &tagnavi_layouts[TAGNAVI_MUSIC].layout;
@@ -7691,13 +7691,14 @@ static bool browser_db_get_track_dir(struct browser_context* c, int item,
 /* The album artist named as row 'seek' of a 'tag' list is, the name matched
  * without regard to case, as the database matches names. The artist table is
  * in seek order, which is name order because the album-artist tag file is
- * sorted that way, <Untagged> first. False when no album artist has the name,
- * and always without the RAM copy. A split album artist's row is all of
- * theirs (db_names_artist()). */
+ * sorted that way, <Untagged> first: collate_cmp() order, or strcasecmp()
+ * order in a database not rebuilt since names were collated, so a miss in
+ * the first is looked for in the second. False when no album artist has the
+ * name, and always without the RAM copy. A split album artist's row is all
+ * of theirs (db_names_artist()). */
 static bool artist_by_name(int tag, long seek, struct tagcache_artist *ar)
 {
     char name[MAX_PATH], other[MAX_PATH];
-    int lo = 0, hi = tagcache_artist_count() - 1;
     int part;
 
     if (tag == tag_albumartist && (part = db_names_index(seek)) >= 0)
@@ -7707,22 +7708,31 @@ static bool artist_by_name(int tag, long seek, struct tagcache_artist *ar)
     if (!tagcache_seek_string(tag, seek, name, sizeof(name)))
         return false;
 
-    while (lo <= hi)
+    for (int byte_order = 0; byte_order < 2; byte_order++)
     {
-        int mid = (lo + hi) / 2;
-        int cmp;
+        int lo = 0, hi = tagcache_artist_count() - 1;
 
-        if (!tagcache_artist_get(mid, ar))
-            return false;
-        cmp = tagcache_seek_string(tag_albumartist, ar->seek,
-                                   other, sizeof(other))
-              ? collate_cmp(other, name) : -1;
-        if (cmp == 0)
-            return true;
-        if (cmp < 0)
-            lo = mid + 1;
-        else
-            hi = mid - 1;
+        while (lo <= hi)
+        {
+            int mid = (lo + hi) / 2;
+            int cmp;
+
+            if (!tagcache_artist_get(mid, ar))
+                return false;
+            if (!tagcache_seek_string(tag_albumartist, ar->seek,
+                                      other, sizeof(other)))
+                cmp = -1;
+            else if (byte_order)
+                cmp = strcasecmp(other, name);
+            else
+                cmp = collate_cmp(other, name);
+            if (cmp == 0)
+                return true;
+            if (cmp < 0)
+                lo = mid + 1;
+            else
+                hi = mid - 1;
+        }
     }
     return false;
 }

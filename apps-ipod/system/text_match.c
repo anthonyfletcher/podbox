@@ -117,14 +117,11 @@ static void add_list(struct alts *a, const char *list)
 /* What a Latin letter is with its accents off, as collate.c folds it */
 static void latin(struct alts *a, ucschar_t c)
 {
-    static const char pairs[] = "AaeOoeSssTthIij";
-    char f = collate_latin_fold(c);
-    const char *pair;
+    char s[2];
+    int n = collate_latin_spell(c, s);
 
-    if (f >= 'a' && f <= 'z')
-        add(a, &f, 1);
-    else if (f != '-' && (pair = strchr(pairs, f)))
-        add(a, pair + 1, 2);
+    if (n)
+        add(a, s, n);
 }
 
 /* Hiragana from U+3041, in Hepburn, then Kunrei where that differs */
@@ -176,14 +173,25 @@ static void kana_spell(struct alts *a, ucschar_t h)
 
     if (*a->next)
     {
-        utf8decode(a->next, &after);
+        collate_decode(a->next, &after);
         after = hiragana(after);
     }
     if (h == KANA_SMALL_TSU)
     {
-        /* doubles the sound after it: "kitte" */
-        if (after && after != KANA_SMALL_TSU && *kana[after - KANA_FIRST])
-            add(a, kana[after - KANA_FIRST], 1);
+        /* doubles the sound after it, as each spelling of it starts:
+         * "kitte", "mattya", "maccha", and "matcha" before a "ch" */
+        if (after && after != KANA_SMALL_TSU)
+        {
+            const char *list = kana[after - KANA_FIRST];
+
+            for (const char *s = list; *s; s++)
+                if (s == list || s[-1] == '/')
+                {
+                    add(a, s, 1);
+                    if (!strncmp(s, "ch", 2))
+                        add(a, "t", 1);
+                }
+        }
         add(a, "", 0);
         return;
     }
@@ -255,14 +263,32 @@ static void hangul_spell(struct alts *a, ucschar_t c)
         add(a, a->s[i], 1);
 }
 
-static void pinyin_spell(struct alts *a, ucschar_t c)
+/* A character's second reading, as an index into pinyin_syllables; 0 for
+ * one with none */
+static int pinyin_second_of(ucschar_t c)
 {
-    const char *r = pinyin_syllables[pinyin_of[c - PINYIN_FIRST]];
+    int lo = 0, hi = pinyin_second_count;
+
+    c -= PINYIN_FIRST;
+    while (lo < hi)
+    {
+        int mid = (lo + hi) / 2;
+
+        if (pinyin_second[mid][0] == c)
+            return pinyin_second[mid][1];
+        if (pinyin_second[mid][0] < c)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return 0;
+}
+
+static void pinyin_reading(struct alts *a, const char *r)
+{
     int len = strlen(r);
     const char *v = strchr(r, 'v');
 
-    if (!len)
-        return;
     add(a, r, len);
     if (v)
     {
@@ -273,7 +299,21 @@ static void pinyin_spell(struct alts *a, ucschar_t c)
         buf[v - r] = 'u';
         add(a, buf, len);
     }
+}
+
+static void pinyin_spell(struct alts *a, ucschar_t c)
+{
+    const char *r = pinyin_syllables[pinyin_of[c - PINYIN_FIRST]];
+    const char *r2 = pinyin_syllables[pinyin_second_of(c)];
+
+    if (!*r)
+        return;
+    pinyin_reading(a, r);
+    if (*r2)
+        pinyin_reading(a, r2);
     add(a, r, 1);
+    if (*r2)
+        add(a, r2, 1);
 }
 
 /* The letter at `t` (not ASCII) and its spellings */
@@ -281,11 +321,13 @@ static void spell(const unsigned char *t, struct alts *a)
 {
     ucschar_t c, h;
 
-    a->next = utf8decode(t, &c);
+    a->next = collate_decode(t, &c);
     a->self = lower(c);
     a->n = 0;
     if (c >= 0xc0 && c < 0x180)
         latin(a, c);
+    else if (c >= 0x300 && c <= 0x36f)
+        add(a, "", 0);                        /* a combining accent */
     else if (c == 0x2019)
         add(a, "'", 1);
     else if (c >= 0xff01 && c <= 0xff5e)
@@ -335,7 +377,7 @@ static int read_query(const char *s, ucschar_t *q)
     {
         ucschar_t c;
 
-        p = utf8decode(p, &c);
+        p = collate_decode(p, &c);
         q[n++] = lower(c);
     }
     return n;

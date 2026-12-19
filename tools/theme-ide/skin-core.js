@@ -962,6 +962,7 @@ function build(text) {
   const lbLabels = new Set();            /* labels named by %Lb */
   const vdRefs = [], viRefs = [], lbRefs = [];
   const selNodes = [], twNodes = [], csTests = [], clNodes = [], drNodes = [];
+  const peakNodes = [];                  /* %pL and %pR with arguments */
   const allTags = [];                    /* every tag written, nested ones too */
   /* Every %Cl in the skin, in the order written, and the one a bare %Cd binds
      to (the most recent). See the %Cl/%Cd block in walk(). */
@@ -1007,6 +1008,7 @@ function build(text) {
         if (n.name === "VI" && n.args[0]) viRefs.push(n);
         if (n.name === "sel") selNodes.push(n);
         if (n.name === "tw") twNodes.push(n);
+        if ((n.name === "pL" || n.name === "pR") && n.args.length) peakNodes.push(n);
         if (n.name === "if" && n.args.length >= 3 && n.args[0].raw.trim() === "%cs") csTests.push(n);
         if (top && (n.name === "V" || n.name === "Vl" || n.name === "Vi")) { startBlock(n); continue; }
         if (n.name === "Fl" && n.args.length >= 2) {
@@ -1375,6 +1377,23 @@ function build(text) {
     add("err", n.args[1] ? n.args[1].s : n.s, "cd-window",
       "%Cd's window needs all four of x, y, width and height — %Cd(label,x,y,w,h). " +
       given + " of them is not a rectangle, and the skin is discarded at load.");
+  }
+
+  /* %pL and %pR take one word, "vu", or a bar's x, y, width and height and
+     its options; anything else discards the whole skin at load. */
+  for (const n of peakNodes) {
+    const first = n.args[0].raw.trim();
+    if (first === "-" || /^-?\d+(\.\d+)?%?$/.test(first)) {
+      if (n.args.length < 4)
+        add("err", n.s, "peak-args",
+          "%" + n.name + " as a bar needs all four of x, y, width and height. With fewer, the " +
+          "whole skin is discarded at load.");
+    } else if (first !== "vu" || n.args.length !== 1) {
+      add("err", n.args[0].s, "peak-args",
+        "%" + n.name + " takes the one word 'vu', for a level that moves like a VU needle, or a " +
+        "bar's x,y,width,height. " + JSON.stringify(n.args.map(a => a.raw.trim()).join(",")) +
+        " is neither, and the whole skin is discarded at load.");
+    }
   }
 
   /* The real budget is distinct SIZES, and it is shared with the other skin

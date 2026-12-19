@@ -8,10 +8,12 @@ The input is Unihan_Readings.txt from the Unicode Character Database's
 Unihan.zip (https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip). With
 no argument it is fetched into ~/.cache/podbox-unihan the first time.
 
-Each character takes its kMandarin reading, the first where there are two.
-The tone marks come off, and u-umlaut is written v, as pinyin keyboards
-type it. The table covers U+4E00 to U+9FFF, the unified ideographs every
-font draws.
+Each character takes its kMandarin reading, the first where there are two,
+and a second reading where it has another: kMandarin's second, or else the
+first that differs in kTGHZ2013 and then kXHC1983, which list the readings
+kMandarin leaves out ("yue" for the character in yinyue). The tone marks come
+off, and u-umlaut is written v, as pinyin keyboards type it. The table covers
+U+4E00 to U+9FFF, the unified ideographs every font draws.
 """
 
 import os
@@ -50,21 +52,38 @@ def plain(reading):
     return out.lower()
 
 
+FIELDS = ('kMandarin', 'kTGHZ2013', 'kXHC1983')
+
+
 def main():
-    readings = {}
+    fields = {}
     version = ''
     with open(readings_file(), encoding='utf-8') as f:
         for line in f:
             if line.startswith('# Unicode Version'):
                 version = line[2:].strip()
-            if line.startswith('#') or '\tkMandarin\t' not in line:
+            if line.startswith('#') or not line.strip():
                 continue
-            code, _, value = line.rstrip('\n').split('\t')
+            code, field, value = line.rstrip('\n').split('\t')
             cp = int(code[2:], 16)
-            if FIRST <= cp <= LAST:
-                readings[cp] = plain(value.split()[0])
+            if FIRST <= cp <= LAST and field in FIELDS:
+                # kTGHZ2013 and kXHC1983 put a page reference before a ':'
+                fields.setdefault(cp, {})[field] = [
+                    plain(v.split(':')[-1]) for v in value.split()]
 
-    syllables = [''] + sorted(set(readings.values()))
+    readings, second = {}, {}
+    for cp, f in fields.items():
+        if 'kMandarin' not in f:
+            continue
+        first = f['kMandarin'][0]
+        readings[cp] = first
+        for r in (f['kMandarin'][1:] + f.get('kTGHZ2013', [])
+                  + f.get('kXHC1983', [])):
+            if r != first:
+                second[cp] = r
+                break
+
+    syllables = [''] + sorted(set(readings.values()) | set(second.values()))
     index = {s: i for i, s in enumerate(syllables)}
     longest = max(len(s) for s in syllables)
     assert longest <= 6, longest
@@ -103,10 +122,24 @@ def main():
         line += item
     out.append(line)
     out.append('};')
+    out.append('')
+    out.append('const uint16_t pinyin_second[%d][2] = {' % len(second))
+    line = '   '
+    for cp in sorted(second):
+        item = ' { 0x%04x, %d },' % (cp - FIRST, index[second[cp]])
+        if len(line) + len(item) > 79:
+            out.append(line)
+            line = '   '
+        line += item
+    out.append(line)
+    out.append('};')
+    out.append('')
+    out.append('const int pinyin_second_count = %d;' % len(second))
 
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(out) + '\n')
-    print('%d characters, %d syllables' % (len(readings), len(syllables)))
+    print('%d characters, %d with a second reading, %d syllables'
+          % (len(readings), len(second), len(syllables)))
 
 
 main()

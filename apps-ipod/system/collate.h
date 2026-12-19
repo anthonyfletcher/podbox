@@ -28,9 +28,13 @@ bool collate_begins(const char *s, const char *prefix, size_t len);
  * letter: 'a' for both "abba" and "Ábrahám". 0 for an empty name. */
 int collate_initial(const char *s);
 
-/* U+00C0-U+017F to a lowercase base letter. Upper case stands for two
- * letters: A "ae", O "oe", S "ss", T "th", I "ij"; '-' is a symbol (the
+/* U+00C0-U+017F in plain lower-case letters, written to 'out': one, or two
+ * for "æ", "œ", "ß", "þ" and "ĳ". The count written; 0 for a symbol (the
  * multiplication and division signs). */
-char collate_latin_fold(ucschar_t c);
+int collate_latin_spell(ucschar_t c, char out[2]);
+
+/* utf8decode(), stopping at the name's NUL: a character cut short by it is
+ * U+FFFD, and the pointer returned is the NUL's */
+const unsigned char *collate_decode(const unsigned char *p, ucschar_t *u);
 
 #endif /* _COLLATE_H_ */

@@ -91,11 +91,14 @@ void skinlist_set_cfg(enum screen_type screen,
         if (listcfg[screen])
             skinlist_stop_selected_scroll(screen);
         listcfg[screen] = cfg;
-        /* The old list's scrollbar goes with the layout, but only when the
-         * layout goes: a skin choosing between two by %?LB swaps them for the
-         * same list, and clearing it then would swap them back. */
+        /* The old list's scrollbar, and whether the skin asks after one, go
+         * with the layout, but only when the layout goes: a skin choosing
+         * between two by %?LB swaps them for the same list, and clearing it
+         * then would swap them back. The render that sets a layout again
+         * asks again, before the list draws by it. */
         if (!cfg)
-            needs_scrollbar[screen] = scrollbar_seen[screen] = false;
+            needs_scrollbar[screen] = scrollbar_seen[screen]
+                                    = scrollbar_asked[screen] = false;
         current_list = NULL;
         current_column = -1;
         current_row = -1;

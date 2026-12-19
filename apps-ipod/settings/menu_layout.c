@@ -79,12 +79,22 @@ bool layout_hidden(const struct menu_layout *l, int row)
     return (l->state->hidden >> row) & 1;
 }
 
+/* A row that must stay, or the last one shown, is never hidden: a menu with
+ * nothing shown has nothing to select */
+static bool may_hide(const struct menu_layout *l, int row)
+{
+    uint64_t all = l->count < 64 ? (1ull << l->count) - 1 : ~0ull;
+
+    return !(l->rows[row].flags & LAYOUT_KEEP)
+           && (all & ~(l->state->hidden | (1ull << row)));
+}
+
 void layout_set_hidden(const struct menu_layout *l, int row, bool hidden)
 {
-    if (hidden && !(l->rows[row].flags & LAYOUT_KEEP))
-        l->state->hidden |= 1ull << row;
-    else
+    if (!hidden || (l->rows[row].flags & LAYOUT_KEEP))
         l->state->hidden &= ~(1ull << row);
+    else if (may_hide(l, row))
+        l->state->hidden |= 1ull << row;
 }
 
 int layout_row_at(const struct menu_layout *l, int position)
@@ -92,7 +102,8 @@ int layout_row_at(const struct menu_layout *l, int position)
     return l->state->order[position];
 }
 
-void layout_move(const struct menu_layout *l, int from, int to)
+/* Moves the row at 'from' to 'to', positions counting hidden rows */
+static void layout_move(const struct menu_layout *l, int from, int to)
 {
     unsigned char *order = l->state->order;
     unsigned char row = order[from];
@@ -171,16 +182,24 @@ void layout_parse(const struct menu_layout *l, char *value)
     l->state->hidden = hidden;
 }
 
+/* Room a config.cfg line keeps for the setting's name and ": ", so the line
+ * reads back whole: at least the longest name a layout is saved under,
+ * "context hidden now playing", plus two */
+#define NAME_ROOM 32
+
+/* A key that does not fit is not written, and the line is left as it was */
 static bool append(char *buf, int buf_len, int *len, const char *key,
                    bool hidden)
 {
-    int need = snprintf(NULL, 0, "%s%s%s", *len ? ", " : "",
-                        hidden ? "!" : "", key);
+    int need = snprintf(buf + *len, buf_len - *len, "%s%s%s",
+                        *len ? ", " : "", hidden ? "!" : "", key);
 
     if (*len + need >= buf_len)
+    {
+        buf[*len] = '\0';
         return false;
-    *len += snprintf(buf + *len, buf_len - *len, "%s%s%s",
-                     *len ? ", " : "", hidden ? "!" : "", key);
+    }
+    *len += need;
     return true;
 }
 
@@ -190,12 +209,14 @@ char *layout_format(const struct menu_layout *l, char *buf, int buf_len)
     int len = 0;
 
     buf[0] = '\0';
+    /* Kept text fits already: it was read from a line, or formatted here */
     if (l->count == 0)
     {
         if (l->pending)
             strmemccpy(buf, l->pending, buf_len);
         return buf;
     }
+    buf_len -= NAME_ROOM;
     if (moved(l))
     {
         bool fits = true;
@@ -348,7 +369,7 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
         strings[n] = ID2P(LANG_MOVE);
         choices[n++] = LAYOUT_HOLD_MOVE;
     }
-    if (!(l->rows[row].flags & LAYOUT_KEEP))
+    if (may_hide(l, row))
     {
         strings[n] = ID2P(LANG_HIDE);
         choices[n++] = LAYOUT_HOLD_HIDDEN;
@@ -380,10 +401,8 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
     return choices[ret];
 }
 
-void layout_carry_begin(const struct menu_layout *l, int row, int pos,
-                        struct gui_synclist *lists)
+void layout_carry_begin(const struct menu_layout *l, int row, int pos)
 {
-    (void)lists;
     carry_start(l, row, pos);
 }
 

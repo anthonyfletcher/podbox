@@ -973,6 +973,10 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
             }
         }
 
+        /* An empty list has no row to run or hold */
+        if ((action == ACTION_STD_OK || action == ACTION_STD_CONTEXT)
+            && gui_synclist_get_nb_items(&lists) == 0)
+            continue;
         if (LIKELY(gui_synclist_do_button(&lists, &action)))
             continue;
         else if (action == ACTION_STD_QUICKSCREEN)

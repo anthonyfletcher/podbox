@@ -13,7 +13,6 @@
  *   - the entry point
  ****************************************************************************/
 
-#include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include "config.h"

@@ -1833,7 +1833,9 @@ int sound_mix_mood_unasked(int from, int to, int want,
     return added;
 }
 
-int sound_mix_mood_keys(int from, int to, int want, struct sound_mix_out *out)
+/* A mood or journey's keys into 'out', repeating as 'vary' says */
+static int mood_keys(int from, int to, int want, int vary,
+                     struct sound_mix_out *out)
 {
     struct mix_goal g;
     int chosen;
@@ -1846,30 +1848,20 @@ int sound_mix_mood_keys(int from, int to, int want, struct sound_mix_out *out)
 
     mix_lock();
     mix_out = out;
-    chosen = mix_build_held(&g, 0, NULL, want, global_settings.mood_playlist,
-                            false, false, 0);
+    chosen = mix_build_held(&g, 0, NULL, want, vary, false, false, 0);
     mix_out = NULL;
     mutex_unlock(&mix_mutex);
     return chosen;
 }
 
+int sound_mix_mood_keys(int from, int to, int want, struct sound_mix_out *out)
+{
+    return mood_keys(from, to, want, global_settings.mood_playlist, out);
+}
+
 int sound_mix_station(int mood, int want, struct sound_mix_out *out)
 {
-    struct mix_goal g;
-    int chosen;
-
-    g.seed = NULL;
-    g.mood_from = mood;
-    g.mood_to = mood;
-    g.steps = 1;
-
-    mix_lock();
-    mix_out = out;
-    chosen = mix_build_held(&g, 0, NULL, clamp_want(want, 1),
-                            MIX_VARY_VARIABLE, false, false, 0);
-    mix_out = NULL;
-    mutex_unlock(&mix_mutex);
-    return chosen;
+    return mood_keys(mood, mood, want, MIX_VARY_VARIABLE, out);
 }
 
 /** Carrying on **/
