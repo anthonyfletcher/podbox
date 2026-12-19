@@ -97,8 +97,8 @@ const UPSTREAM = {
   mm:["","Repeat mode"], mp:["","Playback status"],
   mv:["|D","Set briefly after the volume buttons are used",["timeout"]],
 
-  pm:["","Peak meter"], pL:["?[iP][iP][iP][iP]|s*","Left channel peak meter",["x","y","width","height"]],
-  pR:["?[iP][iP][iP][iP]|s*","Right channel peak meter",["x","y","width","height"]],
+  pm:["","Peak meter"], pL:["?[iPs]|[iP][iP][iP]s*","Left channel peak level: (vu) moves like a VU needle; x,y,width,height draws a bar",["x","y","width","height"]],
+  pR:["?[iPs]|[iP][iP][iP]s*","Right channel peak level: (vu) moves like a VU needle; x,y,width,height draws a bar",["x","y","width","height"]],
   pf:["","Full-width progress bar"],
   pb:["?[iP][iP][iP][iP]|s*","Track progress bar",["x","y","width","height"]],
   pv:["?[iP][iP][iP][iP]|s*","Volume bar",["x","y","width","height"]],
@@ -116,15 +116,15 @@ const UPSTREAM = {
   ra:["","Auto score from the database"],
   rg:["","Replaygain value in use"], xf:["","Set while crossfade is enabled"],
 
-  tp:["","Set when the player has a tuner"], tt:["","Set when the station is tuned"],
-  tm:["","Set while in scan mode"], ts:["","Set when receiving stereo"],
-  ta:["","Lowest tunable frequency"], tb:["","Highest tunable frequency"],
-  tf:["","Current frequency"],
-  tr:["?[iP][iP][iP][iP]|s*","Signal strength bar",["x","y","width","height"]],
-  tl:["","Minimum signal strength"], th:["","Maximum signal strength"],
-  Ti:["","Preset number"], Tn:["","Preset name"], Tf:["","Preset frequency"],
-  Tc:["","Number of presets"],
-  tx:["","Set when RDS is available"], ty:["","RDS station name"], tz:["","RDS text"],
+  tp:["","Always set: the player has radio stations"], tt:["","Set when the needle has locked on a station"],
+  tm:["","Set while scanning"], ts:["","Set while the station tuned is playing: the stereo light"],
+  ta:["","Bottom of the band, 87.5"], tb:["","Top of the band, 108.0"],
+  tf:["","The needle's frequency"],
+  tr:["?[iP][iP][iP][iP]|s*","How near a station the needle is, as a bar or a made-up dBuV figure",["x","y","width","height"]],
+  tl:["","Lowest signal figure"], th:["","Highest signal figure"],
+  Ti:["","Station number"], Tn:["","Station name"], Tf:["","Station frequency"],
+  Tc:["","Number of stations"],
+  tx:["","Always set: the station's name and what it plays are known"], ty:["","Station name"], tz:["","What the station is playing: title - artist"],
 
   s:["","Scroll this line if it is too wide"],
   t:["D|d","How long this subline stays on screen",["seconds"]],
@@ -141,7 +141,7 @@ const UPSTREAM = {
      shared within and across skins. */
   Cl:["[iP][iP][iP][iP]|sssis","Claim an album art slot, set its box, and optionally filter, round and name it",
       ["x","y","width","height","halign","valign","filters","radius","label"]],
-  Cd:["|s[ip][ip][ip][ip]si","Draw an album art — the one named, or the nearest %Cl above it — optionally through a window onto it, or as its reflection: %Cd(name,-,-,-,-,reflect,strength) draws the bottom rows upside down from the top of this viewport, fading from strength per cent (default 35)",
+  Cd:["|s[ip][ip][ip][ip]si","Draw an album art — the one named, or the nearest %Cl above it — optionally through a window onto it, or as its reflection the older way: %Cd(name,-,-,-,-,reflect,strength) draws the bottom rows upside down from the top of this viewport, fading from strength per cent (default 35). %Cl's own reflect supersedes it",
       ["label","window x","window y","window width","window height","reflect","strength"]],
   C:["","Set when album art was found for this track"],
 
@@ -154,7 +154,7 @@ const UPSTREAM = {
   LI:["|IS","Icon of a list row",["offset","nowrap"]],
   Lb:["Sii|si","Draw list rows using the viewports under this label, at this row size",["label","width","height","tile","art height"]],
   Lc:["","Set while drawing the selected row"],
-  LB:["?[iP][iP][iP][iP]|s*","Set when the list needs a scrollbar",["x","y","width","height"]],
+  LB:["?[iP][iP][iP][iP]|s*","Set when the list needs a scrollbar; as a bar, filled to the selected row, or with thumb a scroll thumb",["x","y","width","height"]],
 
   QT:["","Name of the top quickscreen setting"], Qt:["","Value of the top quickscreen setting"],
   QR:["","Name of the right quickscreen setting"], Qr:["","Value of the right quickscreen setting"],
@@ -213,6 +213,7 @@ const CUSTOM = {
   Qkr:["","The button for the quickscreen's right side, as %Qkt"],
   Qkb:["","The button for the quickscreen's bottom side, as %Qkt"],
   Bt:["","Bluetooth: 0 off, 1 on, 2 connected, 3 streaming, 4 searching; always 0 on a player without it"],
+  tP:["[IP][IP][ip][ip]|s","Mark each radio station on the band, across the box (the FM screen only)",["x","y","width","height","image"]],
   prb:["","Time left in the playing audiobook, at Spoken Word Speed; empty for anything else"],
   pbp:["","How much of the playing audiobook is heard, 0–100; empty for anything else"],
   bsp:["","Sleep timer left, 0–100 of the length it started from"],
@@ -289,10 +290,13 @@ const IMG_FILTERS = {
 };
 const IMG_FILTER_MAX_CHAIN = 8;
 
-/* Mirrors img_filter_compile(). Returns the steps and, if it would not compile
-   on the device, the message it would fail with. */
+/* Mirrors img_filter_compile(), and albumart_take_geometry() before it:
+   `reflect[height][:strength]` and `angle[degrees]` are geometry, not
+   filters, so they come back as out.reflect and out.angle rather than steps
+   and do not count towards the eight. Returns the steps and, if it would not compile on the device, the
+   message it would fail with. */
 function parseFilterChain(spec) {
-  const out = { steps: [], error: null };
+  const out = { steps: [], reflect: null, angle: 0, error: null };
   const text = String(spec === undefined || spec === null ? "" : spec).trim();
   if (!text || text === "-") return out;
 
@@ -307,6 +311,48 @@ function parseFilterChain(spec) {
     if (text[p] === "-") { negative = true; p++; }
     while (p < text.length && /[0-9]/.test(text[p])) digits += text[p++];
     if (negative && !digits) { out.error = '"' + name + '": expected an amount after the minus'; return out; }
+
+    if (name === "reflect") {
+      let strength = "35";
+      if (text[p] === ":") {
+        strength = "";
+        p++;
+        while (p < text.length && /[0-9]/.test(text[p])) strength += text[p++];
+      }
+      const height = digits === "" ? 15 : parseInt(digits, 10);
+      const alpha = strength === "" ? 0 : parseInt(strength, 10);
+      if (out.reflect) { out.error = "reflect is named twice"; return out; }
+      if (negative || height < 1 || height > 100 || alpha < 1 || alpha > 100) {
+        out.error = '"reflect" takes a height and a :strength, each 1…100';
+        return out;
+      }
+      if (p < text.length && text[p] !== "+") {
+        out.error = '"reflect": unexpected ' + JSON.stringify(text.slice(p));
+        return out;
+      }
+      out.reflect = { height, strength: alpha };
+      if (text[p] === "+") {
+        p++;
+        if (p >= text.length) { out.error = "the chain ends with a '+'"; return out; }
+      }
+      continue;
+    }
+
+    if (name === "angle") {
+      const deg = digits === "" ? 25 : parseInt(digits, 10);
+      if (out.angle) { out.error = "angle is named twice"; return out; }
+      if (deg < 1 || deg > 60) { out.error = '"angle" takes 1…60 degrees, either way'; return out; }
+      if (p < text.length && text[p] !== "+") {
+        out.error = '"angle": unexpected ' + JSON.stringify(text.slice(p));
+        return out;
+      }
+      out.angle = negative ? -deg : deg;
+      if (text[p] === "+") {
+        p++;
+        if (p >= text.length) { out.error = "the chain ends with a '+'"; return out; }
+      }
+      continue;
+    }
 
     /* `scrim:rrggbb` names the text colour, as img_filter_compile() reads it. */
     let textLum = null;
@@ -347,7 +393,24 @@ function parseFilterChain(spec) {
     }
     out.steps.push({ name, amount, adaptive, textLum });
   }
+  if (out.angle && out.steps.some(s => s.name === "blur"))
+    out.error = "a turned cover takes no blur";
   return out;
+}
+
+/* tilt.c's shape_of() and tilt_fit(), in floats: a cover turned by `deg`
+   degrees at TILT_DIST of its widths from the eye. hfac is the near edge's
+   height and xl, xr the picture's reach left and right of its middle, as
+   fractions of the cover's own size. */
+const TILT_DIST = 2.5;
+function tiltShape(deg) {
+  const a = Math.abs(deg) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const zn = TILT_DIST - s / 2, zf = TILT_DIST + s / 2;
+  return { c, s, hfac: TILT_DIST / zn, xl: TILT_DIST * c / 2 / zn, xr: TILT_DIST * c / 2 / zf };
+}
+function tiltFit(deg, w, h) {
+  const t = tiltShape(deg);
+  return Math.floor(Math.min(w / (t.xl + t.xr), h / t.hfac));
 }
 
 /* ---------- what each argument is ----------
@@ -460,6 +523,7 @@ const ARG_HELP = {
   "Sb:5": "colour of the peak caps. Left out they take the viewport foreground, the same as the bars. Follows the dynamic-colour palette like any other skin colour; '!rrggbb' pins it.",
   "Sb:6": "segment height in pixels. Left out, or 0, the bars are continuous. Each bar shows whole segments counted up from the baseline (out from the middle when centred), so its top always lands on a segment boundary, and the caps snap to the same grid.",
   "Sb:7": "pixels between segments; 1 if left out. Nothing is drawn in the gaps, so what is behind the viewport shows through.",
+  "tP:4": "label of an %xl image, centred on each station's frequency: its first frame marks a station, a second frame the one tuned. Left out, each mark is a one-pixel line the box's height in the foreground colour.",
 
   /* strings and arithmetic */
   "tw:0": "the text to measure.",
@@ -517,6 +581,8 @@ const BAR_OPTIONS = {
   setting: "bind to a setting; the next argument names it",
   soffset: "offset within that setting",
   hold: "peak meter bars (%pL, %pR): fall back slowly and mark the held peak; an optional number after it is the mark's thickness in pixels",
+  track: "%pb on the radio's .fms: the track's progress, not the tuner's needle",
+  thumb: "%LB: a scroll thumb, as long as the share of the list on screen, at its first row",
 };
 
 /* Every tag using BAR_PARAMS — x,y,w,h then any number of option words. */
@@ -896,6 +962,7 @@ function build(text) {
   const lbLabels = new Set();            /* labels named by %Lb */
   const vdRefs = [], viRefs = [], lbRefs = [];
   const selNodes = [], twNodes = [], csTests = [], clNodes = [], drNodes = [];
+  const peakNodes = [];                  /* %pL and %pR with arguments */
   const allTags = [];                    /* every tag written, nested ones too */
   /* Every %Cl in the skin, in the order written, and the one a bare %Cd binds
      to (the most recent). See the %Cl/%Cd block in walk(). */
@@ -941,6 +1008,7 @@ function build(text) {
         if (n.name === "VI" && n.args[0]) viRefs.push(n);
         if (n.name === "sel") selNodes.push(n);
         if (n.name === "tw") twNodes.push(n);
+        if ((n.name === "pL" || n.name === "pR") && n.args.length) peakNodes.push(n);
         if (n.name === "if" && n.args.length >= 3 && n.args[0].raw.trim() === "%cs") csTests.push(n);
         if (top && (n.name === "V" || n.name === "Vl" || n.name === "Vi")) { startBlock(n); continue; }
         if (n.name === "Fl" && n.args.length >= 2) {
@@ -958,10 +1026,38 @@ function build(text) {
           const chain = n.args.length > 6 ? parseFilterChain(n.args[6].raw.trim()) : null;
           const label = (n.args.length > 8 && n.args[8].raw.trim() !== "-")
                         ? n.args[8].raw.trim() : null;
-          curArt = { label, box, node: n,
+          /* A reflect in the chain takes rows of the box, so the cover is
+             fitted into the share above it, rounded as the parser does. */
+          const reflect = (chain && !chain.error) ? chain.reflect : null;
+          let coverBox = box;
+          if (box && reflect) {
+            const den = 100 + reflect.height;
+            coverBox = Object.assign({}, box,
+                         { h: Math.floor((box.h * 100 + Math.floor(den / 2)) / den) });
+          }
+          /* A turned cover is drawn across the whole box, at the largest
+             square whose turn fits the share, from the smallest art already
+             buffered at that size or larger with the same chain, as
+             playback_claim_aa_slot_covering() picks. Only this file's %Cl
+             are in view here; the player also borrows from the other's. */
+          const angle = (chain && !chain.error) ? chain.angle : 0;
+          let slot = null, tiltSize = 0;
+          if (box && angle) {
+            const s = tiltSize = tiltFit(angle, coverBox.w, coverBox.h);
+            const key = JSON.stringify(chain.steps);
+            for (const a of arts) {
+              const d = a.slot || a.box;
+              if (d && d.w >= s && d.h >= s && JSON.stringify(a.filters) === key
+                  && (!slot || d.w * d.h < slot.w * slot.h))
+                slot = { w: d.w, h: d.h };
+            }
+            slot = slot || { w: s, h: s };
+            coverBox = box;
+          }
+          curArt = { label, box: coverBox, fullH: box ? box.h : 0, reflect, angle, slot, tiltSize, node: n,
                      filters: (chain && !chain.error) ? chain.steps : [] };
           arts.push(curArt);
-          if (cur) cur.art = box;
+          if (cur) cur.art = coverBox;
         }
         /* Bind each %Cd the way the parser does: the label if it names one,
            otherwise the nearest %Cl above it. */
@@ -1235,6 +1331,11 @@ function build(text) {
       add("err", n.args[6].s, "filter-chain",
         "%Cl's filter chain will not compile — " + chain.error + ". The chain is checked when the " +
         "theme loads, so this discards the whole skin, and there is no error on screen to say why.");
+    else if (chain.angle && n.args.length > 7 && n.args[7].raw.trim() !== ""
+             && n.args[7].raw.trim() !== "-")
+      add("err", n.args[7].s, "angle-radius",
+        "A turned cover takes no corner radius — write it as '-'. With one, the whole skin is " +
+        "discarded at load.");
   }
   /* The palette dynamic colours use comes from the FIRST %Cl, and so does the
      filter chain the preview falls back on when a %Cd resolves to nothing. */
@@ -1278,6 +1379,23 @@ function build(text) {
       given + " of them is not a rectangle, and the skin is discarded at load.");
   }
 
+  /* %pL and %pR take one word, "vu", or a bar's x, y, width and height and
+     its options; anything else discards the whole skin at load. */
+  for (const n of peakNodes) {
+    const first = n.args[0].raw.trim();
+    if (first === "-" || /^-?\d+(\.\d+)?%?$/.test(first)) {
+      if (n.args.length < 4)
+        add("err", n.s, "peak-args",
+          "%" + n.name + " as a bar needs all four of x, y, width and height. With fewer, the " +
+          "whole skin is discarded at load.");
+    } else if (first !== "vu" || n.args.length !== 1) {
+      add("err", n.args[0].s, "peak-args",
+        "%" + n.name + " takes the one word 'vu', for a level that moves like a VU needle, or a " +
+        "bar's x,y,width,height. " + JSON.stringify(n.args.map(a => a.raw.trim()).join(",")) +
+        " is neither, and the whole skin is discarded at load.");
+    }
+  }
+
   /* The real budget is distinct SIZES, and it is shared with the other skin
      file, so even two here can be one too many. A blurred %Cl always counts
      separately: it claims a decimated source of its own. */
@@ -1286,7 +1404,8 @@ function build(text) {
     for (const a of arts) {
       if (!a.box) continue;
       const blurred = a.filters.some(s => s.name === "blur");
-      sizes.add(a.box.w + "x" + a.box.h + (blurred ? "/blur" : ""));
+      const dims = a.slot || a.box;
+      sizes.add(dims.w + "x" + dims.h + (blurred ? "/blur" : ""));
     }
     if (sizes.size > 2)
       add("warn", clNodes[clNodes.length - 1].s, "art-slots",
@@ -2400,6 +2519,75 @@ function blitBmp(surf, bmp, x, y, fg, bg) {
 }
 
 
+/* A stand-in cover, not a real one — but a chain judged on a flat wash
+   tells you nothing, so it carries a diagonal ramp and a warm quadrant for
+   the colour filters to work on. RGB floats at w x h. */
+function standInCover(w, h) {
+  const px = new Float32Array(w * h * 3);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const t = (i / w + j / h) / 2, warm = (i / w) * (1 - j / h);
+    const o = (j * w + i) * 3;
+    px[o]     = 40 + t * 90 + warm * 120;
+    px[o + 1] = 55 + t * 70 + warm * 40;
+    px[o + 2] = 90 + t * 60;
+  }
+  return px;
+}
+
+/* tilt.c's tilt_render(), in floats and straight onto the surface: `src`,
+   sw x sh RGB floats, turned by `deg` degrees into `box` with its reflection,
+   placed by the %Cl's alignment and drawn only inside `clip`. The edges are
+   coverage, unquantised: the player dithers them to sixteen levels. */
+function drawTilted(surf, src, sw, sh, deg, refl, ha, va, box, clip) {
+  const t = tiltShape(deg), flip = deg < 0;
+  const reachL = t.xl * sw, reachR = t.xr * sw, nearH = t.hfac * sh;
+  const rp = refl ? refl.height / 100 : 0, rs = refl ? refl.strength / 100 : 0;
+  const place = (room, a) => (room <= 0 || a < 0) ? 0 : a > 0 ? room : room / 2;
+  let xa = ha === "l" ? -1 : ha === "r" ? 1 : 0;
+  if (flip) xa = -xa;
+  const ya = va === "t" ? -1 : va === "b" ? 1 : 0;
+  const ox = place(box.w - reachL - reachR, xa) + reachL;
+  const cy = place(box.h - nearH * (1 + rp), ya) + nearH / 2;
+  const dist = TILT_DIST * sw, dc = dist * t.c;
+  const at = (u, v, c) => {
+    u = Math.max(u - 0.5, 0); v = Math.max(v - 0.5, 0);
+    const x0 = Math.min(Math.floor(u), sw - 1), y0 = Math.min(Math.floor(v), sh - 1);
+    const x1 = Math.min(x0 + 1, sw - 1), y1 = Math.min(y0 + 1, sh - 1);
+    const fx = u - Math.floor(u), fy = v - Math.floor(v);
+    const p = (y, x) => src[(y * sw + x) * 3 + c];
+    return (p(y0, x0) * (1 - fx) + p(y0, x1) * fx) * (1 - fy) +
+           (p(y1, x0) * (1 - fx) + p(y1, x1) * fx) * fy;
+  };
+  const over = (lo, hi, a, b) => Math.max(0, Math.min(hi, b) - Math.max(lo, a));
+  for (let x = 0; x < box.w; x++) {
+    const ccov = over(x, x + 1, ox - reachL, ox + reachR);
+    const sx = box.x + (flip ? box.w - 1 - x : x);
+    if (ccov <= 0 || sx < clip.x || sx >= clip.x + clip.w) continue;
+    /* Back through the projection: the source column this one shows, how
+       far away it is, and so how tall it is drawn */
+    const xc = Math.min(Math.max(x + 0.5 - ox, -reachL), reachR);
+    const u = xc * dist / (dc - xc * t.s);
+    const colh = sh * dist / (dist + u * t.s), dv = sh / colh;
+    const top = cy - colh / 2, bot = cy + colh / 2, rh = colh * rp;
+    const us = flip ? sw / 2 - u : u + sw / 2;
+    for (let y = Math.max(0, Math.floor(top)); y < Math.min(box.h, Math.ceil(bot + rh)); y++) {
+      const sy = box.y + y;
+      if (sy < clip.y || sy >= clip.y + clip.h) continue;
+      const cv = over(y, y + 1, top, bot), rv = rh ? over(y, y + 1, bot, bot + rh) : 0;
+      let a = 0, v = -1;
+      if (cv > 0) { v = Math.min(Math.max(y + 0.5 - top, 0) * dv, sh - 1e-3); a = cv; }
+      if (rv > 0) {
+        const d = Math.min(Math.max(y + 0.5 - bot, 0), rh);
+        if (v < 0) v = Math.max(sh - d * dv, 0);
+        a += rv * rs * (rh - d) / rh;
+      }
+      if (v < 0) continue;
+      surf.set(sx, sy, at(us, v, 0), at(us, v, 1), at(us, v, 2),
+               Math.round(255 * Math.min(a, 1) * ccov));
+    }
+  }
+}
+
 /* ---------- album art ----------
    A picture, scaled the way the player scales art into a %Cl box: fitted
    inside it with its proportions kept, and placed by the box's alignment.
@@ -2721,18 +2909,41 @@ function renderSkinPass(model, ctx, seed) {
               const chain = (art && art.filters) || model.artFilters || [];
               const cl = art && art.node ? art.node.args : [];
               const align = k => (cl[k] ? cl[k].raw.trim().toLowerCase() : "c")[0] || "c";
-              const real = ctx.cover ? ctx.cover.fitted(w, h, align(4), align(5), chain) : null;
-              const px = real ? real.px : new Float32Array(w * h * 3);
-              if (!real) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-                /* A stand-in cover, not a real one — but a chain judged on a
-                   flat wash tells you nothing, so it carries a diagonal ramp
-                   and a warm quadrant for the colour filters to work on. */
-                const t = (i / w + j / h) / 2, warm = (i / w) * (1 - j / h);
-                const o = (j * w + i) * 3;
-                px[o]     = 40 + t * 90 + warm * 120;
-                px[o + 1] = 55 + t * 70 + warm * 40;
-                px[o + 2] = 90 + t * 60;
+              const wr = k => (n.args[k] ? n.args[k].raw.trim() : "");
+              const windowed = [1, 2, 3, 4].every(k => wr(k) !== "" && wr(k) !== "-");
+              /* A turned cover: the buffered square, turned into the whole
+                 box, clipped to a window if there is one. */
+              if (art && art.angle && art.tiltSize) {
+                const s = art.tiltSize;
+                let sw = s, sh = s, src;
+                if (ctx.cover) {
+                  const k = Math.min(s / ctx.cover.w, s / ctx.cover.h);
+                  sw = Math.max(1, Math.round(ctx.cover.w * k));
+                  sh = Math.max(1, Math.round(ctx.cover.h * k));
+                  src = ctx.cover.fitted(sw, sh, "c", "c", chain).px;
+                } else {
+                  src = standInCover(sw, sh);
+                  applyImgFilters(src, sw, sh, chain);
+                }
+                let clip = box;
+                if (windowed) {
+                  const wx = vp.x + (parseInt(wr(1), 10) || 0);
+                  const wy = vp.y + (parseInt(wr(2), 10) || 0);
+                  const x0 = Math.max(box.x, wx), y0 = Math.max(box.y, wy);
+                  clip = { x: x0, y: y0,
+                           w: Math.min(box.x + w, wx + (parseInt(wr(3), 10) || 0)) - x0,
+                           h: Math.min(box.y + h, wy + (parseInt(wr(4), 10) || 0)) - y0 };
+                }
+                drawTilted(surf, src, sw, sh, art.angle, art.reflect, align(4), align(5),
+                           { x: box.x, y: box.y, w, h }, clip);
+                return;
               }
+              /* With a reflection the cover is fitted to the top of its share
+                 and placed below, with its reflection, as one picture. */
+              const refl = art && art.reflect;
+              const real = ctx.cover ? ctx.cover.fitted(w, h, align(4), refl ? "t" : align(5), chain) : null;
+              const px = real ? real.px : new Float32Array(w * h * 3);
+              if (!real) px.set(standInCover(w, h));
               /* Each %Cl carries its own chain, so take the one this %Cd
                  draws rather than a skin-wide setting. */
               if (!real) applyImgFilters(px, w, h, chain);
@@ -2742,10 +2953,9 @@ function renderSkinPass(model, ctx, seed) {
                  put it, so the window opens onto the composition — which is
                  what lets one slot serve several cut-outs. */
               let cx = box.x, cy = box.y, cw = w, ch = h;
-              const wr = k => (n.args[k] ? n.args[k].raw.trim() : "");
-              /* A reflection: the art's bottom rows upside down from the top
-                 of this viewport, fading from `strength` per cent to nothing
-                 at its foot. */
+              /* The older reflection: the art's bottom rows upside down from
+                 the top of this viewport, fading from `strength` per cent to
+                 nothing at its foot. */
               if (wr(5).toLowerCase() === "reflect") {
                 const s = (parseInt(wr(6), 10) || 35) / 100;
                 const rows = Math.min(vp.h, h);
@@ -2759,7 +2969,38 @@ function renderSkinPass(model, ctx, seed) {
                 }
                 return;
               }
-              if ([1, 2, 3, 4].every(k => wr(k) !== "" && wr(k) !== "-")) {
+              /* %Cl's reflect: the cover's bottom rows upside down under it,
+                 sized from the cover as drawn and fading from `strength` per
+                 cent to nothing. A window shows the cover alone. */
+              if (refl && !windowed) {
+                let ch2 = h;
+                if (real) {
+                  ch2 = 0;
+                  for (let j = 0; j < h; j++)
+                    for (let i = 0; i < w; i++) if (real.mask[j * w + i]) { ch2 = j + 1; break; }
+                }
+                const rows = Math.min(Math.floor((ch2 * refl.height + 50) / 100), art.fullH - ch2);
+                const va = align(5);
+                const top = box.y + (va === "b" ? art.fullH - ch2 - rows
+                                     : va === "t" ? 0 : Math.floor((art.fullH - ch2 - rows) / 2));
+                const s = refl.strength / 100;
+                for (let j = 0; j < ch2; j++) for (let i = 0; i < w; i++) {
+                  const o = (j * w + i) * 3;
+                  if (real && !real.mask[o / 3]) continue;
+                  surf.set(box.x + i, top + j, px[o], px[o + 1], px[o + 2], 255);
+                }
+                for (let j = 0; j < rows; j++) {
+                  const a = Math.round(255 * s * (rows - j) / rows);
+                  for (let i = 0; i < w; i++) {
+                    const o = ((ch2 - 1 - j) * w + i) * 3;
+                    if (real && !real.mask[o / 3]) continue;
+                    surf.set(box.x + i, top + ch2 + j, px[o], px[o + 1], px[o + 2], a);
+                  }
+                }
+                if (font && !real) drawString(surf, font, "ART", box.x + 4, top + 4, [255, 255, 255]);
+                return;
+              }
+              if (windowed) {
                 const wx = vp.x + (parseInt(wr(1), 10) || 0);
                 const wy = vp.y + (parseInt(wr(2), 10) || 0);
                 cx = Math.max(box.x, wx);
