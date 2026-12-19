@@ -57,6 +57,7 @@
 #include "bitmaps/podbox_icon_artist.h"
 #include "bitmaps/podbox_icon_book.h"
 #include "settings/menu_layout.h"
+#include "system/text_match.h"
 #include "ebook_shelf.h"
 
 /* ------------------------------------------------------------------ *
@@ -933,7 +934,7 @@ static int search_scan(const char *query, void *ctx)
     {
         const char *a = names + books[i].author;
 
-        if (!strcasestr(a, query))
+        if (!text_match(a, query))
             continue;
         for (k = 0; k < row_ct; k++)
             if (!strcmp(names + (rows[k] & ~SEARCH_AUTHOR), a))
@@ -944,7 +945,7 @@ static int search_scan(const char *query, void *ctx)
     qsort(rows, row_ct, sizeof(*rows), compare_search_authors);
     authors = row_ct;
     for (int i = 0; query[0] && i < book_ct; i++)
-        if (strcasestr(names + books[i].title, query))
+        if (text_match(names + books[i].title, query))
             rows[row_ct++] = i;
     qsort(rows + authors, row_ct - authors, sizeof(*rows), compare_rows);
 
@@ -972,10 +973,8 @@ static uint64_t search_letters(const char *before, const char *after,
     (void)ctx;
 
     for (int i = 0; i < book_ct && (found & want) != want; i++)
-        found |= search_letters_in(names + books[i].author, before, after,
-                                   false)
-                 | search_letters_in(names + books[i].title, before, after,
-                                     false);
+        found |= search_letters_in(names + books[i].author, before, after)
+                 | search_letters_in(names + books[i].title, before, after);
     return found;
 }
 

@@ -42,6 +42,7 @@
 #include "system/activity.h"
 #include "playlist/catalog.h"
 #include "playlist/viewer.h"
+#include "system/text_match.h"
 #include "root_menu.h"                /* the GO_TO_* codes returned */
 #include "playlist_search.h"
 
@@ -127,7 +128,7 @@ static bool walk(char *dir, int depth, const char *query)
         else if ((filetype_get_attr(dir) & FILE_ATTR_MASK) == FILE_ATTR_M3U)
         {
             path_basename(dir, &leaf);
-            if (strcasestr(leaf, query))
+            if (text_match(leaf, query))
                 go_on = add_match(dir);
         }
 

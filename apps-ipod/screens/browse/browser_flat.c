@@ -46,6 +46,7 @@
 #include "files/filetypes.h"
 #include "system/bg_task.h"         /* a file gone: the walk again */
 #include "system/collate.h"
+#include "system/text_match.h"
 #include "root_menu.h"
 #include "browser_flat.h"
 
@@ -196,7 +197,7 @@ static int search_scan(const char *query, void *ctx)
     (void)ctx;
     match_ct = 0;
     for (int i = 0; query[0] && i < list.count && match_ct < MAX_MATCHES; i++)
-        if (strcasestr(path_list_leaf(&list, i), query))
+        if (text_match(path_list_leaf(&list, i), query))
             matches[match_ct++] = i;
     return match_ct;
 }

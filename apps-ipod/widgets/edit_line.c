@@ -20,6 +20,7 @@
 #include "draw/screen_access.h"
 #include "settings/settings.h"
 #include "speech/talk.h"
+#include "system/text_match.h"
 #include "edit_line.h"
 
 #define CARET_W 2            /* width of the bar caret drawn at the gap */
@@ -54,50 +55,10 @@ static bool is_letter(ucschar_t ch)
            || (ch >= 0xc0 && ch <= 0x24f && ch != 0xd7 && ch != 0xf7);
 }
 
-/* Latin Extended-A pairs a capital with the next code point, the capital
- * odd from U+0139 to U+0148 and from U+0179, even elsewhere; these few
- * have no partner there */
-static bool ext_a_paired(ucschar_t ch)
-{
-    return ch >= 0x100 && ch <= 0x17e && ch != 0x130 && ch != 0x131
-           && ch != 0x138 && ch != 0x149 && ch != 0x178;
-}
-
-static bool ext_a_capital(ucschar_t ch)
-{
-    bool odd = (ch >= 0x139 && ch <= 0x148) || ch >= 0x179;
-    return (ch & 1) == (odd ? 1u : 0u);
-}
-
-/* A capital's lower case, 0 for anything else: ASCII, Latin-1 and Latin
- * Extended-A, which hold every wheel's capitals */
-static ucschar_t lower_of(ucschar_t ch)
-{
-    if ((ch >= 'A' && ch <= 'Z') || (ch >= 0xc0 && ch <= 0xde && ch != 0xd7))
-        return ch + 0x20;
-    if (ch == 0x178)
-        return 0xff;
-    if (ext_a_paired(ch) && ext_a_capital(ch))
-        return ch + 1;
-    return 0;
-}
-
-/* A lower-case letter's capital, 0 for anything else */
-static ucschar_t upper_of(ucschar_t ch)
-{
-    if ((ch >= 'a' && ch <= 'z') || (ch >= 0xe0 && ch <= 0xfe && ch != 0xf7))
-        return ch - 0x20;
-    if (ch == 0xff)
-        return 0x178;
-    if (ext_a_paired(ch) && !ext_a_capital(ch))
-        return ch - 1;
-    return 0;
-}
-
 /* A lower-case letter is the cycle's capital, set down by word_case() */
 static int charset_index(ucschar_t ch)
 {
-    ucschar_t up = upper_of(ch);
+    ucschar_t up = text_upper_of(ch);
 
     if (up)
         ch = up;
@@ -138,7 +99,7 @@ static void build_charset(void)
  * follows a letter or an apostrophe, so each word keeps only its first */
 static ucschar_t word_case(const struct edit_line *s, int pos, ucschar_t ch)
 {
-    ucschar_t prev, low = lower_of(ch);
+    ucschar_t prev, low = text_lower_of(ch);
 
     if (!global_settings.capitalise_words || !low || pos == 0)
         return ch;

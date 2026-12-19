@@ -78,11 +78,10 @@ struct search_provider
 };
 
 /* The characters that follow `before` in `text` where `after` comes straight
- * after them, as edit_line_char_bit() bits. Case does not matter to letters
- * of ASCII; with `curly`, a typed apostrophe in `before` or `after` also
- * matches U+2019, and U+2019 in `text` counts as the apostrophe. */
+ * after them, as edit_line_char_bit() bits, the name read as text_match()
+ * reads it */
 uint64_t search_letters_in(const char *text, const char *before,
-                           const char *after, bool curly);
+                           const char *after);
 
 /* What search_dialog_run() returns instead of a row index. USB is distinct
  * from cancel deliberately: the caller has to unwind to the root rather than

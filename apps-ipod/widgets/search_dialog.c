@@ -28,6 +28,7 @@
 #include "system/activity.h"
 #include "system/shutdown.h"      /* default_event_handler */
 #include "settings/settings.h"
+#include "system/text_match.h"
 #include "speech/talk.h"
 #include "search_dialog.h"
 
@@ -104,43 +105,17 @@ struct search_dlg {
 
 /* ---- the letters a name allows ------------------------------------------ */
 
-/* Past `q` where it matches at `t`, or NULL: the comparison the searches
- * make, a byte at a time with ASCII case folded */
-static const char *match_at(const char *t, const char *q, bool curly)
+static void add_letter(ucschar_t c, void *ctx)
 {
-    for (; *q; q++)
-    {
-        if (curly && *q == '\'' && !strncmp(t, "\xe2\x80\x99", 3))
-            t += 3;
-        else if (tolower((unsigned char)*t) == tolower((unsigned char)*q))
-            t++;
-        else
-            return NULL;
-    }
-    return t;
+    *(uint64_t *)ctx |= edit_line_char_bit(c);
 }
 
 uint64_t search_letters_in(const char *text, const char *before,
-                           const char *after, bool curly)
+                           const char *after)
 {
     uint64_t bits = 0;
 
-    for (; *text; text++)
-    {
-        const char *slot, *next;
-        ucschar_t ch;
-
-        if ((*text & 0xc0) == 0x80)
-            continue;           /* inside a character: nothing starts here */
-        slot = match_at(text, before, curly);
-        if (!slot || !*slot)
-            continue;
-        next = (const char *)utf8decode((const unsigned char *)slot, &ch);
-        if (curly && ch == 0x2019)
-            ch = '\'';
-        if (match_at(next, after, curly))
-            bits |= edit_line_char_bit(ch);
-    }
+    text_match_next(text, before, after, add_letter, &bits);
     return bits;
 }
 

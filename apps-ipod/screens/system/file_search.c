@@ -43,6 +43,7 @@
 #include "widgets/search_dialog.h"
 #include "widgets/splash.h"
 #include "system/activity.h"
+#include "system/text_match.h"
 #include "root_menu.h"                /* browser_reveal_on_next_load, GO_TO_* */
 #include "file_search.h"
 
@@ -85,7 +86,7 @@ static bool collect(const char *name, int idx, unsigned int attr, void *ctx)
 
     /* An index of 0 is an entry the cache could not number for us. Nothing can
      * be resolved from it, so it cannot become a row. */
-    if (idx != 0 && strcasestr(name, query))
+    if (idx != 0 && text_match(name, query))
     {
         matches[match_count].idx = idx;
         match_count++;

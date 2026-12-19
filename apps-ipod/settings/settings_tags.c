@@ -33,6 +33,7 @@
 #include "settings.h"
 #include "settings_list.h"
 #include "settings_tags.h"
+#include "system/text_match.h"
 
 /* ---- the topic names ---------------------------------------------------- */
 
@@ -594,16 +595,6 @@ const char *settings_tag_name(uint16_t tag)
     return NULL;
 }
 
-/* What separates one word from the next. Bytes above 0x7f count as separators,
- * so an accented word still starts a word; over setting names that is close
- * enough and costs no locale machinery. */
-static bool is_word_char(char c)
-{
-    return (c >= '0' && c <= '9')
-        || (c >= 'a' && c <= 'z')
-        || (c >= 'A' && c <= 'Z');
-}
-
 /* True if `query` starts a word in `text`.
  *
  * Deliberately not a plain substring search. "base" occurs inside "database",
@@ -618,22 +609,7 @@ static bool is_word_char(char c)
  * its own. */
 static bool word_prefix_match(const char *text, const char *query)
 {
-    size_t qlen;
-    bool word_start = true;
-
-    if (!text)
-        return false;
-
-    qlen = strlen(query);
-
-    for (const char *p = text; *p; p++)
-    {
-        if (word_start && strncasecmp(p, query, qlen) == 0)
-            return true;
-        word_start = !is_word_char(*p);
-    }
-
-    return false;
+    return text && text_match_word(text, query);
 }
 
 bool settings_tags_text_match(const char *text, const char *query)

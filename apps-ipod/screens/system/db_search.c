@@ -39,6 +39,7 @@
 #include "lcd.h"
 #include "string-extra.h"
 #include "settings/settings.h"
+#include "system/text_match.h"
 #include "lang.h"
 #include "widgets/search_dialog.h"
 #include "widgets/splash.h"
@@ -200,36 +201,6 @@ static bool match_in_scope(int tag, const struct tagcache_search *tcs)
     return spoken == (active_scope != DB_SEARCH_MUSIC);
 }
 
-/* Whether `query` occurs in `text`, ignoring case. A typed apostrophe also
- * matches the typographic one (U+2019): the wheel offers only the first, and
- * tags are full of the second. */
-static bool text_matches(const char *text, const char *query)
-{
-    if (!strchr(query, '\''))
-        return strcasestr(text, query) != NULL;
-
-    for (; *text; text++)
-    {
-        const char *t = text;
-        const char *q = query;
-
-        for (; *q; q++)
-        {
-            if (*q == '\'' && !strncmp(t, "\xe2\x80\x99", 3))
-                t += 3;
-            else if (tolower((unsigned char)*t) == tolower((unsigned char)*q))
-                t++;
-            else
-                break;
-        }
-
-        if (!*q)
-            return true;
-    }
-
-    return false;
-}
-
 /* Under Split Album Artists an album-artist row is an artist, as the lists
  * show them: a joint string ("A; B") gives each of its artists whose name
  * matches, and a split artist's own string browses by their handle. Each
@@ -254,11 +225,11 @@ static bool add_artist_match(const char *name, long seek, const char *query)
     {
         const char *part = db_names_name(parts[i]);
 
-        if (text_matches(part, query) && part_once(parts[i])
+        if (text_match(part, query) && part_once(parts[i])
             && !add_match(tag_albumartist, part, db_names_handle(parts[i]), -1))
             return false;
     }
-    if (n > 0 || !text_matches(name, query))
+    if (n > 0 || !text_match(name, query))
         return true;
     seek = db_names_browse_seek(seek);
     if ((p = db_names_index(seek)) >= 0 && !part_once(p))
@@ -314,7 +285,7 @@ static int run_search(const char *query, void *ctx)
                     && !add_artist_match(buf, tcs.result_seek, query))
                     break;
             }
-            else if (text_matches(buf, query)
+            else if (text_match(buf, query)
                      && match_in_scope(tags[i], &tcs)
                      && !add_match(tags[i], buf, tcs.result_seek, tcs.idx_id))
                 break;
@@ -336,10 +307,9 @@ static uint64_t artist_letters(const char *name, long seek,
     uint64_t bits = 0;
 
     if (n == 0)
-        return search_letters_in(name, before, after, true);
+        return search_letters_in(name, before, after);
     for (int i = 0; i < n; i++)
-        bits |= search_letters_in(db_names_name(parts[i]), before, after,
-                                  true);
+        bits |= search_letters_in(db_names_name(parts[i]), before, after);
     return bits;
 }
 
@@ -366,7 +336,7 @@ static uint64_t run_letters(const char *before, const char *after,
         {
             uint64_t bits = split && tags[i] == tag_albumartist
                 ? artist_letters(buf, tcs.result_seek, before, after)
-                : search_letters_in(buf, before, after, true);
+                : search_letters_in(buf, before, after);
 
             /* the scope test costs more than the letters, so only for news */
             if ((bits & ~found) && match_in_scope(tags[i], &tcs))
