@@ -665,13 +665,13 @@
   desc: in sound_settings
   user: core
   <source>
-    *: "Channel Configuration"
+    *: "Channels"
   </source>
   <dest>
-    *: "Channel Configuration"
+    *: "Channels"
   </dest>
   <voice>
-    *: "Channel Configuration"
+    *: "Channels"
   </voice>
 </phrase>
 <phrase>
@@ -1733,15 +1733,15 @@
   user: core
   <source>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </source>
   <dest>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </dest>
   <voice>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </voice>
 </phrase>
 <phrase>
@@ -4956,15 +4956,15 @@
   user: core
   <source>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </source>
   <dest>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </dest>
   <voice>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </voice>
 </phrase>
 <phrase>
@@ -5727,13 +5727,13 @@
   desc: In playlist menu
   user: core
   <source>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </source>
   <dest>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </dest>
   <voice>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </voice>
 </phrase>
 <phrase>
@@ -8907,15 +8907,15 @@
   user: core
   <source>
     *: none
-    lcd_color: "Text Colour"
+    lcd_color: "Selected Text Colour"
   </source>
   <dest>
     *: none
-    lcd_color: "Text Color"
+    lcd_color: "Selected Text Color"
   </dest>
   <voice>
     *: none
-    lcd_color: "Text Color"
+    lcd_color: "Selected Text Color"
   </voice>
 </phrase>
 <phrase>
@@ -11920,13 +11920,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </source>
   <dest>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </dest>
   <voice>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </voice>
 </phrase>
 <phrase>
@@ -11934,13 +11934,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </source>
   <dest>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </dest>
   <voice>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </voice>
 </phrase>
 <phrase>
@@ -11948,13 +11948,13 @@
   desc: in the sound settings menu
   user: core
   <source>
-    *: "Haas Surround"
+    *: "Surround"
   </source>
   <dest>
-    *: "Haas Surround"
+    *: "Surround"
   </dest>
   <voice>
-    *: "Haas Surround"
+    *: "Surround"
   </voice>
 </phrase>
 <phrase>
@@ -11962,13 +11962,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </source>
   <dest>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </dest>
   <voice>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </voice>
 </phrase>
 <phrase>
@@ -11976,13 +11976,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </source>
   <dest>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </dest>
   <voice>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </voice>
 </phrase>
 <phrase>
@@ -12004,13 +12004,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </source>
   <dest>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </dest>
   <voice>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </voice>
 </phrase>
 <phrase>
@@ -14002,16 +14002,16 @@
 </phrase>
 <phrase>
   id: LANG_LOAD_DEFAULT_CONFIGURATION
-  desc: in main_menu_config
+  desc: deprecated
   user: core
   <source>
-    *: "Load Default Configuration"
+    *: none
   </source>
   <dest>
-    *: "Load Default Configuration"
+    *: none
   </dest>
   <voice>
-    *: "Load Default Configuration"
+    *: none
   </voice>
 </phrase>
 <phrase>
@@ -15283,13 +15283,13 @@
   desc: in Settings
   user: core
   <source>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </source>
   <dest>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </dest>
   <voice>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </voice>
 </phrase>
 <phrase>
@@ -17325,7 +17325,7 @@
   user: core
   <source>
     *: none
-    lcd_color: "Dynamic Colors"
+    lcd_color: "Dynamic Colours"
   </source>
   <dest>
     *: none
@@ -17719,16 +17719,16 @@
 </phrase>
 <phrase>
   id: LANG_MAIN_MENU_SETTINGS
-  desc: Settings menu row and the Customize Main Menu screen's own title --
+  desc: in Settings > Appearance > Menus > Edit Menus: the main menu's editor, and its title
   user: core
   <source>
-    *: "Edit Main Menu"
+    *: "Main Menu"
   </source>
   <dest>
-    *: "Edit Main Menu"
+    *: "Main Menu"
   </dest>
   <voice>
-    *: "Edit main menu"
+    *: "Main menu"
   </voice>
 </phrase>
 <phrase>
@@ -19343,7 +19343,7 @@
 </phrase>
 <phrase>
   id: LANG_DIALOG_BOX_SHADOW
-  desc: dialog settings, how far the drop shadow is offset
+  desc: dialog settings, how far the soft shadow reaches
   user: core
   <source>
     *: "Box Shadow"
@@ -19609,16 +19609,16 @@
 </phrase>
 <phrase>
   id: LANG_MUSIC_MENU_SETTINGS
-  desc: General Settings > Music: opens the screen that turns Music menu rows on and off
+  desc: in Settings > Appearance > Menus > Edit Menus: the Music menu's editor, and its title
   user: core
   <source>
-    *: "Edit Music Menu"
+    *: "Music"
   </source>
   <dest>
-    *: "Edit Music Menu"
+    *: "Music"
   </dest>
   <voice>
-    *: "Edit music menu"
+    *: "Music"
   </voice>
 </phrase>
 <phrase>
@@ -22398,7 +22398,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW
-  desc: a row of the Audiobooks In progress list: book name, percent heard
+  desc: Book Info's progress line: In progress, and the percent read
   user: core
   <source>
     *: "%s - %d%%"
@@ -22674,13 +22674,13 @@
   desc: in Playlist Engine settings: Play Similar and Wind Down lead with the chosen track
   user: core
   <source>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </source>
   <dest>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </dest>
   <voice>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </voice>
 </phrase>
 <phrase>
@@ -22717,7 +22717,7 @@
   user: core
   <source>
     *: none
-    lcd_color: "Dynamic Colors Background"
+    lcd_color: "Dynamic Colours Background"
   </source>
   <dest>
     *: none
@@ -26385,7 +26385,7 @@
     *: "Episodes deleted: %d"
   </dest>
   <voice>
-    *: "Episodes deleted: %d"
+    *: "Episodes deleted"
   </voice>
 </phrase>
 <phrase>
@@ -28149,7 +28149,7 @@
     *: "Reading your library: links to it appear when it's done"
   </dest>
   <voice>
-    *: "Reading your library: links to it appear when it's done"
+    *: "Reading your library, links to it appear when it's done"
   </voice>
 </phrase>
 <phrase>
@@ -32732,5 +32732,145 @@
   </dest>
   <voice>
     *: "1 Month"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_IN_EQ
+  desc: Signal Path, Hearing Correction played inside the EQ's fit per ear (Fewer Filters)
+  user: core
+  <source>
+    *: "Played in the EQ"
+  </source>
+  <dest>
+    *: "Played in the EQ"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DIALOG_BOX_RADIUS
+  desc: dialog settings, corner radius of the box
+  user: core
+  <source>
+    *: "Box Corner Radius"
+  </source>
+  <dest>
+    *: "Box Corner Radius"
+  </dest>
+  <voice>
+    *: "Box Corner Radius"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESTARTING
+  desc: shown while the firmware file is loaded and started
+  user: core
+  <source>
+    *: "Restarting..."
+  </source>
+  <dest>
+    *: "Restarting..."
+  </dest>
+  <voice>
+    *: "Restarting"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESTART_FAILED
+  desc: heading of the dialog when the firmware file would not load
+  user: core
+  <source>
+    *: "Could Not Restart"
+  </source>
+  <dest>
+    *: "Could Not Restart"
+  </dest>
+  <voice>
+    *: "Could not restart"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESET_LAYOUT
+  desc: in a menu editor's context menu: the menu's own rows and order again
+  user: core
+  <source>
+    *: "Reset to Default"
+  </source>
+  <dest>
+    *: "Reset to Default"
+  </dest>
+  <voice>
+    *: "Reset to default"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_MENUS
+  desc: in Settings > Appearance > Menus: the list of menus whose rows can be hidden or moved
+  user: core
+  <source>
+    *: "Edit Menus"
+  </source>
+  <dest>
+    *: "Edit Menus"
+  </dest>
+  <voice>
+    *: "Edit menus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MOODS_MENU
+  desc: in Settings > Appearance > Menus > Edit Menus: the editor of Playlists > Moods' rows
+  user: core
+  <source>
+    *: "Moods Menu"
+  </source>
+  <dest>
+    *: "Moods Menu"
+  </dest>
+  <voice>
+    *: "Moods menu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MOVED
+  desc: shown briefly when a row being moved in a menu is dropped in its new place
+  user: core
+  <source>
+    *: "Moved"
+  </source>
+  <dest>
+    *: "Moved"
+  </dest>
+  <voice>
+    *: "Moved"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMOVE_MISSING_TRACKS
+  desc: playlist viewer menu row that takes out every track whose file is gone
+  user: core
+  <source>
+    *: "Remove Missing Tracks"
+  </source>
+  <dest>
+    *: "Remove Missing Tracks"
+  </dest>
+  <voice>
+    *: "Remove Missing Tracks"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MISSING_TRACKS_REMOVED_N
+  desc: splash after Remove Missing Tracks; %d is how many tracks were taken out
+  user: core
+  <source>
+    *: "Missing tracks removed: %d"
+  </source>
+  <dest>
+    *: "Missing tracks removed: %d"
+  </dest>
+  <voice>
+    *: "Missing tracks removed"
   </voice>
 </phrase>

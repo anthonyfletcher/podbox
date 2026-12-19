@@ -850,13 +850,13 @@
   desc: In playlist menu
   user: core
   <source>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </source>
   <dest>
-    *: "Onderliggende mappen invoegen"
+    *: "Submappen opnemen"
   </dest>
   <voice>
-    *: "Onderliggende mappen invoegen"
+    *: "Submappen opnemen"
   </voice>
 </phrase>
 <phrase>
@@ -2026,15 +2026,15 @@
   user: core
   <source>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </source>
   <dest>
     *: none
-    play_frequency,recording: "Frequentie"
+    play_frequency,recording: "Uitvoer-samplefrequentie"
   </dest>
   <voice>
     *: none
-    play_frequency,recording: "Frequentie"
+    play_frequency,recording: "Uitvoer-samplefrequentie"
   </voice>
 </phrase>
 <phrase>
@@ -8230,15 +8230,15 @@
   user: core
   <source>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </source>
   <dest>
     *: none
-    headphone_detection: "Hervatten bij opstarten uitschakelen zonder hoofdtelefoon"
+    headphone_detection: "Niet hervatten zonder hoofdtelefoon"
   </dest>
   <voice>
     *: none
-    headphone_detection: "Hervatten bij opstarten uitschakelen zonder hoofdtelefoon"
+    headphone_detection: "Niet hervatten zonder hoofdtelefoon"
   </voice>
 </phrase>
 <phrase>
@@ -8308,13 +8308,13 @@
   desc: in sound_settings
   user: core
   <source>
-    *: "Channel Configuration"
+    *: "Channels"
   </source>
   <dest>
-    *: "Kanaalconfiguratie"
+    *: "Kanalen"
   </dest>
   <voice>
-    *: "Kanaalconfiguratie"
+    *: "Kanalen"
   </voice>
 </phrase>
 <phrase>
@@ -8886,15 +8886,15 @@
   user: core
   <source>
     *: none
-    lcd_color: "Text Colour"
+    lcd_color: "Selected Text Colour"
   </source>
   <dest>
     *: none
-    lcd_color: "Tekstkleur"
+    lcd_color: "Tekstkleur selectie"
   </dest>
   <voice>
     *: none
-    lcd_color: "Tekstkleur"
+    lcd_color: "Tekstkleur selectie"
   </voice>
 </phrase>
 <phrase>
@@ -11705,13 +11705,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </source>
   <dest>
-    *: "~f(x1)"
+    *: "Afsnijding hoge band"
   </dest>
   <voice>
-    *: "~f(x1)"
+    *: "Afsnijding hoge band"
   </voice>
 </phrase>
 <phrase>
@@ -11761,13 +11761,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </source>
   <dest>
-    *: "Auditievevermoeidheidsvermindering"
+    *: "Scherpte verminderen"
   </dest>
   <voice>
-    *: "Auditievevermoeidheidsvermindering"
+    *: "Scherpte verminderen"
   </voice>
 </phrase>
 <phrase>
@@ -11803,13 +11803,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </source>
   <dest>
-    *: "Perceptuele basversterking"
+    *: "Basversterking"
   </dest>
   <voice>
-    *: "Perceptuele basversterking"
+    *: "Basversterking"
   </voice>
 </phrase>
 <phrase>
@@ -11876,13 +11876,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </source>
   <dest>
-    *: "~f(x2)"
+    *: "Afsnijding lage band"
   </dest>
   <voice>
-    *: "~f(x2)"
+    *: "Afsnijding lage band"
   </voice>
 </phrase>
 <phrase>
@@ -11918,13 +11918,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </source>
   <dest>
-    *: "Droge / natte mix"
+    *: "Surround-sterkte"
   </dest>
   <voice>
-    *: "Droge of natte mix"
+    *: "Surround-sterkte"
   </voice>
 </phrase>
 <phrase>
@@ -11932,13 +11932,13 @@
   desc: in the sound settings menu
   user: core
   <source>
-    *: "Haas Surround"
+    *: "Surround"
   </source>
   <dest>
-    *: "Haas-surround"
+    *: "~Surround"
   </dest>
   <voice>
-    *: "Haas-surround"
+    *: "~Surround"
   </voice>
 </phrase>
 <phrase>
@@ -13771,16 +13771,16 @@
 </phrase>
 <phrase>
   id: LANG_LOAD_DEFAULT_CONFIGURATION
-  desc: in main_menu_config
+  desc: deprecated
   user: core
   <source>
-    *: "Load Default Configuration"
+    *: none
   </source>
   <dest>
-    *: "Laad de Standaardconfiguratie"
+    *: none
   </dest>
   <voice>
-    *: "Laad de Standaardconfiguratie"
+    *: none
   </voice>
 </phrase>
 <phrase>
@@ -15295,13 +15295,13 @@
   desc: in Settings
   user: core
   <source>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </source>
   <dest>
-    *: "Albumhoezen"
+    *: "Hoesbron (Speelt nu af)"
   </dest>
   <voice>
-    *: "Albumhoezen"
+    *: "Hoesbron (Speelt nu af)"
   </voice>
 </phrase>
 <phrase>
@@ -17731,16 +17731,16 @@
 </phrase>
 <phrase>
   id: LANG_MAIN_MENU_SETTINGS
-  desc: Settings menu row and the Customize Main Menu screen's own title --
+  desc: in Settings > Appearance > Menus > Edit Menus: the main menu's editor, and its title
   user: core
   <source>
-    *: "Edit Main Menu"
+    *: "Main Menu"
   </source>
   <dest>
-    *: "Hoofdmenu bewerken"
+    *: "Hoofdmenu"
   </dest>
   <voice>
-    *: "Hoofdmenu bewerken"
+    *: "Hoofdmenu"
   </voice>
 </phrase>
 <phrase>
@@ -19355,7 +19355,7 @@
 </phrase>
 <phrase>
   id: LANG_DIALOG_BOX_SHADOW
-  desc: dialog settings, how far the drop shadow is offset
+  desc: dialog settings, how far the soft shadow reaches
   user: core
   <source>
     *: "Box Shadow"
@@ -19621,16 +19621,16 @@
 </phrase>
 <phrase>
   id: LANG_MUSIC_MENU_SETTINGS
-  desc: General Settings > Music: opens the screen that turns Music menu rows on and off
+  desc: in Settings > Appearance > Menus > Edit Menus: the Music menu's editor, and its title
   user: core
   <source>
-    *: "Edit Music Menu"
+    *: "Music"
   </source>
   <dest>
-    *: "Muziekmenu bewerken"
+    *: "Muziek"
   </dest>
   <voice>
-    *: "Muziekmenu bewerken"
+    *: "Muziek"
   </voice>
 </phrase>
 <phrase>
@@ -20125,16 +20125,16 @@
 </phrase>
 <phrase>
   id: LANG_RESCAN_FILES
-  desc: maintenance action, rebuild the Books lists and the flat Documents and Images lists
+  desc: maintenance action, rebuild the File Index: the Books lists, the flat Documents and Images lists, and the Arcade
   user: core
   <source>
-    *: "Rescan Books, Documents & Images"
+    *: "Rebuild File Index"
   </source>
   <dest>
-    *: "Boeken, documenten & afbeeldingen opnieuw scannen"
+    *: "Bestandsindex opnieuw opbouwen"
   </dest>
   <voice>
-    *: "Boeken, documenten & afbeeldingen opnieuw scannen"
+    *: "Bestandsindex opnieuw opbouwen"
   </voice>
 </phrase>
 <phrase>
@@ -22396,7 +22396,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW
-  desc: a row of the Audiobooks In progress list: book name, percent heard
+  desc: Book Info's progress line: In progress, and the percent read
   user: core
   <source>
     *: "%s - %d%%"
@@ -22438,7 +22438,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW_PROGRESS
-  desc: a row of the Audiobooks and Books menus: the books in progress
+  desc: a row of the Audiobooks, Books and Podcasts menus: the books or episodes in progress
   user: core
   <source>
     *: "In Progress"
@@ -22452,7 +22452,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW_NEW
-  desc: a row of the Audiobooks and Books menus: the books not started
+  desc: a row of the Audiobooks, Books and Podcasts menus: the books or episodes not started
   user: core
   <source>
     *: "Not Started"
@@ -22466,7 +22466,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW_FINISHED
-  desc: a row of the Audiobooks and Books menus: the books finished
+  desc: a row of the Audiobooks, Books and Podcasts menus: the books or episodes finished
   user: core
   <source>
     *: "Finished"
@@ -22672,13 +22672,13 @@
   desc: in Playlist Engine settings: Play Similar and Wind Down lead with the chosen track
   user: core
   <source>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </source>
   <dest>
-    *: "Gekozen nummer eerst"
+    *: "Gekozen nummer eerst afspelen"
   </dest>
   <voice>
-    *: "Gekozen nummer eerst"
+    *: "Gekozen nummer eerst afspelen"
   </voice>
 </phrase>
 <phrase>
@@ -26299,7 +26299,7 @@
     *: "Rijen met afbeelding: podcasts"
   </dest>
   <voice>
-    *: "Rijen met afbeelding: podcasts"
+    *: "Rijen met afbeelding, podcasts"
   </voice>
 </phrase>
 <phrase>
@@ -26374,7 +26374,7 @@
 </phrase>
 <phrase>
   id: LANG_PODCAST_DELETED_N
-  desc: splash after Delete Played Episodes; %d is how many files went
+  desc: splash after Delete Finished Episodes; %d is how many files went
   user: core
   <source>
     *: "Episodes deleted: %d"
@@ -26383,7 +26383,7 @@
     *: "Afleveringen gewist: %d"
   </dest>
   <voice>
-    *: "Afleveringen gewist: %d"
+    *: "Afleveringen gewist"
   </voice>
 </phrase>
 <phrase>
@@ -28147,7 +28147,7 @@
     *: "Bibliotheek wordt gelezen: de links verschijnen zodra dat klaar is"
   </dest>
   <voice>
-    *: "Bibliotheek wordt gelezen: de links verschijnen zodra dat klaar is"
+    *: "Bibliotheek wordt gelezen, de links verschijnen zodra dat klaar is"
   </voice>
 </phrase>
 <phrase>
@@ -32730,5 +32730,159 @@
   </dest>
   <voice>
     *: "1 maand"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DB_SEARCH_RESTRICT_LETTERS
+  desc: Library > Search: the wheel offers only letters that still find something
+  user: core
+  <source>
+    *: "Restrict Letters"
+  </source>
+  <dest>
+    *: "Letters beperken"
+  </dest>
+  <voice>
+    *: "Letters beperken"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_IN_EQ
+  desc: Signal Path, Hearing Correction played inside the EQ's fit per ear (Fewer Filters)
+  user: core
+  <source>
+    *: "Played in the EQ"
+  </source>
+  <dest>
+    *: "Toegepast in de EQ"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DIALOG_BOX_RADIUS
+  desc: dialog settings, corner radius of the box
+  user: core
+  <source>
+    *: "Box Corner Radius"
+  </source>
+  <dest>
+    *: "Hoekradius (venster)"
+  </dest>
+  <voice>
+    *: "Hoekradius (venster)"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESTARTING
+  desc: shown while the firmware file is loaded and started
+  user: core
+  <source>
+    *: "Restarting..."
+  </source>
+  <dest>
+    *: "Herstarten..."
+  </dest>
+  <voice>
+    *: "Herstarten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESTART_FAILED
+  desc: heading of the dialog when the firmware file would not load
+  user: core
+  <source>
+    *: "Could Not Restart"
+  </source>
+  <dest>
+    *: "Herstarten mislukt"
+  </dest>
+  <voice>
+    *: "Herstarten mislukt"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESET_LAYOUT
+  desc: in a menu editor's context menu: the menu's own rows and order again
+  user: core
+  <source>
+    *: "Reset to Default"
+  </source>
+  <dest>
+    *: "Standaard herstellen"
+  </dest>
+  <voice>
+    *: "Standaard herstellen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_MENUS
+  desc: in Settings > Appearance > Menus: the list of menus whose rows can be hidden or moved
+  user: core
+  <source>
+    *: "Edit Menus"
+  </source>
+  <dest>
+    *: "Menu's bewerken"
+  </dest>
+  <voice>
+    *: "Menu's bewerken"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MOODS_MENU
+  desc: in Settings > Appearance > Menus > Edit Menus: the editor of Playlists > Moods' rows
+  user: core
+  <source>
+    *: "Moods Menu"
+  </source>
+  <dest>
+    *: "Stemmingenmenu"
+  </dest>
+  <voice>
+    *: "Stemmingenmenu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MOVED
+  desc: shown briefly when a row being moved in a menu is dropped in its new place
+  user: core
+  <source>
+    *: "Moved"
+  </source>
+  <dest>
+    *: "Verplaatst"
+  </dest>
+  <voice>
+    *: "Verplaatst"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMOVE_MISSING_TRACKS
+  desc: playlist viewer menu row that takes out every track whose file is gone
+  user: core
+  <source>
+    *: "Remove Missing Tracks"
+  </source>
+  <dest>
+    *: "Ontbrekende nummers verwijderen"
+  </dest>
+  <voice>
+    *: "Ontbrekende nummers verwijderen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MISSING_TRACKS_REMOVED_N
+  desc: splash after Remove Missing Tracks; %d is how many tracks were taken out
+  user: core
+  <source>
+    *: "Missing tracks removed: %d"
+  </source>
+  <dest>
+    *: "Ontbrekende nummers verwijderd: %d"
+  </dest>
+  <voice>
+    *: "Ontbrekende nummers verwijderd"
   </voice>
 </phrase>

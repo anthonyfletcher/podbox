@@ -670,13 +670,13 @@
   desc: in sound_settings
   user: core
   <source>
-    *: "Channel Configuration"
+    *: "Channels"
   </source>
   <dest>
-    *: "Configuração dos Canais"
+    *: "Canais"
   </dest>
   <voice>
-    *: "Configuração dos Canais"
+    *: "Canais"
   </voice>
 </phrase>
 <phrase>
@@ -1724,15 +1724,15 @@
   user: core
   <source>
     *: none
-    headphone_detection: "Disable resume on startup if phones unplugged"
+    headphone_detection: "No Resume Without Headphones"
   </source>
   <dest>
     *: none
-    headphone_detection: "Desabilitar Retomada ao Iniciar se o Fone Estiver Desconectado"
+    headphone_detection: "Não Retomar sem Fones"
   </dest>
   <voice>
     *: none
-    headphone_detection: "Desabilitar Retomada ao Iniciar se o Fone Estiver Desconectado"
+    headphone_detection: "Não Retomar sem Fones"
   </voice>
 </phrase>
 <phrase>
@@ -4961,15 +4961,15 @@
   user: core
   <source>
     *: none
-    play_frequency,recording: "Frequency"
+    play_frequency,recording: "Output Sample Rate"
   </source>
   <dest>
     *: none
-    play_frequency,recording: "Frequência"
+    play_frequency,recording: "Taxa de Amostragem de Saída"
   </dest>
   <voice>
     *: none
-    play_frequency,recording: "Frequência"
+    play_frequency,recording: "Taxa de Amostragem de Saída"
   </voice>
 </phrase>
 <phrase>
@@ -5732,13 +5732,13 @@
   desc: In playlist menu
   user: core
   <source>
-    *: "Recursively Insert Directories"
+    *: "Include Subfolders"
   </source>
   <dest>
-    *: "Inserir Diretórios Recursivamente"
+    *: "Incluir Subpastas"
   </dest>
   <voice>
-    *: "Inserir Diretórios Recursivamente"
+    *: "Incluir Subpastas"
   </voice>
 </phrase>
 <phrase>
@@ -8912,15 +8912,15 @@
   user: core
   <source>
     *: none
-    lcd_color: "Text Colour"
+    lcd_color: "Selected Text Colour"
   </source>
   <dest>
     *: none
-    lcd_color: "Cor do Texto"
+    lcd_color: "Cor do Texto Selecionado"
   </dest>
   <voice>
     *: none
-    lcd_color: "Cor do Texto"
+    lcd_color: "Cor do Texto Selecionado"
   </voice>
 </phrase>
 <phrase>
@@ -12051,13 +12051,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Perceptual Bass Enhancement"
+    *: "Bass Enhancement"
   </source>
   <dest>
-    *: "Melhoria Perceptual de Graves"
+    *: "Realce de Graves"
   </dest>
   <voice>
-    *: "Melhoria Perceptual de Graves"
+    *: "Realce de Graves"
   </voice>
 </phrase>
 <phrase>
@@ -12065,13 +12065,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Auditory Fatigue Reduction"
+    *: "Reduce Harshness"
   </source>
   <dest>
-    *: "Redução de Fatiga Auditiva"
+    *: "Reduzir Aspereza"
   </dest>
   <voice>
-    *: "Redução de Fatiga Auditiva"
+    *: "Reduzir Aspereza"
   </voice>
 </phrase>
 <phrase>
@@ -12079,13 +12079,13 @@
   desc: in the sound settings menu
   user: core
   <source>
-    *: "Haas Surround"
+    *: "Surround"
   </source>
   <dest>
-    *: "~Haas Surround"
+    *: "~Surround"
   </dest>
   <voice>
-    *: "~Haas Surround"
+    *: "~Surround"
   </voice>
 </phrase>
 <phrase>
@@ -12093,13 +12093,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x1)"
+    *: "High Band Cutoff"
   </source>
   <dest>
-    *: "~f(x1)"
+    *: "Corte da Banda Alta"
   </dest>
   <voice>
-    *: "~f(x1)"
+    *: "Corte da Banda Alta"
   </voice>
 </phrase>
 <phrase>
@@ -12107,13 +12107,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "f(x2)"
+    *: "Low Band Cutoff"
   </source>
   <dest>
-    *: "~f(x2)"
+    *: "Corte da Banda Baixa"
   </dest>
   <voice>
-    *: "~f(x2)"
+    *: "Corte da Banda Baixa"
   </voice>
 </phrase>
 <phrase>
@@ -12135,13 +12135,13 @@
   desc: in sound settings
   user: core
   <source>
-    *: "Dry / Wet Mix"
+    *: "Surround Amount"
   </source>
   <dest>
-    *: "Mix Dry / Wet"
+    *: "Intensidade do Surround"
   </dest>
   <voice>
-    *: "Mix Dry / Wet"
+    *: "Intensidade do Surround"
   </voice>
 </phrase>
 <phrase>
@@ -14119,16 +14119,16 @@
 </phrase>
 <phrase>
   id: LANG_LOAD_DEFAULT_CONFIGURATION
-  desc: in main_menu_config
+  desc: deprecated
   user: core
   <source>
-    *: "Load Default Configuration"
+    *: none
   </source>
   <dest>
-    *: "Carregar configuração padrão"
+    *: none
   </dest>
   <voice>
-    *: "Carregar configuração padrão"
+    *: none
   </voice>
 </phrase>
 <phrase>
@@ -15400,13 +15400,13 @@
   desc: in Settings
   user: core
   <source>
-    *: "Album Art"
+    *: "Now Playing Art Source"
   </source>
   <dest>
-    *: "Arte do álbum"
+    *: "Fonte da Arte (Tocando)"
   </dest>
   <voice>
-    *: "Arte do álbum"
+    *: "Fonte da Arte (Tocando)"
   </voice>
 </phrase>
 <phrase>
@@ -17724,16 +17724,16 @@
 </phrase>
 <phrase>
   id: LANG_MAIN_MENU_SETTINGS
-  desc: Settings menu row and the Customize Main Menu screen's own title --
+  desc: in Settings > Appearance > Menus > Edit Menus: the main menu's editor, and its title
   user: core
   <source>
-    *: "Edit Main Menu"
+    *: "Main Menu"
   </source>
   <dest>
-    *: "Editar Menu Principal"
+    *: "Menu Principal"
   </dest>
   <voice>
-    *: "Editar menu principal"
+    *: "Menu Principal"
   </voice>
 </phrase>
 <phrase>
@@ -19348,7 +19348,7 @@
 </phrase>
 <phrase>
   id: LANG_DIALOG_BOX_SHADOW
-  desc: dialog settings, how far the drop shadow is offset
+  desc: dialog settings, how far the soft shadow reaches
   user: core
   <source>
     *: "Box Shadow"
@@ -19614,16 +19614,16 @@
 </phrase>
 <phrase>
   id: LANG_MUSIC_MENU_SETTINGS
-  desc: General Settings > Music: opens the screen that turns Music menu rows on and off
+  desc: in Settings > Appearance > Menus > Edit Menus: the Music menu's editor, and its title
   user: core
   <source>
-    *: "Edit Music Menu"
+    *: "Music"
   </source>
   <dest>
-    *: "Editar Menu Música"
+    *: "Música"
   </dest>
   <voice>
-    *: "Editar menu música"
+    *: "Música"
   </voice>
 </phrase>
 <phrase>
@@ -20118,16 +20118,16 @@
 </phrase>
 <phrase>
   id: LANG_RESCAN_FILES
-  desc: maintenance action, rebuild the Books lists and the flat Documents and Images lists
+  desc: maintenance action, rebuild the File Index: the Books lists, the flat Documents and Images lists, and the Arcade
   user: core
   <source>
-    *: "Rescan Books, Documents & Images"
+    *: "Rebuild File Index"
   </source>
   <dest>
-    *: "Reescanear Livros, Documentos e Imagens"
+    *: "Reconstruir Índice de Arquivos"
   </dest>
   <voice>
-    *: "Reescanear Livros, Documentos e Imagens"
+    *: "Reconstruir Índice de Arquivos"
   </voice>
 </phrase>
 <phrase>
@@ -22389,7 +22389,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW
-  desc: a row of the Audiobooks In progress list: book name, percent heard
+  desc: Book Info's progress line: In progress, and the percent read
   user: core
   <source>
     *: "%s - %d%%"
@@ -22431,7 +22431,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW_PROGRESS
-  desc: a row of the Audiobooks and Books menus: the books in progress
+  desc: a row of the Audiobooks, Books and Podcasts menus: the books or episodes in progress
   user: core
   <source>
     *: "In Progress"
@@ -22445,7 +22445,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW_NEW
-  desc: a row of the Audiobooks and Books menus: the books not started
+  desc: a row of the Audiobooks, Books and Podcasts menus: the books or episodes not started
   user: core
   <source>
     *: "Not Started"
@@ -22459,7 +22459,7 @@
 </phrase>
 <phrase>
   id: LANG_BOOK_SHELF_ROW_FINISHED
-  desc: a row of the Audiobooks and Books menus: the books finished
+  desc: a row of the Audiobooks, Books and Podcasts menus: the books or episodes finished
   user: core
   <source>
     *: "Finished"
@@ -22665,13 +22665,13 @@
   desc: in Playlist Engine settings: Play Similar and Wind Down lead with the chosen track
   user: core
   <source>
-    *: "Play Selected First"
+    *: "Play Chosen Track First"
   </source>
   <dest>
-    *: "Tocar a Selecionada Primeiro"
+    *: "Tocar a Faixa Escolhida Primeiro"
   </dest>
   <voice>
-    *: "Tocar a Selecionada Primeiro"
+    *: "Tocar a Faixa Escolhida Primeiro"
   </voice>
 </phrase>
 <phrase>
@@ -23982,7 +23982,7 @@
     *: "Linhas com Foto: Autores de Audiolivros"
   </dest>
   <voice>
-    *: "Linhas com Foto: Autores de Audiolivros"
+    *: "Linhas com Foto, Autores de Audiolivros"
   </voice>
 </phrase>
 <phrase>
@@ -26138,7 +26138,7 @@
     *: "Linhas com Capa: Livros"
   </dest>
   <voice>
-    *: "Linhas com Capa: Livros"
+    *: "Linhas com Capa, Livros"
   </voice>
 </phrase>
 <phrase>
@@ -26152,7 +26152,7 @@
     *: "Linhas com Foto: Autores de Livros"
   </dest>
   <voice>
-    *: "Linhas com Foto: Autores de Livros"
+    *: "Linhas com Foto, Autores de Livros"
   </voice>
 </phrase>
 <phrase>
@@ -26292,7 +26292,7 @@
     *: "Linhas com Arte: Podcasts"
   </dest>
   <voice>
-    *: "Linhas com Arte: Podcasts"
+    *: "Linhas com Arte, Podcasts"
   </voice>
 </phrase>
 <phrase>
@@ -26367,7 +26367,7 @@
 </phrase>
 <phrase>
   id: LANG_PODCAST_DELETED_N
-  desc: splash after Delete Played Episodes; %d is how many files went
+  desc: splash after Delete Finished Episodes; %d is how many files went
   user: core
   <source>
     *: "Episodes deleted: %d"
@@ -26376,7 +26376,7 @@
     *: "Episódios apagados: %d"
   </dest>
   <voice>
-    *: "Episódios apagados: %d"
+    *: "Episódios apagados"
   </voice>
 </phrase>
 <phrase>
@@ -28140,7 +28140,7 @@
     *: "Lendo sua biblioteca: os links aparecerão ao terminar"
   </dest>
   <voice>
-    *: "Lendo sua biblioteca: os links aparecerão ao terminar"
+    *: "Lendo sua biblioteca, os links aparecerão ao terminar"
   </voice>
 </phrase>
 <phrase>
@@ -32723,5 +32723,159 @@
   </dest>
   <voice>
     *: "1 mês"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DB_SEARCH_RESTRICT_LETTERS
+  desc: Library > Search: the wheel offers only letters that still find something
+  user: core
+  <source>
+    *: "Restrict Letters"
+  </source>
+  <dest>
+    *: "Restringir Letras"
+  </dest>
+  <voice>
+    *: "Restringir Letras"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_HEARING_IN_EQ
+  desc: Signal Path, Hearing Correction played inside the EQ's fit per ear (Fewer Filters)
+  user: core
+  <source>
+    *: "Played in the EQ"
+  </source>
+  <dest>
+    *: "Aplicada no EQ"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DIALOG_BOX_RADIUS
+  desc: dialog settings, corner radius of the box
+  user: core
+  <source>
+    *: "Box Corner Radius"
+  </source>
+  <dest>
+    *: "Arredondamento da Caixa"
+  </dest>
+  <voice>
+    *: "Arredondamento da Caixa"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESTARTING
+  desc: shown while the firmware file is loaded and started
+  user: core
+  <source>
+    *: "Restarting..."
+  </source>
+  <dest>
+    *: "Reiniciando..."
+  </dest>
+  <voice>
+    *: "Reiniciando"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESTART_FAILED
+  desc: heading of the dialog when the firmware file would not load
+  user: core
+  <source>
+    *: "Could Not Restart"
+  </source>
+  <dest>
+    *: "Não Foi Possível Reiniciar"
+  </dest>
+  <voice>
+    *: "Não Foi Possível Reiniciar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RESET_LAYOUT
+  desc: in a menu editor's context menu: the menu's own rows and order again
+  user: core
+  <source>
+    *: "Reset to Default"
+  </source>
+  <dest>
+    *: "Restaurar Padrão"
+  </dest>
+  <voice>
+    *: "Restaurar Padrão"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_EDIT_MENUS
+  desc: in Settings > Appearance > Menus: the list of menus whose rows can be hidden or moved
+  user: core
+  <source>
+    *: "Edit Menus"
+  </source>
+  <dest>
+    *: "Editar Menus"
+  </dest>
+  <voice>
+    *: "Editar Menus"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MOODS_MENU
+  desc: in Settings > Appearance > Menus > Edit Menus: the editor of Playlists > Moods' rows
+  user: core
+  <source>
+    *: "Moods Menu"
+  </source>
+  <dest>
+    *: "Menu Climas"
+  </dest>
+  <voice>
+    *: "Menu Climas"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MOVED
+  desc: shown briefly when a row being moved in a menu is dropped in its new place
+  user: core
+  <source>
+    *: "Moved"
+  </source>
+  <dest>
+    *: "Movido"
+  </dest>
+  <voice>
+    *: "Movido"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_REMOVE_MISSING_TRACKS
+  desc: playlist viewer menu row that takes out every track whose file is gone
+  user: core
+  <source>
+    *: "Remove Missing Tracks"
+  </source>
+  <dest>
+    *: "Remover Faixas Ausentes"
+  </dest>
+  <voice>
+    *: "Remover Faixas Ausentes"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_MISSING_TRACKS_REMOVED_N
+  desc: splash after Remove Missing Tracks; %d is how many tracks were taken out
+  user: core
+  <source>
+    *: "Missing tracks removed: %d"
+  </source>
+  <dest>
+    *: "Faixas ausentes removidas: %d"
+  </dest>
+  <voice>
+    *: "Faixas ausentes removidas"
   </voice>
 </phrase>
