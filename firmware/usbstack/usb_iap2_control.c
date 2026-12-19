@@ -467,7 +467,9 @@ static int np_state;
 static int np_modes;              /* shuffle << 2 | repeat, as last sent */
 static unsigned long np_elapsed;
 static long np_tick;
-static bool np_full;
+/* StartNowPlayingUpdates not yet answered in full: a car that asks twice
+ * expects two full updates */
+static uint8_t np_full;
 
 #define MAX_CONTROLS 24
 struct control
@@ -552,6 +554,7 @@ void usb_iap2_control_reset(void)
     memset(&queue, 0, sizeof(queue));
     car_receives_n = 0;
     now_playing = false;
+    np_full = 0;
     rate_wanted = 0;
     n_controls = 0;
     memset(last_report_id, 0, sizeof(last_report_id));
@@ -1679,7 +1682,8 @@ static void poll_now_playing(void)
     np_modes = modes;
     np_elapsed = elapsed;
     np_tick = current_tick;
-    np_full = false;
+    if (np_full)
+        np_full--;
     send_now_playing(track);
 }
 
@@ -2072,7 +2076,8 @@ void usb_iap2_control_receive(const uint8_t *msg, size_t len)
         v = find(p, plen, 1, &n);
         playback_mask = wanted(v, n, DEFAULT_PLAYBACK);
         now_playing = true;
-        np_full = true;
+        if (np_full < 4)
+            np_full++;
         memset(&queue, 0, sizeof(queue));
         queue.since = current_tick;
         poll_now_playing();
@@ -2225,7 +2230,9 @@ static void owe(uint8_t what, uint16_t arg)
     for (unsigned i = 0; i < owed_n; i++)
     {
         const unsigned k = (owed_first + i) % OWED_MAX;
-        if (owed[k].what == what && owed[k].arg == arg)
+        /* each StartBluetoothConnectionUpdates has its own answer */
+        if (what != OWE_BT_UPDATE && owed[k].what == what &&
+            owed[k].arg == arg)
             return;
     }
     if (owed_n == OWED_MAX)
