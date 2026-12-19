@@ -388,6 +388,16 @@ static  void mixer_handle_sampr_change(unsigned int sampr)
         }
     }
 
+    /* A paused channel is not active, but it resumes making audio for the
+     * rate it last heard of: tell it too, or it plays at the wrong speed */
+    for (i = 0; i < PCM_MIXER_NUM_CHANNELS; i++)
+    {
+        chan = &channels[i];
+        if (chan->status == CHANNEL_PAUSED && chan->play_cbs &&
+            chan->play_cbs->sampr_changed)
+            chan->play_cbs->sampr_changed(sampr);
+    }
+
     /* Work out how much space we really need */
     if (sampr > SAMPR_96)
         mix_frame_size = 4;

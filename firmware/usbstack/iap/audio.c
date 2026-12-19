@@ -105,6 +105,10 @@ static long   announced_tick;
 static int8_t host_rate = -1; /* index into samprs[], or -1 */
 static long   host_rate_tick;     /* the last SET_CUR or report */
 static long   host_rate_set_tick; /* the last SET_CUR, or the challenge */
+/* only an accessory that has sent a report can be one that never lists its
+ * rates: a car switched off still sets a rate on the stream and says
+ * nothing more, and is not to narrow the sink for the next connection */
+static bool   accessory_heard;
 /* libiap sends no notification while a TrackNewAudioAttributes ack is owed,
  * so one owed for a second is written off: an accessory that never acks
  * still hears of track changes */
@@ -404,7 +408,7 @@ void iap_audio_tick(void) {
         usb_log(USB_LOG_IAP_RATE, 0, 1, RATE(set_freq), 0);
         cur_freq = set_freq;
     }
-    if(!accessory_ready && host_rate >= 0) {
+    if(!accessory_ready && host_rate >= 0 && accessory_heard) {
         /* not while its certificate comes in: the rates are asked for once
          * the challenge is sent, so the limit counts from then */
         struct IAPContext* ctx     = _iap_acquire_ctx(true);
@@ -505,6 +509,7 @@ bool iap_audio_init(void) {
     acked_freq       = -1;
     asked_freq       = -1;
     host_rate        = -1;
+    accessory_heard  = false;
     attrs_owed       = false;
     packet_count     = 0;
     logged_stream    = 0xff;
@@ -587,6 +592,7 @@ void iap_audio_take_counts(struct iap_audio_counts *c) {
 }
 
 void iap_audio_accessory_heard(void) {
+    accessory_heard = true;
     host_rate_tick = current_tick;
 }
 
