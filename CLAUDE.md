@@ -467,7 +467,7 @@ scratch build's `Makefile`; for whole routes, the instrumented simulator in
 the git-ignored `.build/stack/`, whose `README.md` has the recipe.
 
 **Core IRAM is 48 KB on all three, and the stack sits at its top.** About
-856 bytes are spare on the 5G, 1.5 KB on the 4G and 1.8 KB on the 6G, read
+1 KB is spare on the 5G, 1.7 KB on the 4G and 1.2 KB on the 6G, read
 from `arm-elf-eabi-objdump -h rockbox.elf` as the gap between `.stack`'s
 end and 0x4000c000 (0xc000 on the 6G). Every `ICODE_ATTR` or `IBSS_ATTR`
 comes out of that, and past it the link fails. Make room by moving something
