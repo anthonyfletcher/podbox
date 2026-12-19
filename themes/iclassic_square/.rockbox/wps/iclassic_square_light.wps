@@ -37,6 +37,8 @@
 #Scrubbing's diamond: one bit, so it takes its viewport's colour and the
 #track shows through around it
 %xl(scrubber,scrubber.bmp,0,0)
+%xl(nocover,nocover.bmp,0,0)
+%xl(nocoverT,nocover_turned.bmp,0,0)
 #
 #Background layer
 #
@@ -99,13 +101,13 @@
 #- Cover and its reflection, or a grey tile, the .sbs framed cover's size: the player holds a cover
 #  at two sizes, and the .sbs full cover takes the other. Not in %VB, which
 #  nothing here copies to screen once the art arrives
-%Vl(CoverF,8,48,132,152,2)%Vy(132)%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
-%?C<|%ac%Vs(gradient)b>
+%Vl(CoverF,8,48,132,152,2)
+%?C<|%xd(nocover)>
 %Cl(0,0,132,152,c,c,reflect15)%Cd
 #- Or turned towards the song, as the iPod's, when Tilted Cover is
 #  on: larger, over the line above it, shrunk from the .sbs full cover
-%Vl(CoverT,6,26,138,182,2)%Vy(138)%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
-%?C<|%ac%Vs(gradient)b>
+%Vl(CoverT,6,26,138,182,2)
+%?C<|%xd(nocoverT)>
 %Cl(0,0,138,182,l,c,angle25+reflect10,-,tilted)%Cd(tilted)
 #
 #Track

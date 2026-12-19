@@ -35,6 +35,8 @@
 #Scrubbing's diamond: one bit, so it takes its viewport's colour and the
 #track shows through around it
 %xl(scrubber,scrubber.bmp,0,0)
+%xl(nocover,nocover.bmp,0,0)
+%xl(nocoverT,nocover_turned.bmp,0,0)
 #
 #Background layer
 #
@@ -96,13 +98,13 @@
 #
 #- Cover and its reflection, or a grey tile. Not in %VB, which nothing here copies to screen
 #  once the art arrives
-%Vl(CoverF,4,40,88,102,2)%Vy(88)%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
-%?C<|%ac%Vs(gradient)b>
+%Vl(CoverF,4,40,88,102,2)
+%?C<|%xd(nocover)>
 %Cl(0,0,88,102,c,c,reflect16)%Cd
 #- Or turned towards the song, as the iPod's, when Tilted Cover is
 #  on: larger, over the line above it, drawn from the menu's cover
-%Vl(CoverT,4,21,100,126,2)%Vy(100)%Vg(!c5c5c5,!dfdfdf,!6f6f6f)
-%?C<|%ac%Vs(gradient)b>
+%Vl(CoverT,4,21,100,126,2)
+%?C<|%xd(nocoverT)>
 %Cl(0,0,100,126,l,c,angle25+reflect10,-,tilted)%Cd(tilted)
 #
 #Track
