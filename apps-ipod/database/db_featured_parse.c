@@ -57,14 +57,50 @@ static char lower_byte(char c)
     return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
 }
 
+/* The length in bytes of the space at 'p', or 0. Tags pasted from a web page
+ * carry Unicode spaces, and one left on a name sorts it after Z and keeps it
+ * apart from the same name typed plainly: no-break (U+00A0), U+2000 to the
+ * zero-width U+200B, U+202F, U+205F, ideographic (U+3000) and the BOM. */
+static int space_len(const char *p, const char *end)
+{
+    const unsigned char *u = (const unsigned char *)p;
+    long room = end - p;
+
+    if (room >= 1 && (u[0] == ' ' || u[0] == '\t'))
+        return 1;
+    if (room >= 2 && u[0] == 0xC2 && u[1] == 0xA0)
+        return 2;
+    if (room < 3)
+        return 0;
+    if (u[0] == 0xE2 && u[1] == 0x80
+        && ((u[2] >= 0x80 && u[2] <= 0x8B) || u[2] == 0xAF))
+        return 3;
+    if ((u[0] == 0xE2 && u[1] == 0x81 && u[2] == 0x9F)
+        || (u[0] == 0xE3 && u[1] == 0x80 && u[2] == 0x80)
+        || (u[0] == 0xEF && u[1] == 0xBB && u[2] == 0xBF))
+        return 3;
+    return 0;
+}
+
+/* The length of the space ending at 'end', or 0 */
+static int space_before(const char *start, const char *end)
+{
+    for (int n = 1; n <= 3 && n <= end - start; n++)
+        if (space_len(end - n, end) == n)
+            return n;
+    return 0;
+}
+
 /* Narrow [*start, *end) onto the text it holds, dropping space at both ends.
  */
 static void trim(const char **start, const char **end)
 {
-    while (*start < *end && is_space_byte(**start))
-        (*start)++;
-    while (*end > *start && is_space_byte((*end)[-1]))
-        (*end)--;
+    int n;
+
+    while ((n = space_len(*start, *end)) > 0)
+        *start += n;
+    while ((n = space_before(*start, *end)) > 0)
+        *end -= n;
 }
 
 /* Whether [p, end) opens with 'word', which must be given in lower case. */
@@ -114,9 +150,11 @@ static const struct {
  * credits nobody. */
 static const char *find_marker(const char *s)
 {
+    const char *e = s + strlen(s);
+
     for (const char *p = s; *p != '\0'; p++)
     {
-        if (p > s && is_word_byte(p[-1]))
+        if (p > s && is_word_byte(p[-1]) && !space_before(s, p))
             continue;
 
         for (int m = 0; m < MARKER_COUNT; m++)
@@ -143,7 +181,7 @@ static const char *find_marker(const char *s)
             }
             if (*after == '.' || *after == ':')
                 return after + 1;
-            if (is_space_byte(*after))
+            if (space_len(after, e))
                 return after;
         }
     }

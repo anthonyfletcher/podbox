@@ -330,6 +330,12 @@ def _word_char(c: str) -> bool:
             or ord(c) >= 0x80)
 
 
+# What trims off a name and ends a marker: ASCII space and tab, and the
+# Unicode spaces a tag pasted from a web page carries (space_len())
+_SPACES = (" \t " + "".join(map(chr, range(0x2000, 0x200c)))
+           + "  　﻿")
+
+
 def _space_at(s: str, i: int) -> bool:
     return i < len(s) and s[i] in " \t"
 
@@ -339,9 +345,9 @@ def _lower(text: str) -> str:
 
 
 def _trim(s: str, a: int, b: int) -> tuple[int, int]:
-    while a < b and s[a] in " \t":
+    while a < b and s[a] in _SPACES:
         a += 1
-    while b > a and s[b - 1] in " \t":
+    while b > a and s[b - 1] in _SPACES:
         b -= 1
     return a, b
 
@@ -349,13 +355,13 @@ def _trim(s: str, a: int, b: int) -> tuple[int, int]:
 def credit_key(name: str) -> str:
     """The player's identity for a credited name: trimmed, ASCII case
     folded (db_featured_name_eq)."""
-    return _lower(name.strip(" \t"))
+    return _lower(name.strip(_SPACES))
 
 
 def _find_marker(s: str) -> int:
     """Where the guest list after the first marker begins, or -1."""
     for p in range(len(s)):
-        if p > 0 and _word_char(s[p - 1]):
+        if p > 0 and _word_char(s[p - 1]) and s[p - 1] not in _SPACES:
             continue
         for text, needs_sep, bracket_first in _MARKERS:
             after = p + len(text)
@@ -371,7 +377,7 @@ def _find_marker(s: str) -> int:
                 return after
             if nxt in (".", ":"):
                 return after + 1
-            if nxt in (" ", "\t"):
+            if nxt and nxt in _SPACES:
                 return after
     return -1
 
