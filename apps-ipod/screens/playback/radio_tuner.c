@@ -65,6 +65,8 @@
 #include "playlist/stations.h"
 #include "root_menu.h"
 #include "wps.h"
+#include "quick_screen.h"
+#include "screens/shortcuts.h"
 #include "system/volume.h"
 #include "sound.h"
 #include "radio_tuner.h"
@@ -808,6 +810,26 @@ int radio_tuner(void)
                 lock_on(n);
             else if (t.locked < 0 && stations_count() > 0)
                 t.moved = current_tick;
+            break;
+        }
+        case ACTION_WPS_QUICKSCREEN:
+        {
+            /* Menu held: the quick screen, or Shortcuts in its place, as
+             * Now Playing's. A shortcut that goes elsewhere leaves. */
+            int qs = QUICKSCREEN_GOTO_SHORTCUTS_MENU;
+
+            t.volume = false;
+            radio_static_level(0);
+            end_screen();
+            if (!global_settings.shortcuts_replaces_qs)
+                qs = quick_screen_quick(action);
+            if (qs == QUICKSCREEN_GOTO_SHORTCUTS_MENU)
+                ret = do_shortcut_menu(NULL);
+            begin_screen(&vp);
+            if (qs == QUICKSCREEN_IN_USB)
+                ret = GO_TO_ROOT;
+            if (ret != GO_TO_PREVIOUS)
+                goto leave;
             break;
         }
         case ACTION_WPS_MENU:
