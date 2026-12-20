@@ -62,6 +62,8 @@
 #include "usb.h"
 #include "system/debug_log.h"
 #include "playlist/playlist.h"
+#include "playlist/stations.h"
+#include "system/bg_task.h"
 #include "audio.h"
 #include "system/app_util.h"
 #include "widgets/splash.h"
@@ -1714,9 +1716,11 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
     }
     have_remembered = true;
 
+    /* An extension made while the last track still plays is simply played
+     * into, without a gap */
     if (keep)
         playlist_forget_inserts();
-    else
+    else if (!append || !(audio_status() & AUDIO_STATUS_PLAY))
         playlist_start(base, 0, 0);
 
     return added;
@@ -1918,19 +1922,58 @@ void sound_mix_skipped(const char *path, unsigned long elapsed_ms)
     skipped[n_skipped++] = path_key(path);
 }
 
-void sound_mix_playlist_ended(void)
+/* In the prompt range, so a background pass stands down for it: the music
+ * is about to stop */
+#define MIX_EVENT_CONTINUE (BG_EVENT_PROMPT + 0x10)
+
+static bool continue_wanted(void)
 {
-    continue_due = true;
+    return global_settings.playlist_engine && global_settings.continue_playing
+           && stations_playing() < 0;
 }
 
-bool sound_mix_continue_due(void)
+/* On the background thread: the build is seconds of disk. Asked again here,
+ * since the listener may have started something else since it was posted. */
+static void mix_event(const struct queue_event *ev)
 {
-    bool due = continue_due;
+    bool ended = continue_due;
+    bool playing = audio_status() & AUDIO_STATUS_PLAY;
+
+    if (ev->id != MIX_EVENT_CONTINUE)
+        return;
 
     continue_due = false;
 
-    return due && global_settings.playlist_engine
-           && global_settings.continue_playing;
+    if (!continue_wanted() || (ended ? playing : !playing || playlist_check(1)))
+        return;
+
+    sound_mix_continue(global_settings.mix_length);
+}
+
+static struct bg_task mix_task = {
+    .name = "Continue Playing",
+    .handle_event = mix_event,
+};
+
+static void post_continue(void)
+{
+    if (!bg_task_queued(&mix_task, MIX_EVENT_CONTINUE))
+        bg_task_post(&mix_task, MIX_EVENT_CONTINUE);
+}
+
+void sound_mix_playlist_ended(void)
+{
+    continue_due = true;
+    post_continue();
+}
+
+void sound_mix_track_changed(unsigned short id, void *data)
+{
+    (void)id;
+    (void)data;
+
+    if (continue_wanted() && !playlist_check(1))
+        post_continue();
 }
 
 int sound_mix_continue(int want)
@@ -1986,7 +2029,7 @@ int sound_mix_continue(int want)
     return mix_build(&g, seed_key, NULL, want,
                      g.seed != NULL ? global_settings.track_playlist
                                     : global_settings.mood_playlist,
-                     true, true);
+                     true, false);
 }
 
 
