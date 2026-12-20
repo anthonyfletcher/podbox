@@ -65,4 +65,11 @@ void chroma_feed(const int16_t *pcm, int frames);
 
 void chroma_get(struct chroma_result *out);
 
+/* The key twelve pitch classes make, from any scale -- chroma_get()'s own
+ * sums or a stored record's 0-255 pitch -- and how far minor fits better than
+ * major: the correlation difference x100, positive for minor. Its size is
+ * chroma_result's margin. Shared so a stored record is named by the same
+ * rule as a new measurement. */
+int chroma_lean(const int32_t *pitch, uint8_t *key);
+
 #endif /* CHROMA_H */
