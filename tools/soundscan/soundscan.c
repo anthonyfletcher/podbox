@@ -72,6 +72,7 @@ static char *file_window;
 
 static int   opt_verbose;
 static int   opt_dry;
+static int   opt_rebuild;
 static int   opt_codectest;
 
 static int   n_seen, n_done, n_current, n_short, n_spoken, n_failed;
@@ -526,7 +527,7 @@ static void usage(void)
     printf(
 "soundscan -- build a PodBox sound index from a mounted player\n"
 "\n"
-"  soundscan [-v] [-n] [player root]\n"
+"  soundscan [-v] [-n] [-r] [player root]\n"
 "\n"
 "  [player root]  where the player is mounted: the folder holding .rockbox,\n"
 "                 for example E:\\ or /media/ipod. Left out,\n"
@@ -534,6 +535,9 @@ static void usage(void)
 "                 to confirm.\n"
 "  -v             one line per track\n"
 "  -n             measure but write nothing\n"
+"  -r             rebuild: measure every track again, not only new ones.\n"
+"                 The old index stays in use until the new one is written;\n"
+"                 stopped part-way, run it again without -r to carry on\n"
 "\n"
 "Reads every format the player does, using the player's own codecs. Run it\n"
 "again after adding music: tracks already measured are left alone.\n");
@@ -660,6 +664,8 @@ int main(int argc, char **argv)
             opt_verbose = 1;
         else if (!strcmp(argv[i], "-n"))
             opt_dry = 1;
+        else if (!strcmp(argv[i], "-r"))
+            opt_rebuild = 1;
         else if (!strcmp(argv[i], "--codecs"))
             opt_codectest = 1;
         else if (argv[i][0] == '-')
@@ -669,6 +675,14 @@ int main(int argc, char **argv)
         }
         else
             target = argv[i];
+    }
+
+    /* A dry run reads what is done from the existing index, so it has no
+     * way to measure everything */
+    if (opt_rebuild && opt_dry)
+    {
+        printf("-r and -n cannot be used together.\n");
+        return 1;
     }
 
     if (target == NULL && !opt_codectest)
@@ -737,7 +751,7 @@ int main(int argc, char **argv)
     /* The index works in the part file, seeded from the finished one. A dry
      * run only reads them, so it works on a read-only mount. */
     rc = opt_dry ? sound_index_begin_dry(total + 1)
-                 : sound_index_begin(total + 1, false);
+                 : sound_index_begin(total + 1, opt_rebuild);
     if (rc != SOUND_OK)
     {
         printf("Could not open the index (%d)\n", rc);
@@ -764,7 +778,9 @@ int main(int argc, char **argv)
 
     printf("\r%-79s\r", "");
     if (stop_asked)
-        printf("Stopped. Running it again carries on from here.\n");
+        printf(opt_rebuild ? "Stopped. Running it again without -r carries"
+                             " on from here.\n"
+                           : "Stopped. Running it again carries on from here.\n");
     printf("%d tracks: %d measured, %d already current, %d too short, "
            "%d spoken word, %d unreadable\n",
            n_seen, n_done, n_current, n_short, n_spoken, n_failed);
@@ -776,11 +792,22 @@ int main(int argc, char **argv)
         return 0;
     }
 
+    /* A stopped rebuild holds only what it has measured so far, so writing
+     * it would take the rest of the library's analysis away. Kept as the
+     * working file instead, which the next run resumes. */
+    if (stop_asked && opt_rebuild)
+    {
+        sound_index_close();
+        return 0;
+    }
+
     /* Never prunes. Dropping a record needs proof that the walk reached every
      * track there is, and this walk is over folders rather than over the
      * database: it has no count to check itself against, and a directory it
      * could not open is a subtree that silently was not visited. The player's
-     * own scan does the pruning; this tool only ever adds and replaces. */
+     * own scan does the pruning; this tool only ever adds and replaces --
+     * except under -r, which like the player's rebuild starts from nothing,
+     * so the index it writes holds what this walk reached and no more. */
     if (sound_index_finish(false) != SOUND_OK)
     {
         printf("Could not write the index.\n");
