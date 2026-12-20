@@ -895,7 +895,7 @@ struct user_settings
     int  music_menu_sig;
     /* Which rows each kind of context menu shows: a layout per kind, its rows
      * listed in screens/context_menu.c, saved by the rows' keys. */
-#define CONTEXT_MENU_KINDS 8
+#define CONTEXT_MENU_KINDS 9
     struct layout_state context_layout[CONTEXT_MENU_KINDS];
     /* The rows above the playlists in Playlists, and Books' top rows: which
      * are shown and in what order (screens/browse/browser_disk.c,

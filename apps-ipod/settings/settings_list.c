@@ -3031,6 +3031,7 @@ const struct settings_list settings[] = {
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_AUDIOBOOK, "context hidden book"),
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_PODCAST, "context hidden podcast"),
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_BOOK,   "context hidden reading"),
+    CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_RADIO,  "context hidden radio"),
 #undef CONTEXT_HIDDEN_SETTING
 #define LAYOUT_SETTING(var, name)                                           \
     CUSTOM_SETTING(0, var, LANG_EDIT_MENUS, &context_hidden_default, name,  \

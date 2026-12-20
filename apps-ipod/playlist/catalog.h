@@ -15,11 +15,10 @@ void catalog_get_directory(char* dirbuf, size_t dirbuf_sz);
 /* Set the playlist catalog dir */
 void catalog_set_directory(const char* directory);
 
-/*
- * View list of playlists in catalog.
- *  ret : true if item was selected
- */
-bool catalog_view_playlists(void);
+/* View list of playlists in catalog: GO_TO_WPS when something was played, a
+ * screen a row asked for (the radio's Go to Album, a shortcut), else
+ * GO_TO_ROOT */
+int catalog_view_playlists(void);
 
 bool catalog_pick_new_playlist_name(const char *title, char *pl_name,
                                     size_t buf_size,

@@ -32,11 +32,14 @@ enum {
     ONPLAY_SELECT,      /* Select...: the list turns into a selecting one */
     ONPLAY_LEAVE,       /* Now Playing leaves for context_menu_leave_for() */
     ONPLAY_STOP,        /* Now Playing stops playback, through its own exit */
+    ONPLAY_STATIONS,    /* the radio's Stations row: its presets list */
 };
 
 /* Runs Now Playing's button action 'act' on the playing 'file': the
    context_menu_show() result */
 int context_menu_wps_hotkey(char *file, int act);
+/* The radio's menu, on the playing 'file': a context_menu_show() result */
+int context_menu_show_radio(char *file);
 /* The screen an ONPLAY_LEAVE result is for, a GO_TO_ value */
 long context_menu_leave_for(void);
 
@@ -79,6 +82,7 @@ enum hotkey_action {
     HOTKEY_SPOKEN_SPEED,
     HOTKEY_SCRUB,       /* wps.c's own: the wheel moves the play position */
     HOTKEY_NEXT_SOUND_PROFILE,
+    HOTKEY_RATING,
     /* Append here, never insert: these values are packed HK_CTX_BITS at a
        time into the saved hotkey integers, so renumbering one repoints every
        hotkey the user has already configured. */
@@ -127,6 +131,7 @@ enum context_menu_kind {
     CONTEXT_KIND_AUDIOBOOK,
     CONTEXT_KIND_PODCAST,
     CONTEXT_KIND_BOOK,          /* Books' own menu, a book to read */
+    CONTEXT_KIND_RADIO,
     CONTEXT_KINDS
 };
 

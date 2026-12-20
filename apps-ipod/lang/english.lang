@@ -33016,3 +33016,45 @@
     *: "Missing tracks removed"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_STATIONS
+  desc: the radio's context menu row that opens its presets list
+  user: core
+  <source>
+    *: "Stations"
+  </source>
+  <dest>
+    *: "Stations"
+  </dest>
+  <voice>
+    *: "Stations"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RADIO_MENU
+  desc: in Appearance > Menus > Context Menus
+  user: core
+  <source>
+    *: "Radio Menu"
+  </source>
+  <dest>
+    *: "Radio Menu"
+  </dest>
+  <voice>
+    *: "Radio Menu"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOT_IN_LIBRARY
+  desc: splash when a button's action needs the playing song's library entry and it has none
+  user: core
+  <source>
+    *: "Not in the library"
+  </source>
+  <dest>
+    *: "Not in the library"
+  </dest>
+  <voice>
+    *: "Not in the library"
+  </voice>
+</phrase>

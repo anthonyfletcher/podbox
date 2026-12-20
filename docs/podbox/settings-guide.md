@@ -272,7 +272,7 @@ Settings
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Select Action | What a press of Select does on the now-playing screen: go back to the previous screen as Menu Action does, or to the browser last used, to Music, Album Covers or Files, open the lyrics, the liner notes, the queue, Theme Options or Spoken Word Speed, or one of the now-playing menu's other actions. Go to Album opens the playing track's album on that track, where Go to Album Via says; a podcast or book kept apart opens in its own menu. Theme Options says Unavailable when the theme has none. Theme Toggle is offered once a theme option has been assigned to a button in Theme Options, or the theme names one. Scrub makes the wheel move through the song, as Select does on Apple's firmware: the music jumps there once the wheel rests, Select or five seconds untouched end it, and Menu leaves as usual. Next Sound Profile loads the next of the Sound Profiles. Holding Select always opens the now-playing menu. | Previous Browser |  |
-| Select + Play Action | What pressing Select and Play together does on the now-playing screen: any of the actions Select offers, or the whole now-playing menu, or nothing. | Lyrics |  |
+| Select + Play Action | What pressing Select and Play together does on the now-playing screen: any of the actions Select offers, or the whole now-playing menu, or nothing. On the radio it does the same while a station plays, except for the actions about the playlist, a book or the play position, and Delete. | Lyrics |  |
 | Menu Action | Where Menu goes from the now-playing screen. Previous Screen goes back to the list the music was started from, in the same place -- a Music list, Files, Playlists, Podcasts, the queue, Album Covers or Artist Portraits -- and Menu from there reaches the main menu. Music started anywhere else goes back to the main menu. Main Menu goes straight there. Menu can also go anywhere else Select can -- Music, Files, Go to Album -- or stop playback. | Previous Screen |  |
 | Long Press Play Action | What a long press of Play does on the now-playing screen: open Album Covers over it, stop playback, or any of the actions Select offers. Stop happens as Play is let go, so holding on puts the player to sleep instead; every other choice happens at once, and that hold does not sleep. | Album Covers |  |
 | Go to Album Via | Where Go to Album on the now-playing screen opens the album. Direct opens it on its own, and Left goes back to the now-playing screen. Album, Album Artist, Artist and Genre open it inside Music under that list, as though browsed to, and Left climbs back up it. Under Artist or Genre the album shows only that artist's or that genre's tracks. Where the list is hidden or does not reach the album, it opens on its own. | Direct | **Adv** |
@@ -701,7 +701,7 @@ and **Reset to Default**. Holding Select on a row in the menu itself offers
 | Journeys | The journeys in Playlists > Journeys. |
 | Books | The rows at the top of Books. Search and By Title always stay. |
 | System | The rows of System. About always stays. |
-| Context Menus | Which rows each kind of context menu shows, one screen per kind: Now Playing, Track, Album, Artist, Folder, Audiobook, Podcast and Book. These hide rows but do not reorder them. |
+| Context Menus | Which rows each kind of context menu shows, one screen per kind: Now Playing, Track, Album, Artist, Folder, Audiobook, Podcast, Book and Radio. These hide rows but do not reorder them. |
 
 ### Battery & Power
 

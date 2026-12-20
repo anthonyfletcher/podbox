@@ -1786,7 +1786,9 @@ next of the Sound Profiles. Holding Select always opens the now-playing menu.
 
 [context_wps]
 What pressing Select and Play together does on the now-playing screen: any
-of the actions Select offers, or the whole now-playing menu, or nothing.
+of the actions Select offers, or the whole now-playing menu, or nothing. On
+the radio it does the same while a station plays, except for the actions
+about the playlist, a book or the play position, and Delete.
 
 [wps menu action]
 Where Menu goes from the now-playing screen. Previous Screen goes back to
@@ -2397,6 +2399,11 @@ A row hidden by holding Select on it comes back here.
 [action: Book Menu]
 Chooses which rows a book's context menu shows in Books. Book Info is always
 there.
+
+[action: Radio Menu]
+Chooses which rows the radio's context menu shows, opened by holding Select in
+the tuner. Stations and Track Info are always there. A row can also be hidden
+by holding Select on it; this is where it comes back.
 
 [action: Playlists]
 Chooses which rows appear above your playlists in Playlists, such as Radio,

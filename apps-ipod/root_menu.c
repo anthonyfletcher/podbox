@@ -827,17 +827,16 @@ static int playlist_view_catalog(void * param)
 {
     (void)param;
     push_current_activity(ACTIVITY_PLAYLISTBROWSER);
-    bool item_was_selected = catalog_view_playlists();
+    int go_to = catalog_view_playlists();
 
     /* Ahead of the activity's pop, which clears the list */
-    transition_begin(item_was_selected ? TRANSITION_FORWARD : TRANSITION_BACK);
-    if (item_was_selected)
-    {
+    transition_begin(go_to != GO_TO_ROOT ? TRANSITION_FORWARD
+                                         : TRANSITION_BACK);
+    if (go_to == GO_TO_WPS)
         pop_current_activity_without_refresh();
-        return GO_TO_WPS;
-    }
-    pop_current_activity();
-    return GO_TO_ROOT;
+    else
+        pop_current_activity();
+    return go_to;
 }
 
 static int playlist_view(void * param)

@@ -15,7 +15,9 @@
  * and, pressed again or the needle moved, brings it back joined live; held
  * it stops. Menu leaves with the station still playing.
  * Select turns the wheel to the volume until it has rested VOLUME_TICKS, or
- * Select again; held, it opens the presets.
+ * Select again; held, it opens the radio's menu, Stations first, or between
+ * stations the presets themselves. Select and Play together run Now
+ * Playing's action for them, where it suits a station.
  *
  * A theme's .fms draws it, reading the needle through radio_tuner_dial().
  * For a theme with none, the built-in tuner here draws it in the theme's UI
@@ -25,7 +27,7 @@
  *   - state, colours and fonts
  *   - drawing: the theme's, and the built-in tuner
  *   - the presets list
- *   - the tuner
+ *   - the tuner, with its menu and Select + Play
  ****************************************************************************/
 
 #include <stdio.h>
@@ -67,6 +69,7 @@
 #include "wps.h"
 #include "quick_screen.h"
 #include "screens/shortcuts.h"
+#include "screens/context_menu.h"
 #include "system/volume.h"
 #include "sound.h"
 #include "radio_tuner.h"
@@ -205,6 +208,13 @@ static bool volume_on(void)
     return t.volume;
 }
 
+/* The track heard, or NULL between stations */
+static struct mp3entry *on_air(void)
+{
+    return t.tuned >= 0 && stations_playing() == t.tuned
+           ? audio_current_track() : NULL;
+}
+
 static void draw_skin(void)
 {
     skin_update(FM_SCREEN, SCREEN_MAIN,
@@ -304,8 +314,7 @@ static void draw(void)
     }
 
     /* What is on */
-    id3 = t.tuned >= 0 && stations_playing() == t.tuned
-          ? audio_current_track() : NULL;
+    id3 = on_air();
     if (id3 != NULL && id3->title != NULL)
     {
         snprintf(buf, sizeof(buf), "%s%s%s", id3->title,
@@ -658,6 +667,129 @@ static void end_screen(void)
     viewportmanager_theme_undo(SCREEN_MAIN, true);
 }
 
+/* The presets list, the tuner's screen ended. True to leave for the root
+ * menu. */
+static bool stations_screen(struct viewport *vp)
+{
+    int n, was = t.tuned;
+
+    /* As an ordinary list, as Decades' is: under ACTIVITY_FM every step of
+     * it repaints the status bar in full */
+    push_current_activity(ACTIVITY_OPTIONSELECT);
+    n = presets_list();
+    pop_current_activity();
+    begin_screen(vp);
+    stations_prepare(t.freq);
+    /* The band may have changed under the station heard, or lost it */
+    if (was >= 0)
+    {
+        t.tuned = stations_playing();
+        if (t.tuned < 0)
+            audio_pause();
+    }
+    if (t.locked >= 0)
+        t.locked = t.tuned;
+    /* The others name presets by where they were: one started unheard
+     * stops, and a refused one may be tried again */
+    if (t.ahead >= 0 && t.tuned < 0 && stations_playing() >= 0
+        && (audio_status() & AUDIO_STATUS_PLAY)
+        && !(audio_status() & AUDIO_STATUS_PAUSE))
+        audio_pause();
+    t.ahead = t.refused = -1;
+    if (n == -2)
+        return true;
+    if (n >= 0)
+        lock_on(n);
+    else if (t.locked < 0 && stations_count() > 0)
+        t.moved = current_tick;
+    return false;
+}
+
+/* Where it was, while the track still says: stopped, it says 0:00, and the
+ * station would be joined at its start */
+static void stop(void)
+{
+    if (stations_playing() >= 0)
+        stations_save();
+    audio_stop();
+}
+
+/* Whether Now Playing's Select + Play action 'act' suits a station: none
+ * about the playlist, a book or the play position, nor Delete */
+static bool hotkey_suits(int act)
+{
+    switch (act)
+    {
+    case HOTKEY_OFF:
+    case HOTKEY_VIEW_PLAYLIST:
+    case HOTKEY_DELETE:
+    case HOTKEY_BOOKMARK:
+    case HOTKEY_BOOKMARK_LIST:
+    case HOTKEY_SPOKEN_SPEED:
+    case HOTKEY_SCRUB:
+        return false;
+    }
+    return true;
+}
+
+/* Runs 'act' over the tuner, on the track heard: a Select + Play action, or
+ * HOTKEY_CONTEXT_MENU for the radio's menu. True to leave for '*go_to'. */
+static bool run_action(int act, struct viewport *vp, int *go_to)
+{
+    struct mp3entry *id3 = on_air();
+    bool out = true;
+    int r;
+
+    t.volume = false;
+    radio_static_level(0);
+    end_screen();
+    if (id3 == NULL)
+        r = ONPLAY_STATIONS;
+    else if (act == HOTKEY_CONTEXT_MENU)
+        r = context_menu_show_radio(id3->path);
+    else
+        r = context_menu_wps_hotkey(id3->path, act);
+
+    *go_to = GO_TO_ROOT;
+    switch (r)
+    {
+    case ONPLAY_STATIONS:
+        return stations_screen(vp);
+    case ONPLAY_STOP:
+        out = !global_settings.party_mode;
+        if (out)
+        {
+            stop();
+            *go_to = GO_TO_PREVIOUS;
+        }
+        break;
+    case ONPLAY_LEAVE:
+        *go_to = context_menu_leave_for();
+        break;
+    case ONPLAY_MAINMENU:
+        break;
+    case ONPLAY_REVEAL_FILE:
+        *go_to = GO_TO_FILEBROWSER;
+        break;
+    case ONPLAY_GO_TO_LIBRARY:
+        *go_to = GO_TO_ALBUM_COVERS_TRACKS;
+        break;
+    case ONPLAY_PLAYLIST:
+        *go_to = GO_TO_PLAYLIST_VIEWER;
+        break;
+    default:
+        /* Album Covers can start another playlist, which is Now Playing's */
+        out = stations_playing() < 0 && audio_status();
+        *go_to = GO_TO_WPS;
+        break;
+    }
+    /* Begun again even to leave, as the tuner's exit ends it. Theme Options
+     * can change the theme, and its .fms with it. */
+    t.skin = skin_get_gwps_loaded(FM_SCREEN, SCREEN_MAIN);
+    begin_screen(vp);
+    return out;
+}
+
 int radio_tuner(void)
 {
     struct viewport vp;
@@ -769,11 +901,7 @@ int radio_tuner(void)
              * Playing's stops. Party Mode refuses it. */
             if (global_settings.party_mode)
                 break;
-            /* Where it was, while the track still says: stopped, it says
-             * 0:00, and the station would be joined at its start */
-            if (stations_playing() >= 0)
-                stations_save();
-            audio_stop();
+            stop();
             action_wait_for_release();
             goto leave;
         case ACTION_WPS_BROWSE:
@@ -781,44 +909,18 @@ int radio_tuner(void)
             global_status.last_volume_change = t.volume ? current_tick : 0;
             break;
         case ACTION_WPS_CONTEXT:
-        {
-            int n, was = t.tuned;
-
-            t.volume = false;
-            radio_static_level(0);
-            end_screen();
-            /* As an ordinary list, as Decades' is: under ACTIVITY_FM every
-             * step of it repaints the status bar in full */
-            push_current_activity(ACTIVITY_OPTIONSELECT);
-            n = presets_list();
-            pop_current_activity();
-            begin_screen(&vp);
-            stations_prepare(t.freq);
-            /* The band may have changed under the station heard, or lost it */
-            if (was >= 0)
-            {
-                t.tuned = stations_playing();
-                if (t.tuned < 0)
-                    audio_pause();
-            }
-            if (t.locked >= 0)
-                t.locked = t.tuned;
-            /* The others name presets by where they were: one started
-             * unheard stops, and a refused one may be tried again */
-            if (t.ahead >= 0 && t.tuned < 0 && stations_playing() >= 0
-                && (audio_status() & AUDIO_STATUS_PLAY)
-                && !(audio_status() & AUDIO_STATUS_PAUSE))
-                audio_pause();
-            t.ahead = t.refused = -1;
-            if (n == -2)
-            {
-                ret = GO_TO_ROOT;
+            if (run_action(HOTKEY_CONTEXT_MENU, &vp, &ret))
                 goto leave;
-            }
-            if (n >= 0)
-                lock_on(n);
-            else if (t.locked < 0 && stations_count() > 0)
-                t.moved = current_tick;
+            break;
+        case ACTION_WPS_HOTKEY:
+        {
+            int act = HK_CTX_GET(0, global_settings.context_wps);
+
+            /* Between stations there is no track for it to act on */
+            if (!hotkey_suits(act) || on_air() == NULL)
+                break;
+            if (run_action(act, &vp, &ret))
+                goto leave;
             break;
         }
         case ACTION_WPS_QUICKSCREEN:
