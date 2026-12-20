@@ -30,6 +30,9 @@ struct playlist_info;
  * same axes. */
 #define SOUND_AX  1000
 
+/* 'lean' in struct sound_axes for a track with no pitch content. */
+#define SOUND_LEAN_NONE  (-32768)
+
 /* The axes a mix is judged on, derived from a record rather than stored in
  * one.
  *
@@ -64,6 +67,13 @@ struct sound_axes
      * for folding to 80. -1 on the same terms as 'tempo'. */
     int speed;
     int mode;           /* -1 where the pitch content did not commit */
+
+    /* How far minor fits better than major, chroma_lean()'s figure: positive
+     * minor, negative major, small where the notes do not say. 'mode' is this
+     * past CHROMA_MARGIN_MIN either way; a mood reads the whole of it, so an
+     * undecided track is half wrong rather than unknown. SOUND_LEAN_NONE
+     * without pitch content. */
+    int lean;
     uint32_t genre;
     int year;
 

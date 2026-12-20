@@ -776,7 +776,7 @@ static struct album_acc
     struct sound_index_reader r;
     struct sound_axes sum;
     long bpm_sum;
-    int n, n_tempo, n_steady, n_mode, minor;
+    int n, n_tempo, n_steady, n_mode, minor, n_lean;
     bool open;
     bool done;
 
@@ -845,6 +845,12 @@ void sound_props_album_add(const char *path)
         alb.n_steady++;
     }
 
+    if (a.lean != SOUND_LEAN_NONE)
+    {
+        alb.sum.lean += a.lean;
+        alb.n_lean++;
+    }
+
     if (a.mode >= 0)
     {
         alb.n_mode++;
@@ -908,6 +914,8 @@ bool sound_props_album_ready(void)
         props_ax.mode = alb.minor * 2 > alb.n_mode ? 1 : 0;
     else
         props_ax.mode = -1;
+
+    props_ax.lean = alb.n_lean ? alb.sum.lean / alb.n_lean : SOUND_LEAN_NONE;
 
     props_have = true;
 

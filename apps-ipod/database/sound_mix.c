@@ -226,6 +226,9 @@ void sound_mix_axes(const struct sound_record *r, struct sound_axes *out)
         sq += (uint32_t)r->pitch[i] * r->pitch[i];
     }
 
+    out->lean = sq == 0 ? SOUND_LEAN_NONE
+                        : (r->mode ? r->mode_margin : -r->mode_margin);
+
     out->pitch_norm = (uint16_t)mix_root(sq);
 
     out->genre = r->genre_key;
