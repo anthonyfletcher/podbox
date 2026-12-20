@@ -796,7 +796,8 @@ A playlist the engine built is continued on its own terms: a mood keeps aiming
 at that mood rather than drifting away from it one extension at a time.
 Anything else is continued from the track that just finished.
 
-Nothing already in the playlist is added again.
+Nothing already in the playlist is added again. A playlist that ends on an
+audiobook or podcast stops there.
 
 [generated playlist length]
 The most tracks Play Similar, a mood or a journey puts in the playlist. Forty
@@ -2169,7 +2170,7 @@ tags again when Album Art Source includes embedded art.
 [action: Update Sound Analysis]
 Measures tracks the sound analysis has not covered yet, and retries any it
 previously could not read. The fix for new music that Play Similar does not
-offer.
+offer. Audiobooks and podcasts are not measured, so no mix includes them.
 
 Needs the charger, and holds the player while it runs. Only appears once
 Playlist Engine is switched on.

@@ -947,9 +947,13 @@ static bool mix_resolve_ram(struct tagcache_search *tcs, char *buf,
     {
         struct pick *c = &cand[i];
 
+        long spoken;
+
         idx_id = tagcache_find_key(c->key);
         if (idx_id < 0 || !tagcache_entry_numeric(idx_id, tag_length, &len)
-            || len < MIX_MIN_LENGTH_MS)
+            || len < MIX_MIN_LENGTH_MS
+            || !tagcache_entry_numeric(idx_id, tag_virt_spoken, &spoken)
+            || spoken)
             continue;
         if (mix_out != NULL)
         {
@@ -1460,6 +1464,11 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
             if (c->key != key || c->idx >= 0)
                 continue;
 
+            /* Asked only of a match: a read of the entry per track walked
+             * would be a second one beside the length's */
+            if (tagcache_get_numeric(&tcs, tag_virt_spoken) > 0)
+                break;
+
             c->artist = mix_artist_key(&tcs, buf);
             c->len = (int32_t)len;
             c->idx = tcs.idx_id;
@@ -1505,8 +1514,8 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
      * it.
      *
      * A candidate the walk never reached is a record for a track that has
-     * since left the player, one it has just ruled too short, or the seed
-     * under a second path. */
+     * since left the player, one it has just ruled too short or spoken word,
+     * or the seed under a second path. */
     memset(take, 0, sizeof (take));
 
     /* The seed leads unless Play Selected First is off, and a playlist filled
@@ -1976,6 +1985,21 @@ void sound_mix_track_changed(unsigned short id, void *data)
         post_continue();
 }
 
+/* Whether the track at 'path' is spoken word, as the database has it */
+static bool track_is_spoken(const char *path)
+{
+    struct tagcache_search tcs;
+    long spoken;
+
+    if (!tagcache_find_index(&tcs, path))
+        return false;
+
+    spoken = tagcache_get_numeric(&tcs, tag_virt_spoken);
+    tagcache_search_finish(&tcs);
+
+    return spoken > 0;
+}
+
 int sound_mix_continue(int want)
 {
     struct playlist_track_info info;
@@ -1987,7 +2011,12 @@ int sound_mix_continue(int want)
 
     want = clamp_want(want, 1);
 
-    if (last < 0)
+    if (last < 0 || playlist_get_track_info(NULL, last, &info) < 0)
+        return 0;
+
+    /* A book or an episode ends where the listening does: music after it
+     * would be the engine's idea, not the listener's */
+    if (track_is_spoken(info.filename))
         return 0;
 
     if (have_remembered)
@@ -2005,9 +2034,6 @@ int sound_mix_continue(int want)
     {
         /* Nothing built this -- an album, a saved playlist, a folder. The
          * track that just finished is all there is to go on. */
-        if (playlist_get_track_info(NULL, last, &info) < 0)
-            return SOUND_MIX_NO_RECORD;
-
         seed_key = path_key(info.filename);
 
         rc = read_seed(seed_key, &sa);

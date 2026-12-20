@@ -1,8 +1,8 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * Interface to db_spoken.c: which of the library's genres name spoken word
- * rather than music.
+ * Interface to db_spoken.c and db_spoken_names.c: which of the library's
+ * genres name spoken word rather than music.
  ****************************************************************************/
 #ifndef _DB_SPOKEN_H
 #define _DB_SPOKEN_H

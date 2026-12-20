@@ -497,8 +497,8 @@ def split_album_artist(s: str) -> list[str]:
 # ---------------------------------------------------------------------
 # The library
 # ---------------------------------------------------------------------
-# What the player counts as spoken word (apps-ipod/database/db_spoken.c):
-# a genre containing one of the first list, or exactly one of the second.
+# What the player counts as spoken word
+# (apps-ipod/database/db_spoken_names.c): a genre containing one of the first list, or exactly one of the second.
 # The podcast names are spoken word that is a show, not a book, and count
 # with a genre after them too: "Podcast/News".
 _SPOKEN_CONTAINED = ("audiobook", "audio book", "spoken word")

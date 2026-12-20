@@ -51,6 +51,7 @@
 #include "metadata.h"
 #include "audio/beat_probe.h"
 #include "audio/track_decode.h"
+#include "database/db_spoken.h"
 #include "database/path_key.h"
 #include "database/scan_skip.h"
 #include "database/sound_index.h"
@@ -73,7 +74,7 @@ static int   opt_verbose;
 static int   opt_dry;
 static int   opt_codectest;
 
-static int   n_seen, n_done, n_current, n_short, n_failed;
+static int   n_seen, n_done, n_current, n_short, n_spoken, n_failed;
 
 const char *soundscan_codec_dir(void)
 {
@@ -292,6 +293,13 @@ static bool measure(const char *path, uint32_t size)
         return true;
     }
     close(fd);
+
+    /* Never measured, as on the player: no mix may use spoken word */
+    if (db_spoken_is_spoken_genre(id3.genre_string))
+    {
+        n_spoken++;
+        return true;
+    }
 
     if (id3.length < SOUND_MIN_LENGTH_MS)
     {
@@ -758,8 +766,8 @@ int main(int argc, char **argv)
     if (stop_asked)
         printf("Stopped. Running it again carries on from here.\n");
     printf("%d tracks: %d measured, %d already current, %d too short, "
-           "%d unreadable\n",
-           n_seen, n_done, n_current, n_short, n_failed);
+           "%d spoken word, %d unreadable\n",
+           n_seen, n_done, n_current, n_short, n_spoken, n_failed);
 
     if (opt_dry)
     {

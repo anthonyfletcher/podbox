@@ -52,6 +52,7 @@
 #include "audio/beat_probe.h"
 #include "audio/track_decode.h"
 #include "database/sound_cal.h"
+#include "database/db_spoken.h"
 #include "database/path_key.h"
 #include "database/sound_index.h"
 #include "database/tagcache.h"
@@ -657,16 +658,11 @@ static void ss_run(bool fresh)
         unsigned long length_ms;
         uint32_t mtime;
         int year;
+        bool spoken;
 
         /* No button is pressed for hours, so idle poweroff would otherwise
          * fire in the middle of the run. */
         reset_poweroff_timer();
-
-        /* Before the length test below, not after it. What this marks is that
-         * the track still exists, which is true of one too short to measure;
-         * marking only the measured ones would prune every short track's
-         * record on the first run that finished. */
-        sound_index_seen(path_key(path));
 
         length_ms = (unsigned long)tagcache_get_numeric(&tcs, tag_length);
         mtime = (uint32_t)tagcache_get_numeric(&tcs, tag_mtime);
@@ -678,7 +674,16 @@ static void ss_run(bool fresh)
         strlcpy(ss_now, strrchr(path, '/') ? strrchr(path, '/') + 1 : path,
                 sizeof (ss_now));
 
-        if (length_ms < SOUND_MIN_LENGTH_MS)
+        /* Spoken word is never measured, and is left unmarked so a finished
+         * run drops any record it has: no mix may use one. Every other track
+         * is marked before the length test, since what the mark means is
+         * that the track still exists -- marking only the measured ones
+         * would prune every short track's record. */
+        spoken = db_spoken_is_spoken_genre(genre);
+        if (!spoken)
+            sound_index_seen(path_key(path));
+
+        if (spoken || length_ms < SOUND_MIN_LENGTH_MS)
         {
             ss_skipped++;
         }
