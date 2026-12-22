@@ -41,6 +41,9 @@ void idle_sleep_set_poweroff(int choice);
 /* Turn Off After Using: the percent of the battery a sleep may use, 0 for
    no limit */
 void idle_sleep_set_poweroff_used(int percent);
+/* A sound that fades out by itself once asleep, as the radio's static:
+   while it plays the Sleep Timer's end sleeps rather than powering off */
+void idle_sleep_set_quiet_sound(bool on);
 
 /* powermgmt.c's hooks, all from the power thread but the first */
 

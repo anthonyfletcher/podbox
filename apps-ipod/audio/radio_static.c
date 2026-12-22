@@ -20,6 +20,9 @@
 #include "audiohw.h"
 #endif
 #include "radio_static.h"
+#ifdef HAVE_IDLE_SLEEP
+#include "idle_sleep.h"
+#endif
 
 #define FRAMES      256
 #define FULL        6000          /* the loudest it gets, out of 32767 */
@@ -110,6 +113,10 @@ static void channel_stop(void)
 void radio_static_start(void)
 {
     open = true;
+#ifdef HAVE_IDLE_SLEEP
+    /* the tuner fades it out once asleep */
+    idle_sleep_set_quiet_sound(true);
+#endif
     if (target > 0)
         channel_start();
 }
@@ -129,5 +136,8 @@ void radio_static_level(int permille)
 void radio_static_stop(void)
 {
     open = false;
+#ifdef HAVE_IDLE_SLEEP
+    idle_sleep_set_quiet_sound(false);
+#endif
     channel_stop();
 }

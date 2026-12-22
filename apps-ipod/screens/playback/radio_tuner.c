@@ -8,9 +8,11 @@
  * TUNE_TICKS, the station comes in, joined live, mixed with the static by
  * how near the needle is; rested within a tenth of it for LOCK_TICKS, the
  * needle locks on and the station plays clear. Rested within AHEAD, the
- * station is started unheard, so it is already playing when it comes in. A
- * fast turn starts nothing on the way past. The mix is the playback
- * channel's amplitude, so the volume setting is never touched.
+ * station is started unheard, so it is already playing when it comes in,
+ * and stopped again if the needle stays short of it: static alone is not
+ * listening, and lets the player sleep. A fast turn starts nothing on the
+ * way past. The mix is the playback channel's amplitude, so the volume
+ * setting is never touched.
  * Previous and Next jump from station to station, Play pauses the station
  * and, pressed again or the needle moved, brings it back joined live; held
  * it stops. Menu leaves with the station still playing.
@@ -85,6 +87,8 @@
  * ahead of being heard */
 #define AHEAD        15
 #define AHEAD_TICKS  (HZ / 5)
+/* How long rested short of it before it is stopped again */
+#define AHEAD_HOLD   (HZ * 5)
 /* How long the wheel stays on the volume after its last turn */
 #define VOLUME_TICKS (HZ * 3)
 
@@ -541,21 +545,32 @@ static void mix(void)
                                            / 1000));
 }
 
+static void stop(void);
+
 /* Start the station the needle is nearing, unheard, so it is playing by the
- * time it comes within reach; pause it again once the needle turns away.
- * Never where tuning in would ask about the playlist playing. */
+ * time it comes within reach; pause it again once the needle turns away, and
+ * stop it once it rests short of it. Never where tuning in would ask about
+ * the playlist playing. */
 static void tune_ahead(int near, int off)
 {
-    if (t.ahead >= 0 && (near != t.ahead || off >= AHEAD))
+    bool rested = TIME_AFTER(current_tick, t.moved + AHEAD_HOLD);
+
+    if (t.ahead >= 0 && (near != t.ahead || off >= AHEAD || rested))
     {
+        /* stopped once rested, so it is joined live when it comes in */
         if (stations_playing() == t.ahead
             && (audio_status() & AUDIO_STATUS_PLAY)
             && !(audio_status() & AUDIO_STATUS_PAUSE))
-            audio_pause();
+        {
+            if (rested)
+                stop();
+            else
+                audio_pause();
+        }
         t.ahead = -1;
     }
     if (near < 0 || off >= AHEAD || near == t.ahead || near == t.refused
-        || stations_playing() == near
+        || stations_playing() == near || rested
         || !TIME_AFTER(current_tick, t.moved + AHEAD_TICKS))
         return;
     if (!t.asked && stations_playing() < 0
@@ -650,6 +665,7 @@ static void move(int steps)
 /* As Now Playing hands the screen to its skin and takes it back */
 static void begin_screen(struct viewport *vp)
 {
+    radio_static_start();
     if (t.skin != NULL)
     {
         viewportmanager_theme_enable(SCREEN_MAIN, skin_has_sbs(t.skin), NULL);
@@ -663,8 +679,12 @@ static void begin_screen(struct viewport *vp)
     viewportmanager_theme_enable(SCREEN_MAIN, false, vp);
 }
 
+/* The static is the tuner's: silent, and no longer letting the Sleep Timer
+ * sleep, under anything else on screen */
 static void end_screen(void)
 {
+    radio_static_level(0);
+    radio_static_stop();
     if (t.skin != NULL)
     {
         screens[SCREEN_MAIN].scroll_stop();
@@ -750,7 +770,6 @@ static bool run_action(int act, struct viewport *vp, int *go_to)
     int r;
 
     t.volume = false;
-    radio_static_level(0);
     end_screen();
     if (id3 == NULL)
         r = ONPLAY_STATIONS;
@@ -846,7 +865,6 @@ int radio_tuner(void)
     /* Its screen shows no cover: the music first */
     playback_art_late(true);
     begin_screen(&vp);
-    radio_static_start();
     add_event(PLAYBACK_EVENT_TRACK_CHANGE, track_changed);
     add_event(PLAYBACK_EVENT_CUR_TRACK_READY, track_changed);
     if (playing >= 0)
@@ -939,7 +957,6 @@ int radio_tuner(void)
             int qs = QUICKSCREEN_GOTO_SHORTCUTS_MENU;
 
             t.volume = false;
-            radio_static_level(0);
             end_screen();
             if (!global_settings.shortcuts_replaces_qs)
                 qs = quick_screen_quick(action);

@@ -55,6 +55,7 @@ static long sleep_retry_tick;
 static long last_event_seen;    /* last_event_tick at the latest step */
 static int poweroff_choice;     /* Turn Off After Sleep */
 static int poweroff_percent;    /* Turn Off After Using, 0 for off */
+static bool quiet_sound;
 static int level_top;           /* the highest level read asleep, or -1 */
 static bool level_dropped;      /* poweroff_percent under it, since: */
 static long level_dropped_tick;
@@ -75,6 +76,11 @@ void idle_sleep_set_poweroff(int choice)
 void idle_sleep_set_poweroff_used(int percent)
 {
     poweroff_percent = percent;
+}
+
+void idle_sleep_set_quiet_sound(bool on)
+{
+    quiet_sound = on;
 }
 
 /* The sleep on battery before the power-off, in ticks; -1 for none */
@@ -521,7 +527,8 @@ bool idle_sleep_timer_end(bool shutting_down)
 {
     /* a sound the pause does not stop (the USB sound card, the Arcade)
        powers off as before */
-    if (pcm_is_playing() && audio_status() != AUDIO_STATUS_PLAY)
+    if (pcm_is_playing() && audio_status() != AUDIO_STATUS_PLAY
+        && !quiet_sound)
         return false;
     if (!shutting_down && !sleeping)
         sleep_enter(true);
