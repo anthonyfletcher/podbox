@@ -32940,3 +32940,241 @@
     *: "削除した見つからない曲"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DB_VIDEO_ART
+  desc: in Art Rows: posters beside the rows of the Videos lists
+  user: core
+  <source>
+    *: "Video Art Rows"
+  </source>
+  <dest>
+    *: "ビデオ行のアート"
+  </dest>
+  <voice>
+    *: "ビデオ行のアート"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_VIDEO
+  desc: in Debug Logs: the video log's switch
+  user: core
+  <source>
+    *: "Video Log"
+  </source>
+  <dest>
+    *: "ビデオログ"
+  </dest>
+  <voice>
+    *: "ビデオログ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOT_IN_LIBRARY
+  desc: splash when a button's action needs the playing song's library entry and it has none
+  user: core
+  <source>
+    *: "Not in the library"
+  </source>
+  <dest>
+    *: "ライブラリにありません"
+  </dest>
+  <voice>
+    *: "ライブラリにありません"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_POWER
+  desc: on the main menu's System screen and Now Playing's context menu: the Sleep Timer, Sleep and Shut Down
+  user: core
+  <source>
+    *: "Power"
+  </source>
+  <dest>
+    *: "電源"
+  </dest>
+  <voice>
+    *: "電源"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RADIO_MENU
+  desc: in Appearance > Menus > Context Menus
+  user: core
+  <source>
+    *: "Radio Menu"
+  </source>
+  <dest>
+    *: "ラジオメニュー"
+  </dest>
+  <voice>
+    *: "ラジオメニュー"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_NOW
+  desc: in Power, on the System screen and Now Playing's menu: put the player to sleep now, as holding Play does
+  user: core
+  <source>
+    *: "Sleep"
+  </source>
+  <dest>
+    *: "スリープ"
+  </dest>
+  <voice>
+    *: "スリープ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_USED
+  desc: Battery & Power: the share of the battery a sleep may use before it turns off
+  user: core
+  <source>
+    *: "Turn Off After Using"
+  </source>
+  <dest>
+    *: "消費量で電源オフ"
+  </dest>
+  <voice>
+    *: "消費量で電源オフ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATIONS
+  desc: the radio's context menu row that opens its presets list
+  user: core
+  <source>
+    *: "Stations"
+  </source>
+  <dest>
+    *: "放送局"
+  </dest>
+  <voice>
+    *: "放送局"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS
+  desc: main menu row and screen title: the Videos shelf
+  user: core
+  <source>
+    *: "Videos"
+  </source>
+  <dest>
+    *: "ビデオ"
+  </dest>
+  <voice>
+    *: "ビデオ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_CONTINUE
+  desc: Videos shelf row: videos part watched, the last watched first
+  user: core
+  <source>
+    *: "Continue Watching"
+  </source>
+  <dest>
+    *: "続きを見る"
+  </dest>
+  <voice>
+    *: "続きを見る"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_EMPTY
+  desc: splash when the Videos shelf finds no video
+  user: core
+  <source>
+    *: "No videos found"
+  </source>
+  <dest>
+    *: "ビデオが見つかりません"
+  </dest>
+  <voice>
+    *: "ビデオが見つかりません"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_EPISODE
+  desc: Videos shelf: an episode that names no title; %d is its number
+  user: core
+  <source>
+    *: "Episode %d"
+  </source>
+  <dest>
+    *: "第%d話"
+  </dest>
+  <voice>
+    *: "エピソード"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_MOVIES
+  desc: Videos shelf row and title: every movie
+  user: core
+  <source>
+    *: "Movies"
+  </source>
+  <dest>
+    *: "映画"
+  </dest>
+  <voice>
+    *: "映画"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_MUSIC
+  desc: Videos shelf row and title: every music video
+  user: core
+  <source>
+    *: "Music Videos"
+  </source>
+  <dest>
+    *: "ミュージックビデオ"
+  </dest>
+  <voice>
+    *: "ミュージックビデオ"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_PODCASTS
+  desc: Videos shelf row and title: every video podcast
+  user: core
+  <source>
+    *: "Video Podcasts"
+  </source>
+  <dest>
+    *: "ビデオポッドキャスト"
+  </dest>
+  <voice>
+    *: "ビデオポッドキャスト"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_SEASON
+  desc: Videos shelf: a TV show's season row; %d is its number
+  user: core
+  <source>
+    *: "Season %d"
+  </source>
+  <dest>
+    *: "シーズン%d"
+  </dest>
+  <voice>
+    *: "シーズン"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_TV_SHOWS
+  desc: Videos shelf row and title: every TV show
+  user: core
+  <source>
+    *: "TV Shows"
+  </source>
+  <dest>
+    *: "テレビ番組"
+  </dest>
+  <voice>
+    *: "テレビ番組"
+  </voice>
+</phrase>

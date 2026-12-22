@@ -32941,3 +32941,241 @@
     *: "Saknade spår borttagna"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DB_VIDEO_ART
+  desc: in Art Rows: posters beside the rows of the Videos lists
+  user: core
+  <source>
+    *: "Video Art Rows"
+  </source>
+  <dest>
+    *: "Bildrader: videor"
+  </dest>
+  <voice>
+    *: "Bildrader: videor"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_VIDEO
+  desc: in Debug Logs: the video log's switch
+  user: core
+  <source>
+    *: "Video Log"
+  </source>
+  <dest>
+    *: "Videologg"
+  </dest>
+  <voice>
+    *: "Videologg"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOT_IN_LIBRARY
+  desc: splash when a button's action needs the playing song's library entry and it has none
+  user: core
+  <source>
+    *: "Not in the library"
+  </source>
+  <dest>
+    *: "Finns inte i biblioteket"
+  </dest>
+  <voice>
+    *: "Finns inte i biblioteket"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_POWER
+  desc: on the main menu's System screen and Now Playing's context menu: the Sleep Timer, Sleep and Shut Down
+  user: core
+  <source>
+    *: "Power"
+  </source>
+  <dest>
+    *: "Ström"
+  </dest>
+  <voice>
+    *: "Ström"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_RADIO_MENU
+  desc: in Appearance > Menus > Context Menus
+  user: core
+  <source>
+    *: "Radio Menu"
+  </source>
+  <dest>
+    *: "Radiomeny"
+  </dest>
+  <voice>
+    *: "Radiomeny"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_NOW
+  desc: in Power, on the System screen and Now Playing's menu: put the player to sleep now, as holding Play does
+  user: core
+  <source>
+    *: "Sleep"
+  </source>
+  <dest>
+    *: "Vila"
+  </dest>
+  <voice>
+    *: "Vila"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_SLEEP_POWEROFF_USED
+  desc: Battery & Power: the share of the battery a sleep may use before it turns off
+  user: core
+  <source>
+    *: "Turn Off After Using"
+  </source>
+  <dest>
+    *: "Stäng av efter förbrukning"
+  </dest>
+  <voice>
+    *: "Stäng av efter förbrukning"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_STATIONS
+  desc: the radio's context menu row that opens its presets list
+  user: core
+  <source>
+    *: "Stations"
+  </source>
+  <dest>
+    *: "Stationer"
+  </dest>
+  <voice>
+    *: "Stationer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS
+  desc: main menu row and screen title: the Videos shelf
+  user: core
+  <source>
+    *: "Videos"
+  </source>
+  <dest>
+    *: "Videor"
+  </dest>
+  <voice>
+    *: "Videor"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_CONTINUE
+  desc: Videos shelf row: videos part watched, the last watched first
+  user: core
+  <source>
+    *: "Continue Watching"
+  </source>
+  <dest>
+    *: "Fortsätt titta"
+  </dest>
+  <voice>
+    *: "Fortsätt titta"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_EMPTY
+  desc: splash when the Videos shelf finds no video
+  user: core
+  <source>
+    *: "No videos found"
+  </source>
+  <dest>
+    *: "Inga videor hittades"
+  </dest>
+  <voice>
+    *: "Inga videor hittades"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_EPISODE
+  desc: Videos shelf: an episode that names no title; %d is its number
+  user: core
+  <source>
+    *: "Episode %d"
+  </source>
+  <dest>
+    *: "Avsnitt %d"
+  </dest>
+  <voice>
+    *: "Avsnitt"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_MOVIES
+  desc: Videos shelf row and title: every movie
+  user: core
+  <source>
+    *: "Movies"
+  </source>
+  <dest>
+    *: "Filmer"
+  </dest>
+  <voice>
+    *: "Filmer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_MUSIC
+  desc: Videos shelf row and title: every music video
+  user: core
+  <source>
+    *: "Music Videos"
+  </source>
+  <dest>
+    *: "Musikvideor"
+  </dest>
+  <voice>
+    *: "Musikvideor"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_PODCASTS
+  desc: Videos shelf row and title: every video podcast
+  user: core
+  <source>
+    *: "Video Podcasts"
+  </source>
+  <dest>
+    *: "Videopoddar"
+  </dest>
+  <voice>
+    *: "Videopoddar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_SEASON
+  desc: Videos shelf: a TV show's season row; %d is its number
+  user: core
+  <source>
+    *: "Season %d"
+  </source>
+  <dest>
+    *: "Säsong %d"
+  </dest>
+  <voice>
+    *: "Säsong"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_TV_SHOWS
+  desc: Videos shelf row and title: every TV show
+  user: core
+  <source>
+    *: "TV Shows"
+  </source>
+  <dest>
+    *: "TV-serier"
+  </dest>
+  <voice>
+    *: "TV-serier"
+  </voice>
+</phrase>
