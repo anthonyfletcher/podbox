@@ -1514,10 +1514,10 @@ licences of everything inside it in full, in `LICENSES.txt`.
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
   - Playback, decoding, equalizer, carousel, database, memory, damaged-file, file system,
-    USB and volume fixes, idle sleep, MP3's decoding thread on the iPod Video's second
-    processor, Night Shift's colour values for Screen Colour's Night, and the file
-    system's crash test; the designs of decoding there, screen transitions, Wheel Glide
-    and Night Shift
+    USB and volume fixes, idle sleep and its sleep at 32 kHz, MP3's decoding thread on
+    the iPod Video's second processor, Night Shift's colour values for Screen Colour's
+    Night, and the file system's crash test; the designs of decoding there, screen
+    transitions, Wheel Glide and Night Shift
   - Opus and HE-AAC fixes, AAC's spectral decoding in ARM assembly, and the composer that
     joins a tag's letters and marks without utf8proc, with its table generator and test
   - From its iPod photo port: the screen written column by column at the pace of its
