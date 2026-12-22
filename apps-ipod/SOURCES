@@ -236,6 +236,13 @@ screens/system/card_screen.c
 screens/covers/album_covers.c
 screens/covers/artist_portraits.c
 screens/covers/carousel.c
+screens/covers/carousel_colour.c
+#ifdef CPU_ARM
+screens/covers/carousel_run.S
+#endif
+#ifndef HAVE_LCD_SHADOW_GREY
+screens/covers/carousel_stock.c
+#endif
 #endif
 
 /* HAVE_ARCADE in input/pad.h: the pad the carts are played on */

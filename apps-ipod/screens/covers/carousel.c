@@ -95,6 +95,8 @@
 #include "skin/statusbar_skinned.h" /* sb_set_persistent_title, sb_skin_settle */
 #include "album_covers.h"
 #include "carousel.h"     /* the shared engine: carousel_idx, the model */
+#include "carousel_stock.h"  /* the stock motion, see PF_STOCK_MOTION */
+#include "carousel_colour.h" /* a cover's colour while it loads */
 #include "speech/talk.h"
 #include "input/pad.h"
 
@@ -313,6 +315,16 @@ static void pf_update_dynamic_colors(void)
  * 80 MHz and ~16 at 30. */
 #define PF_SHOW_STATS 0
 
+/* The 3D view moves as the stock iPod's Cover Flow does (carousel_stock.c),
+ * with anti-aliased top and bottom cover edges and, where the CPU needs it,
+ * half-width frames while covers move. Not on the grey panel, whose flip
+ * moves in held steps of its own and keeps the carousel's motion below. */
+#ifdef HAVE_LCD_SHADOW_GREY
+#define PF_STOCK_MOTION 0
+#else
+#define PF_STOCK_MOTION 1
+#endif
+
 #define EV_EXIT 9999
 #define EV_WAKEUP 1337
 
@@ -413,13 +425,40 @@ static bool pf_boosted;
 static struct slide_data center_slide;
 static struct slide_data left_slides[MAX_SLIDES_COUNT];
 static struct slide_data right_slides[MAX_SLIDES_COUNT];
+#if PF_STOCK_MOTION
+/* The 6G has the CPU to smooth edges on every frame and to draw moving ones
+ * at full width; the others smooth them at rest and halve moving frames */
+#define PF_ROOMY (CONFIG_CPU == S5L8702)
+static bool pf_aa_now;              /* this frame's edges are smoothed */
+static bool pf_half_now;            /* this frame is drawn at half width */
+/* Where the loader centres its window, from the middle: ahead the way the
+ * stock motion travels, so covers are ready where it is going */
+static volatile int pf_load_ahead;
+static int pf_stock_middle;         /* the album nearest the middle */
+/* The frame on screen is the stock motion's: side counts and alphas set by
+ * stock_arrange(), which coverflow_render() then draws */
+static bool pf_stock_frame;
+static int pf_stock_nl, pf_stock_nr;
+static int pf_stock_lalpha[MAX_SLIDES_COUNT], pf_stock_ralpha[MAX_SLIDES_COUNT];
+static int pf_stock_calpha;
+/* Slides each side that cover_rows() looks at */
+static int pf_side_n = ALBUM_COVERS_NUM_SLIDES;
+#define PF_SIDE_N pf_side_n
+#else
+#define PF_SIDE_N ALBUM_COVERS_NUM_SLIDES
+#endif
 static int slide_frame;
 static int step;
 static int target;
 static int fade;
 /* Wall clock for the flip, see update_scroll_animation(). The scroll and
- * transition speed settings are calibrated as a per-frame step at this rate. */
+ * transition speeds are calibrated as a per-frame step at this rate. */
 #define CAROUSEL_NOMINAL_FPS 30
+/* The flip's speeds in percent: leaving a cover, scaled by the ease in
+ * scroll_speed(), and the floor it settles at; the flat view deals its covers
+ * at the first */
+#define CAROUSEL_SCROLL_SPEED 175
+#define CAROUSEL_TRANSITION_SPEED 325
 /* Most frames a second the screen will draw. The animation is advanced by
  * elapsed time, not per frame, so this changes how many intermediate positions
  * a flip is shown at and not how long the flip takes. Above it there is little
@@ -496,32 +535,6 @@ static const struct carousel_model *pf_random_model;
  * Any other move of the carousel ends it. */
 static bool pf_random_spinning;
 
-/* Wheel Glide: a flick of the click wheel coasts on, slowing as if against
- * friction, and a finger held still on the wheel stops it at the next cover.
- * The wheel's place is read every tick, as a quick flick can be over between
- * two frames; the carousel acts on what the reader saw once a frame
- * (glide_watch()). */
-static bool pf_gliding;
-#ifdef HAVE_WHEEL_POSITION
-#define GLIDE_WHEEL_CLICKS  96  /* in a turn */
-#define GLIDE_RECENT        12  /* readings its speed is taken over */
-#define GLIDE_RECENT_MIN    4   /* as if at least this many: one can be off */
-#define GLIDE_JUMP          8   /* clicks in one reading that are the place
-                                   jumping as a finger lifts, not a turn */
-#define GLIDE_LOST          3   /* readings untouched before the finger is off */
-#define GLIDE_HELD          8   /* readings still that stop a glide */
-static struct {
-    int position;               /* -1 untouched */
-    int lost, still;
-    signed char recent[GLIDE_RECENT];
-    int oldest, sum, moving, travel;
-    volatile int flick;         /* clicks a second at the lift, signed */
-    volatile bool lifted;       /* a lift glide_watch() has not seen */
-    volatile bool held;         /* touched and still for GLIDE_HELD readings */
-} glide_wheel = { .position = -1 };
-static bool glide_ticking;
-#endif
-
 static struct pf_slide_cache pf_sldcache;
 
 /* use long for aligning */
@@ -557,6 +570,9 @@ static volatile unsigned int pf_slides_loaded;
  * counts only the ones worth a frame, and it is the far ones that cost the
  * disk. */
 static volatile unsigned int pf_loads_total;
+/* Covers drawn in their colour or as the placeholder because the loader has
+ * not reached them */
+static unsigned int pf_blanks;
 /* The clear and the slide loops timed apart, and the pixels the slide loops
  * actually wrote. Time per pixel is the number that matters: the loops are
  * maybe fifteen cycles of arithmetic each, so anything far above that is the
@@ -594,7 +610,11 @@ enum pf_states {
 
 static int pf_state;
 
+/* Set by surface() when the slide asked for is not in the cache */
+static bool pf_missed;
+
 /** code */
+static inline struct dim *get_slide(const int hid);
 static bool free_slide_prio(int prio);
 bool load_new_slide(void);
 static void free_all_slide_prio(int prio);
@@ -1393,6 +1413,16 @@ static inline void free_slide(int i)
 }
 
 
+/* The album the loader keeps its window around */
+static int load_center(void)
+{
+#if PF_STOCK_MOTION
+    return fbound(0, center_index + pf_load_ahead, number_of_slides - 1);
+#else
+    return center_index;
+#endif
+}
+
 /**
  Free one slide ranked above the given priority. If no such slide can be found,
  return false.
@@ -1401,15 +1431,16 @@ static bool free_slide_prio(int prio)
 {
     if (pf_sldcache.used == -1)
         return false;
+    const int centre = load_center();
 
     int i, prio_max;
     int l = pf_sldcache.used;
     int r = pf_sldcache.cache[pf_sldcache.used].prev;
 
-    int prio_l = pf_sldcache.cache[l].index < center_index ?
-           center_index - pf_sldcache.cache[l].index : 0;
-    int prio_r = pf_sldcache.cache[r].index > center_index ?
-           pf_sldcache.cache[r].index - center_index : 0;
+    int prio_l = pf_sldcache.cache[l].index < centre ?
+           centre - pf_sldcache.cache[l].index : 0;
+    int prio_r = pf_sldcache.cache[r].index > centre ?
+           pf_sldcache.cache[r].index - centre : 0;
     if (prio_l > prio_r)
     {
         i = l;
@@ -1742,6 +1773,13 @@ static inline bool load_and_prepare_surface(const int slide_index,
      * it, or the folder has no art. The placeholder stands in until it does. */
     if (!got_shared)
         hid = empty_slide_hid;
+    else
+    {
+        struct dim *d = get_slide(hid);
+
+        cover_colours_learn(keys[0] ? keys[0] : keys[1],
+                            (const uint16_t *)(d + 1), d->width * d->height);
+    }
 
     pf_sldcache.cache[cache_index].hid = hid;
     if (cache_index < SLIDE_CACHE_SIZE)
@@ -1768,17 +1806,18 @@ bool load_new_slide(void)
     if (wants_to_quit)
         return false;
 
+    const int centre = load_center();
     int i = -1;
 
     if (pf_sldcache.center_idx != -1)
     {
         int next, prev;
-        if (pf_sldcache.cache[pf_sldcache.center_idx].index != center_index)
+        if (pf_sldcache.cache[pf_sldcache.center_idx].index != centre)
         {
-            if (pf_sldcache.cache[pf_sldcache.center_idx].index < center_index)
+            if (pf_sldcache.cache[pf_sldcache.center_idx].index < centre)
             {
                 pf_sldcache.center_idx = _SEEK_RIGHT_WHILE(pf_sldcache.center_idx,
-                                pf_sldcache.cache[next_].index <= center_index);
+                                pf_sldcache.cache[next_].index <= centre);
                 if (pf_sldcache.center_idx == -1)
                     goto fatal_fail;
 
@@ -1788,20 +1827,20 @@ bool load_new_slide(void)
             else
             {
                 pf_sldcache.center_idx = _SEEK_LEFT_WHILE(pf_sldcache.center_idx,
-                                pf_sldcache.cache[next_].index >= center_index);
+                                pf_sldcache.cache[next_].index >= centre);
                 if (pf_sldcache.center_idx == -1)
                     goto fatal_fail;
 
                 next = pf_sldcache.center_idx;
                 prev = pf_sldcache.cache[pf_sldcache.center_idx].prev;
             }
-            if (pf_sldcache.cache[pf_sldcache.center_idx].index != center_index)
+            if (pf_sldcache.cache[pf_sldcache.center_idx].index != centre)
             {
                 if (pf_sldcache.free == -1)
                     free_slide_prio(0);
 
                 i = lla_pop_head(&pf_sldcache.free);
-                if (!load_and_prepare_surface(center_index, i, 0))
+                if (!load_and_prepare_surface(centre, i, 0))
                     goto fail_and_refree;
 
                 if (pf_sldcache.cache[next].index == -1)
@@ -1879,7 +1918,7 @@ bool load_new_slide(void)
         }
     } else {
         i = lla_pop_head(&pf_sldcache.free);
-        if (load_and_prepare_surface(center_index, i, 0))
+        if (load_and_prepare_surface(centre, i, 0))
         {
 insert_first_slide:
             pf_sldcache.cache[i].next = i;
@@ -1966,8 +2005,26 @@ static inline struct dim *surface(struct slide_data *slide)
             j++;
         } while (i != pf_sldcache.used && j < SLIDE_CACHE_SIZE);
     }
+    pf_missed = true;
     return get_slide(empty_slide_hid);
 }
+
+#if PF_STOCK_MOTION
+/* Whether the loader has the slide, read as surface() reads the cache */
+static bool slide_cached(int slide_index)
+{
+    int i = pf_sldcache.used, j = 0;
+
+    if (i == -1)
+        return false;
+    do {
+        if (pf_sldcache.cache[i].index == slide_index)
+            return true;
+        i = pf_sldcache.cache[i].next;
+    } while (i != pf_sldcache.used && ++j < SLIDE_CACHE_SIZE);
+    return false;
+}
+#endif
 
 /* Whether every cover on screen at rest is in the cache: the centre and the
  * three a side that show, not the fourth kept for the scroll. */
@@ -2034,11 +2091,11 @@ static PFreal smoothstep(PFreal u)
     return (uu * (3 * PFREAL_ONE - 2 * u)) >> PFREAL_SHIFT;
 }
 
-/* A duration in ticks, scaled by the scroll speed setting (200% is the
- * default, and what the PF_FLAT_*_MS figures are quoted at). */
+/* A duration in ticks, scaled by the scroll speed (the PF_FLAT_*_MS figures
+ * are quoted at 200%). */
 static int flat_ticks(int ms)
 {
-    int t = ms * HZ / 1000 * 200 / global_settings.album_covers_scroll_speed;
+    int t = ms * HZ / 1000 * 200 / CAROUSEL_SCROLL_SPEED;
     return MAX(t, 1);
 }
 
@@ -2324,6 +2381,7 @@ struct pf_fade
     unsigned int a;     /* alpha, rounded to the step the blend works in */
     unsigned int rb;    /* background red/blue contribution, pre-multiplied */
     unsigned int g;     /* background green contribution */
+    unsigned int pad;   /* 16 bytes, so carousel_run.S indexes with a shift */
 };
 
 static inline void fade_prepare(struct pf_fade *f, unsigned int a)
@@ -2334,8 +2392,9 @@ static inline void fade_prepare(struct pf_fade *f, unsigned int a)
     f->g  = pf_bg_g  * (0x100 - a);
 }
 
-static inline pix_t fade_color(pix_t c, unsigned int fa, unsigned int frb,
-                               unsigned int fg)
+/* Forced, as -Os otherwise calls it out of line from every pixel loop */
+static FORCE_INLINE pix_t fade_color(pix_t c, unsigned int fa, unsigned int frb,
+                                     unsigned int fg)
 {
     unsigned int result;
 
@@ -2510,8 +2569,23 @@ struct pf_col
     int p;              /* source row, fixed point */
     int dp;             /* step in p per row: -dy upward, +dy downward */
     int n;              /* rows left to write */
+    int wide;           /* 1: each pixel also goes to the column on its right */
 };
 
+#ifdef CPU_ARM
+_Static_assert(offsetof(struct pf_col, n) == 16
+               && offsetof(struct pf_col, wide) == 20
+               && sizeof(struct pf_col) == 24
+               && sizeof(struct pf_fade) == 16,
+               "carousel_run.S reads pf_col and pf_fade by these offsets");
+
+/* carousel_run.S: the C under #else, pixel for pixel, with each run's state
+ * in registers. Both return the pixels written. */
+int pf_tile_half(struct pf_col *cols, int ncols, int step,
+                 const struct pf_fade *f);
+int pf_tile_reflect(struct pf_col *rf, int ncols, const struct pf_fade *t,
+                    int base);
+#else
 /* `n` pixels of one column, from where it left off, `step` apart in the
  * framebuffer. The two runs are functions of their own, never inlined, so that
  * everything a pixel touches stays in a register: folded into the tile loop at
@@ -2525,6 +2599,16 @@ static void NO_INLINE draw_run(struct pf_col *k, int n, int step)
     unsigned int p = k->p;
     const int dp = k->dp;
 
+    if (k->wide)
+    {
+        for (; n > 0; n--)
+        {
+            pix_t c = src[p >> PFREAL_SHIFT];
+
+            pixel[0] = pixel[1] = c;
+            p += dp; pixel += step;
+        }
+    }
     for (; n >= 4; n -= 4)
     {
         *pixel = src[p >> PFREAL_SHIFT]; p += dp; pixel += step;
@@ -2549,6 +2633,16 @@ static void NO_INLINE draw_run_faded(struct pf_col *k, int n, int step,
     const int dp = k->dp;
     const unsigned int fa = f->a, frb = f->rb, fg = f->g;
 
+    if (k->wide)
+    {
+        for (; n > 0; n--)
+        {
+            pix_t c = fade_color(src[p >> PFREAL_SHIFT], fa, frb, fg);
+
+            pixel[0] = pixel[1] = c;
+            p += dp; pixel += step;
+        }
+    }
     for (; n >= 2; n -= 2)
     {
         *pixel = fade_color(src[p >> PFREAL_SHIFT], fa, frb, fg);
@@ -2568,8 +2662,8 @@ static void NO_INLINE draw_run_faded(struct pf_col *k, int n, int step,
 /* Draw one half, upper or lower, of a tile's columns a band at a time. `step`
  * is the framebuffer stride in the half's direction; `f` is NULL for an opaque
  * slide. Returns the pixels written. */
-static int draw_tile_half(struct pf_col *cols, int ncols, int step,
-                          const struct pf_fade *f)
+static int pf_tile_half(struct pf_col *cols, int ncols, int step,
+                        const struct pf_fade *f)
 {
     int total = 0;
     bool more = true;
@@ -2586,7 +2680,7 @@ static int draw_tile_half(struct pf_col *cols, int ncols, int step,
                 continue;
             k->n -= n;
             more |= (k->n > 0);
-            total += n;
+            total += n << k->wide;
             if (f)
                 draw_run_faded(k, n, step, f);
             else
@@ -2613,34 +2707,37 @@ static void NO_INLINE draw_run_reflect(struct pf_col *k, int step,
         unsigned int row = p >> PFREAL_SHIFT;
         const struct pf_fade *f = &t[row - base];
 
-        *pixel = fade_color(src[row], f->a, f->rb, f->g);
+        pixel[0] = fade_color(src[row], f->a, f->rb, f->g);
+        if (k->wide)
+            pixel[1] = pixel[0];
         p += dp; pixel += step;
     }
 }
 
-static int draw_tile_reflect(struct pf_col *rf, int ncols,
-                             const struct pf_fade *t, int base)
+static int pf_tile_reflect(struct pf_col *rf, int ncols,
+                           const struct pf_fade *t, int base)
 {
     int total = 0;
 
     for (int c = 0; c < ncols; c++)
         if (rf[c].n > 0)
         {
-            total += rf[c].n;
+            total += rf[c].n << rf[c].wide;
             draw_run_reflect(&rf[c], BUFFER_WIDTH, t, base);
         }
     return total;
 }
+#endif /* CPU_ARM */
 
 static void draw_tile(struct pf_col *up, struct pf_col *lo,
                       struct pf_col *rf, int ncols, const struct pf_fade *f,
                       const struct pf_fade *t, int base)
 {
-    int px = draw_tile_half(up, ncols, -BUFFER_WIDTH, f)
-           + draw_tile_half(lo, ncols, BUFFER_WIDTH, f);
+    int px = pf_tile_half(up, ncols, -BUFFER_WIDTH, f)
+           + pf_tile_half(lo, ncols, BUFFER_WIDTH, f);
 
     if (t)
-        px += draw_tile_reflect(rf, ncols, t, base);
+        px += pf_tile_reflect(rf, ncols, t, base);
 #if PF_SHOW_STATS
     pf_px += px;
 #else
@@ -2648,15 +2745,83 @@ static void draw_tile(struct pf_col *up, struct pf_col *lo,
 #endif
 }
 
+#if PF_STOCK_MOTION
+/* A cover's slanted top or bottom edge, a pixel per column, blended by how
+ * much of it the cover takes: `c` in 256ths. At the top it is the pixel above
+ * the column, which the cover does not draw; at the bottom it is the column's
+ * last, whose `under` is read before the tile overwrites it. */
+struct pf_edge
+{
+    pix_t *at;
+    pix_t color;        /* top: the cover's, faded as the slide is */
+    pix_t under;        /* bottom: what the cover drew over */
+    unsigned int c;     /* 0 for no edge in this column */
+};
+
+static inline pix_t edge_mix(pix_t over, pix_t under, unsigned int c)
+{
+    unsigned int a = (c + 2) & 0x1fc;
+
+    return fade_color(over, a, (under & 0xf81f) * (0x100 - a),
+                      (under & 0x7e0) * (0x100 - a));
+}
+
+static void NO_INLINE draw_edges(const struct pf_edge *top,
+                                 const struct pf_edge *bot, int ncols)
+{
+    for (int c = 0; c < ncols; c++)
+    {
+        if (top[c].c)
+            *top[c].at = edge_mix(top[c].color, *top[c].at, top[c].c);
+        if (bot[c].c)
+            *bot[c].at = edge_mix(*bot[c].at, bot[c].under, bot[c].c);
+    }
+}
+#endif
+
 /* Draw only columns in [x_from, x_to). The projection's state is carried
  * forward a column at a time, so the walk starts at the slide's left edge and
  * jumps the hidden columns before x_from rather than stepping through them. */
+/* A cover not loaded yet, as a column of its own colour that every column of
+ * the placeholder's shape reads: NULL when the colour is not known */
+static const pix_t *colour_column(int slide_index, int sh)
+{
+    static pix_t column[DISPLAY_HEIGHT];
+    static pix_t filled;
+    static int filled_n;
+    unsigned int key = model->art_key(slide_index);
+    uint16_t c;
+
+    if (!key && model->fallback_key)
+        key = model->fallback_key(slide_index);
+    if (sh > DISPLAY_HEIGHT || !cover_colour(key, &c))
+        return NULL;
+    if (c != filled || sh > filled_n)
+    {
+        for (int i = 0; i < sh; i++)
+            column[i] = c;
+        filled = c;
+        filled_n = sh;
+    }
+    return column;
+}
+
 static void render_slide_clipped(struct slide_data *slide, const int alpha,
                                  int x_from, int x_to)
 {
+    const pix_t *solid = NULL;
+
+    pf_missed = false;
     struct dim *bmp = surface(slide);
     if (!bmp) {
         return;
+    }
+    if (pf_missed && x_from < x_to)
+    {
+        solid = colour_column(slide->slide_index, bmp->height);
+#if PF_SHOW_STATS
+        pf_blanks++;
+#endif
     }
     if (slide->angle > 255 || slide->angle < -255)
         return;
@@ -2738,7 +2903,8 @@ static void render_slide_clipped(struct slide_data *slide, const int alpha,
      * middle, scaled by the slide's own. */
     const int refl = MIN(pf_reflect, sh);
     const int rbase = sh - refl;
-    struct pf_fade rfd[PF_REFLECT_TALL];
+    /* static: off the main stack, and never re-entered */
+    static struct pf_fade rfd[PF_REFLECT_TALL];
     const struct pf_fade *t = NULL;
 
     if (refl > 0)
@@ -2764,6 +2930,17 @@ static void render_slide_clipped(struct slide_data *slide, const int alpha,
     struct pf_col tile_up[PF_TILE_W], tile_lo[PF_TILE_W];
     struct pf_col tile_rf[PF_TILE_W];
     int ncols = 0;
+#if PF_STOCK_MOTION
+    /* static: off the main stack, and never re-entered */
+    static struct pf_edge edge_top[PF_TILE_W], edge_bot[PF_TILE_W];
+    /* At half width an even column also draws the odd one on its right, and
+     * the edges go unsmoothed */
+    const bool half = pf_half_now;
+    const bool aa = pf_aa_now && !half;
+#else
+    const bool half = false;
+#endif
+    bool skip = false;      /* this column was drawn by the one on its left */
 
 #define LCDADDR(x, y) (&buffer[(y)*BUFFER_WIDTH + (x)])
 
@@ -2796,10 +2973,21 @@ static void render_slide_clipped(struct slide_data *slide, const int alpha,
             continue;
         }
 
+        if (skip)
+        {
+            skip = false;
+            if ((x & (PF_TILE_W - 1)) == PF_TILE_W - 1)
+            {
+                draw_tile(tile_up, tile_lo, tile_rf, ncols, f, t, rbase);
+                ncols = 0;
+            }
+            goto next_column;
+        }
+
         if (perspective)
             dy = div_cam_dist(CAM_DIST_R + zo + fmul(xs, sinr));
 
-        const pix_t *ptr = &src[column * sh];
+        const pix_t *ptr = solid ? solid : &src[column * sh];
         /* The rows each half draws: upward from the middle row while p stays
          * at or above plim, downward while it stays below plo. */
         int plim = MAX(0, p_start_upper - (half_height-1) * dy);
@@ -2808,6 +2996,7 @@ static void render_slide_clipped(struct slide_data *slide, const int alpha,
         struct pf_col *u = &tile_up[ncols], *l = &tile_lo[ncols];
 
         u->src = l->src = ptr;
+        u->wide = l->wide = 0;
         u->p = p_start_upper;
         u->dp = -dy;
         u->px = LCDADDR(x, half_height - 1);
@@ -2831,20 +3020,66 @@ static void render_slide_clipped(struct slide_data *slide, const int alpha,
                   ? div_by_recip(q - rbase * PFREAL_ONE, dy, recip) + 1 : 0;
 
             r->src = ptr;
+            r->wide = 0;
             r->px = LCDADDR(x, half_height + l->n);
             r->p = q;
             r->dp = -dy;
             r->n = MIN(n, rem);
         }
 
+#if PF_STOCK_MOTION
+        if (aa)
+        {
+            struct pf_edge *et = &edge_top[ncols], *eb = &edge_bot[ncols];
+
+            /* The top: the upper run ran out of cover, not of screen, with a
+             * row left above it. p_last is under one row of source short of
+             * the edge, so the share is p_last / dy. */
+            et->c = 0;
+            if (u->n > 0 && u->n < half_height)
+            {
+                unsigned int p_last = p_start_upper - (u->n - 1) * dy;
+
+                et->c = (p_last * recip) >> 24;
+                et->at = LCDADDR(x, half_height - 1 - u->n);
+                et->color = f ? fade_color(ptr[0], f->a, f->rb, f->g)
+                              : ptr[0];
+            }
+            /* The bottom: the lower run ran out of cover, and no reflection
+             * carries on from it. Its last pixel spans more than the source
+             * has left by however much the share is short of a whole one. */
+            eb->c = 0;
+            if (l->n > 0 && plo == sh * PFREAL_ONE
+                && !(t && tile_rf[ncols].n > 0))
+            {
+                unsigned int left = sh * PFREAL_ONE
+                                  - (p_start_lower + (l->n - 1) * dy);
+                unsigned int c = (left >= (unsigned)dy)
+                               ? 256 : (left * recip) >> 24;
+
+                if (c < 256)
+                {
+                    eb->c = c;
+                    eb->at = LCDADDR(x, half_height + l->n - 1);
+                    eb->under = *eb->at;
+                }
+            }
+        }
+#endif
+
         /* A tile ends where a cache line does, not after PF_TILE_W columns
          * counted from wherever the slide happens to start. */
         if (++ncols == PF_TILE_W || (x & (PF_TILE_W - 1)) == PF_TILE_W - 1)
         {
             draw_tile(tile_up, tile_lo, tile_rf, ncols, f, t, rbase);
+#if PF_STOCK_MOTION
+            if (aa)
+                draw_edges(edge_top, edge_bot, ncols);
+#endif
             ncols = 0;
         }
 
+next_column:
         if (perspective)
         {
             xsnum += xsnumi;
@@ -2853,9 +3088,27 @@ static void render_slide_clipped(struct slide_data *slide, const int alpha,
         } else
             xs += PFREAL_ONE;
 
+        /* The odd column on an even one's right is the slide's and is drawn:
+         * the even one draws it too. A slide's odd first column and even last
+         * one draw only themselves, so its edges stay where they are. An even
+         * column never ends a tile, so it is still in this one. */
+        if (half && !(x & 1) && ncols > 0 && x + 1 < x_to
+            && ((unsigned)(MAX(xs, slide_left) - slide_left) >> PFREAL_SHIFT)
+               < (unsigned)sw)
+        {
+            tile_up[ncols - 1].wide = tile_lo[ncols - 1].wide = 1;
+            tile_rf[ncols - 1].wide = 1;
+            skip = true;
+        }
     }
     if (ncols > 0)
+    {
         draw_tile(tile_up, tile_lo, tile_rf, ncols, f, t, rbase);
+#if PF_STOCK_MOTION
+        if (aa)
+            draw_edges(edge_top, edge_bot, ncols);
+#endif
+    }
 }
 
 static void render_slide(struct slide_data *slide, const int alpha)
@@ -2940,7 +3193,6 @@ void set_current_slide(const int slide_index)
     int old_center_index = center_index;
     step = 0;
     pf_random_spinning = false;
-    pf_gliding = false;
     center_index = fbound(0, slide_index, number_of_slides - 1);
     if (old_center_index != center_index)
     {
@@ -2949,6 +3201,11 @@ void set_current_slide(const int slide_index)
     }
     target = center_index;
     slide_frame = center_index << 16;
+#if PF_STOCK_MOTION
+    stock_rest(center_index);
+    pf_stock_frame = false;
+    pf_side_n = ALBUM_COVERS_NUM_SLIDES;
+#endif
     reset_slides();
 }
 
@@ -3038,9 +3295,16 @@ static void start_animation(void)
 }
 
 static void update_scroll_animation(void);
+#if PF_STOCK_MOTION
+static bool stock_click(int dir);
+#endif
 
 static void show_previous_slide(void)
 {
+#if PF_STOCK_MOTION
+    if (stock_click(-1))
+        return;
+#endif
     pf_random_spinning = false;
     flat_note_scroll();
     if (step == 0) {
@@ -3049,20 +3313,21 @@ static void show_previous_slide(void)
             start_animation();
         }
     } else if ( step > 0 ) {
-        pf_gliding = false;
         target = center_index;
         step = (target <= center_slide.slide_index) ? -1 : 1;
         if (step < 0)
             update_scroll_animation();
     } else {
-        /* Turned on the way a glide goes, it keeps what it has left */
-        int near = fmax(0, center_index - 2);
-        target = pf_gliding ? MIN(target, near) : near;
+        target = fmax(0, center_index - 2);
     }
 }
 
 static void show_next_slide(void)
 {
+#if PF_STOCK_MOTION
+    if (stock_click(1))
+        return;
+#endif
     pf_random_spinning = false;
     flat_note_scroll();
     if (step == 0) {
@@ -3071,14 +3336,12 @@ static void show_next_slide(void)
             start_animation();
         }
     } else if ( step < 0 ) {
-        pf_gliding = false;
         target = center_index;
         step = (target < center_slide.slide_index) ? -1 : 1;
         if (step > 0)
             update_scroll_animation();
     } else {
-        int near = fmin(center_index + 2, number_of_slides - 1);
-        target = pf_gliding ? MAX(target, near) : near;
+        target = fmin(center_index + 2, number_of_slides - 1);
     }
 }
 
@@ -3141,187 +3404,6 @@ static void show_random_slide(void)
         pf_random_count++;
 
     spin_to(pick);
-}
-
-/* Wheel Glide's feel. A flick's speed in covers a second, carried on for
- * GLIDE_TAU_MS, is how far it goes: the covers leave the wheel at the speed it
- * was turning and slow as the way left shrinks (scroll_speed()). */
-#define GLIDE_CLICKS_SLIDE  6       /* wheel clicks a cover is worth in a flick */
-#define GLIDE_MIN_RATE      42      /* clicks a second: slower, a lift just stops */
-#define GLIDE_TRAVEL_FULL   48      /* clicks: a shorter flick counts for its share */
-#define GLIDE_TAU_MS        450     /* how long the speed takes to fall by e */
-#define GLIDE_MAX_SLIDES    80      /* the most a flick, or several, carries */
-#define GLIDE_SPEED_MIN     2048    /* a nominal frame's step onto the last cover */
-/* Under a cover a frame: a crossing snaps to the cover reached (see
- * update_scroll_animation()), so a frame covering more shows only resting
- * places and the covers seem to jump */
-#define GLIDE_SPEED_MAX     49152
-
-#ifdef HAVE_WHEEL_POSITION
-/* Every tick, in the tick interrupt: where the finger is, how fast it has been
- * turning, and whether it has lifted or been held still. */
-static void glide_tick(void)
-{
-#ifdef HAS_BUTTON_HOLD
-    int pos = button_hold() ? -1 : wheel_status();
-#else
-    int pos = wheel_status();
-#endif
-    int d = 0;
-
-    if (pos < 0)
-    {
-        if (glide_wheel.position >= 0 && ++glide_wheel.lost >= GLIDE_LOST)
-        {
-            int rate = glide_wheel.sum * HZ
-                     / MAX(glide_wheel.moving, GLIDE_RECENT_MIN);
-            int travel = abs(glide_wheel.travel);
-            if (travel < GLIDE_TRAVEL_FULL)
-                rate = rate * travel / GLIDE_TRAVEL_FULL;
-            glide_wheel.flick = rate;
-            glide_wheel.lifted = true;
-            glide_wheel.held = false;
-            glide_wheel.position = -1;
-        }
-        return;
-    }
-    glide_wheel.lost = 0;
-
-    if (glide_wheel.position >= 0)
-    {
-        d = pos - glide_wheel.position;
-        if (d < -GLIDE_WHEEL_CLICKS / 2)
-            d += GLIDE_WHEEL_CLICKS;
-        else if (d > GLIDE_WHEEL_CLICKS / 2)
-            d -= GLIDE_WHEEL_CLICKS;
-        if (d > GLIDE_JUMP || d < -GLIDE_JUMP)
-            d = 0;
-    }
-    /* A new touch, or a turn back past a held finger's wobble of a click or
-     * two, measures afresh */
-    if (glide_wheel.position < 0
-        || ((d ^ glide_wheel.travel) < 0 && abs(d) > 2))
-    {
-        memset(glide_wheel.recent, 0, sizeof(glide_wheel.recent));
-        glide_wheel.sum = glide_wheel.moving = glide_wheel.travel = 0;
-        glide_wheel.still = 0;
-        glide_wheel.held = false;
-    }
-    glide_wheel.position = pos;
-
-    glide_wheel.sum += d - glide_wheel.recent[glide_wheel.oldest];
-    glide_wheel.recent[glide_wheel.oldest] = d;
-    glide_wheel.oldest = (glide_wheel.oldest + 1) % GLIDE_RECENT;
-    if (d || glide_wheel.moving)
-        glide_wheel.moving = MIN(glide_wheel.moving + 1, GLIDE_RECENT);
-    glide_wheel.travel += d;
-
-    if (d)
-    {
-        glide_wheel.still = 0;
-        glide_wheel.held = false;
-    }
-    else if (++glide_wheel.still >= GLIDE_HELD)
-        glide_wheel.held = true;
-}
-#endif /* HAVE_WHEEL_POSITION */
-
-/* The reader runs while the carousel is open with Wheel Glide on. Called on
- * opening and closing, and after the in-screen menu, which can change the
- * setting and whose own turns of the wheel are not a flick. */
-static void glide_sync(bool open)
-{
-    bool want = open && global_settings.album_covers_wheel_glide;
-#ifdef HAVE_WHEEL_POSITION
-    if (want && !glide_ticking)
-    {
-        glide_wheel.position = -1;
-        glide_wheel.held = false;
-        tick_add_task(glide_tick);
-    }
-    else if (!want && glide_ticking)
-        tick_remove_task(glide_tick);
-    glide_ticking = want;
-    glide_wheel.lifted = false;
-#endif
-    if (!want)
-        pf_gliding = false;
-}
-
-/* Whether the screen has to keep looking: a finger is on the wheel, or has
- * just lifted. The idle wait is otherwise half a second. */
-static bool glide_pending(void)
-{
-#ifdef HAVE_WHEEL_POSITION
-    return glide_ticking && (glide_wheel.position >= 0 || glide_wheel.lifted);
-#else
-    return false;
-#endif
-}
-
-/* A finger on the wheel: its own steps click, so a glide's do not */
-static bool glide_finger_on(void)
-{
-#ifdef HAVE_WHEEL_POSITION
-    return glide_wheel.position >= 0;
-#else
-    return false;
-#endif
-}
-
-#ifdef HAVE_WHEEL_POSITION
-/* Coast on from a flick of `rate` clicks a second, or add to a glide going the
- * same way. A flick against a move under way is the wheel's own steps turning
- * it back, and starts nothing. */
-static void glide_start(int rate)
-{
-    int dir = (rate > 0) ? 1 : -1;
-    int slides = abs(rate) * GLIDE_TAU_MS / (1000 * GLIDE_CLICKS_SLIDE);
-    int base, to;
-
-    if (slides < 1 || step == -dir)
-        return;
-    base = (step == dir) ? target : center_index;
-    to = fbound(MAX(0, center_index - GLIDE_MAX_SLIDES),
-                base + dir * slides,
-                MIN(number_of_slides - 1, center_index + GLIDE_MAX_SLIDES));
-    if (to == center_index)
-        return;
-
-    target = to;
-    pf_flat_last_input = current_tick;
-    pf_flat_interval = MAX(flat_ticks(PF_FLAT_MIN_MS) / PF_FLAT_SETTLE, 1);
-    if (step == 0)
-        start_animation();
-    pf_random_spinning = false;
-    pf_gliding = true;
-}
-#endif /* HAVE_WHEEL_POSITION */
-
-/* Once round the screen's loop: a lift starts or adds to a glide, and a
- * finger held still ends one at the next cover. */
-static void glide_watch(void)
-{
-#ifdef HAVE_WHEEL_POSITION
-    if (!glide_ticking)
-        return;
-    if (glide_wheel.lifted)
-    {
-        int rate = glide_wheel.flick;
-
-        glide_wheel.lifted = false;
-        /* The touch that wakes a dark screen only wakes it */
-        if (lcd_active() && abs(rate) >= GLIDE_MIN_RATE
-            && (pf_state == pf_idle || pf_state == pf_scrolling))
-            glide_start(rate);
-        return;
-    }
-    if (pf_gliding && glide_wheel.held && step != 0)
-    {
-        pf_gliding = false;
-        target = fbound(0, center_index + step, number_of_slides - 1);
-    }
-#endif
 }
 
 /* A flat pile hides everything but its top card, so only four covers are ever
@@ -3389,12 +3471,12 @@ static void flat_render(void)
 #define PF_CULL_MARGIN 1
 #define PF_CULL_MIRROR(v) (LCD_WIDTH - 1 - (v))
 
-static void cull_side(struct slide_data *side, const int *alpha,
+static void cull_side(struct slide_data *side, int nside, const int *alpha,
                       int center_alpha, int *edge_out, bool right)
 {
-    struct slide_data *cover[ALBUM_COVERS_NUM_SLIDES + 1];
-    int cover_lo[ALBUM_COVERS_NUM_SLIDES + 1];
-    int cover_hi[ALBUM_COVERS_NUM_SLIDES + 1];
+    struct slide_data *cover[MAX_SLIDES_COUNT + 1];
+    int cover_lo[MAX_SLIDES_COUNT + 1];
+    int cover_hi[MAX_SLIDES_COUNT + 1];
     int n_cover = 0;
     int i, k, x0, x1, lo, hi;
     int edge = 0, span = LCD_WIDTH;
@@ -3414,7 +3496,7 @@ static void cull_side(struct slide_data *side, const int *alpha,
         }
     }
 
-    for (i = 0; i < ALBUM_COVERS_NUM_SLIDES; i++)
+    for (i = 0; i < nside; i++)
     {
         edge_out[i] = right ? 0 : LCD_WIDTH;
 
@@ -3478,8 +3560,199 @@ static void cull_side(struct slide_data *side, const int *alpha,
     }
 }
 
+#if PF_STOCK_MOTION
+static struct stock_layout stock_layout_now(void)
+{
+    struct stock_layout l = { itilt, offsetX, auto_slide_spacing };
+
+    return l;
+}
+
+/* The covers where the stock motion has them now, into the slide arrays: the
+ * least turned as the centre, the rest each side nearest first, which is the
+ * order cull_side() walks. The album nearest the middle by position, which is
+ * not always the least turned, goes to pf_stock_middle. */
+static void stock_arrange(unsigned long now)
+{
+    struct stock_layout l = stock_layout_now();
+    static struct stock_cover c[2 * MAX_SLIDES_COUNT + 1];   /* off the stack */
+    int n = stock_covers(&l, now, number_of_slides, c, ARRAYLEN(c));
+    int i;
+
+    long best;
+
+    pf_stock_nl = pf_stock_nr = 0;
+    pf_stock_frame = n > 0;
+    if (n == 0)
+        return;
+    best = labs(c[0].cx);
+    pf_stock_middle = c[0].album;
+    for (i = 0; i < n; i++)
+    {
+        struct slide_data *s;
+
+        if (i == 0)
+            s = &center_slide;
+        else if (c[i].cx < 0 && pf_stock_nl < MAX_SLIDES_COUNT)
+        {
+            pf_stock_lalpha[pf_stock_nl] = c[i].alpha;
+            s = &left_slides[pf_stock_nl++];
+        }
+        else if (c[i].cx >= 0 && pf_stock_nr < MAX_SLIDES_COUNT)
+        {
+            pf_stock_ralpha[pf_stock_nr] = c[i].alpha;
+            s = &right_slides[pf_stock_nr++];
+        }
+        else
+            continue;
+        if (labs(c[i].cx) < best)
+        {
+            best = labs(c[i].cx);
+            pf_stock_middle = c[i].album;
+        }
+        s->slide_index = c[i].album;
+        s->angle = c[i].angle;
+        s->cx = c[i].cx;
+        s->cy = 0;
+        s->distance = 0;
+    }
+    pf_stock_calpha = c[0].alpha;
+    /* cover_rows() reads every slot up to pf_side_n: the shorter side's
+     * spares stand where the centre does, which adds no rows */
+    pf_side_n = MAX(ALBUM_COVERS_NUM_SLIDES, MAX(pf_stock_nl, pf_stock_nr));
+    for (i = pf_stock_nl; i < pf_side_n; i++)
+        left_slides[i] = center_slide;
+    for (i = pf_stock_nr; i < pf_side_n; i++)
+        right_slides[i] = center_slide;
+}
+
+/* The stock frame: culled per side as the carousel's is, then drawn the most
+ * turned first, the two sides interleaved, and the centre last. */
+static void stock_render(void)
+{
+    int left_to[MAX_SLIDES_COUNT], right_from[MAX_SLIDES_COUNT];
+    int i = pf_stock_nl - 1, j = pf_stock_nr - 1;
+
+    cull_side(left_slides, pf_stock_nl, pf_stock_lalpha, pf_stock_calpha,
+              left_to, false);
+    cull_side(right_slides, pf_stock_nr, pf_stock_ralpha, pf_stock_calpha,
+              right_from, true);
+    while (i >= 0 || j >= 0)
+    {
+        if (j < 0 || (i >= 0 && abs(left_slides[i].angle)
+                                >= abs(right_slides[j].angle)))
+        {
+            render_slide_clipped(&left_slides[i], pf_stock_lalpha[i],
+                                 0, left_to[i]);
+            i--;
+        }
+        else
+        {
+            render_slide_clipped(&right_slides[j], pf_stock_ralpha[j],
+                                 right_from[j], LCD_WIDTH);
+            j--;
+        }
+    }
+    render_slide(&center_slide, pf_stock_calpha);
+}
+
+/* update_scroll_animation() under the stock motion. The caption follows the
+ * cover nearest the middle, and the loader works from there toward the
+ * target. The covers land when none has a pixel to go. */
+static void stock_update(void)
+{
+    struct stock_layout l = stock_layout_now();
+    unsigned long now = USEC_TIMER;
+    int middle = target;
+    bool moving;
+
+    if (stock_selected() != target)
+        stock_retarget(target, &l, now);
+    moving = stock_moving(&l, now);
+    if (moving)
+    {
+        stock_arrange(now);
+        if (pf_stock_frame)
+            middle = pf_stock_middle;
+    }
+    /* The loader's window leans four covers the way the covers travel, so
+     * those the wheel may run over are the ones it reads */
+    int gap = moving ? target - middle : 0;
+    int ahead = gap > 0 ? 4 : gap < 0 ? -4 : 0;
+
+    if (center_index != middle || pf_load_ahead != ahead)
+    {
+        center_index = middle;
+        pf_load_ahead = ahead;
+        queue_remove_from_head(&thread_q, EV_WAKEUP);
+        queue_post(&thread_q, EV_WAKEUP, 0);
+    }
+    if (moving)
+        return;
+    pf_stock_frame = false;
+    pf_side_n = ALBUM_COVERS_NUM_SLIDES;
+    reset_slides();
+    pf_state = pf_idle;
+    pf_random_spinning = false;
+    slide_frame = center_index << 16;
+    step = 0;
+    fade = 256;
+}
+
+/* How far the target may run ahead of the middle: always STOCK_LEAD_MIN, as
+ * the carousel's own motion does, and up to STOCK_LEAD_MAX over covers the
+ * loader already has. The motion's speed follows the gap, so this is what
+ * keeps the covers no faster than the disk can read them. */
+#define STOCK_LEAD_MIN 2
+#define STOCK_LEAD_MAX 8
+
+/* A wheel click in the 3D view under the stock motion: the target moves a
+ * cover, as far ahead as the limits above let it, and the covers are sent
+ * after it at once rather than at the next frame. False when the click is
+ * the carousel's own to handle. */
+static bool stock_click(int dir)
+{
+    int to, lead;
+
+    if (flat_view())
+        return false;
+    pf_random_spinning = false;
+    if (pf_state != pf_scrolling)
+    {
+        stock_rest(center_index);
+        target = center_index;
+    }
+    to = fbound(0, target + dir, number_of_slides - 1);
+    /* a click past the limit is lost, as the carousel's own motion loses one */
+    lead = abs(to - center_index);
+    if (lead > STOCK_LEAD_MAX)
+        return true;
+    for (int i = STOCK_LEAD_MIN + 1; i <= lead; i++)
+        if (!slide_cached(center_index + (to > center_index ? i : -i)))
+            return true;
+    if (to == target)
+        return true;
+    target = to;
+    step = dir;
+    pf_state = pf_scrolling;
+    {
+        struct stock_layout l = stock_layout_now();
+
+        stock_retarget(target, &l, USEC_TIMER);
+    }
+    return true;
+}
+#endif /* PF_STOCK_MOTION */
+
 static void coverflow_render(void)
 {
+#if PF_STOCK_MOTION
+    if (pf_stock_frame)
+    {
+        stock_render();
+        return;
+    }
+#endif
     const int nleft = ALBUM_COVERS_NUM_SLIDES;
     const int nright = ALBUM_COVERS_NUM_SLIDES;
     /* Worked out before anything is drawn, because the cull needs to know which
@@ -3574,8 +3847,9 @@ static void coverflow_render(void)
     }
 #endif
 
-    cull_side(left_slides, left_alpha, center_alpha, left_to, false);
-    cull_side(right_slides, right_alpha, center_alpha, right_from, true);
+    cull_side(left_slides, nleft, left_alpha, center_alpha, left_to, false);
+    cull_side(right_slides, nright, right_alpha, center_alpha, right_from,
+              true);
 
     for (index = nleft - 1; index >= 0; index--)
         if (left_alpha[index] > 0)
@@ -3620,7 +3894,7 @@ static void cover_rows(int *y0, int *y1)
 
     slide_rows(&center_slide, &lo, &hi);
 
-    for (i = 0; i < ALBUM_COVERS_NUM_SLIDES; i++)
+    for (i = 0; i < PF_SIDE_N; i++)
     {
         slide_rows(&left_slides[i], &a, &b);
         lo = MIN(lo, a);
@@ -3659,6 +3933,10 @@ static void render_all_slides(int y, int h)
      * and a turn handed to the codec mid-frame shows them late by however long
      * it took, which differs from frame to frame and reads as judder. The
      * frame's one yield comes after its flush. */
+#if PF_STOCK_MOTION
+    pf_half_now = !PF_ROOMY && pf_state == pf_scrolling && !flat_view();
+    pf_aa_now = !flat_view() && (PF_ROOMY || pf_state != pf_scrolling);
+#endif
     if (flat_view())
         flat_render();
     else
@@ -3813,25 +4091,34 @@ static int scroll_speed(int frame)
     if (fi < 0)
         fi = -fi;
 
-    /* A glide goes as fast as the way it has left, over GLIDE_TAU_MS, so its
-     * speed falls away smoothly as if against friction */
-    if (pf_gliding)
-        return fbound(GLIDE_SPEED_MIN,
-                      fi / (GLIDE_TAU_MS * CAROUSEL_NOMINAL_FPS / 1000),
-                      GLIDE_SPEED_MAX);
-
     fi = fmin(fi, max);
 
     int ia = IANGLE_MAX * (fi - max / 2) / (max * 2);
     int accel = 16384 * (PFREAL_ONE + fsin(ia)) / PFREAL_ONE;
-    return 512 * global_settings.album_covers_transition_speed / 100
-         + accel * global_settings.album_covers_scroll_speed / 100;
+    return 512 * CAROUSEL_TRANSITION_SPEED / 100
+         + accel * CAROUSEL_SCROLL_SPEED / 100;
 }
 
 static void update_scroll_animation(void)
 {
+#if PF_STOCK_MOTION
+    /* the stock motion sets its lead on its own frames; a scroll that ends,
+     * or one in the flat view, takes it back here */
+    if (pf_load_ahead && (step == 0 || flat_view()))
+    {
+        pf_load_ahead = 0;
+        queue_post(&thread_q, EV_WAKEUP, 0);
+    }
+#endif
     if (step == 0)
         return;
+#if PF_STOCK_MOTION
+    if (!flat_view())
+    {
+        stock_update();
+        return;
+    }
+#endif
 
     int i;
 
@@ -3938,7 +4225,7 @@ static void update_scroll_animation(void)
         pf_flat_snap = flat_pace() < flat_ticks(PF_FLAT_MIN_MS);
         queue_remove_from_head(&thread_q, EV_WAKEUP);
         queue_post(&thread_q, EV_WAKEUP, 0);
-        if (pf_random_spinning || (pf_gliding && !glide_finger_on()))
+        if (pf_random_spinning)
             keyclick_click(true, BUTTON_SCROLL_FWD);
         slide_frame = index << 16;
         center_slide.slide_index = center_index;
@@ -3968,7 +4255,6 @@ static void update_scroll_animation(void)
         reset_slides();
         pf_state = pf_idle;
         pf_random_spinning = false;
-        pf_gliding = false;
         slide_frame = center_index << 16;
         step = 0;
         fade = 256;
@@ -4008,6 +4294,7 @@ static void cleanup(void)
         pf_boosted = false;
     }
     end_pf_thread();
+    cover_colours_close();
 
     /* Nothing to free: carousel_idx.buf points into the shared app buffer (see
      * init()), not a buflib handle. But that buffer was claimed for this
@@ -4215,7 +4502,7 @@ static bool init(void)
     ret = model->build_index();
 
     /* The index and the slides share the app buffer, which a big enough
-     * library fills: from about 12,000 albums on a 5G. */
+     * library fills: from about 24,000 albums on a 5G. */
     if (ret == ERROR_BUFFER_FULL)
     {
         error_wait(str(LANG_CAROUSEL_TOO_LARGE));
@@ -4259,7 +4546,9 @@ static bool init(void)
      * memory -- which the first slide allocation then writes to. The cache
      * also has to keep enough for the placeholder and one cover, or there is
      * nothing for the screen to show. */
-    if (carousel_idx.buf_sz < placeholder_sz + 2 * slide_max)
+    size_t colours_sz = ALIGN_UP(cover_colours_size(), sizeof(long));
+
+    if (carousel_idx.buf_sz < placeholder_sz + colours_sz + 2 * slide_max)
     {
         error_wait(str(LANG_CAROUSEL_TOO_LARGE));
         return false;
@@ -4269,6 +4558,10 @@ static bool init(void)
 
     carousel_idx.buf += placeholder_sz;
     carousel_idx.buf_sz -= placeholder_sz;
+
+    cover_colours_open(carousel_idx.buf);
+    carousel_idx.buf += colours_sz;
+    carousel_idx.buf_sz -= colours_sz;
 
     pf_cover_size_idx = art_cache_size_index("coverflow");
 
@@ -4414,13 +4707,23 @@ static void pf_stats_frame(unsigned long start_us, unsigned long render_us,
      * at 30 MHz and 80 MHz -- healthy arithmetic in one reading, stalled memory
      * in the other -- and cpu_boost() being *called* is not evidence that it is
      * in effect. */
+    /* c: covers in the cache now; g: placeholders drawn in the window for
+     * covers not loaded yet */
+    int cached = 0, i = pf_sldcache.used;
+
+    if (i != -1)
+        do {
+            cached++;
+            i = pf_sldcache.cache[i].next;
+        } while (i != pf_sldcache.used && cached < SLIDE_CACHE_SIZE);
     snprintf(pf_stats.line2, sizeof(pf_stats.line2),
-             "clr%lu sld%lu ns%lu %ldM b%d",
+             "clr%lu sld%lu ns%lu %ldM b%d c%d g%u",
              pf_stats.clear / pf_stats.frames,
              pf_stats.slides / pf_stats.frames,
              pf_stats.px ? pf_stats.slides * 1000 / pf_stats.px : 0,
-             FREQ / 1000000, get_cpu_boost_counter());
+             FREQ / 1000000, get_cpu_boost_counter(), cached, pf_blanks);
 
+    pf_blanks = 0;
     pf_stats.render = 0;
     pf_stats.worst_gap = 0;
     pf_stats.flush = 0;
@@ -4552,9 +4855,9 @@ static int album_covers_loop(void)
         else
             timeout = (quiescent || dark) ? HZ/2 : HZ/16;
 
-        /* A lift is seen by looking, not by an event, and so is a cover
-         * arriving while the slide in waits for it */
-        if ((glide_pending() || slide_in_owed) && timeout > PF_FRAME_TICKS)
+        /* A cover arriving while the slide in waits for it is seen by
+         * looking, not by an event */
+        if (slide_in_owed && timeout > PF_FRAME_TICKS)
             timeout = PF_FRAME_TICKS;
 
         if (speak_due)
@@ -4572,7 +4875,6 @@ static int album_covers_loop(void)
         if (!(button_status() & PAD_PLAY))
             button_set_sw_poweroff_state(false);
 #endif
-        glide_watch();
 
         /* The index's seeks, and the captions read through them, hold only
          * for the commit they were read in. Checked here, between the wait and
@@ -4904,7 +5206,6 @@ static int album_covers_loop(void)
             ret = model->on_menu();
             if (ret >= 0)
                 return ret;   /* a GO_TO_* screen code */
-            glide_sync(true);
             /* Handled in place -- restore the carousel's own status bar/viewport
              * after the menu overlay, and (on a rebuild) its colours. */
             sb_set_persistent_title(model_title(), Icon_NOICON, SCREEN_MAIN);
@@ -5038,9 +5339,7 @@ int carousel_run(const struct carousel_model *m, const char *selected_file)
 #if CONFIG_KEYPAD == IPOD_4G_PAD
     button_set_sw_poweroff_state(button_status() & PAD_PLAY);
 #endif
-    glide_sync(true);
     ret = album_covers_loop();
-    glide_sync(false);
 #if CONFIG_KEYPAD == IPOD_4G_PAD
     button_set_sw_poweroff_state(true);
 #endif

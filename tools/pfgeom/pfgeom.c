@@ -307,12 +307,12 @@ static int slide_covers(struct slide_data *near, struct slide_data *far,
         && slide_dy_at(near, b)   <= slide_dy_at(far, b);
 }
 
-static void cull_side(struct slide_data *side, const int *alpha,
+static void cull_side(struct slide_data *side, int nside, const int *alpha,
                       int center_alpha, int *edge_out, int right)
 {
-    struct slide_data *cover[ALBUM_COVERS_NUM_SLIDES + 1];
-    int cover_lo[ALBUM_COVERS_NUM_SLIDES + 1];
-    int cover_hi[ALBUM_COVERS_NUM_SLIDES + 1];
+    struct slide_data *cover[MAX_SLIDES_COUNT + 1];
+    int cover_lo[MAX_SLIDES_COUNT + 1];
+    int cover_hi[MAX_SLIDES_COUNT + 1];
     int n_cover = 0;
     int i, k, x0, x1, lo, hi;
     int edge = 0, span = LCD_WIDTH;
@@ -332,7 +332,7 @@ static void cull_side(struct slide_data *side, const int *alpha,
         }
     }
 
-    for (i = 0; i < ALBUM_COVERS_NUM_SLIDES; i++)
+    for (i = 0; i < nside; i++)
     {
         edge_out[i] = right ? 0 : LCD_WIDTH;
 
@@ -450,6 +450,28 @@ static short fb_top[LCD_WIDTH * FBH];
 static short fb_ref[LCD_WIDTH * FBH];
 static int fb_mark_id;
 
+/* -m only: the nearest writer of each pixel by depth, to compare with which
+ * writer the painter's order left on top; and the columns drawn, which is
+ * what an anti-aliased top and bottom edge costs. */
+static int zcheck;
+static short fb_zid[LCD_WIDTH * FBH];
+static PFreal fb_zd[LCD_WIDTH * FBH];
+static long cols_drawn;
+
+static inline void stamp(int y, int x, PFreal d)
+{
+    int i;
+
+    if (y < 0 || y >= FBH)
+        return;
+    i = y * LCD_WIDTH + x;
+    fb_top[i] = fb_mark_id;
+    if (zcheck && d < fb_zd[i]) {
+        fb_zd[i] = d;
+        fb_zid[i] = fb_mark_id;
+    }
+}
+
 /* render_slide_clipped()'s column walk, counting and stamping instead of
  * blending. Everything that decides *which* pixels are written is copied; the
  * blend itself is not, because the cull cannot change a colour, only whether a
@@ -521,6 +543,9 @@ static long render_slide_clipped(struct slide_data *slide, int x_from, int x_to)
             continue;
         }
         if (perspective) dy = div_cam_dist(CAM_DIST_R + zo + fmul(xs, sinr));
+        const PFreal depth = perspective ? CAM_DIST_R + zo + fmul(xs, sinr)
+                                         : CAM_DIST_R;
+        cols_drawn++;
 
         {
             int p = p_start_upper;
@@ -528,7 +553,7 @@ static long render_slide_clipped(struct slide_data *slide, int x_from, int x_to)
             int y = half_height - 1;
             while (p >= plim) {
                 px++;
-                if (y >= 0 && y < FBH) fb_top[y*LCD_WIDTH + x] = fb_mark_id;
+                stamp(y, x, depth);
                 p -= dy; y--;
             }
             p = p_start_lower;
@@ -538,7 +563,7 @@ static long render_slide_clipped(struct slide_data *slide, int x_from, int x_to)
             while (p < plim) {
                 px++;
                 n_lo++;
-                if (y >= 0 && y < FBH) fb_top[y*LCD_WIDTH + x] = fb_mark_id;
+                stamp(y, x, depth);
                 p += dy; y++;
             }
 
@@ -557,8 +582,7 @@ static long render_slide_clipped(struct slide_data *slide, int x_from, int x_to)
                         refl_bad_reads++;
                     px++;
                     refl_px++;
-                    if (y >= 0 && y < FBH)
-                        fb_top[y*LCD_WIDTH + x] = fb_mark_id;
+                    stamp(y, x, depth);
                     y++;
                 }
             }
@@ -614,8 +638,8 @@ static long render_frame(int with_cull)
     }
 
     if (with_cull) {
-        cull_side(left_slides, left_alpha, center_alpha, left_to, 0);
-        cull_side(right_slides, right_alpha, center_alpha, right_from, 1);
+        cull_side(left_slides, n, left_alpha, center_alpha, left_to, 0);
+        cull_side(right_slides, n, right_alpha, center_alpha, right_from, 1);
     } else {
         for (index = 0; index < n; index++)
             { left_to[index] = LCD_WIDTH; right_from[index] = 0; }
@@ -743,6 +767,512 @@ static long long check_divisions(void)
     return bad;
 }
 
+/* ======================= MOTION COMPARISON (-m) ========================
+ * Today's 3D motion against the stock iPod's (.specifications/
+ * stock-coverflow-motion.md), on the same wheel scripts at the 5G's frame
+ * periods: what each costs a frame, how long it keeps drawing, whether the
+ * cull still holds, and where the painter's order disagrees with depth.
+ * ====================================================================== */
+
+#define SM_W 12             /* start poses kept each side of the selection */
+#define SM_ALBUMS 1000      /* a library long enough never to reach its ends */
+
+struct sm_pose { int angle; PFreal cx; int alpha; };
+
+static struct sm_pose sm_start[2 * SM_W + 1];
+static int sm_sel;
+static long sm_t0;
+static int sm_dur = 1000;   /* ms */
+static int shape_mode;      /* 0 all square, 1 album-keyed mixture */
+static int sort_depth;      /* 1: draw by depth (how turned), not by |cx| */
+
+static void album_shape(int album, struct slide_data *s)
+{
+    static const int SW[] = { 128, 128, 128, 100,  80, 128 };
+    static const int SH[] = { 128,  64,  96, 128, 160,  40 };
+    int k = shape_mode ? (int)((album * 2654435761u) >> 13) % 6 : 0;
+
+    s->sw = SW[k];
+    s->sh = SH[k];
+}
+
+static struct sm_pose sm_slot(int k)
+{
+    struct sm_pose p = { 0, 0, 256 };
+    int m = k < 0 ? -k : k;
+
+    if (k == 0)
+        return p;
+    p.angle = k > 0 ? -itilt : itilt;
+    p.cx = offsetX + auto_slide_spacing * (m - 1);
+    if (k < 0)
+        p.cx = -p.cx;
+    p.alpha = m <= 2 ? 256 : m == 3 ? 128 : 0;
+    return p;
+}
+
+/* 1 - (1 - t)^5, Q16 */
+static int sm_ease(long now)
+{
+    long t = now - sm_t0;
+    int64_t u, q;
+
+    if (t >= sm_dur)
+        return 65536;
+    if (t <= 0)
+        return 0;
+    u = 65536 - t * 65536 / sm_dur;
+    q = (u * u) >> 16;
+    q = (q * q) >> 16;
+    q = (q * u) >> 16;
+    return (int)(65536 - q);
+}
+
+static struct sm_pose sm_start_of(int a)
+{
+    int i = a - sm_sel, edge;
+    struct sm_pose p;
+
+    if (i >= -SM_W && i <= SM_W)
+        return sm_start[i + SM_W];
+    edge = i < 0 ? -SM_W : SM_W;
+    p = sm_start[edge + SM_W];
+    p.cx += (i - edge) * auto_slide_spacing;
+    p.alpha = 0;
+    return p;
+}
+
+static struct sm_pose sm_pose_of(int a, int e)
+{
+    struct sm_pose s = sm_start_of(a), g = sm_slot(a - sm_sel), r;
+
+    r.angle = s.angle + (int)(((int64_t)(g.angle - s.angle) * e) >> 16);
+    r.cx = s.cx + (PFreal)(((int64_t)(g.cx - s.cx) * e) >> 16);
+    r.alpha = s.alpha + (int)(((int64_t)(g.alpha - s.alpha) * e) >> 16);
+    return r;
+}
+
+static void sm_rest(int sel)
+{
+    sm_sel = sel;
+    for (int i = 0; i < 2 * SM_W + 1; i++)
+        sm_start[i] = sm_slot(i - SM_W);
+    sm_t0 = -1000000;
+}
+
+static void sm_step(int n, long now)
+{
+    struct sm_pose next[2 * SM_W + 1];
+    int to = MAX(0, MIN(SM_ALBUMS - 1, sm_sel + n)), e = sm_ease(now);
+
+    if (to == sm_sel)
+        return;
+    for (int i = -SM_W; i <= SM_W; i++)
+        next[i + SM_W] = sm_pose_of(to + i, e);
+    memcpy(sm_start, next, sizeof next);
+    sm_sel = to;
+    sm_t0 = now;
+}
+
+/* The largest movement left, in tenths of a pixel: a cx in PFreal is a pixel
+ * at the slide's own depth, and a turn moves a 128-wide cover's edge by
+ * 64 * angle in radians. */
+static long sm_left(long now)
+{
+    int e = sm_ease(now);
+    long most = 0;
+
+    if (e >= 65536)
+        return 0;
+    for (int i = -SM_W; i <= SM_W; i++) {
+        struct sm_pose s = sm_start[i + SM_W], g = sm_slot(i);
+        long dc = labs((long)(g.cx - s.cx)) * 10 >> PFREAL_SHIFT;
+        long da = labs((long)(g.angle - s.angle)) * 64 * 62832 / 10240 / 1000;
+
+        if (s.alpha == 0 && g.alpha == 0)
+            continue;
+        most = MAX(most, MAX(dc, da));
+    }
+    return most * (65536 - e) >> 16;
+}
+
+static int sm_moving(long now)
+{
+    if (sm_left(now) >= 5)  /* half a pixel */
+        return 1;
+    if (sm_t0 > -1000000)
+        sm_rest(sm_sel);
+    return 0;
+}
+
+/* One stock frame, rendered with or without the cull: covers sorted by |cx|,
+ * the nearest the middle drawn last as the centre, the cull per side on that
+ * order. */
+static long sm_render(long now, int with_cull)
+{
+    struct { struct slide_data s; int alpha, album; } c[2 * SM_W + 1], t;
+    int n = 0, nl = 0, nr = 0, e = sm_ease(now), i, j;
+    int left_alpha[MAX_SLIDES_COUNT], right_alpha[MAX_SLIDES_COUNT];
+    int left_to[MAX_SLIDES_COUNT], right_from[MAX_SLIDES_COUNT];
+    int lmark[MAX_SLIDES_COUNT], rmark[MAX_SLIDES_COUNT];
+    long px = 0;
+
+    for (i = -SM_W; i <= SM_W; i++) {
+        int a = sm_sel + i;
+        struct sm_pose p;
+
+        if (a < 0 || a >= SM_ALBUMS)
+            continue;
+        p = sm_pose_of(a, e);
+        if (p.alpha <= 0)
+            continue;
+        memset(&c[n], 0, sizeof c[n]);
+        c[n].s.angle = p.angle;
+        c[n].s.cx = p.cx;
+        album_shape(a, &c[n].s);
+        c[n].alpha = p.alpha;
+        c[n].album = a;
+        n++;
+    }
+    /* nearest first: the one nearest the middle, or the least turned */
+    for (i = 1; i < n; i++)
+        for (j = i; j > 0 && (sort_depth
+                 ? (abs(c[j].s.angle) < abs(c[j-1].s.angle) ||
+                    (abs(c[j].s.angle) == abs(c[j-1].s.angle) &&
+                     fabsr(c[j].s.cx) < fabsr(c[j-1].s.cx)))
+                 : fabsr(c[j].s.cx) < fabsr(c[j-1].s.cx)); j--)
+            { t = c[j]; c[j] = c[j-1]; c[j-1] = t; }
+    if (!n)
+        return 0;
+
+    center_slide = c[0].s;
+    for (i = 1; i < n; i++) {
+        if (c[i].s.cx < 0 && nl < MAX_SLIDES_COUNT) {
+            left_slides[nl] = c[i].s;
+            left_alpha[nl] = c[i].alpha;
+            lmark[nl] = 1 + c[i].album % 1000;
+            nl++;
+        } else if (c[i].s.cx >= 0 && nr < MAX_SLIDES_COUNT) {
+            right_slides[nr] = c[i].s;
+            right_alpha[nr] = c[i].alpha;
+            rmark[nr] = 1 + c[i].album % 1000;
+            nr++;
+        }
+    }
+
+    if (with_cull) {
+        cull_side(left_slides, nl, left_alpha, c[0].alpha, left_to, 0);
+        cull_side(right_slides, nr, right_alpha, c[0].alpha, right_from, 1);
+    } else {
+        for (i = 0; i < MAX_SLIDES_COUNT; i++)
+            { left_to[i] = LCD_WIDTH; right_from[i] = 0; }
+    }
+
+    /* farthest first, both sides interleaved */
+    for (i = nl - 1, j = nr - 1; i >= 0 || j >= 0; ) {
+        int take_left = j < 0 || (i >= 0 && (sort_depth
+                        ? abs(left_slides[i].angle) >= abs(right_slides[j].angle)
+                        : fabsr(left_slides[i].cx) >= fabsr(right_slides[j].cx)));
+        if (take_left) {
+            fb_mark_id = lmark[i];
+            px += render_slide_clipped(&left_slides[i], 0, left_to[i]);
+            i--;
+        } else {
+            fb_mark_id = rmark[j];
+            px += render_slide_clipped(&right_slides[j], right_from[j],
+                                       LCD_WIDTH);
+            j--;
+        }
+    }
+    fb_mark_id = 1 + c[0].album % 1000;
+    px += render_slide_clipped(&center_slide, 0, LCD_WIDTH);
+    return px;
+}
+
+/* Today's motion, its timing out of update_scroll_animation() and
+ * scroll_speed() (no glide, frames a constant period apart), and the
+ * targeting out of show_next_slide()/show_previous_slide(). */
+static int cm_center, cm_target, cm_step, cm_frame, cm_frac;
+static int cm_ss = 175, cm_ts = 325;
+
+static int cm_speed(int frame)
+{
+    const int max = 2 * 65536;
+    int fi = frame - (cm_target << 16);
+
+    if (fi < 0)
+        fi = -fi;
+    fi = MIN(fi, max);
+    int ia = IANGLE_MAX * (fi - max / 2) / (max * 2);
+    int accel = 16384 * (PFREAL_ONE + fsin(ia)) / PFREAL_ONE;
+    return 512 * cm_ts / 100 + accel * cm_ss / 100;
+}
+
+static void cm_rest(int c)
+{
+    cm_center = cm_target = c;
+    cm_step = 0;
+    cm_frame = c << 16;
+    cm_frac = 0;
+}
+
+static void cm_advance(int dt);
+
+static void cm_click(int dir)
+{
+    if (cm_step == 0) {
+        cm_target = cm_center + dir;
+        cm_step = dir;
+        cm_frac = 0;
+    } else if (cm_step == -dir) {
+        cm_target = cm_center;
+        cm_step = (dir < 0) ? -1 : 1;
+        cm_advance(0);
+    } else {
+        cm_target = (dir > 0) ? cm_center + 2 : cm_center - 2;
+    }
+}
+
+static void cm_advance(int dt)
+{
+    int remain, left = dt * 30, adv = 0, index;
+
+    if (cm_step == 0)
+        return;
+    remain = (cm_step < 0) ? cm_frame - (cm_target << 16)
+                           : (cm_target << 16) - cm_frame;
+    if (remain < 0)
+        remain = 0;
+    while (left > 0 && adv < remain) {
+        int part = MIN(left, 1000);
+        int num = cm_speed(cm_frame + adv * cm_step) * part + cm_frac;
+        int a = num / 1000;
+
+        cm_frac = num - a * 1000;
+        adv = MIN(adv + a, remain);
+        left -= part;
+    }
+    cm_frame += adv * cm_step;
+    index = (cm_step < 0) ? ((cm_frame + 0xffff) >> 16) : (cm_frame >> 16);
+    if (cm_center != index) {
+        cm_center = index;
+        cm_frame = index << 16;
+    }
+    if (cm_center == cm_target) {
+        cm_rest(cm_center);
+        return;
+    }
+    if (cm_target < index && cm_step > 0)
+        cm_step = -1;
+    if (cm_target > index && cm_step < 0)
+        cm_step = 1;
+}
+
+static long cm_render(int with_cull)
+{
+    int tick = (cm_step < 0) ? ((-cm_frame) & 0xffff) : (cm_frame & 0xffff);
+
+    album_shape(cm_center, &center_slide);
+    for (int i = 0; i < ALBUM_COVERS_NUM_SLIDES; i++) {
+        album_shape(cm_center - 1 - i, &left_slides[i]);
+        album_shape(cm_center + 1 + i, &right_slides[i]);
+    }
+    pose(cm_step, cm_step ? tick : 0);
+    return render_frame(with_cull);
+}
+
+struct script { const char *name; int n; int dir[64]; int at[64]; };
+
+static void script_rate(struct script *s, const char *name, int per_s,
+                        int count, int dir)
+{
+    s->name = name;
+    s->n = count;
+    for (int i = 0; i < count; i++) {
+        s->at[i] = i * 1000 / per_s;
+        s->dir[i] = dir;
+    }
+}
+
+struct tally {
+    long frames, busy_ms, travelled;
+    long long px, px_max, order_bad, stale, aa_cols, rest_cols;
+};
+
+/* One frame of either motion, both ways round; the tallies take the culled
+ * one, which is what the device draws. */
+static void tally_frame(int stock, long now, struct tally *t)
+{
+    long plain, culled;
+    int i;
+
+    zcheck = 1;
+    memset(fb_top, 0, sizeof fb_top);
+    for (i = 0; i < LCD_WIDTH * FBH; i++) {
+        fb_zd[i] = 0x7fffffff;
+        fb_zid[i] = 0;
+    }
+    plain = stock ? sm_render(now, 0) : cm_render(0);
+    zcheck = 0;
+    memcpy(fb_ref, fb_top, sizeof fb_top);
+    for (i = 0; i < LCD_WIDTH * FBH; i++)
+        if (fb_ref[i] != fb_zid[i])
+            t->order_bad++;
+
+    memset(fb_top, 0, sizeof fb_top);
+    cols_drawn = 0;
+    culled = stock ? sm_render(now, 1) : cm_render(1);
+    for (i = 0; i < LCD_WIDTH * FBH; i++)
+        if (fb_ref[i] != fb_top[i])
+            t->stale++;
+    (void)plain;
+    t->frames++;
+    t->px += culled;
+    t->px_max = MAX(t->px_max, culled);
+    t->aa_cols += cols_drawn;
+}
+
+/* Runs a script at one frame period: a frame is drawn whenever a click
+ * arrives or the covers are moving, and once more as they land. */
+static void run_script(int stock, const struct script *s, int period,
+                       struct tally *t)
+{
+    long now = 0;
+    int next = 0, moving = 0;
+
+    memset(t, 0, sizeof *t);
+    if (stock)
+        sm_rest(SM_ALBUMS / 2);
+    else
+        cm_rest(SM_ALBUMS / 2);
+
+    for (;;) {
+        int clicked = 0;
+
+        while (next < s->n && s->at[next] <= now) {
+            if (stock)
+                sm_step(s->dir[next], now);
+            else
+                cm_click(s->dir[next]);
+            next++;
+            clicked = 1;
+        }
+        if (!stock && now > 0)
+            cm_advance(period);
+        int still = stock ? !sm_moving(now) : cm_step == 0;
+
+        if (clicked || !still || moving) {
+            tally_frame(stock, now, t);
+            t->busy_ms = now + period;
+        }
+        if (still && moving) {
+            /* the landing frame just drawn is the one an at-rest smoothing
+             * pass would redo */
+            t->rest_cols += cols_drawn;
+        }
+        moving = !still;
+        if (still && next >= s->n) {
+            t->travelled = (stock ? sm_sel : cm_center) - SM_ALBUMS / 2;
+            break;
+        }
+        now += period;
+        if (now > 60000)
+            break;
+    }
+}
+
+static void set_layout(int par, int tuck, int margin, int sbs, int band,
+                       int refl)
+{
+    int draw_h = (LCD_HEIGHT - sbs) - band;
+
+    set_parallel = par;
+    set_slide_tuck = tuck;
+    set_center_margin = margin;
+    pf_reflect = MIN(refl, draw_h / 4);
+    pf_half_height = (draw_h - pf_reflect) / 2;
+    pf_lower_half = draw_h - pf_half_height;
+    recalc_offsets();
+}
+
+static int motion_main(int sweep, int par)
+{
+    static struct script sc[5];
+    static const int PERIOD[] = { 50, 70 };
+    int ns = 0;
+
+    script_rate(&sc[ns++], "one click", 1, 1, 1);
+    script_rate(&sc[ns++], "4/s for 2 s", 4, 8, 1);
+    script_rate(&sc[ns++], "10/s for 2 s", 10, 20, 1);
+    script_rate(&sc[ns++], "25/s for 1.5 s", 25, 38, 1);
+    script_rate(&sc[ns], "reversal", 10, 12, 1);
+    for (int i = 8; i < 12; i++) {
+        sc[ns].dir[i] = -1;
+    }
+    ns++;
+
+    /* the defaults: Spacing on, Number of Slides 32, Centre Margin 0, Scrim's
+     * bar and two-line caption, the short reflection */
+    shape_mode = 0;
+    set_layout(par, 32, 0, 20, 49, 12);
+    printf("Spacing %s, square covers, stock drawn by %s. px are culled pixels "
+           "drawn; AA is two edge pixels a drawn column.\n\n",
+           par ? "on" : "off", sort_depth ? "depth" : "|cx|");
+    printf("%-15s %4s %-6s %4s %6s %6s %7s %7s %8s %7s %7s %6s\n", "script",
+           "ms", "motion", "trav", "frames", "busy", "px/fr", "worst",
+           "total K", "AA/fr", "restAA", "order");
+    for (int p = 0; p < 2; p++)
+    for (int i = 0; i < ns; i++)
+    for (int stock = 0; stock <= 1; stock++) {
+        struct tally t;
+
+        run_script(stock, &sc[i], PERIOD[p], &t);
+        printf("%-15s %4d %-6s %4ld %6ld %6ld %7lld %7lld %8lld %7lld %7lld %6lld%s\n",
+               sc[i].name, PERIOD[p], stock ? "stock" : "today", t.travelled,
+               t.frames,
+               t.busy_ms, t.px / MAX(t.frames, 1), t.px_max, t.px / 1000,
+               2 * t.aa_cols / MAX(t.frames, 1), 2 * t.rest_cols,
+               t.order_bad / MAX(t.frames, 1),
+               t.stale ? "  STALE" : "");
+    }
+
+    if (!sweep)
+        return 0;
+    /* the cull against the stock motion across the settings that move the
+     * geometry, mixed cover shapes, frames 16 ms apart */
+    {
+        static const int TUCK[] = { 0, 8, 32, 56 };
+        static const int MARGIN[] = { 0, 12, 28 };
+        static const int SBS[] = { 0, 20, 40 };
+        static const int BAND[] = { 0, 30, 49, 70 };
+        static const int REFL[] = { 0, 12, 24 };
+        long long stale = 0, frames = 0;
+
+        shape_mode = 1;
+        for (int par = 0; par <= 1; par++)
+        for (unsigned a = 0; a < 4; a++)
+        for (unsigned b = 0; b < 3; b++)
+        for (unsigned c = 0; c < 3; c++)
+        for (unsigned d = 0; d < 4; d++)
+        for (unsigned r = 0; r < 3; r++) {
+            if ((LCD_HEIGHT - SBS[c]) - BAND[d] < 40)
+                continue;
+            set_layout(par, TUCK[a], MARGIN[b], SBS[c], BAND[d], REFL[r]);
+            for (int i = 0; i < ns; i++) {
+                struct tally t;
+
+                run_script(1, &sc[i], 16, &t);
+                stale += t.stale;
+                frames += t.frames;
+            }
+        }
+        printf("\nstock motion, settings sweep with mixed shapes: %lld frames, "
+               "%lld stale pixels%s\n", frames, stale,
+               stale ? "  *** FAILED ***" : "  (pass)");
+        return stale ? 1 : 0;
+    }
+}
+
 int main(int argc, char **argv)
 {
     /* Cover shapes: covers are scaled into DISPLAY_WIDTH x DISPLAY_HEIGHT
@@ -766,6 +1296,12 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[a], "-x")) exhaustive = 1;
         else if (!strcmp(argv[a], "-r") && a + 1 < argc)
             reflect_rows = atoi(argv[++a]);
+        else if (!strcmp(argv[a], "-z"))
+            sort_depth = 1;
+        else if (!strcmp(argv[a], "-m") || !strcmp(argv[a], "-mm"))
+            return motion_main(argv[a][2] == 'm', 1);
+        else if (!strcmp(argv[a], "-m0"))
+            return motion_main(0, 0);
     }
     printf("reflection: %d rows\n", reflect_rows);
 

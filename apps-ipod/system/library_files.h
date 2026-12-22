@@ -72,6 +72,8 @@
 #define LIB_COVERS_EMPTY_FILE LIB_ART_DIR "/covers_empty.pfraw"
 #define LIB_NO_ART_ALBUMS_FILE  LIB_ART_DIR "/no_art_albums.dat"
 #define LIB_NO_ART_ARTISTS_FILE LIB_ART_DIR "/no_art_artists.dat"
+/* Album Covers' colour per cover, shown while the cover loads */
+#define LIB_COVER_COLOURS_FILE  LIB_ART_DIR "/cover_colours.dat"
 
 #define LIB_TAGCACHE_LOG    LIB_LOGS_DIR "/tagcache.log"
 #define LIB_ART_LOG         LIB_LOGS_DIR "/art.log"

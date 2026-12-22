@@ -17697,16 +17697,16 @@
 </phrase>
 <phrase>
   id: LANG_CAROUSEL_TRANSITION_SPEED
-  desc: in apps/menus/album_covers_menu.c
+  desc: deprecated
   user: core
   <source>
-    *: "3D Transition Speed"
+    *: none
   </source>
   <dest>
-    *: "3D Transition Speed"
+    *: none
   </dest>
   <voice>
-    *: ""
+    *: none
   </voice>
 </phrase>
 <phrase>
@@ -28678,16 +28678,16 @@
 </phrase>
 <phrase>
   id: LANG_CAROUSEL_WHEEL_GLIDE
-  desc: in carousel settings: a flick of the wheel coasts on
+  desc: deprecated
   user: core
   <source>
-    *: "Wheel Glide"
+    *: none
   </source>
   <dest>
-    *: "Wheel Glide"
+    *: none
   </dest>
   <voice>
-    *: "Wheel glide"
+    *: none
   </voice>
 </phrase>
 <phrase>
