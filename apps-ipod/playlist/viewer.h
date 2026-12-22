@@ -13,7 +13,8 @@
 enum playlist_viewer_result playlist_viewer(void);
 enum playlist_viewer_result playlist_viewer_ex(const char* filename,
                                                int* most_recent_selection);
-bool search_playlist(void);
+/* OK once a track found is playing, CANCEL when left without one, or USB */
+enum playlist_viewer_result search_playlist(void);
 
 enum playlist_viewer_result {
     PLAYLIST_VIEWER_OK,

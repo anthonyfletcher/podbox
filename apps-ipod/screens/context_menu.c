@@ -126,10 +126,14 @@ static bool ctx_go_to;
 /* The menu is the radio's, which context_menu_show_radio() opens */
 static bool ctx_radio;
 
-/* Rows hidden from each kind of menu: see hiding_begin() */
+/* An action that finished in place, Save or Add to Playlist, closes the menu
+ * as a row that leaves does: see row_finished() */
+static bool ctx_done;
+
+/* Rows hidden from each kind of menu: see ctx_menu_begin() */
 static bool row_hidden(const struct menu_item_ex *row);
-static void hiding_begin(void);
-static void hiding_end(void);
+static void ctx_menu_begin(void);
+static void ctx_menu_end(void);
 
 static bool (*ctx_current_playlist_insert)(int position, bool queue, bool create_new);
 static int (*ctx_add_to_playlist)(const char* playlist, bool new_playlist);
@@ -159,9 +163,14 @@ static struct clipboard
     bool many;              /* the names are in CLIPBOARD_LIST */
 } clipboard;
 
+/* Each selection made, and the count when this menu opened: a context menu
+ * opened from inside one of its rows, the playlist viewer's, replaces it */
+static unsigned int ctx_selections, ctx_seen;
+
 /* set selected file (doesn't touch buffer) */
 static void selected_file_set(int context, const char *path, int attr)
 {
+    ctx_selections++;
     selected_file.path     = path;
     selected_file.attr     = attr;
     selected_file.context  = context;
@@ -206,6 +215,7 @@ static bool shuffle_playlist(void)
     playlist_sort(NULL, true);
     playlist_randomise(NULL, current_tick, true);
     playlist_set_modified(NULL, true);
+    ctx_done = true;
 
     return false;
 }
@@ -213,18 +223,41 @@ static bool shuffle_playlist(void)
 static bool save_playlist(void)
 {
     /* save_playlist_screen should load the newly saved playlist and resume */
-    save_playlist_screen(NULL);
+    ctx_done = save_playlist_screen(NULL) == 0;
     return false;
 }
 
 static int wps_view_cur_playlist(void)
 {
-    if (get_current_activity() == ACTIVITY_CONTEXTMENU)  /* get rid of parent activity */
-        pop_current_activity_without_refresh(); /* when called from ctxt menu */
+    switch (playlist_viewer())
+    {
+        case PLAYLIST_VIEWER_GO_TO_LIBRARY:
+            context_menu_result = ONPLAY_GO_TO_LIBRARY;
+            break;
+        case PLAYLIST_VIEWER_USB:
+        case PLAYLIST_VIEWER_MAINMENU:
+            context_menu_result = ONPLAY_MAINMENU;
+            break;
+        default:
+            break;
+    }
+    return 0;
+}
 
-    if (playlist_viewer() == PLAYLIST_VIEWER_GO_TO_LIBRARY)
-        context_menu_result = ONPLAY_GO_TO_LIBRARY;
-
+/* A track chosen from what was found plays, and Now Playing shows it */
+static int search_playlist_run(void)
+{
+    switch (search_playlist())
+    {
+        case PLAYLIST_VIEWER_OK:
+            context_menu_result = ONPLAY_START_PLAY;
+            break;
+        case PLAYLIST_VIEWER_USB:
+            context_menu_result = ONPLAY_MAINMENU;
+            break;
+        default:
+            break;
+    }
     return 0;
 }
 
@@ -448,7 +481,7 @@ MENUITEM_FUNCTION(mentions_item, 0, ID2P(LANG_NOTES_MENTIONS), mentions_run,
 MENUITEM_FUNCTION(wps_view_cur_playlist_item, 0, ID2P(LANG_VIEW_DYNAMIC_PLAYLIST),
                   wps_view_cur_playlist, NULL, Icon_NOICON);
 MENUITEM_FUNCTION(search_playlist_item, 0, ID2P(LANG_SEARCH_IN_PLAYLIST),
-                  search_playlist, NULL, Icon_NOICON);
+                  search_playlist_run, NULL, Icon_NOICON);
 MENUITEM_FUNCTION(playlist_save_item, 0, ID2P(LANG_SAVE_DYNAMIC_PLAYLIST),
                   save_playlist, NULL, Icon_NOICON);
 MENUITEM_FUNCTION(reshuffle_item, 0, ID2P(LANG_SHUFFLE_PLAYLIST),
@@ -728,7 +761,10 @@ static int winddown_run(void)
                          ARRAYLEN(winddown_minutes), NULL);
     info.get_name = winddown_choice_name;
     if (simplelist_show_list(&info))
+    {
+        context_menu_result = ONPLAY_MAINMENU;
         return ONPLAY_MAINMENU;
+    }
     if (info.selection < 0)
         return ONPLAY_OK;
 
@@ -1071,12 +1107,13 @@ static int add_to_playlist(void* arg)
     }
 
     playlist_set_modified(NULL, true);
+    ctx_done = true;
     return 0;
 }
 
 static bool view_playlist(void)
 {
-    bool result;
+    enum playlist_viewer_result result;
 
     result = playlist_viewer_ex(selected_file.path, NULL);
 
@@ -1084,6 +1121,9 @@ static bool view_playlist(void)
         context_menu_result == ONPLAY_OK)
         /* playlist was started from viewer */
         context_menu_result = ONPLAY_START_PLAY;
+    else if (result == PLAYLIST_VIEWER_USB
+             || result == PLAYLIST_VIEWER_MAINMENU)
+        context_menu_result = ONPLAY_MAINMENU;
 
     return result;
 }
@@ -1277,11 +1317,11 @@ int context_menu_show_playlist(const char* path, int attr, void (*playlist_inser
     ctx_in_order = in_order;
     ctx_go_to = false;
     push_current_activity(ACTIVITY_CONTEXTMENU);
-    hiding_begin();
+    ctx_menu_begin();
     if (do_menu(&browser_playlist_menu, NULL, NULL, false)
         == MENU_ATTACHED_USB)
         context_menu_result = ONPLAY_MAINMENU;
-    hiding_end();
+    ctx_menu_end();
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)
         pop_current_activity();
     return context_menu_result;
@@ -1290,14 +1330,16 @@ int context_menu_show_playlist(const char* path, int attr, void (*playlist_inser
 /* playlist catalog options */
 static bool cat_add_to_a_playlist(void)
 {
-    return catalog_add_to_a_playlist(selected_file.path, selected_file.attr,
-                                     false, NULL, ctx_add_to_playlist);
+    ctx_done = catalog_add_to_a_playlist(selected_file.path, selected_file.attr,
+                                         false, NULL, ctx_add_to_playlist);
+    return ctx_done;
 }
 
 static bool cat_add_to_a_new_playlist(void)
 {
-    return catalog_add_to_a_playlist(selected_file.path, selected_file.attr,
-                                     true, NULL, ctx_add_to_playlist);
+    ctx_done = catalog_add_to_a_playlist(selected_file.path, selected_file.attr,
+                                         true, NULL, ctx_add_to_playlist);
+    return ctx_done;
 }
 
 static int cat_playlist_callback(int action,
@@ -1358,14 +1400,16 @@ static void splash_failed(int lang_what, int err)
 
 static bool clipboard_cut(void)
 {
-    return clipboard_clip(&clipboard, selected_file.path, selected_file.attr,
-                          PASTE_CUT);
+    ctx_done = clipboard_clip(&clipboard, selected_file.path,
+                              selected_file.attr, PASTE_CUT);
+    return ctx_done;
 }
 
 static bool clipboard_copy(void)
 {
-    return clipboard_clip(&clipboard, selected_file.path, selected_file.attr,
-                          PASTE_COPY);
+    ctx_done = clipboard_clip(&clipboard, selected_file.path,
+                              selected_file.attr, PASTE_COPY);
+    return ctx_done;
 }
 
 void context_menu_clip_many(const char *dir, bool copy)
@@ -1557,13 +1601,14 @@ static bool view_cue(void)
     struct mp3entry* id3 = audio_current_track();
     if (id3 && id3->cuesheet)
     {
-        /* True closes the menu, which only the chapter row asks for -- it
-           carries MENU_FUNC_CHECK_RETVAL and the cuesheet row does not. */
+        /* True is passed on as the menu's result by the chapter row alone,
+           which carries MENU_FUNC_CHECK_RETVAL; the cuesheet row does not. */
         enum cue_browse_result res = browse_cuesheet(id3->cuesheet);
 
         if (res == CUE_BROWSE_USB)
             context_menu_result = ONPLAY_MAINMENU;
-        return res != CUE_BROWSE_NONE;
+        ctx_done = res != CUE_BROWSE_NONE;
+        return ctx_done;
     }
     return false;
 }
@@ -1609,9 +1654,6 @@ MENUITEM_FUNCTION(view_chapters_item, MENU_FUNC_CHECK_RETVAL,
 
 static int browse_id3_wrapper(void)
 {
-    if (get_current_activity() == ACTIVITY_CONTEXTMENU)  /* get rid of parent activity */
-        pop_current_activity_without_refresh();          /* when called from ctxt menu */
-
     if (browse_id3(audio_current_track(),
             playlist_get_display_index(),
             playlist_amount(), NULL, 1, view_text))
@@ -2312,6 +2354,7 @@ MENUITEM_FUNCTION(book_marks_item, 0, ID2P(LANG_BOOKMARK_MENU),
 static int wps_mark_create(void)
 {
     book_shelf_create_mark();
+    ctx_done = true;
     return 0;
 }
 
@@ -2388,9 +2431,6 @@ static bool context_menu_properties(void *param)
     if (!prepare_database_sel((void *)"properties"))
         return false;
 
-    if (get_current_activity() == ACTIVITY_CONTEXTMENU)  /* get rid of parent activity */
-        pop_current_activity_without_refresh();          /* when called from ctxt menu */
-
     int ret = properties(selected_file.path);
     if (ret == GO_TO_ROOT)
         context_menu_result = ONPLAY_MAINMENU;
@@ -2441,20 +2481,16 @@ MENUITEM_FUNCTION_DYNTEXT_W_PARAM(track_info_item, 0,
                   info_item_name, info_item_speak, NULL,
                   clipboard_callback, Icon_NOICON);
 
-/* The activity dance and the side-channel are context_menu_properties()'s, and
- * for its reasons: a screen opened from here must not be drawn inside the
- * context menu's activity, and do_menu() discards this function's own return
- * value. There is no prepare_database_sel() because nothing here works from a
- * path -- the screen asks the browser which row is selected. */
+/* The side-channel is context_menu_properties()'s, and for its reason:
+ * do_menu() discards this function's own return value. There is no
+ * prepare_database_sel() because nothing here works from a path -- the screen
+ * asks the browser which row is selected. */
 static bool context_menu_listen_progress(void)
 {
     struct browser_context *c = browser_get_context();
     char title[MAX_PATH];
     long album_seek, artist_seek;
     int ret;
-
-    if (get_current_activity() == ACTIVITY_CONTEXTMENU)
-        pop_current_activity_without_refresh();
 
     /* A book, track rows included, is that author's book alone */
     if (browser_db_get_book_album(c, c->selected_item, &album_seek,
@@ -2508,6 +2544,7 @@ static bool context_menu_add_to_shortcuts(void)
                   !filetype_supported(selected_file.attr);
     shortcuts_add(browse ? SHORTCUT_BROWSER : SHORTCUT_FILE,
                   selected_file.path);
+    ctx_done = true;
     return false;
 }
 MENUITEM_FUNCTION(add_to_faves_item, 0, ID2P(LANG_ADD_TO_FAVES),
@@ -2543,7 +2580,10 @@ static bool set_backdrop(void)
         show_updated_backdrop();
     }
     else
+    {
         settings_save();
+        ctx_done = true;
+    }
 
     return true;
 }
@@ -2553,6 +2593,7 @@ static bool set_startdir(void)
 {
     set_dir_helper(global_settings.start_directory,
                    sizeof(global_settings.start_directory));
+    ctx_done = true;
     return false;
 }
 MENUITEM_FUNCTION(set_startdir_item, 0, ID2P(LANG_START_DIR),
@@ -2562,6 +2603,7 @@ static bool set_catalogdir(void)
 {
     catalog_set_directory(selected_file.path);
     settings_save();
+    ctx_done = true;
     return false;
 }
 MENUITEM_FUNCTION(set_catalogdir_item, 0, ID2P(LANG_PLAYLIST_DIR),
@@ -2771,7 +2813,10 @@ static int playlist_station_run(void)
     if (station_on >= 0)
     {
         if (yesno_pop(str(LANG_REMOVE_STATION)))
+        {
             stations_remove(station_on);
+            ctx_done = true;
+        }
         return 0;
     }
     add = stations_addable_find(STATION_PLAYLIST, stations_playlist_id(file));
@@ -2779,6 +2824,8 @@ static int playlist_station_run(void)
         splash(HZ, ID2P(LANG_STATIONS_FULL));
     else if (add < 0 || !stations_add(add))
         splash(HZ, ID2P(LANG_FAILED));
+    else
+        ctx_done = true;
     return 0;
 }
 
@@ -3122,9 +3169,9 @@ static int hotkey_stop(void)
 static int hotkey_add_to_playlist(void)
 {
     push_current_activity(ACTIVITY_CONTEXTMENU);
-    hiding_begin();
+    ctx_menu_begin();
     int ret = do_menu(&cat_playlist_menu, NULL, NULL, false);
-    hiding_end();
+    ctx_menu_end();
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)
         pop_current_activity();
     return ret == GO_TO_ROOT || ret == GO_TO_MAINMENU
@@ -4024,16 +4071,42 @@ static const struct menu_row_hiding row_hiding = {
     .hide = row_hide,
 };
 
-/* Around every do_menu() of a context menu, once the selection is known */
-static void hiding_begin(void)
+/* Whether the row just run has finished the menu: one that leaves sets a
+ * result, an action done in place sets ctx_done, and a menu opened inside
+ * the row has replaced the selection. Back from anything else returns to
+ * the menu, Now Playing's acting on the track playing by then. */
+static bool row_finished(void)
 {
-    ctx_kind = selected_kind();
-    menu_set_row_hiding(&row_hiding);
+    struct mp3entry *id3;
+
+    if (context_menu_result != ONPLAY_OK || ctx_done
+        || ctx_selections != ctx_seen)
+        return true;
+    if (selected_file.context == CONTEXT_WPS
+        && (id3 = audio_current_track()) != NULL)
+    {
+        strmemccpy(selected_file.buf, id3->path, MAX_PATH);
+        selected_file.path = selected_file.buf;
+    }
+    return false;
 }
 
-static void hiding_end(void)
+/* Around every do_menu() of a context menu, once the selection is known */
+static void ctx_menu_begin(void)
+{
+    ctx_kind = selected_kind();
+    ctx_done = false;
+    ctx_seen = ctx_selections;
+    menu_set_row_hiding(&row_hiding);
+    menu_set_row_finished(row_finished);
+}
+
+/* Uninstalled outright: a menu open beneath this one, whose selection this
+ * one replaced, closes after the row that opened it */
+static void ctx_menu_end(void)
 {
     menu_set_row_hiding(NULL);
+    menu_set_row_finished(NULL);
     ctx_kind = -1;
 }
 
@@ -4118,10 +4191,10 @@ int context_menu_show_item(const char *path, int attr, bool in_order,
     item_row_count = MIN(count, CONTEXT_ROWS_MAX);
 
     push_current_activity(ACTIVITY_CONTEXTMENU);
-    hiding_begin();
+    ctx_menu_begin();
     if (do_menu(&item_menu, NULL, NULL, false) == MENU_ATTACHED_USB)
         context_menu_result = ONPLAY_MAINMENU;
-    hiding_end();
+    ctx_menu_end();
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)
         pop_current_activity();
 
@@ -4205,9 +4278,9 @@ int context_menu_show(char* file, int attr, int from_context, bool hotkey, int c
         menu = &wps_context_menu;
     else
         menu = &browser_context_menu;
-    hiding_begin();
+    ctx_menu_begin();
     menu_selection = do_menu(menu, NULL, NULL, false);
-    hiding_end();
+    ctx_menu_end();
 
     if (get_current_activity() == ACTIVITY_CONTEXTMENU) /* Activity may have been      */
         pop_current_activity();                         /* popped already by menu item */

@@ -1675,10 +1675,11 @@ static int say_search_item(int selected_item, void *data)
     return 0;
 }
 
-bool search_playlist(void)
+enum playlist_viewer_result search_playlist(void)
 {
     char search_str[32] = "";
-    bool ret = false, exit = false;
+    enum playlist_viewer_result ret = PLAYLIST_VIEWER_CANCEL;
+    bool exit = false;
     int i, playlist_count;
     int found_indicies[MAX_PLAYLIST_ENTRIES];
     int found_indicies_count = 0, last_found_count = -1;
@@ -1774,6 +1775,7 @@ bool search_playlist(void)
             {
                 int sel = gui_synclist_get_sel_pos(&playlist_lists);
                 playlist_start(found_indicies[sel], 0, 0);
+                ret = PLAYLIST_VIEWER_OK;
                 exit = 1;
             }
                 break;
@@ -1781,7 +1783,7 @@ bool search_playlist(void)
             default:
                 if (default_event_handler(button) == SYS_USB_CONNECTED)
                 {
-                    ret = true;
+                    ret = PLAYLIST_VIEWER_USB;
                     exit = true;
                 }
                 break;

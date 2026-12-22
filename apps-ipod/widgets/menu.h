@@ -154,6 +154,10 @@ struct menu_row_hiding {
     void (*hide)(const struct menu_item_ex *row);
 };
 void menu_set_row_hiding(const struct menu_row_hiding *hiding);
+/* For the same menus: whether the row just run, not a submenu, has finished
+ * the menu, asked once after it runs. Installed like the hiding; NULL closes
+ * the menu after every such row. */
+void menu_set_row_finished(bool (*finished)(void));
 /* The root menu, next shown, carries 'item': scrolling moves it, OK drops it
  * and calls dropped(item) to keep the order, and BACK puts it back */
 void menu_carry(const struct menu_item_ex *item,

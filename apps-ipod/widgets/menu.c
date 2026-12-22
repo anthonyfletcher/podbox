@@ -490,6 +490,23 @@ void menu_set_row_hiding(const struct menu_row_hiding *hiding)
     row_hiding = hiding;
 }
 
+static bool (*row_finished)(void);
+
+void menu_set_row_finished(bool (*finished)(void))
+{
+    row_finished = finished;
+}
+
+/* Whether 'row', just run, closes 'menu': a context menu's row does unless
+ * the menu's owner says it is not finished with it */
+static bool row_closes(const struct menu_item_ex *menu,
+                       const struct menu_item_ex *row)
+{
+    return (menu->flags & MENU_EXITAFTERTHISMENU)
+           && !(row->flags & MENU_EXITAFTERTHISMENU)
+           && (row_finished == NULL || row_finished());
+}
+
 /* While a row of a menu laid out by a layout is moved or hidden: the
    do_menu() whose list it is, to build again. Pointed at it again after
    anything that may run a do_menu() of its own -- a hold menu -- which
@@ -1295,6 +1312,7 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
             redraw_lists = true;
 
             int type = (menu->flags&MENU_TYPE_MASK);
+            bool closes = false;
             selected = get_menu_selection(gui_synclist_get_sel_pos(&lists), menu);
             if (type == MT_MENU)
                 temp = menu->submenus[selected];
@@ -1340,8 +1358,8 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                         return_value = temp->function->function();
                     }
                     choice_card_over(over);
-                    if (!(menu->flags&MENU_EXITAFTERTHISMENU) ||
-                            (temp->flags&MENU_EXITAFTERTHISMENU))
+                    closes = row_closes(menu, temp);
+                    if (!closes)
                     {
                         /* Reload menu but don't run the calback again FS#8117 */
                         init_menu_lists(menu, &lists, selected, false, vps,
@@ -1366,6 +1384,7 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                     struct gui_synclist *over = choice_card_over(&lists);
                     do_setting_from_menu(temp, NULL);
                     choice_card_over(over);
+                    closes = row_closes(menu, temp);
                     init_menu_lists(menu, &lists, selected, false, vps, buf, sizeof buf);
                     redraw_lists = true;
 
@@ -1405,8 +1424,7 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                 init_menu_lists(menu, &lists,selected, true, vps, buf, sizeof buf);
             /* callback was changed, so reload the menu's callback */
             get_menu_callback(menu, &menu_callback);
-            if ((menu->flags&MENU_EXITAFTERTHISMENU) &&
-                !(temp->flags&MENU_EXITAFTERTHISMENU))
+            if (closes)
             {
                 done = true;
                 break;
