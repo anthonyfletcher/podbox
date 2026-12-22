@@ -1286,15 +1286,19 @@ const struct settings_list settings[] = {
 #endif /* IPOD_VIDEO */
 #endif
 #ifdef HAVE_IDLE_SLEEP
-    /* hours of sleep on battery before the power-off; Auto by Battery
-       Capacity (idle_sleep.c) */
-    CHOICE_SETTING(0, sleep_poweroff, LANG_SLEEP_POWEROFF, 0,
-                   "sleep poweroff", "auto,2h,6h,12h,24h,2d,never",
-                   idle_sleep_set_poweroff, 7,
-                   ID2P(LANG_AUTO), ID2P(LANG_SLEEP_POWEROFF_2H),
+    /* hours of sleep on battery before the power-off, and the share of the
+       battery it may use, whichever comes first (idle_sleep.c) */
+    CHOICE_SETTING(0, sleep_poweroff, LANG_SLEEP_POWEROFF, 3,
+                   "sleep poweroff", "2h,6h,12h,24h,2d,never",
+                   idle_sleep_set_poweroff, 6,
+                   ID2P(LANG_SLEEP_POWEROFF_2H),
                    ID2P(LANG_SLEEP_POWEROFF_6H), ID2P(LANG_SLEEP_POWEROFF_12H),
                    ID2P(LANG_SLEEP_POWEROFF_24H), ID2P(LANG_SLEEP_POWEROFF_2D),
                    ID2P(LANG_NEVER)),
+    TABLE_SETTING(0, sleep_poweroff_used, LANG_SLEEP_POWEROFF_USED, 5,
+                  "sleep poweroff used", "off", UNIT_PERCENT,
+                  formatter_unit_0_is_off, getlang_unit_0_is_off,
+                  idle_sleep_set_poweroff_used, 4, 0, 5, 10, 25),
 #endif
     /* Diagnostics: .rockbox/logs/battery.csv, one line a minute. */
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
@@ -3044,6 +3048,7 @@ const struct settings_list settings[] = {
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_AUDIOBOOK, "context hidden book"),
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_PODCAST, "context hidden podcast"),
     CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_BOOK,   "context hidden reading"),
+    CONTEXT_HIDDEN_SETTING(CONTEXT_KIND_RADIO,  "context hidden radio"),
 #undef CONTEXT_HIDDEN_SETTING
 #define LAYOUT_SETTING(var, name)                                           \
     CUSTOM_SETTING(0, var, LANG_EDIT_MENUS, &context_hidden_default, name,  \

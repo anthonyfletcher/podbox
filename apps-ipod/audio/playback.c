@@ -3690,11 +3690,13 @@ static void audio_finalise_track_change(void)
     default:            /* Invalid */
         /* The playlist ran out on its own, which is not the same as somebody
          * stopping it -- only this path may be continued from. Nothing more
-         * than a flag: building a playlist reads the whole sound index and
-         * walks the database, and this is the audio thread. */
-        sound_mix_playlist_ended();
+         * than a message: building a playlist reads the whole sound index and
+         * walks the database, and this is the audio thread. Sent after the
+         * stop, so its handler finds playback stopped rather than taking it
+         * for something the listener started since. */
         filling = STATE_ENDED;
         audio_stop_playback(true);
+        sound_mix_playlist_ended();
         return;
     }
 

@@ -36,8 +36,10 @@
  * the scan is between frames, then low while it reads the 240 rows top
  * down. Times in us, of a type 1 panel; the push is a whole screen's DMA at
  * the boosted clock. A whole screen starts LCD_TE_START_US after the rise:
- * the blanking, the first row's read and 7 rows to spare. */
-#define HAVE_LCD_TE_SYNC
+ * the blanking, the first row's read and 7 rows to spare.
+ * Trap: HAVE_LCD_TE_SYNC is off because each rectangle waits for a rise of
+ * its own, so a screen sending several a frame, as Cover Flow does, loses a
+ * panel period for each of them. */
 #define LCD_TE_GPIO       0x37
 #define LCD_TE_PERIOD_US  15040
 #define LCD_TE_HIGH_US    1099

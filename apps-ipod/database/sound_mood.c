@@ -127,12 +127,17 @@ static const struct mood_axis mx_energetic[] = {
     { A_LOUD, 840, 903, 1, 10 }, { A_DENS, 810, 896, 5, 10 },
     { A_BRIGHT, 541, 837, 13, 6 }, { A_TEMPO, 760, 796, -4, 6 },
     { A_CREST, 800, 737, -7, 4 } };
+/* Dark, Bright and Punchy are fitted against Essentia's valence, arousal and
+ * mood models on 734 tracks, with fallbacks read off that 3,724-record
+ * library and no tuning. Dark is dull, harmonically static and full rather
+ * than quiet: what reads gloomy without being Calm or Melancholy, which it
+ * shares 3% and 18% of its tracks with. */
 static const struct mood_axis mx_dark[] = {
-    { A_BRIGHT, 60, 162, 10, 10 }, { A_LOW, 571, 878, 10, 6 },
-    { A_CLARITY, 250, 167, 4, 5 }, { A_LOUD, 650, 333, 2, 3 } };
+    { A_BRIGHT, 41, 150, 0, 10 }, { A_LOUD, 754, 600, 0, 6 },
+    { A_CHANGE, 433, 300, 0, 6 }, { A_CREST, 750, 700, 0, 6 } };
 static const struct mood_axis mx_bright[] = {
-    { A_BRIGHT, 583, 875, 22, 10 }, { A_CLARITY, 658, 843, 11, 5 },
-    { A_MID, 530, 849, -13, 4 }, { A_LOUD, 750, 594, 3, 3 } };
+    { A_BRIGHT, 541, 875, 0, 10 }, { A_MID, 450, 700, 0, 4 },
+    { A_CLARITY, 458, 600, 0, 3 }, { A_LOUD, 750, 594, 0, 3 } };
 static const struct mood_axis mx_warm[] = {
     { A_BRIGHT, 110, 215, 7, 10 }, { A_MID, 550, 849, 7, 8 },
     { A_LOW, 535, 829, 6, 8 }, { A_LOUD, 650, 333, 2, 3 } };
@@ -143,8 +148,8 @@ static const struct mood_axis mx_lush[] = {
     { A_WIDTH, 510, 845, 10, 9 }, { A_CLARITY, 658, 843, 11, 8 },
     { A_CHANGE, 650, 878, 5, 6 }, { A_CREST, 350, 159, -57, 3 } };
 static const struct mood_axis mx_punchy[] = {
-    { A_PEAK, 600, 838, 4, 10 }, { A_CREST, 300, 97, -7, 7 },
-    { A_DENS, 700, 737, 3, 5 }, { A_LOUD, 800, 773, 4, 4 } };
+    { A_PEAK, 610, 850, 0, 10 }, { A_DENS, 666, 700, 0, 5 },
+    { A_LOUD, 766, 650, 0, 4 }, { A_LOW, 428, 700, 0, 4 } };
 static const struct mood_axis mx_smooth[] = {
     { A_PEAK, 208, 139, -6, 10 }, { A_CHANGE, 350, 84, 10, 6 },
     { A_CREST, 480, 241, 53, 4 }, { A_BRIGHT, 330, 560, 39, 3 } };
@@ -256,15 +261,30 @@ static int axis_value(const struct sound_axes *a, int cal)
     return *(const int *)((const char *)a + sound_cal_offset(cal));
 }
 
-/* What a track's mode costs against the mode a mood names; see
- * sound_mood_score() for the two amounts. */
+/* What a track's mode costs against the mode a mood names: nothing from a
+ * lean of 20 the mood's way, 80 from 20 against, and a straight line
+ * between, so an undecided track costs about half. See sound_mood_score()
+ * for why 80. */
+#define MODE_COST   80
+#define MODE_LEAN   20
+
 static int mode_cost(const struct sound_axes *a, int mode)
 {
+    int l;
+
     if (mode < 0)
         return 0;
-    if (a->mode < 0)
-        return 25;
-    return a->mode != mode ? 80 : 0;
+    if (a->lean == SOUND_LEAN_NONE)
+        return MODE_COST / 2;
+
+    l = mode ? a->lean : -a->lean;
+
+    if (l >= MODE_LEAN)
+        return 0;
+    if (l <= -MODE_LEAN)
+        return MODE_COST;
+
+    return (MODE_LEAN - l) * MODE_COST / (2 * MODE_LEAN);
 }
 
 int sound_mood_score(const struct sound_axes *a, int mood)
@@ -305,9 +325,8 @@ int sound_mood_score(const struct sound_axes *a, int mood)
     d = (int)mood_root(sum * SOUND_AX / total_w);
 
     /* A mood that names a mode wants it. Disagreeing is a real difference and
-     * costs; not knowing is not evidence either way and costs a little, so a
-     * committed match is preferred without shutting out the undecided share
-     * of a library.
+     * costs; an undecided track costs half, so a committed match is preferred
+     * without shutting out the undecided share of a library.
      *
      * The penalty has to stay under MIX_MAX_DISTANCE or it stops being a
      * preference: a cost larger than the ceiling puts every disagreeing

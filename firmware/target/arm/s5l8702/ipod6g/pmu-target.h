@@ -126,4 +126,27 @@ int pmu_firewire_present(void);
 int pmu_accessory_present(void);
 #endif
 
+#ifdef HAVE_SLEEP_32KHZ
+/* GPIO_EINT_PMU's line: low while an event unmasked in INT1M-INT6M waits in
+   INT1-INT6, which their reading clears */
+#define PMU_LINE_LOW() \
+    (!(PDAT(GPIO_EINT_PMU >> 3) & (1 << (GPIO_EINT_PMU & 7))))
+/* INT2's events of the wheel's buttons: ONKEY's and EXTON1's edges */
+#define PMU_SLEEP_BUTTONS (PCF5063X_INT2_ONKEYR | PCF5063X_INT2_ONKEYF \
+                           | PCF5063X_INT2_EXTON1R | PCF5063X_INT2_EXTON1F)
+/* For the sleep at 32 kHz (sleep32-6g.c), its caller holding I2C0. The
+   masks as pmu_init() sets them, or with the sleep's wakes unmasked besides
+   (the RTC's alarm; the wheel's buttons too if asked), read back: false if
+   not so */
+bool pmu_sleep_masks(bool asleep, bool buttons);
+/* INT1, INT2 and INT6 read, which clears them, in ints[0], [1] and [5], 0
+   for one a failed transfer didn't read, and false then: what was read is
+   to be served either way */
+bool pmu_sleep_read(unsigned char *ints);
+/* those of the events read that the PMU's thread serves, posted to it,
+   which reads the inputs again, as it does for those it reads itself:
+   true if there were any */
+bool pmu_sleep_serve(const unsigned char *ints);
+#endif
+
 #endif /* __PMU_TARGET_H__ */

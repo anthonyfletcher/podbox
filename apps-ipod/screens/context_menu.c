@@ -27,12 +27,13 @@
  *   - file operations: cut, copy, paste, delete, rename, properties
  *   - Show in Files, and Go to Album and Go to Artist
  *   - Now Playing's rows for the playing file
- *   - the menu declarations, More and Manage among them
+ *   - the menu declarations, More and Manage among them, and the radio's
  *   - the hotkey action table, the picker built from it, and the config.cfg
  *     handlers for the two hotkey settings
  *   - the menu a screen shows for one of its own items, with that screen's
  *     rows in slots of its own
- *   - context_menu_show(), which runs the browser's and Now Playing's
+ *   - context_menu_show(), which runs the browser's, Now Playing's and the
+ *     radio's
  ****************************************************************************/
 #include <ctype.h>
 #include <errno.h>
@@ -122,6 +123,8 @@ static int context_menu_result = ONPLAY_OK;
 /* Whether whoever opened the menu can leave for the database browser, which
  * Go to Album and Go to Artist leave for */
 static bool ctx_go_to;
+/* The menu is the radio's, which context_menu_show_radio() opens */
+static bool ctx_radio;
 
 /* Rows hidden from each kind of menu: see hiding_begin() */
 static bool row_hidden(const struct menu_item_ex *row);
@@ -2919,6 +2922,42 @@ MAKE_ONPLAYMENU_TITLED( wps_context_menu,
            &wps_more_menu,
          );
 
+/* The radio's Stations row: the tuner opens its presets once the menu is
+ * gone */
+static int stations_run(void)
+{
+    context_menu_result = ONPLAY_STATIONS;
+    return 0;
+}
+
+MENUITEM_FUNCTION(stations_item, 0, ID2P(LANG_STATIONS),
+                  stations_run, NULL, Icon_NOICON);
+
+/* The radio's rarer rows. Playback is left out, as it holds Shuffle and
+ * Repeat, and the station keeps its own order. */
+MAKE_ONPLAYMENU( radio_more_menu, ID2P(LANG_MORE),
+           submenu_callback, Icon_NOICON,
+           &wps_album_art_item,
+           &equalizer_menu,
+           &sound_settings,
+         );
+
+/* Now Playing's rows that leave a station playing as it was: none that
+ * changes the playlist or its order */
+MAKE_ONPLAYMENU_TITLED( radio_context_menu,
+           context_menu_callback, Icon_Audio,
+           &stations_item,
+           &rating_item,
+           &wps_track_info_item,
+           &go_to_album_item, &go_to_artist_item,
+           &lyrics_item,
+           &notes_item,
+           &sleep_timer_item,
+           &cat_playlist_menu,
+           &theme_options_item,
+           &radio_more_menu,
+         );
+
 /* used when context_menu_show() is not called in the CONTEXT_WPS context */
 MAKE_ONPLAYMENU_TITLED( browser_context_menu,
            context_menu_callback, Icon_file_view_menu,
@@ -2952,7 +2991,8 @@ static int context_menu_callback(int action,
     switch (action)
     {
         case ACTION_STD_MENU:
-            if (this_item == &wps_context_menu)
+            if (this_item == &wps_context_menu
+                || this_item == &radio_context_menu)
                 return ACTION_STD_CANCEL;
             break;
         case ACTION_TREE_STOP:
@@ -3138,6 +3178,18 @@ static int hotkey_spoken_speed(void)
 
 #define HOTKEY_FUNC(func, param) {{(void *)func}, param}
 
+/* The playing track's rating, where its menu row would show */
+static int hotkey_rating(void)
+{
+    if (!tagcache_is_usable())
+        splash(HZ * 2, ID2P(LANG_TAGCACHE_BUSY));
+    else if (selected_track_idx() < 0)
+        splash(HZ * 2, ID2P(LANG_NOT_IN_LIBRARY));
+    else
+        set_track_rating();
+    return ONPLAY_OK;
+}
+
 /* HOTKEY_CONTEXT_MENU: rather than run one action, offer all of the ones
    valid where we are. */
 static int hotkey_execute_menu(void)
@@ -3313,6 +3365,12 @@ static const struct hotkey_assignment hotkey_items[] = {
       .lang_id = LANG_SOUND_PROFILE_NEXT,
       .func = HOTKEY_FUNC(sound_profile_next, NULL),
       .return_code = ONPLAY_OK,
+      .flags = HOTKEY_FLAG_WPS,
+      .icon = Icon_NOICON },
+    { .action = HOTKEY_RATING,
+      .lang_id = LANG_MENU_SET_RATING,
+      .func = HOTKEY_FUNC(hotkey_rating, NULL),
+      .return_code = ONPLAY_FUNC_RETURN,
       .flags = HOTKEY_FLAG_WPS,
       .icon = Icon_NOICON },
     { .action = HOTKEY_CONTEXT_MENU,
@@ -3801,6 +3859,17 @@ static const struct layout_row book_rows[] = {
     ROW("readstats", LANG_READING_STATS),
     ROW("showinfiles", LANG_SHOW_IN_FILES), ROW("bookmarks", LANG_BOOKMARK_MENU),
 };
+/* The radio's: Stations and Track Info stay */
+static const struct layout_row radio_rows[] = {
+    ROW("rating", LANG_MENU_SET_RATING), ROW("gotoalbum", LANG_GO_TO_ALBUM),
+    ROW("gotoartist", LANG_GO_TO_ARTIST), ROW("lyrics", LANG_LYRICS),
+    ROW("linernotes", LANG_NOTES_LINER_NOTES),
+    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("sleeptimer", LANG_SLEEP_TIMER),
+    ROW("addtolist", LANG_ADD_TO_PL),
+    { LAYOUT_KEY("themeoptions"), LANG_THEME_OPTIONS, LAYOUT_OFF },
+    ROW("viewart", LANG_VIEW_ALBUMART), ROW("equalizer", LANG_EQUALIZER),
+    ROW("sound", LANG_SOUND_SETTINGS),
+};
 #undef ROW
 
 #define KIND(k, label, rows)                                                 \
@@ -3819,6 +3888,7 @@ static const struct {
     KIND(CONTEXT_KIND_AUDIOBOOK, LANG_AUDIOBOOK_MENU, audiobook_rows),
     KIND(CONTEXT_KIND_PODCAST, LANG_PODCAST_MENU, podcast_rows),
     KIND(CONTEXT_KIND_BOOK, LANG_BOOK_MENU, book_rows),
+    KIND(CONTEXT_KIND_RADIO, LANG_RADIO_MENU, radio_rows),
 };
 #undef KIND
 
@@ -3847,6 +3917,8 @@ static int ctx_kind = -1;
  * all play a set of tracks, as an album's menu does. */
 static int selected_kind(void)
 {
+    if (ctx_radio)
+        return CONTEXT_KIND_RADIO;
     if (selected_file.context == CONTEXT_WPS)
         return CONTEXT_KIND_NOW_PLAYING;
     if (selected_file.context == CONTEXT_ID3DB
@@ -4095,6 +4167,17 @@ int context_menu_wps_hotkey(char *file, int act)
     return execute_hotkey(act);
 }
 
+int context_menu_show_radio(char *file)
+{
+    int ret;
+
+    ctx_radio = true;
+    ret = context_menu_show(file, FILE_ATTR_AUDIO, CONTEXT_WPS, false,
+                            ONPLAY_NO_CUSTOMACTION);
+    ctx_radio = false;
+    return ret;
+}
+
 int context_menu_show(char* file, int attr, int from_context, bool hotkey, int customaction)
 {
     const struct menu_item_ex *menu;
@@ -4116,7 +4199,9 @@ int context_menu_show(char* file, int attr, int from_context, bool hotkey, int c
     }
 
     push_current_activity(ACTIVITY_CONTEXTMENU);
-    if (from_context == CONTEXT_WPS)
+    if (ctx_radio)
+        menu = &radio_context_menu;
+    else if (from_context == CONTEXT_WPS)
         menu = &wps_context_menu;
     else
         menu = &browser_context_menu;

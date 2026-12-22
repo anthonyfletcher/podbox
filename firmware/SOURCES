@@ -1554,6 +1554,11 @@ target/arm/ipod/video/lcd-e2-video.c
 #endif /* BOOTLOADER */
 #endif /* IPOD_VIDEO */
 
+#if defined(HAVE_SLEEP_32KHZ) && defined(CPU_PP)
+target/arm/pp/sleep32-as-pp.S
+target/arm/ipod/sleep32-ipod.c
+#endif
+
 #ifdef IPOD_3G
 target/arm/ipod/3g/backlight-3g.c
 target/arm/ipod/button-1g-3g.c
@@ -1824,6 +1829,10 @@ target/arm/s5l8702/ipod6g/cscodec-6g.c
 target/arm/s5l8702/ipod6g/mikey-6g.c
 #endif
 #endif /* BOOTLOADER */
+#ifdef HAVE_SLEEP_32KHZ
+target/arm/s5l8702/ipod6g/sleep32-as-6g.S
+target/arm/s5l8702/ipod6g/sleep32-6g.c
+#endif
 #endif /* IPOD_6G */
 
 #if CONFIG_CPU == RK27XX

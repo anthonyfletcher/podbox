@@ -67,15 +67,17 @@ static int compute_luminance(int r8, int g8, int b8)
  *
  * sRGB is linearised with a gamma of 2.0 rather than the exact piecewise 2.4
  * curve: a multiply instead of a lookup table, and well inside the tolerance of
- * a pass/fail threshold. */
+ * a pass/fail threshold. Measured on the colour packed as the screen shows
+ * it: one that clears a ratio at 8 bits a channel can fall short at 16. */
 #define LUM_MAX  65025          /* 255 * 255 */
 #define LUM_5PCT  3251          /* the 0.05 term in the WCAG ratio */
 
 static int32_t rel_luminance(int r8, int g8, int b8)
 {
-    int32_t r = (int32_t)r8 * r8;
-    int32_t g = (int32_t)g8 * g8;
-    int32_t b = (int32_t)b8 * b8;
+    unsigned c = LCD_RGBPACK(r8, g8, b8);
+    int32_t r = (int32_t)RGB_UNPACK_RED(c) * RGB_UNPACK_RED(c);
+    int32_t g = (int32_t)RGB_UNPACK_GREEN(c) * RGB_UNPACK_GREEN(c);
+    int32_t b = (int32_t)RGB_UNPACK_BLUE(c) * RGB_UNPACK_BLUE(c);
 
     return (r * 2126 + g * 7152 + b * 722) / 10000;
 }

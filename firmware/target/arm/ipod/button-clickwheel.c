@@ -49,6 +49,9 @@
 #include "mikey-target.h"    /* inline earphone remote */
 static struct mikey_button_merge mikey_merge;
 #endif
+#ifdef HAVE_SLEEP_32KHZ
+#include "sleep32.h"
+#endif
 
 #define WHEEL_FAST_OFF_TIMEOUT   250000 /* timeout for acceleration = 250ms */
 #define WHEEL_REPEAT_TIMEOUT     250000 /* timeout for button repeat = 250ms */
@@ -107,6 +110,112 @@ static void opto_i2c_init(void)
     outl(0x01000000, 0x7000c104);
 }
 #endif
+
+#if defined(HAVE_SLEEP_32KHZ) && defined(CPU_PP)
+/* From RockWheel (ssarkisy/RockWheel), commit c76574400. The wheel's
+   controller asked which buttons are held, as Apple's firmware asks after
+   its sleep at 32 kHz and the bootloader at its start (opto_keypad_read()):
+   0x8000023a sent, the line B7 given to the receiver and B4 low meanwhile,
+   and the answer the same word with the buttons in bits 16-20. Each wait up
+   to 1.5 ms and up to 5 tries, as Apple's: up to 15 ms, with interrupts
+   off. */
+#define OPTO_QUERY       0x8000023a
+#define OPTO_QUERY_TRIES 5
+#define OPTO_WAIT_USEC   1500
+#define OPTO_NO_ANSWER   (-1)
+#define OPTO_PACKET      (-2)
+
+/* the buttons an answer has held, the packet's bits 8-12 in its 16-20 */
+static int opto_answer_buttons(unsigned long status)
+{
+    int btn = BUTTON_NONE;
+    if (status & 0x00010000)
+        btn |= BUTTON_SELECT;
+    if (status & 0x00020000)
+        btn |= BUTTON_RIGHT;
+    if (status & 0x00040000)
+        btn |= BUTTON_LEFT;
+    if (status & 0x00080000)
+        btn |= BUTTON_PLAY;
+    if (status & 0x00100000)
+        btn |= BUTTON_MENU;
+    return btn;
+}
+
+/* a whole packet in the receiver, not yet read */
+static bool opto_packet_waiting(void)
+{
+    return (inl(0x7000c104) & 0x04000000)
+           && (CLICKWHEEL_DATA & 0x800000ff) == 0x8000001a;
+}
+
+static void opto_send(unsigned long word)
+{
+    GPIO_CLEAR_BITWISE(GPIOB_ENABLE, 0x80);
+    outl(inl(0x7000c104) | 0x0c000000, 0x7000c104);
+    outl(word, 0x7000c120);
+    outl(inl(0x7000c100) | 0x80000000, 0x7000c100);
+    GPIO_CLEAR_BITWISE(GPIOB_OUTPUT_VAL, 0x10);
+    GPIO_SET_BITWISE(GPIOB_OUTPUT_EN, 0x10);
+    const unsigned long start = USEC_TIMER;
+    while ((inl(0x7000c104) & 0x80000000)
+           && USEC_TIMER - start < OPTO_WAIT_USEC)
+        ; /* sent */
+    outl(inl(0x7000c100) & ~0x80000000, 0x7000c100);
+    GPIO_SET_BITWISE(GPIOB_ENABLE, 0x80);
+    GPIO_SET_BITWISE(GPIOB_OUTPUT_VAL, 0x10);
+    GPIO_CLEAR_BITWISE(GPIOB_OUTPUT_EN, 0x10);
+    outl(inl(0x7000c104) | 0x0c000000, 0x7000c104);
+    outl(inl(0x7000c100) | 0x60000000, 0x7000c100);
+}
+
+/* The buttons, OPTO_NO_ANSWER, or OPTO_PACKET for a packet that came
+   instead, left to its interrupt. The word that came is read once, as the
+   register keeps the last; a bad word is dropped */
+static int opto_query(void)
+{
+    for (int t = 0; t < OPTO_QUERY_TRIES; t++)
+    {
+        opto_send(OPTO_QUERY);
+        const unsigned long start = USEC_TIMER;
+        while (!(inl(0x7000c104) & 0x04000000)
+               && USEC_TIMER - start < OPTO_WAIT_USEC)
+            ; /* answered */
+        const bool came = inl(0x7000c104) & 0x04000000;
+        const unsigned long status = came ? CLICKWHEEL_DATA : 0;
+        if (came && (status & 0x800000ff) == 0x8000001a)
+            return OPTO_PACKET;
+        outl(inl(0x7000c100) | 0x60000000, 0x7000c100);
+        outl(inl(0x7000c104) | 0x0c000000, 0x7000c104);
+        if (came && (status & 0x8000ffff) == OPTO_QUERY)
+            return opto_answer_buttons(status);
+    }
+    return OPTO_NO_ANSWER;
+}
+
+void button_wheel_woke(void)
+{
+    /* a whole packet came as it woke: the controller not asked, which would
+       drop it. A part of one dropped, the receiver reset as Apple's firmware
+       resets it here */
+    if (opto_packet_waiting())
+        return;
+    outl(inl(0x7000c100) & ~0x60000000, 0x7000c100);
+    outl(inl(0x7000c104) | 0x04000000, 0x7000c104);
+    outl(inl(0x7000c100) | 0x60000000, 0x7000c100);
+
+    const int held = opto_query();
+    if (held == OPTO_PACKET)
+        return;
+    /* the receiver as ipod_4g_button_int() leaves it after a packet */
+    outl(inl(0x7000c104) | 0x0c000000, 0x7000c104);
+    outl(0x400a1f00, 0x7000c100);
+    /* pressed now, as the tick will take it; the release comes as the next
+       packet */
+    if (held > 0)
+        int_btn = held;
+}
+#endif /* HAVE_SLEEP_32KHZ && CPU_PP */
 
 static inline int ipod_4g_button_read(void)
 {
@@ -289,6 +398,14 @@ static inline int ipod_4g_button_read(void)
             old_wheel_value = -1;
         }
 #endif
+#if defined(HAVE_SLEEP_32KHZ) && defined(CPU_PP)
+        /* an answer too late for the query after the sleep at 32 kHz
+           (button_wheel_woke()): the buttons held when it was made, taken as
+           a packet's. The controller sends in order, so a release after it
+           comes as the next packet */
+        else if ((status & 0x8000ffff) == OPTO_QUERY)
+            btn = opto_answer_buttons(status);
+#endif
 #ifdef CPU_PP
         /* Recovery uses PortalPlayer registers; other targets drop
          * unknown packets without accessing them. */
@@ -425,6 +542,17 @@ static void s5l_clickwheel_init(void)
     WHEEL04 |= 1;
 #endif
 }
+
+#ifdef HAVE_SLEEP_32KHZ
+/* From RockWheel (ssarkisy/RockWheel), commit 9f7f74d13. The receiver had
+   no clock asleep and may hold part of a packet: set up again, which asks
+   the controller which buttons are held, as Apple's firmware asks after its
+   sleep. The answer comes to INT_WHEEL, which takes them as pressed */
+void button_wheel_woke(void)
+{
+    s5l_clickwheel_init();
+}
+#endif
 
 #ifdef IPOD_NANO4G
 static volatile bool wheel_shutting_down;

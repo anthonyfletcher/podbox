@@ -1877,6 +1877,11 @@ static int dirbrowse(void)
                      * (the FILE_ATTR_SEARCH case in browser_disk_enter()). */
                     case GO_TO_FILE_SEARCH:
                     case GO_TO_PLAYLIST_SEARCH:
+                    /* Radio's menu and Select + Play, run from Playlists */
+                    case GO_TO_ALBUM_COVERS_TRACKS:
+                    case GO_TO_DBBROWSER:
+                    case GO_TO_PREVIOUS_BROWSER:
+                    case GO_TO_PLAYLIST_VIEWER:
                         return exit_to_new_screen(enter_rc);
                     case GO_TO_ROOT: exit_func = true; break;
                     default:

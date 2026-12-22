@@ -129,9 +129,9 @@ nothing at all on one with an SSD fitted.
 [battery capacity]
 The capacity of the cell actually fitted, in mAh.
 
-Only affects the runtime estimate and Turn Off After Sleep's Auto, not
-charging. Worth correcting after a battery replacement, since a new cell is
-often a different size from the original.
+Only affects the runtime estimate, not charging. Worth correcting after a
+battery replacement, since a new cell is often a different size from the
+original.
 
 [debug log battery]
 Writes a line a minute to battery.csv in the .rockbox/logs folder: the battery
@@ -796,7 +796,8 @@ A playlist the engine built is continued on its own terms: a mood keeps aiming
 at that mood rather than drifting away from it one extension at a time.
 Anything else is continued from the track that just finished.
 
-Nothing already in the playlist is added again.
+Nothing already in the playlist is added again. A playlist that ends on an
+audiobook or podcast stops there.
 
 [generated playlist length]
 The most tracks Play Similar, a mood or a journey puts in the playlist. Forty
@@ -1696,10 +1697,13 @@ charging. On the 4G the screen is blank while it sleeps.
 
 [sleep poweroff]
 How long the player may sleep on battery before it switches itself off.
-Auto switches off once a sleep has used 5 % of the battery, as the battery
-reads from its first half hour on, or after the time Battery Capacity says
-that should take, whichever comes first. On a charger it never switches off, and below 20 % it does
-after 10 minutes, whatever this says.
+Turn Off After Using may switch it off sooner. On a charger it never switches
+off, and below 20 % it does after 10 minutes, whatever this says.
+
+[sleep poweroff used]
+Switches the player off once a sleep has used this much of the battery, as
+the battery reads from the sleep's first half hour on, if Turn Off After Sleep
+has not already. Off leaves it to Turn Off After Sleep alone.
 
 [sleeptimer duration]
 How long the sleep timer runs for, after which the music pauses and the
@@ -1786,7 +1790,9 @@ next of the Sound Profiles. Holding Select always opens the now-playing menu.
 
 [context_wps]
 What pressing Select and Play together does on the now-playing screen: any
-of the actions Select offers, or the whole now-playing menu, or nothing.
+of the actions Select offers, or the whole now-playing menu, or nothing. On
+the radio it does the same while a station plays, except for the actions
+about the playlist, a book or the play position, and Delete.
 
 [wps menu action]
 Where Menu goes from the now-playing screen. Previous Screen goes back to
@@ -2167,7 +2173,7 @@ tags again when Album Art Source includes embedded art.
 [action: Update Sound Analysis]
 Measures tracks the sound analysis has not covered yet, and retries any it
 previously could not read. The fix for new music that Play Similar does not
-offer.
+offer. Audiobooks and podcasts are not measured, so no mix includes them.
 
 Needs the charger, and holds the player while it runs. Only appears once
 Playlist Engine is switched on.
@@ -2397,6 +2403,11 @@ A row hidden by holding Select on it comes back here.
 [action: Book Menu]
 Chooses which rows a book's context menu shows in Books. Book Info is always
 there.
+
+[action: Radio Menu]
+Chooses which rows the radio's context menu shows, opened by holding Select in
+the tuner. Stations and Track Info are always there. A row can also be hidden
+by holding Select on it; this is where it comes back.
 
 [action: Playlists]
 Chooses which rows appear above your playlists in Playlists, such as Radio,

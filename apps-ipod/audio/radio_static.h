@@ -7,7 +7,8 @@
 #ifndef _RADIO_STATIC_H
 #define _RADIO_STATIC_H
 
-/* Start it, silent; set how loud, 0 to 1000; fade it out and stop */
+/* Open it, heard only once its level is above 0; set how loud, 0 to 1000;
+   fade it out and close it */
 void radio_static_start(void);
 void radio_static_level(int permille);
 void radio_static_stop(void);

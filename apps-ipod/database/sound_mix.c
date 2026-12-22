@@ -62,6 +62,8 @@
 #include "usb.h"
 #include "system/debug_log.h"
 #include "playlist/playlist.h"
+#include "playlist/stations.h"
+#include "system/bg_task.h"
 #include "audio.h"
 #include "system/app_util.h"
 #include "widgets/splash.h"
@@ -223,6 +225,9 @@ void sound_mix_axes(const struct sound_record *r, struct sound_axes *out)
         out->pitch[i] = r->pitch[i];
         sq += (uint32_t)r->pitch[i] * r->pitch[i];
     }
+
+    out->lean = sq == 0 ? SOUND_LEAN_NONE
+                        : (r->mode ? r->mode_margin : -r->mode_margin);
 
     out->pitch_norm = (uint16_t)mix_root(sq);
 
@@ -945,9 +950,13 @@ static bool mix_resolve_ram(struct tagcache_search *tcs, char *buf,
     {
         struct pick *c = &cand[i];
 
+        long spoken;
+
         idx_id = tagcache_find_key(c->key);
         if (idx_id < 0 || !tagcache_entry_numeric(idx_id, tag_length, &len)
-            || len < MIX_MIN_LENGTH_MS)
+            || len < MIX_MIN_LENGTH_MS
+            || !tagcache_entry_numeric(idx_id, tag_virt_spoken, &spoken)
+            || spoken)
             continue;
         if (mix_out != NULL)
         {
@@ -1458,6 +1467,11 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
             if (c->key != key || c->idx >= 0)
                 continue;
 
+            /* Asked only of a match: a read of the entry per track walked
+             * would be a second one beside the length's */
+            if (tagcache_get_numeric(&tcs, tag_virt_spoken) > 0)
+                break;
+
             c->artist = mix_artist_key(&tcs, buf);
             c->len = (int32_t)len;
             c->idx = tcs.idx_id;
@@ -1503,8 +1517,8 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
      * it.
      *
      * A candidate the walk never reached is a record for a track that has
-     * since left the player, one it has just ruled too short, or the seed
-     * under a second path. */
+     * since left the player, one it has just ruled too short or spoken word,
+     * or the seed under a second path. */
     memset(take, 0, sizeof (take));
 
     /* The seed leads unless Play Selected First is off, and a playlist filled
@@ -1714,9 +1728,11 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
     }
     have_remembered = true;
 
+    /* An extension made while the last track still plays is simply played
+     * into, without a gap */
     if (keep)
         playlist_forget_inserts();
-    else
+    else if (!append || !(audio_status() & AUDIO_STATUS_PLAY))
         playlist_start(base, 0, 0);
 
     return added;
@@ -1918,19 +1934,73 @@ void sound_mix_skipped(const char *path, unsigned long elapsed_ms)
     skipped[n_skipped++] = path_key(path);
 }
 
-void sound_mix_playlist_ended(void)
+/* In the prompt range, so a background pass stands down for it: the music
+ * is about to stop */
+#define MIX_EVENT_CONTINUE (BG_EVENT_PROMPT + 0x10)
+
+static bool continue_wanted(void)
 {
-    continue_due = true;
+    return global_settings.playlist_engine && global_settings.continue_playing
+           && stations_playing() < 0;
 }
 
-bool sound_mix_continue_due(void)
+/* On the background thread: the build is seconds of disk. Asked again here,
+ * since the listener may have started something else since it was posted. */
+static void mix_event(const struct queue_event *ev)
 {
-    bool due = continue_due;
+    bool ended = continue_due;
+    bool playing = audio_status() & AUDIO_STATUS_PLAY;
+
+    if (ev->id != MIX_EVENT_CONTINUE)
+        return;
 
     continue_due = false;
 
-    return due && global_settings.playlist_engine
-           && global_settings.continue_playing;
+    if (!continue_wanted() || (ended ? playing : !playing || playlist_check(1)))
+        return;
+
+    sound_mix_continue(global_settings.mix_length);
+}
+
+static struct bg_task mix_task = {
+    .name = "Continue Playing",
+    .handle_event = mix_event,
+};
+
+static void post_continue(void)
+{
+    if (!bg_task_queued(&mix_task, MIX_EVENT_CONTINUE))
+        bg_task_post(&mix_task, MIX_EVENT_CONTINUE);
+}
+
+void sound_mix_playlist_ended(void)
+{
+    continue_due = true;
+    post_continue();
+}
+
+void sound_mix_track_changed(unsigned short id, void *data)
+{
+    (void)id;
+    (void)data;
+
+    if (continue_wanted() && !playlist_check(1))
+        post_continue();
+}
+
+/* Whether the track at 'path' is spoken word, as the database has it */
+static bool track_is_spoken(const char *path)
+{
+    struct tagcache_search tcs;
+    long spoken;
+
+    if (!tagcache_find_index(&tcs, path))
+        return false;
+
+    spoken = tagcache_get_numeric(&tcs, tag_virt_spoken);
+    tagcache_search_finish(&tcs);
+
+    return spoken > 0;
 }
 
 int sound_mix_continue(int want)
@@ -1944,7 +2014,12 @@ int sound_mix_continue(int want)
 
     want = clamp_want(want, 1);
 
-    if (last < 0)
+    if (last < 0 || playlist_get_track_info(NULL, last, &info) < 0)
+        return 0;
+
+    /* A book or an episode ends where the listening does: music after it
+     * would be the engine's idea, not the listener's */
+    if (track_is_spoken(info.filename))
         return 0;
 
     if (have_remembered)
@@ -1962,9 +2037,6 @@ int sound_mix_continue(int want)
     {
         /* Nothing built this -- an album, a saved playlist, a folder. The
          * track that just finished is all there is to go on. */
-        if (playlist_get_track_info(NULL, last, &info) < 0)
-            return SOUND_MIX_NO_RECORD;
-
         seed_key = path_key(info.filename);
 
         rc = read_seed(seed_key, &sa);
@@ -1986,7 +2058,7 @@ int sound_mix_continue(int want)
     return mix_build(&g, seed_key, NULL, want,
                      g.seed != NULL ? global_settings.track_playlist
                                     : global_settings.mood_playlist,
-                     true, true);
+                     true, false);
 }
 
 

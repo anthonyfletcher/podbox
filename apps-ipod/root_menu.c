@@ -832,17 +832,16 @@ static int playlist_view_catalog(void * param)
 {
     (void)param;
     push_current_activity(ACTIVITY_PLAYLISTBROWSER);
-    bool item_was_selected = catalog_view_playlists();
+    int go_to = catalog_view_playlists();
 
     /* Ahead of the activity's pop, which clears the list */
-    transition_begin(item_was_selected ? TRANSITION_FORWARD : TRANSITION_BACK);
-    if (item_was_selected)
-    {
+    transition_begin(go_to != GO_TO_ROOT ? TRANSITION_FORWARD
+                                         : TRANSITION_BACK);
+    if (go_to == GO_TO_WPS)
         pop_current_activity_without_refresh();
-        return GO_TO_WPS;
-    }
-    pop_current_activity();
-    return GO_TO_ROOT;
+    else
+        pop_current_activity();
+    return go_to;
 }
 
 static int playlist_view(void * param)
@@ -2379,6 +2378,7 @@ static int root_menu_setup_screens(void)
         }
     }
     add_event(PLAYBACK_EVENT_TRACK_CHANGE, rootmenu_track_changed_callback);
+    add_event(PLAYBACK_EVENT_TRACK_CHANGE, sound_mix_track_changed);
 
     if (new_screen == GO_TO_WPS && global_settings.unplug_autoresume)
     {
@@ -2434,18 +2434,6 @@ void root_menu(void)
     while (true)
     {
         debug_log_notice();
-        /* A playlist that ran out, extended here rather than where it ended:
-         * this is the UI thread, and the work is seconds of disk. Silent
-         * either way -- nobody is looking at the screen when the music
-         * stops.
-         *
-         * The music resumes and the screen does not move. The flag can be
-         * minutes old by the time control reaches here -- a playlist ending
-         * while somebody browses is only noticed when they leave the browser
-         * -- so sending them to the playing screen would take over a press
-         * that was going somewhere else. */
-        if (sound_mix_continue_due())
-            sound_mix_continue(global_settings.mix_length);
 
         switch (next_screen)
         {

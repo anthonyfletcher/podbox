@@ -42,6 +42,11 @@ void backlight_shutdown_cancelled(void);
 /* The sleep has ended: the panel out of standby, lit or not */
 void backlight_sleep_woke(void);
 #endif
+#if defined(HAVE_SLEEP_32KHZ) && defined(HAVE_LCD_SLEEP)
+/* Asleep with the light out: the LCD's controller off now, whatever the LCD
+   sleep setting, so that the sleep at 32 kHz can begin (idle_sleep.c) */
+void backlight_lcd_sleep_asleep(void);
+#endif
 void backlight_set_timeout(int value);
 
 #ifdef HAVE_BACKLIGHT

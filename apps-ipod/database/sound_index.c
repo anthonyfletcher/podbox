@@ -30,6 +30,7 @@
 #include "file.h"
 #include "core_alloc.h"
 #include "metadata.h"
+#include "audio/chroma.h"
 #include "audio/track_decode.h"
 #include "database/path_key.h"
 #include "database/sound_index.h"
@@ -152,6 +153,39 @@ uint32_t sound_index_genre_key(const char *genre)
     return (uint32_t)(path_key_fold_hash(first) >> 32);
 }
 
+/* Key and mode from the record's own pitch classes, by chroma_lean()'s rule.
+ *
+ * Applied to every record read as well as every one written, so a record
+ * measured under an older rule answers by the current one: the pitch classes
+ * are the measurement and the key is arithmetic on them. A record with no
+ * pitch content is left as it was written. */
+static void rekey(struct sound_record *r)
+{
+    int32_t c[12];
+    int32_t sum = 0;
+    int lean, g;
+
+    for (g = 0; g < 12; g++)
+    {
+        c[g] = r->pitch[g];
+        sum += c[g];
+    }
+
+    if (sum == 0)
+        return;
+
+    lean = chroma_lean(c, &r->tonic);
+    r->mode = lean > 0 ? 1 : 0;
+    if (lean < 0)
+        lean = -lean;
+    r->mode_margin = (uint8_t)(lean > 255 ? 255 : lean);
+
+    if (r->mode_margin < CHROMA_MARGIN_MIN)
+        r->flags |= SOUND_F_NO_MODE;
+    else
+        r->flags &= ~SOUND_F_NO_MODE;
+}
+
 static uint8_t cap8(unsigned int v)
 {
     return v > 255 ? 255 : (uint8_t)v;
@@ -200,6 +234,7 @@ void sound_index_fill(struct sound_record *out, uint64_t key, uint32_t mtime,
 
     if (s->chroma.margin < CHROMA_MARGIN_MIN)
         out->flags |= SOUND_F_NO_MODE;
+    rekey(out);
 
     if (s->settled)
         out->flags |= SOUND_F_SETTLED;
@@ -1150,6 +1185,7 @@ bool sound_index_read(struct sound_index_reader *r, int n,
             r->next = got % sizeof (*out) ? -1 : n + r->buf_n;
         }
         *out = r->buf[n - r->buf_first];
+        rekey(out);
         return true;
     }
 
@@ -1180,6 +1216,7 @@ bool sound_index_read(struct sound_index_reader *r, int n,
     }
 
     r->next = n + 1;
+    rekey(out);
 
     return true;
 }

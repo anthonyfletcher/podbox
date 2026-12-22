@@ -50,6 +50,11 @@ void dac_idle_poll(bool sleeping)
     mutex_unlock(&dac_mtx);
 }
 
+bool dac_in_standby(void)
+{
+    return standby;
+}
+
 void dac_wake(void)
 {
     busy_tick = current_tick;

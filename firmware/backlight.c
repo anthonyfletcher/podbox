@@ -113,6 +113,9 @@ enum {
 #ifdef HAVE_IDLE_SLEEP_LCD
     BACKLIGHT_SLEEP_WOKE,
 #endif
+#if defined(HAVE_SLEEP_32KHZ) && defined(HAVE_LCD_SLEEP)
+    BACKLIGHT_SLEEP_LCD,
+#endif
 };
 
 static void backlight_thread(void);
@@ -724,6 +727,13 @@ void backlight_thread(void)
                 lcd_sleep();
                 break;
 #endif
+#if defined(HAVE_SLEEP_32KHZ) && defined(HAVE_LCD_SLEEP)
+            /* a wake's light, queued before this, keeps the LCD on */
+            case BACKLIGHT_SLEEP_LCD:
+                if (idle_sleep_asleep() && !is_backlight_on(true))
+                    lcd_sleep();
+                break;
+#endif
 #ifdef HAVE_BUTTON_LIGHT
             case BUTTON_LIGHT_TMO_CHANGED:
             case BUTTON_LIGHT_ON:
@@ -943,6 +953,12 @@ void backlight_shutdown_cancelled(void)
 void backlight_sleep_woke(void)
 {
     queue_post(&backlight_queue, BACKLIGHT_SLEEP_WOKE, 0);
+}
+#endif
+#if defined(HAVE_SLEEP_32KHZ) && defined(HAVE_LCD_SLEEP)
+void backlight_lcd_sleep_asleep(void)
+{
+    queue_post(&backlight_queue, BACKLIGHT_SLEEP_LCD, 0);
 }
 #endif
 

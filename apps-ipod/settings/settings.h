@@ -896,7 +896,7 @@ struct user_settings
     int  music_menu_sig;
     /* Which rows each kind of context menu shows: a layout per kind, its rows
      * listed in screens/context_menu.c, saved by the rows' keys. */
-#define CONTEXT_MENU_KINDS 8
+#define CONTEXT_MENU_KINDS 9
     struct layout_state context_layout[CONTEXT_MENU_KINDS];
     /* The rows above the playlists in Playlists, and Books' top rows: which
      * are shown and in what order (screens/browse/browser_disk.c,
@@ -1042,7 +1042,8 @@ struct user_settings
     int battery_capacity; /* in mAh */
 #endif
 #ifdef HAVE_IDLE_SLEEP
-    int sleep_poweroff; /* Turn Off After Sleep: Auto, 2 h ... Never */
+    int sleep_poweroff; /* Turn Off After Sleep: 2 h ... Never */
+    int sleep_poweroff_used; /* Turn Off After Using: percent, 0 off */
 #endif
     int usb_charging;
     bool debug_log_battery;     /* the battery log, one line a minute */

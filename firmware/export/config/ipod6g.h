@@ -153,10 +153,13 @@
 #ifndef SIMULATOR
 /* The CS42L55 in PDN_CODEC while asleep with no PCM (cs42l55-standby.c) */
 #define HAVE_DAC_STANDBY
+/* Asleep with all done and on battery, the S5L8702 stops on the PMU's
+   32 kHz clock with SDRAM in self-refresh, as Apple's firmware sleeps
+   (sleep32.h) */
+#define HAVE_SLEEP_32KHZ
+/* its wakes set the battery's reading from their own (idle_sleep.c) */
+#define HAVE_RESET_BATTERY_FILTER
 #endif
-/* Battery current asleep, for Turn Off After Sleep's Auto: a run-down
-   at 27 MHz with the codec powered down, against 6.6 mA awake and paused */
-#define SLEEP_CURRENT_UA 3500
 #endif
 
 /* Buffer for plugins and codecs. */

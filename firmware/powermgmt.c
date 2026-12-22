@@ -142,7 +142,10 @@ static int battery_capacity = BATTERY_CAPACITY_DEFAULT;
 /* Power history: power_history[0] is the newest sample */
 unsigned short power_history[POWER_HISTORY_LEN] = {0};
 
-#if defined(CPU_MIPS) || (CONFIG_PLATFORM & PLATFORM_HOSTED)
+#if defined(CPU_MIPS) || (CONFIG_PLATFORM & PLATFORM_HOSTED) \
+    || defined(HAVE_SLEEP_32KHZ)
+/* the sleep at 32 kHz reads the RTC and sets the PMU's alarm deeper down
+   (sleep32-ipod.c) */
 static long power_stack[DEFAULT_STACK_SIZE/sizeof(long)];
 #else
 static long power_stack[DEFAULT_STACK_SIZE/2/sizeof(long)];
@@ -1146,6 +1149,13 @@ void reset_poweroff_timer(void)
     if (sleeptimer_active && sleeptimer_key_restarts)
         set_sleep_timer(sleeptimer_duration);
 }
+
+#ifdef HAVE_SLEEP_32KHZ
+long powermgmt_last_event_tick(void)
+{
+    return last_event_tick;
+}
+#endif
 
 #ifndef BOOTLOADER
 static void sys_shutdown_common(void)

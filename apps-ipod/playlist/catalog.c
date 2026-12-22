@@ -153,6 +153,8 @@ void catalog_seen_report(void)
 
 /* keep track of most recently used playlist */
 static char most_recent_playlist[MAX_PATH];
+/* The screen the catalogue's browse was left for, for root_menu.c */
+static int catalog_go_to;
 /* we need playlist_dir_length for easy removal of playlist dir prefix */
 static size_t playlist_dir_length;
 /* keep track of what browser(s) are current to prevent reentry */
@@ -308,6 +310,8 @@ restart:
         if (browse_ret == GO_TO_WPS
             || (view && browse_ret == GO_TO_PREVIOUS_MUSIC))
             result = 0;
+        else if (browse_ret >= 0 || browse_ret == GO_TO_PREVIOUS_BROWSER)
+            catalog_go_to = browse_ret;
     }
 
     if (browse.flags & BROWSE_SELECTED) /* User picked a playlist */
@@ -502,15 +506,18 @@ int catalog_insert_quietly(const char* playlist, bool new_playlist,
     return insert_into(playlist, new_playlist, sel, sel_attr, false);
 }
 
-bool catalog_view_playlists(void)
+int catalog_view_playlists(void)
 {
     if ((browser_status & CATBROWSE_CATVIEW) == CATBROWSE_CATVIEW)
-        return false;
+        return GO_TO_ROOT;
 
     if (initialize_catalog() < 0)
-        return false;
+        return GO_TO_ROOT;
 
-    return (display_playlists(NULL, CATBROWSE_CATVIEW) >= 0);
+    catalog_go_to = GO_TO_ROOT;
+    if (display_playlists(NULL, CATBROWSE_CATVIEW) >= 0)
+        return GO_TO_WPS;
+    return catalog_go_to;
 }
 
 static void apply_playlist_extension(char* buf, size_t buf_size)

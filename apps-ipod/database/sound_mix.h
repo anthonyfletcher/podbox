@@ -30,6 +30,9 @@ struct playlist_info;
  * same axes. */
 #define SOUND_AX  1000
 
+/* 'lean' in struct sound_axes for a track with no pitch content. */
+#define SOUND_LEAN_NONE  (-32768)
+
 /* The axes a mix is judged on, derived from a record rather than stored in
  * one.
  *
@@ -64,6 +67,13 @@ struct sound_axes
      * for folding to 80. -1 on the same terms as 'tempo'. */
     int speed;
     int mode;           /* -1 where the pitch content did not commit */
+
+    /* How far minor fits better than major, chroma_lean()'s figure: positive
+     * minor, negative major, small where the notes do not say. 'mode' is this
+     * past CHROMA_MARGIN_MIN either way; a mood reads the whole of it, so an
+     * undecided track is half wrong rather than unknown. SOUND_LEAN_NONE
+     * without pitch content. */
+    int lean;
     uint32_t genre;
     int year;
 
@@ -204,8 +214,9 @@ int sound_mix_mood_unasked(int from, int to, int want,
  * own lengths, and 'want' is then ignored; otherwise it holds 'want' tracks. */
 int sound_mix_winddown(const char *path, int want, long target_ms);
 
-/* Extend the playlist now playing with more of the same, and play on from the
- * first added track. Appends rather than replaces, and refuses anything the
+/* Extend the playlist now playing with more of the same. Stopped, it plays on
+ * from the first added track; playing, the added tracks follow the last one
+ * without a gap. Adds nothing after a track that is spoken word. Appends rather than replaces, and refuses anything the
  * playlist already holds -- without which a continuation returns tracks that
  * played minutes ago. Returns the number added, or one of the codes above. */
 int sound_mix_continue(int want);
@@ -272,12 +283,13 @@ void sound_mix_bring_back(void);
  * with any track; it decides for itself whether the skip means anything. */
 void sound_mix_skipped(const char *path, unsigned long elapsed_ms);
 
-/* A playlist has run out. Called from the audio thread, so it does no more
- * than set a flag. */
+/* A playlist has run out. Called from the audio thread: the continuation is
+ * built on the background thread, if the engine and Continue Playing are on. */
 void sound_mix_playlist_ended(void);
 
-/* Whether a continuation is owed, clearing the record of it. False unless the
- * engine and Continue Playing are both on. */
-bool sound_mix_continue_due(void);
+/* The PLAYBACK_EVENT_TRACK_CHANGE handler: when the last track starts, the
+ * playlist is extended on the background thread while it plays, so the music
+ * carries on with nobody touching the player. */
+void sound_mix_track_changed(unsigned short id, void *data);
 
 #endif /* _SOUND_MIX_H */
