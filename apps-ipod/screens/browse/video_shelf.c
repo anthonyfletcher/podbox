@@ -1,8 +1,9 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * The Videos screen: Continue Watching, the videos part watched, the last
- * watched first; Movies by title; TV Shows, each show's seasons and each
+ * The Videos screen: Search, over the shows and the videos' titles;
+ * Continue Watching, the videos part watched, the last watched first;
+ * Movies by title; TV Shows, each show's seasons and each
  * season's episodes in their order; Music Videos by artist; and Video
  * Podcasts, each show's episodes. A row with nothing in it is not shown,
  * nor is a show's season list when it has only the one season. The top
@@ -16,6 +17,7 @@
  *   - the arena and what it holds
  *   - collecting
  *   - the lists
+ *   - search
  *   - the way in
  ****************************************************************************/
 
@@ -30,14 +32,19 @@
 #include "lang.h"
 #include "system/collate.h"
 #include "widgets/list.h"
+#include "widgets/search_dialog.h"
 #include "widgets/splash.h"
 #include "settings/settings.h"
+#include "screens/system/db_search.h"  /* the search limits */
+#include "system/text_match.h"
 #include "system/activity.h"
 #include "system/app_buffer.h"
 #include "database/path_key.h"
 #include "files/video_index.h"
 #include "files/video_marks.h"
 #include "metadata/art_cache.h"
+#include "bitmaps/podbox_icon_album.h"
+#include "bitmaps/podbox_icon_track.h"
 #include "root_menu.h"
 #include "settings/menu_layout.h"
 #include "screens/browse/browser.h"      /* browser_art_row */
@@ -85,6 +92,7 @@ enum view
     V_MUSIC,
     V_PODCASTS,
     V_PODCAST_EPS,          /* show_shown's */
+    V_SEARCH,               /* the search box, not a list */
 };
 
 static enum view showing;
@@ -97,17 +105,20 @@ static const struct
     enum view view;
     int lang_id;
 } top_row[] = {
+    { V_SEARCH,   LANG_DB_SEARCH },
     { V_CONTINUE, LANG_VIDEOS_CONTINUE },
     { V_MOVIES,   LANG_VIDEOS_MOVIES },
     { V_SHOWS,    LANG_VIDEOS_TV_SHOWS },
     { V_MUSIC,    LANG_VIDEOS_MUSIC },
     { V_PODCASTS, LANG_VIDEOS_PODCASTS },
 };
-#define TOP_ROWS ((int)(sizeof(top_row) / sizeof(top_row[0])))
+#define TOP_ROWS ((int)ARRAYLEN(top_row))
 
 /* The same rows as a layout (settings/menu_layout.c): which are shown, and
- * in what order. Movies and TV Shows are the ways in that always stay. */
+ * in what order. Search, Movies and TV Shows are the ways in that always
+ * stay. */
 static const struct layout_row videos_rows[] = {
+    { LAYOUT_KEY("search"),   LANG_DB_SEARCH,       LAYOUT_KEEP },
     { LAYOUT_KEY("continue"), LANG_VIDEOS_CONTINUE, 0 },
     { LAYOUT_KEY("movies"),   LANG_VIDEOS_MOVIES,   LAYOUT_KEEP },
     { LAYOUT_KEY("tvshows"),  LANG_VIDEOS_TV_SHOWS, LAYOUT_KEEP },
@@ -237,6 +248,8 @@ static bool in_view(const struct vid *v, enum view view)
 {
     switch (view)
     {
+        case V_SEARCH:
+            return true;
         case V_CONTINUE:
             return v->state == VIDEO_MARK_STARTED;
         case V_MOVIES:
@@ -462,7 +475,8 @@ static const char *list_title(char *buffer, size_t len)
 /* A show's seasons, or straight to its episodes when it has only one */
 static enum view open_show(void)
 {
-    int seasons = 0, first = -1;
+    int first = -1;
+    bool many = false;
 
     for (int i = 0; i < vid_ct; i++)
         if (vids[i].kind == VIDEO_KIND_TV
@@ -471,12 +485,10 @@ static enum view open_show(void)
             if (first < 0)
                 first = vids[i].season;
             if (vids[i].season != first)
-                seasons = 2;
-            else if (!seasons)
-                seasons = 1;
+                many = true;
         }
     season_shown = 0;
-    return seasons > 1 ? V_SEASONS : V_EPISODES;
+    return many ? V_SEASONS : V_EPISODES;
 }
 
 static int top_row_at(int pos)
@@ -546,6 +558,14 @@ static int show(char *path, size_t size, int *selection, int *next)
     if (info.get_albumart)
         info.row_height = global_settings.db_art_row_height;
     info.selection = MIN(*selection, count - 1);
+    /* Opening on the top level, Search is scrolled off above the cursor, as
+     * the Music menu's is */
+    if (showing == V_TOP && info.selection == 0 && top_ct > 1
+        && top_row[top_views[0]].view == V_SEARCH)
+    {
+        info.selection = 1;
+        info.top_item = 1;
+    }
     info.action_callback = action_cb;
     info.wps_on_play = true;
 
@@ -582,6 +602,150 @@ static int show(char *path, size_t size, int *selection, int *next)
 }
 
 /* ------------------------------------------------------------------ *
+ * search                                                             *
+ * ------------------------------------------------------------------ */
+
+/* The shows whose name matches, each once, then the videos whose title or
+ * artist does. A row is a video's index, with SEARCH_SHOW set for the show
+ * that video is the first of. */
+#define SEARCH_SHOW 0x40000000
+
+static char search_text[SEARCH_MAX_QUERY + 1];
+
+static bool has_show(const struct vid *v)
+{
+    return (v->kind == VIDEO_KIND_TV || v->kind == VIDEO_KIND_PODCAST)
+           && names[v->show];
+}
+
+static int compare_search(const void *a, const void *b)
+{
+    int x = *(const int *)a & ~SEARCH_SHOW, y = *(const int *)b & ~SEARCH_SHOW;
+
+    return (*(const int *)a & SEARCH_SHOW)
+           ? collate_natcmp(names + vids[x].show, names + vids[y].show)
+           : compare_title(&x, &y);
+}
+
+static int search_scan(const char *query, void *ctx)
+{
+    int shows, k;
+    (void)ctx;
+
+    row_ct = 0;
+    if ((int)strlen(query) < db_search_min_letters())
+        return 0;
+    for (int i = 0; query[0] && i < vid_ct; i++)
+    {
+        if (!has_show(&vids[i]) || !text_match(names + vids[i].show, query))
+            continue;
+        for (k = 0; k < row_ct; k++)
+        {
+            const struct vid *o = &vids[rows[k] & ~SEARCH_SHOW];
+
+            if (o->kind == vids[i].kind
+                && !strcmp(names + o->show, names + vids[i].show))
+                break;
+        }
+        if (k == row_ct)
+            rows[row_ct++] = SEARCH_SHOW | i;
+    }
+    qsort(rows, row_ct, sizeof(*rows), compare_search);
+    shows = row_ct;
+    for (int i = 0; query[0] && i < vid_ct && row_ct < VIDEOS_MAX; i++)
+        if (text_match(names + vids[i].title, query)
+            || (vids[i].kind == VIDEO_KIND_MUSIC
+                && text_match(names + vids[i].artist, query)))
+            rows[row_ct++] = i;
+    qsort(rows + shows, row_ct - shows, sizeof(*rows), compare_search);
+    return MIN(row_ct, db_search_max_results());
+}
+
+/* The letters search_scan() would find something with, over the same names */
+static uint64_t search_letters(const char *before, const char *after,
+                               uint64_t want, void *ctx)
+{
+    uint64_t found = 0;
+    (void)ctx;
+
+    for (int i = 0; i < vid_ct && (found & want) != want; i++)
+    {
+        found |= search_letters_in(names + vids[i].title, before, after);
+        if (has_show(&vids[i]))
+            found |= search_letters_in(names + vids[i].show, before, after);
+        if (vids[i].kind == VIDEO_KIND_MUSIC)
+            found |= search_letters_in(names + vids[i].artist, before, after);
+    }
+    return found;
+}
+
+static const char *search_row(int i, void *ctx)
+{
+    static char buffer[MAX_PATH];
+    const struct vid *v = &vids[rows[i] & ~SEARCH_SHOW];
+    (void)ctx;
+
+    if (rows[i] & SEARCH_SHOW)
+        return names + v->show;
+    if (v->kind == VIDEO_KIND_MUSIC && names[v->artist])
+    {
+        snprintf(buffer, sizeof(buffer), "%s - %s", names + v->artist,
+                 names + v->title);
+        return buffer;
+    }
+    return names + v->title;
+}
+
+static const struct bitmap *search_icon(int i, void *ctx)
+{
+    (void)ctx;
+    return rows[i] & SEARCH_SHOW ? &bm_podbox_icon_album
+                                 : &bm_podbox_icon_track;
+}
+
+/* Search until a show or a video is chosen: a video's path into `path`, or
+ * for a show the list to open into *next, its name in show_shown; or the
+ * box is left, `path` empty and *next LEFT. A GO_TO_* code. */
+static int search_videos(char *path, size_t size, int *next)
+{
+    static const struct search_provider provider = {
+        .activity = ACTIVITY_DB_SEARCH,
+        .scan     = search_scan,
+        .row_text = search_row,
+        .row_icon = search_icon,
+    };
+    struct search_provider p = provider;
+    int chosen;
+
+    p.title = str(LANG_DB_SEARCH);
+    if (global_settings.db_search_restrict_letters)
+        p.letters = search_letters;
+    path[0] = '\0';
+    *next = LEFT;
+    if (!claim())
+    {
+        splash(HZ * 2, ID2P(LANG_OUT_OF_MEMORY));
+        return GO_TO_PREVIOUS;
+    }
+    load();
+    chosen = search_dialog_run(&p, NULL, search_text, sizeof(search_text));
+    if (chosen >= 0)
+    {
+        const struct vid *v = &vids[rows[chosen] & ~SEARCH_SHOW];
+
+        if (rows[chosen] & SEARCH_SHOW)
+        {
+            strmemccpy(show_shown, names + v->show, sizeof(show_shown));
+            *next = v->kind == VIDEO_KIND_TV ? open_show() : V_PODCAST_EPS;
+        }
+        else
+            strmemccpy(path, names + v->path, size);
+    }
+    release();
+    return chosen == SEARCH_USB ? GO_TO_ROOT : GO_TO_PREVIOUS;
+}
+
+/* ------------------------------------------------------------------ *
  * the way in                                                         *
  * ------------------------------------------------------------------ */
 
@@ -601,7 +765,7 @@ int video_shelf_run(void)
 {
     static char path[MAX_PATH];
     /* the cursor in each list, kept while a deeper one is open */
-    int sel[V_PODCAST_EPS + 1] = { 0 };
+    int sel[V_SEARCH + 1] = { 0 };
     int ret, next;
 
     push_current_activity(ACTIVITY_VIDEOSHELF);
@@ -637,6 +801,30 @@ int video_shelf_run(void)
             if (showing == V_TOP)
                 break;
             showing = parent(showing);
+            continue;
+        }
+        if (next == V_SEARCH)
+        {
+            /* a video plays and the box comes back; a show opens */
+            while ((ret = search_videos(path, sizeof(path), &next))
+                       != GO_TO_ROOT && path[0])
+            {
+#ifdef HAVE_VIDEO_PLAYER
+                ret = video_viewer(path);
+#else
+                splash(HZ * 2, "No video player here");
+#endif
+                if (ret == GO_TO_ROOT || ret == GO_TO_WPS)
+                    break;
+            }
+            path[0] = '\0';
+            if (ret == GO_TO_ROOT || ret == GO_TO_WPS)
+                break;
+            if (next != LEFT)
+            {
+                sel[next] = 0;
+                showing = next;
+            }
             continue;
         }
         if (next != (int)showing)
