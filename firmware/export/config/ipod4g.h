@@ -139,8 +139,9 @@
 /* The number of bytes reserved for loadable codecs */
 #define CODEC_SIZE 0x100000
 
-/* The number of bytes reserved for loadable plugins */
-#define PLUGIN_BUFFER_SIZE 0x80000
+/* The app buffer (app_buffer.h), still under the plugins' name: 1 MiB, where
+ * upstream has 512 KiB, for Album Covers' cache and the screens that borrow it */
+#define PLUGIN_BUFFER_SIZE 0x100000
 
 /* Define this if you have the WM8975 audio codec */
 #define HAVE_WM8975

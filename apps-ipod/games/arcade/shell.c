@@ -5,8 +5,8 @@
  * the app buffer while the cart runs, and gives the engine (arcade.h) its
  * ticks, its input and the panel.
  *
- * The engine lives wholly in the app buffer, capped at the 5G's 512KB so
- * every cart runs on both players, and never in core_alloc, which would
+ * The engine lives wholly in the app buffer, capped at 512KB so every cart
+ * runs the same on every player, and never in core_alloc, which would
  * stop the music. Nothing in the buffer is pinned, so USB needs nothing
  * given back.
  *
