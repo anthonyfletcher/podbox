@@ -62,6 +62,8 @@
 #define FILE_ATTR_GENRES   0x2000
 /* The catalogue's Radio row, which opens the tuner */
 #define FILE_ATTR_RADIO    0x2100
+/* A video, played by the core video viewer */
+#define FILE_ATTR_VIDEO    0x2200
 #define FILE_ATTR_MASK  0xFF00 /* which bits tree.c uses for file types */
 
 /* The rows the browser invents rather than reads off the disk. They name an

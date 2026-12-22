@@ -32,6 +32,10 @@
 #include "system/bg_task.h"
 #include "screens/settings/eq_fit.h"
 #include "screens/settings/eq_correction.h"
+#include "files/videos.h"
+#ifdef HAVE_VIDEO_SHELF
+#include "files/video_index.h"
+#endif
 #include "info_cards.h"
 #include "bg_task_info.h"
 
@@ -174,9 +178,16 @@ static void files_card(struct info_card *c)
     }
     strlcpy(c->detail[0], file_index_state(), INFO_DETAIL_LEN);
     /* Zero until a pass has run this boot; the lists on disk may be older */
+#ifdef HAVE_VIDEO_SHELF
+    if (docs || images || games || video_index_count())
+        snprintf(c->detail[1], INFO_DETAIL_LEN, "%d docs, %d images, "
+                 "%d games, %d videos", docs, images, games,
+                 video_index_count());
+#else
     if (docs || images || games)
         snprintf(c->detail[1], INFO_DETAIL_LEN, "%d documents, %d images, "
                  "%d games", docs, images, games);
+#endif
 }
 
 /* Headphone Correction's fit, which runs on the shared thread too and

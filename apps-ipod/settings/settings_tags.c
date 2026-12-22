@@ -304,6 +304,7 @@ static const struct tag_row tag_rows[] = {
 { "database author art", TAG_ADVANCED|TAG_ARTWORK|TAG_APPEARANCE|TAG_LIBRARY, "art rows audiobook author photo thumbnail" },
 { "database author cover", TAG_ADVANCED|TAG_ARTWORK|TAG_LIBRARY, "art rows audiobook author photo book cover missing placeholder" },
 { "database book art", TAG_ARTWORK|TAG_APPEARANCE|TAG_LIBRARY, "art rows ebook book cover thumbnail reading" },
+{ "database video art", TAG_ARTWORK|TAG_APPEARANCE|TAG_LIBRARY, "art rows video poster movie film tv show thumbnail" },
 { "database podcast art", TAG_ARTWORK|TAG_APPEARANCE|TAG_LIBRARY, "art rows podcast show cover thumbnail" },
 { "database book author art", TAG_ADVANCED|TAG_ARTWORK|TAG_APPEARANCE|TAG_LIBRARY, "art rows ebook book author photo thumbnail reading" },
 { "database art row height", TAG_ADVANCED|TAG_ARTWORK|TAG_THEMEAUTHOR, "art rows" },
@@ -520,6 +521,7 @@ static const struct tag_row tag_rows[] = {
 { "debug log playback",  TAG_ADVANCED|TAG_SYSTEM|TAG_PLAYBACK,   "log debug skip codec error track" },
 { "debug log theme",     TAG_ADVANCED|TAG_SYSTEM|TAG_APPEARANCE, "log debug theme skin font bitmap memory" },
 { "debug log tasks",     TAG_ADVANCED|TAG_SYSTEM,                "log debug background task database art scan" },
+{ "debug log video",     TAG_ADVANCED|TAG_SYSTEM,                "log debug video movie stutter skip" },
 
 /* --- voice --------------------------------------------------------------- */
 { "talk menu",           TAG_VOICE,                              "voice speak aloud menus" },

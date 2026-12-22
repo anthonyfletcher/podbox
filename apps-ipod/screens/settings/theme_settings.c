@@ -44,6 +44,10 @@
 #include "screens/context_menu_config.h"
 #include "screens/browse/browser_disk.h"   /* playlists_layout_editor */
 #include "screens/browse/ebook_shelf.h"    /* ebook_shelf_layout_editor */
+#include "files/videos.h"                   /* HAVE_VIDEO_SHELF */
+#ifdef HAVE_VIDEO_SHELF
+#include "screens/browse/video_shelf.h"    /* video_shelf_layout_editor */
+#endif
 #include "screens/browse/browser_db.h"     /* browser_db_layout_editor */
 #include "playlist/mood_screen.h"          /* moods_layout_editor */
 
@@ -627,13 +631,19 @@ MENUITEM_SETTING(db_authorart, &global_settings.db_authorart, NULL);
 MENUITEM_SETTING(db_author_cover, &global_settings.db_author_cover, NULL);
 MENUITEM_SETTING(db_ebookart, &global_settings.db_ebookart, NULL);
 MENUITEM_SETTING(db_ebookauthorart, &global_settings.db_ebookauthorart, NULL);
+#ifdef HAVE_VIDEO_SHELF
+MENUITEM_SETTING(db_videoart, &global_settings.db_videoart, NULL);
+#define VIDEO_ART_ROWS_ITEM &db_videoart,
+#else
+#define VIDEO_ART_ROWS_ITEM
+#endif
 MENUITEM_SETTING(db_podcastart, &global_settings.db_podcastart, NULL);
 
 /* One list under two names: Appearance > Interface Elements > Art Rows, and
  * Appearance inside Library > Music. */
 #define ART_ROWS_ITEMS &db_albumart, &db_artistart, &db_artist_cover, \
                        &db_featuredart, &db_bookart, &db_authorart, &db_author_cover, \
-                       &db_ebookart, &db_ebookauthorart, \
+                       &db_ebookart, &db_ebookauthorart, VIDEO_ART_ROWS_ITEM \
                        &db_podcastart
 MAKE_MENU(art_rows_menu, ID2P(LANG_ART_ROWS), NULL, Icon_NOICON,
             ART_ROWS_ITEMS);
@@ -732,6 +742,14 @@ MENUITEM_FUNCTION(playlists_layout_item, MENU_FUNC_CHECK_RETVAL,
 MENUITEM_FUNCTION(books_layout_item, MENU_FUNC_CHECK_RETVAL,
                   ID2P(LANG_EBOOKS), ebook_shelf_layout_editor, NULL,
                   Icon_NOICON);
+#ifdef HAVE_VIDEO_SHELF
+MENUITEM_FUNCTION(videos_layout_item, MENU_FUNC_CHECK_RETVAL,
+                  ID2P(LANG_VIDEOS), video_shelf_layout_editor, NULL,
+                  Icon_NOICON);
+#define VIDEOS_LAYOUT_ITEM &videos_layout_item,
+#else
+#define VIDEOS_LAYOUT_ITEM
+#endif
 MENUITEM_FUNCTION_W_PARAM(audiobooks_layout_item, MENU_FUNC_CHECK_RETVAL,
                           ID2P(LANG_AUDIOBOOKS), browser_db_layout_editor,
                           (void *)1, NULL, Icon_NOICON);
@@ -757,6 +775,7 @@ MAKE_MENU(edit_menus_menu, ID2P(LANG_EDIT_MENUS), NULL, Icon_NOICON,
             &moods_layout_item,
             &journeys_layout_item,
             &books_layout_item,
+            VIDEOS_LAYOUT_ITEM
             &system_layout_item,
             &context_menus_menu);
 

@@ -87,6 +87,10 @@
 #ifdef HAVE_LCD_COLOUR_MODE
 #include "lcd-colour.h"
 #include "system/screen_colour.h"
+#include "files/videos.h"             /* HAVE_VIDEO_SHELF */
+#ifdef HAVE_VIDEO_SHELF
+#include "screens/browse/video_shelf.h"     /* videos layout */
+#endif
 #endif
 #ifdef HAVE_BLUETOOTH
 #include "bluetooth/bt.h"           /* bt_power_setting_changed */
@@ -2526,6 +2530,11 @@ const struct settings_list settings[] = {
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_tasks, LANG_DEBUG_LOG_TASKS, false,
                   "debug log tasks", debug_log_callback),
+#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
+                  debug_log_video, LANG_DEBUG_LOG_VIDEO, false,
+                  "debug log video", debug_log_callback),
+#endif
     STRINGCHOICE_SETTING(0, debug_log_expiry, LANG_DEBUG_LOG_EXPIRY, 2,
                          "debug log expiry",
                          "1 hour,6 hours,24 hours,7 days,never", NULL, 5,
@@ -2861,6 +2870,10 @@ const struct settings_list settings[] = {
     OFFON_SETTING(F_THEMESETTING|F_THEMERESET, db_ebookauthorart,
                   LANG_DB_EBOOK_AUTHOR_ART, false, "database book author art",
                   NULL),
+#ifdef HAVE_VIDEO_SHELF
+    OFFON_SETTING(F_THEMESETTING|F_THEMERESET, db_videoart,
+                  LANG_DB_VIDEO_ART, true, "database video art", NULL),
+#endif
     OFFON_SETTING(F_THEMESETTING|F_THEMERESET, db_podcastart,
                   LANG_DB_PODCAST_ART, true, "database podcast art", NULL),
     /* Auto, saved as "on": kept apart whenever the library holds any */
@@ -3038,6 +3051,9 @@ const struct settings_list settings[] = {
                    var##_is_changed, var##_set_default)
     LAYOUT_SETTING(playlists_layout, "playlists layout"),
     LAYOUT_SETTING(books_layout, "books layout"),
+#ifdef HAVE_VIDEO_SHELF
+    LAYOUT_SETTING(videos_layout, "videos layout"),
+#endif
     LAYOUT_SETTING(music_layout, "music menu layout"),
     LAYOUT_SETTING(audiobooks_layout, "audiobooks layout"),
     LAYOUT_SETTING(podcasts_layout, "podcasts layout"),

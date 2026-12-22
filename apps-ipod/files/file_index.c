@@ -11,8 +11,10 @@
  * extension (filetype_get_attr()), so having found a file it is as cheap to
  * ask every question as one; walking again would repeat the only expensive
  * part. The same walk keeps the book index (book_index.c) current, handing
- * it each book with the size and time its directory entry already gave, and
- * the table of where the bios and liner notes are (notes_files.c).
+ * it each book with the size and time its directory entry already gave,
+ * the table of where the bios and liner notes are (notes_files.c), and on
+ * a player with video the video index (video_index.c), handed each video
+ * and each audio file, since an .mp4 may hold a picture.
  *
  * The walk passes over every folder whose name starts with a dot, but for
  * one: /.rockbox/games, where the release puts its own carts, is walked for
@@ -57,6 +59,10 @@
 #include "files/filetypes.h"
 #include "files/path_list.h"
 #include "files/book_index.h"
+#include "files/videos.h"
+#ifdef HAVE_VIDEO_SHELF
+#include "files/video_index.h"
+#endif
 #include "metadata/art_cache.h"     /* new covers want a pass */
 #include "viewers/notes_viewer/notes_files.h"   /* where the notes are */
 #include "settings/settings.h"
@@ -310,6 +316,12 @@ static void fi_walk(int depth)
                 case FILE_ATTR_GAME:
                     fi_record(&fi_games, info.mtime);
                     break;
+#ifdef HAVE_VIDEO_SHELF
+                case FILE_ATTR_VIDEO:
+                case FILE_ATTR_AUDIO:   /* an .mp4 may hold a picture */
+                    video_index_found(fi_path, info.size, info.mtime);
+                    break;
+#endif
             }
         }
 
@@ -348,6 +360,9 @@ static void fi_run_scan(void)
     debug_log(DEBUG_LOG_TASKS, "%s: walk started", file_index_task.name);
     started = current_tick;
     book_index_begin();
+#ifdef HAVE_VIDEO_SHELF
+    video_index_begin();
+#endif
     notes_where_begin();
     strcpy(fi_path, "/");
     fi_games_only = false;
@@ -367,6 +382,14 @@ static void fi_run_scan(void)
                   file_index_task.name);
         bg_task_update(&art_cache_task);
     }
+#ifdef HAVE_VIDEO_SHELF
+    if (video_index_end(completed))
+    {
+        debug_log(DEBUG_LOG_TASKS, "%s: video index changed",
+                  file_index_task.name);
+        bg_task_update(&art_cache_task);
+    }
+#endif
     debug_log(DEBUG_LOG_TASKS, "%s: walk %s after %ld s",
               file_index_task.name, completed ? "done" : "interrupted",
               (long)(current_tick - started) / HZ);
@@ -416,7 +439,11 @@ struct bg_task file_index_task =
 {
     .name    = "file index",
     .rank    = BG_RANK_FILES,
+#ifdef HAVE_VIDEO_SHELF
+    .work_bytes = BOOK_INDEX_WORK_BYTES + VIDEO_INDEX_WORK_BYTES,
+#else
     .work_bytes = BOOK_INDEX_WORK_BYTES,
+#endif
     .request = fi_request,
     .tick    = fi_tick,
 };
@@ -435,4 +462,9 @@ void file_index_init(void)
     if ((!file_exists(FILE_INDEX_DOCS) && !file_exists(FILE_INDEX_IMAGES))
         || !file_exists(FILE_INDEX_GAMES) || book_index_stale() || !notes)
         fi_wants_scan = true;
+#ifdef HAVE_VIDEO_SHELF
+    /* a walk from before videos were indexed, or by an older version */
+    if (!file_exists(LIB_VIDEO_INDEX_FILE) || video_index_stale())
+        fi_wants_scan = true;
+#endif
 }

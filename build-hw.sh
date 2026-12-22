@@ -40,4 +40,5 @@ sh ../tools/check-zip-langs.sh rockbox.zip
 ../bundle-speech.sh
 ../bundle-font.sh
 ../bundle-games.sh
+../bundle-video.sh
 ../bundle-tools.sh

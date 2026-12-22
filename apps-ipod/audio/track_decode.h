@@ -103,6 +103,10 @@ int track_decode_run(const char *path,
 /* True while a run holds the codec slot. Playback must not start then. */
 bool track_decode_busy(void);
 
+/* The video player borrows the slot the same way: with playback stopped
+ * and its codec unloaded, it holds the slot until it has closed its own. */
+void track_decode_hold_slot(bool hold);
+
 /* After a run that never returned -- a desktop tool jumping out of a fault in
  * the codec: close its file and give the slot back. The codec stays loaded;
  * the next run's load replaces it. */

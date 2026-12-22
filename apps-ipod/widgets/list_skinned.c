@@ -288,6 +288,13 @@ int skinlist_get_item_position(int offset, bool wrap)
     data = current_list->data;
     if (kind(item, data) != LIST_ROW_TRACK || current_list->unnumbered)
         return -1;
+    if (current_list->callback_get_item_number)
+    {
+        int own = current_list->callback_get_item_number(item, data);
+
+        if (own > 0)
+            return own;
+    }
     if (current_list->count_down)
         return current_list->nb_items - item;
     if (current_list->callback_get_item_disc)

@@ -1,0 +1,743 @@
+diff --git a/bcmfw/h264/h264.c b/bcmfw/h264/h264.c
+index 6f482ad..dee883f 100644
+--- a/bcmfw/h264/h264.c
++++ b/bcmfw/h264/h264.c
+@@ -132,6 +132,270 @@ const void *h264_frame_base(const struct h264_dec *d)
+     return d && d->nframes ? d->frames[0].y : NULL;
+ }
+ 
++void h264_set_work(struct h264_dec *d, int on, void *extra, size_t extra_size,
++                   void (*copy)(void *dst, const void *src, size_t n))
++{
++    if (!d)
++        return;
++    d->work_on = on && copy;
++    d->work_extra = extra;
++    d->work_extra_size = extra_size;
++    d->work_copy = copy;
++}
++
++/* The working picture after the context, whole, or its luma and V there
++ * and U in the extra region; each plane with the kernels' 64 bytes of
++ * slack.  None when neither fits. */
++static void work_layout(struct h264_dec *d, uint8_t *p, uint8_t *end,
++                        size_t fmbs)
++{
++    size_t ly = fmbs * 256, c = fmbs * 64, ring;
++    uint8_t *w = (uint8_t *)ALIGN((size_t)p, 32), *q = NULL;
++
++    if (w + ly + 2 * c + 64 <= end)
++    {
++        d->work_y = w;
++        d->work_u = w + ly;
++        d->work_v = w + ly + c;
++        q = w + ly + 2 * c + 64;
++    }
++    else if (w + ly + c + 64 <= end && d->work_extra &&
++             !((size_t)d->work_extra & 31) && c + 64 <= d->work_extra_size)
++    {
++        d->work_y = w;
++        d->work_v = w + ly;
++        d->work_u = d->work_extra;
++        q = w + ly + c + 64;
++    }
++    /* the reference window: chroma rings here, the luma ring apart */
++    d->rw_y = NULL;
++    d->rw_ref = NULL;
++    ring = (size_t)H264_RW_ROWS * d->cs + 64;      /* R chroma rows */
++    if (q && d->rw_on && d->rw_ysize >= h264_refwin_size(d->mb_w))
++    {
++        q = (uint8_t *)ALIGN((size_t)q, 32);
++        if (q + 2 * ring <= end)
++        {
++            d->rw_y = d->rw_ybuf;
++            d->rw_u = q;
++            d->rw_v = q + ring;
++        }
++    }
++}
++
++size_t h264_refwin_size(int mb_w)
++{
++    return (size_t)2 * H264_RW_ROWS * H264_PAD_MBW(mb_w) * 16 + 64;
++}
++
++void h264_set_refwin(struct h264_dec *d, int on, void *luma, size_t size,
++                     void (*start)(void *dst, const void *src, size_t n),
++                     int (*busy)(void))
++{
++    if (!d)
++        return;
++    d->rw_on = on && start && busy && luma && !((size_t)luma & 31);
++    d->rw_ybuf = luma;
++    d->rw_ysize = size;
++    d->rw_start = start;
++    d->rw_busy = busy;
++}
++
++/* The copies: the next one started when the last has ended */
++static void rw_pump(struct h264_dec *d)
++{
++    if (d->rw_active)
++    {
++        if (d->rw_busy())
++            return;
++        if (d->rw_q[d->rw_qr % 12].co)
++            d->co_done = d->rw_q[d->rw_qr % 12].end;
++        else if (d->rw_q[d->rw_qr % 12].end)
++            d->rw_hi = d->rw_q[d->rw_qr % 12].end;
++        d->rw_qr++;
++        d->rw_active = 0;
++    }
++    if (d->rw_qr != d->rw_qw)
++    {
++        d->rw_start(d->rw_q[d->rw_qr % 12].dst, d->rw_q[d->rw_qr % 12].src,
++                    d->rw_q[d->rw_qr % 12].n);
++        d->rw_active = 1;
++    }
++}
++
++static void rw_put(struct h264_dec *d, uint8_t *dst, const uint8_t *src,
++                   uint32_t n, int end, int co)
++{
++    while (d->rw_qw - d->rw_qr >= 12)
++        rw_pump(d);
++    d->rw_q[d->rw_qw % 12].dst = dst;
++    d->rw_q[d->rw_qw % 12].src = src;
++    d->rw_q[d->rw_qw % 12].n = n;
++    d->rw_q[d->rw_qw % 12].end = end;
++    d->rw_q[d->rw_qw % 12].co = co;
++    d->rw_qw++;
++    rw_pump(d);
++}
++
++/* Every copy ended and the window forgotten (a new reference next) */
++void h264_refwin_drain(struct h264_dec *d)
++{
++    while (d->rw_active || d->rw_qr != d->rw_qw)
++        rw_pump(d);
++    d->rw_ref = NULL;
++}
++
++/* Luma rows [k, k + 16) of the reference into their slots, twice, with
++ * chroma rows [k / 2, k / 2 + 8) */
++static void rw_chunk(struct h264_dec *d, int k)
++{
++    const struct h264_frame *f = d->rw_ref;
++    int R = H264_RW_ROWS, a = k % R, c = (k / 2) % (R / 2);
++    int LS = d->ls, CS = d->cs;
++
++    rw_put(d, d->rw_y + a * LS, f->y + k * LS, 16 * LS, 0, 0);
++    rw_put(d, d->rw_y + (a + R) * LS, f->y + k * LS, 16 * LS, 0, 0);
++    rw_put(d, d->rw_u + c * CS, f->u + (k / 2) * CS, 8 * CS, 0, 0);
++    rw_put(d, d->rw_u + (c + R / 2) * CS, f->u + (k / 2) * CS, 8 * CS, 0, 0);
++    rw_put(d, d->rw_v + c * CS, f->v + (k / 2) * CS, 8 * CS, 0, 0);
++    rw_put(d, d->rw_v + (c + R / 2) * CS, f->v + (k / 2) * CS, 8 * CS, k + 16, 0);
++}
++
++/* The last picture's bands into its frame, up to row upto: queued ahead
++ * of the window's copies, which read the same rows back */
++static void co_queue(struct h264_dec *d, int upto)
++{
++    struct h264_frame *f = d->co_frame;
++    int LS = d->ls, CS = d->cs;
++
++    if (!f)
++        return;
++    if (upto > d->co_h)
++        upto = d->co_h;
++    while (d->co_next < upto)
++    {
++        int k = d->co_next;
++
++        rw_put(d, f->y + k * LS, d->work_y + k * LS, 16 * LS, 0, 0);
++        rw_put(d, f->u + (k / 2) * CS, d->work_u + (k / 2) * CS, 8 * CS, 0, 0);
++        rw_put(d, f->v + (k / 2) * CS, d->work_v + (k / 2) * CS, 8 * CS,
++               k + 16, 1);
++        d->co_next += 16;
++    }
++}
++
++/* The whole copy-out in its frame (before anything reads the frame
++ * outside the window, and before the working picture is reused whole) */
++void h264_copyout_finish(struct h264_dec *d)
++{
++    if (!d->co_frame)
++        return;
++    co_queue(d, d->co_h);
++    while (d->rw_active || d->rw_qr != d->rw_qw)
++        rw_pump(d);
++    d->co_frame = NULL;
++}
++
++/* Before each macroblock: at a new row (or a slice's first), the rows
++ * this one reads in and the next row's asked for; otherwise the copies
++ * kept moving */
++void h264_refwin_mb(struct h264_dec *d, int addr, int first)
++{
++    int r = addr / d->mb_w, H = d->mb_h * 16, need, want;
++
++    if (!d->rw_y)
++        return;
++    if (!first && addr % d->mb_w)
++    {
++        rw_pump(d);
++        return;
++    }
++    if (d->co_frame)
++    {
++        /* the last picture's rows leave five bands ahead, and this row's
++         * are out before this picture writes them */
++        int done = r * 16 + 16 < H ? r * 16 + 16 : H;
++
++        co_queue(d, r * 16 + 80);
++        while (d->co_done < done)
++            rw_pump(d);
++    }
++    if (d->sh.type != 0 || !d->reflist[0])
++        return;
++    if (d->rw_ref != d->reflist[0] || r * 16 - 32 < d->rw_lo - 16 ||
++        r * 16 > d->rw_qhi)
++    {
++        /* a new reference, or a slice that jumped: start the window here */
++        h264_refwin_drain(d);
++        d->rw_ref = d->reflist[0];
++        d->rw_lo = d->rw_hi = d->rw_qhi = r * 16 - 32 > 0 ? r * 16 - 32 : 0;
++    }
++    need = r * 16 + 48 < H ? r * 16 + 48 : H;
++    want = r * 16 + 64 < H ? r * 16 + 64 : H;
++    while (d->rw_qhi < want)
++    {
++        /* the chunk overwrites the slots of the rows R before it */
++        if (d->rw_qhi + 16 - H264_RW_ROWS > d->rw_lo)
++            d->rw_lo = d->rw_qhi + 16 - H264_RW_ROWS;
++        rw_chunk(d, d->rw_qhi);
++        d->rw_qhi += 16;
++    }
++    while (d->rw_hi < need)
++        rw_pump(d);
++    {
++        /* row t in [lo, lo + R) sits at slot t - base, below 2R */
++        int base = d->rw_lo - d->rw_lo % H264_RW_ROWS;
++
++        d->rw_yorg = (uintptr_t)d->rw_y - (uintptr_t)base * d->ls;
++        d->rw_uorg = (uintptr_t)d->rw_u - (uintptr_t)(base / 2) * d->cs;
++        d->rw_vorg = (uintptr_t)d->rw_v - (uintptr_t)(base / 2) * d->cs;
++    }
++}
++
++/* Before a picture starts: the last one back to its frame, copied there
++ * only if it is a reference (nothing else ever reads it again) */
++void h264_work_return(struct h264_dec *d)
++{
++    struct h264_frame *f = d->lent;
++    size_t fmbs = (size_t)H264_PAD_MBW(d->mb_w) * d->mb_h;
++
++    h264_copyout_finish(d);
++    h264_refwin_drain(d);
++    if (!f)
++        return;
++    d->lent = NULL;
++    f->y = d->lent_y;
++    f->u = f->y + fmbs * 256;
++    f->v = f->y + fmbs * 320;
++    if (f->ref != REF_NONE && d->rw_y)
++    {
++        /* out in bands while the next picture decodes (h264_refwin_mb) */
++        d->co_frame = f;
++        d->co_next = d->co_done = 0;
++        d->co_h = d->mb_h * 16;
++    }
++    else if (f->ref != REF_NONE)
++    {
++        d->work_copy(f->y, d->work_y, fmbs * 256);
++        d->work_copy(f->u, d->work_u, fmbs * 64);
++        d->work_copy(f->v, d->work_v, fmbs * 64);
++    }
++}
++
++/* The picture starting is decoded in the working picture */
++void h264_work_lend(struct h264_dec *d)
++{
++    struct h264_frame *f = d->cur;
++
++    if (!d->work_y)
++        return;
++    d->lent = f;
++    d->lent_y = f->y;
++    f->y = d->work_y;
++    f->u = d->work_u;
++    f->v = d->work_v;
++}
++
+ void h264_frames_arena_first(struct h264_dec *d, int on)
+ {
+     if (d)
+@@ -144,7 +408,7 @@ int h264_layout(struct h264_dec *d, const struct h264_sps *sps)
+     size_t mbs = (size_t)sps->mb_w * sps->mb_h;
+     size_t fmbs = (size_t)H264_PAD_MBW(sps->mb_w) * sps->mb_h;  /* a frame's */
+     int nf = frames_for(sps->num_ref_frames);
+-    uint8_t *p, *end, *f0, *fend;
++    uint8_t *p, *end, *f0, *fend, *ctx_end;
+     int k;
+ 
+     if (d->layout_mb_w == sps->mb_w && d->layout_mb_h == sps->mb_h &&
+@@ -152,12 +416,15 @@ int h264_layout(struct h264_dec *d, const struct h264_sps *sps)
+         return 0;
+     d->layout_mb_w = d->layout_mb_h = d->layout_refs = 0;
+     d->nframes = 0;
++    d->work_y = NULL;
++    d->rw_y = NULL;
+     p = (uint8_t *)ALIGN((size_t)d + sizeof(*d), 16);
+     end = d->arena + d->arena_size;
+     d->mbi = (struct h264_mbinfo *)p;
+     p += ALIGN(mbs * sizeof(struct h264_mbinfo), 16);
+     d->mvs = (int16_t (*)[16][2])p;
+     p += ALIGN(mbs * 16 * 2 * sizeof(int16_t), 16);
++    ctx_end = p;
+     if (d->fbuf && !(d->arena_first &&
+                      ALIGN((size_t)p, 32) - (size_t)d->arena +
+                      h264_frames_size(sps->mb_w, sps->mb_h,
+@@ -196,6 +463,8 @@ int h264_layout(struct h264_dec *d, const struct h264_sps *sps)
+     d->mb_h = sps->mb_h;
+     d->ls = H264_PAD_MBW(sps->mb_w) * 16;
+     d->cs = d->ls / 2;
++    if (d->work_on && f0 == d->fbuf)
++        work_layout(d, ctx_end, end, fmbs);
+     for (k = 0; k < 24; k++)
+         d->blk_off[k] = k < 16 ? (k >> 2) * 4 * d->ls + (k & 3) * 4
+                                : ((k >> 1) & 1) * 4 * d->cs + (k & 1) * 4;
+diff --git a/bcmfw/h264/h264.h b/bcmfw/h264/h264.h
+index c0d5a24..ee7fee2 100644
+--- a/bcmfw/h264/h264.h
++++ b/bcmfw/h264/h264.h
+@@ -102,6 +102,29 @@ int h264_set_frames(struct h264_dec *d, void *frames, size_t size);
+  * stream fits there (bcmfw: internal SRAM), in the h264_set_frames()
+  * region only when it doesn't.  Off (the default): the region always. */
+ void h264_frames_arena_first(struct h264_dec *d, int on);
++/* A working picture in fast memory, for when the frames are apart
++ * (bcmfw: SDRAM): each picture is decoded, filtered and shown from it,
++ * then copied to its own frame by copy before the next picture starts, so
++ * only the references are read from the frames.  extra and extra_size: a
++ * region for one chroma plane when the arena holds only the rest (NULL,
++ * 0: none).  Off by default; set before the first picture. */
++void h264_set_work(struct h264_dec *d, int on, void *extra, size_t extra_size,
++                   void (*copy)(void *dst, const void *src, size_t n));
++/* A window of the first reference's rows in fast memory, for when the
++ * frames are apart: rows ahead of the macroblock row being decoded are
++ * copied in by start (asynchronous; busy says whether the last copy is
++ * still running), and motion vectors that land inside the window read
++ * it instead of the frame.  luma: the luma ring's region
++ * (h264_refwin_size()); the chroma rings go in the arena after the
++ * working picture.  Needs h264_set_work.  Off by default. */
++#define H264_RW_ROWS    96      /* luma ring rows: 32 above the row being
++                                   decoded, 32 below it, 16 in flight */
++size_t h264_refwin_size(int mb_w);
++void h264_set_refwin(struct h264_dec *d, int on, void *luma, size_t size,
++                     void (*start)(void *dst, const void *src, size_t n),
++                     int (*busy)(void));
++/* Every window copy ended (before the window's memory is reused) */
++void h264_refwin_drain(struct h264_dec *d);
+ /* Where the frames went: frame 0's luma plane, NULL before a layout */
+ const void *h264_frame_base(const struct h264_dec *d);
+ 
+diff --git a/bcmfw/h264/h264_int.h b/bcmfw/h264/h264_int.h
+index e5672ed..40bb601 100644
+--- a/bcmfw/h264/h264_int.h
++++ b/bcmfw/h264/h264_int.h
+@@ -409,6 +409,12 @@ struct h264_mb {
+  * multiple of 16 */
+ #define H264_PAD_MBW(mb_w) (((mb_w) + 1) & ~1)
+ 
++struct h264_dec;
++void h264_work_return(struct h264_dec *d);
++void h264_work_lend(struct h264_dec *d);
++void h264_refwin_mb(struct h264_dec *d, int addr, int first);
++void h264_copyout_finish(struct h264_dec *d);
++
+ struct h264_dec {
+     uint8_t *arena;
+     size_t arena_size;
+@@ -416,6 +422,36 @@ struct h264_dec {
+     size_t fbuf_size;            /* (h264_set_frames), or NULL / 0 */
+     int arena_first;             /* frames in the arena when they fit
+                                     there, fbuf only when not */
++    int work_on;                 /* h264_set_work */
++    uint8_t *work_extra;
++    size_t work_extra_size;
++    void (*work_copy)(void *dst, const void *src, size_t n);
++    uint8_t *work_y, *work_u, *work_v;  /* the working picture, or NULL */
++    struct h264_frame *lent;     /* the frame whose picture is in it */
++    uint8_t *lent_y;             /* that frame's own luma plane */
++    /* the reference window (h264_set_refwin): rings of H264_RW_ROWS luma
++     * rows (half as many chroma rows), each row at its slot and again R
++     * rows on, so any span of up to R rows is contiguous */
++    int rw_on;
++    uint8_t *rw_ybuf;
++    size_t rw_ysize;
++    void (*rw_start)(void *dst, const void *src, size_t n);
++    int (*rw_busy)(void);
++    uint8_t *rw_y, *rw_u, *rw_v;        /* the rings, or NULL */
++    const struct h264_frame *rw_ref;    /* whose rows they hold */
++    int rw_lo, rw_hi;            /* luma rows [lo, hi) readable */
++    uintptr_t rw_yorg, rw_uorg, rw_vorg;   /* where row 0 would sit: row t
++                                    of [lo, hi) is at org + t * stride */
++    int rw_qhi;                  /* luma rows asked for up to */
++    struct { uint8_t *dst; const uint8_t *src; uint32_t n; int end, co; }
++        rw_q[12];                /* copies waiting, end: rows done after
++                                    (co: the copy-out's, else the window's) */
++    /* the last picture's copy-out, in bands during this one: rows
++     * [0, co_next) asked for, [0, co_done) in its frame */
++    struct h264_frame *co_frame; /* NULL: none pending */
++    int co_next, co_done, co_h;
++    int rw_qr, rw_qw;            /* free-running read and write counts */
++    int rw_active;               /* rw_q[rw_qr] is running */
+     struct h264_sps sps[H264_MAX_SPS];
+     struct h264_pps pps[H264_MAX_PPS];
+     const struct h264_sps *active_sps;
+diff --git a/bcmfw/h264/inter.c b/bcmfw/h264/inter.c
+index f6f6508..1a3a629 100644
+--- a/bcmfw/h264/inter.c
++++ b/bcmfw/h264/inter.c
+@@ -67,18 +67,31 @@ void h264_inter_pred(struct h264_dec *d, const struct h264_frame *ref,
+     int w = bw * 4, h = bh * 4, cw = w / 2, ch = h / 2;
+     int px = m->x * 16 + bx * 4, py = m->y * 16 + by * 4;
+     int x = px + (mv[0] >> 2), y = py + (mv[1] >> 2);
+-    int fx = mv[0] & 3, fy = mv[1] & 3, p, mx, my;
++    int fx = mv[0] & 3, fy = mv[1] & 3, p, mx, my, win;
+     uint8_t *dst = d->cur->y + py * LS + px;
+ 
+     /* luma: the 6-tap needs x-2 .. x+w+2 when fx != 0 and y-2 .. y+h+2
+      * when fy != 0; whole-sample directions need no margin */
+     mx = fx ? 2 : 0;
+     my = fy ? 2 : 0;
++    win = d->rw_y && ref == d->rw_ref;
+     if (x - mx >= 0 && y - my >= 0 && x + w + mx + (mx >> 1) <= W &&
+         y + h + my + (my >> 1) <= H)
+-        h264_mc_luma(dst, LS, ref->y + y * LS + x, LS, w, h, fx, fy);
++    {
++        const uint8_t *src = ref->y + y * LS + x;
++
++        /* inside the window: from the ring, rows counted from the first
++         * row the filter reads, so the span never wraps */
++        if (win && y - my >= d->rw_lo && y + h + my + (my >> 1) <= d->rw_hi)
++            src = (const uint8_t *)(d->rw_yorg + (uintptr_t)(y * LS + x));
++        else if (ref == d->co_frame)
++            h264_copyout_finish(d);         /* the frame read directly */
++        h264_mc_luma(dst, LS, src, LS, w, h, fx, fy);
++    }
+     else
+     {
++        if (ref == d->co_frame)
++            h264_copyout_finish(d);
+         /* only the samples the filter reads: the margins of a direction
+          * with a fractional phase (the kernels' other taps are unused) */
+         edge_copy(tmp + (2 - my) * EDGE_LS + 2 - mx, EDGE_LS, ref->y, LS, W, H,
+@@ -99,9 +112,20 @@ void h264_inter_pred(struct h264_dec *d, const struct h264_frame *ref,
+         uint8_t *cd = (p ? d->cur->v : d->cur->u) + py * CS + px;
+         if (x >= 0 && y >= 0 && x + cw + (fx != 0) <= CW &&
+             y + ch + (fy != 0) <= CH)
+-            h264_mc_chroma(cd, CS, plane + y * CS + x, CS, cw, ch, fx, fy);
++        {
++            const uint8_t *src = plane + y * CS + x;
++
++            if (win && 2 * y >= d->rw_lo && 2 * (y + ch + (fy != 0)) <= d->rw_hi)
++                src = (const uint8_t *)((p ? d->rw_vorg : d->rw_uorg) +
++                                        (uintptr_t)(y * CS + x));
++            else if (ref == d->co_frame)
++                h264_copyout_finish(d);
++            h264_mc_chroma(cd, CS, src, CS, cw, ch, fx, fy);
++        }
+         else
+         {
++            if (ref == d->co_frame)
++                h264_copyout_finish(d);
+             edge_copy(tmp, EDGE_CS, plane, CS, CW, CH, x, y, cw + (fx != 0),
+                       ch + (fy != 0));
+             h264_mc_chroma(cd, CS, tmp, EDGE_CS, cw, ch, fx, fy);
+diff --git a/bcmfw/h264/mb.c b/bcmfw/h264/mb.c
+index bcd56a2..6fe7ef1 100644
+--- a/bcmfw/h264/mb.c
++++ b/bcmfw/h264/mb.c
+@@ -765,10 +765,14 @@ int h264_decode_slice_data(struct h264_dec *d, struct h264_bits *b)
+     struct h264_mb *m = &d->mb;
+     int addr = d->sh.first_mb, qp = d->sh.qp, skip_run = -1, r;
+ 
++    int first = 1;
++
+     for (;;)
+     {
+         if (addr >= d->mbs || d->mbi[addr].slice != 0xffff)
+             return H264_ERR(4, H264_E_BITSTREAM);
++        h264_refwin_mb(d, addr, first);
++        first = 0;
+         if (d->sh.type == 0)
+         {
+             if (skip_run < 0)
+diff --git a/bcmfw/h264/slice.c b/bcmfw/h264/slice.c
+index 5b7093f..58137c5 100644
+--- a/bcmfw/h264/slice.c
++++ b/bcmfw/h264/slice.c
+@@ -256,8 +256,12 @@ static H264_NOINLINE int start_picture(struct h264_dec *d)
+     const struct h264_sps *sps = &d->sps[pps->sps_id];
+     int k, r;
+ 
++    h264_work_return(d);
+     if (d->sh.idr)
+     {
++        /* every reference goes: the last picture need not go out */
++        h264_refwin_drain(d);
++        d->co_frame = NULL;
+         r = h264_layout(d, sps);
+         if (r)
+             return r;
+@@ -286,6 +290,7 @@ static H264_NOINLINE int start_picture(struct h264_dec *d)
+         }
+     if (!d->cur)
+         return H264_ERR(3, H264_E_STATE);             /* DPB full: bad marking */
++    h264_work_lend(d);
+     d->cur->frame_num = d->sh.frame_num;
+     d->cur->ref = REF_NONE;
+     for (k = 0; k < d->mbs; k++)
+@@ -443,6 +448,9 @@ int h264_finish_picture(struct h264_dec *d)
+     if (!d->in_picture)
+         return H264_OK;
+     d->in_picture = 0;
++    /* rows no macroblock reached are concealed and every row filtered:
++     * the last picture must be out of the working picture first */
++    h264_copyout_finish(d);
+     if (d->mbs_done < d->mbs)
+         n = conceal(d);
+     h264_deblock_picture(d);
+diff --git a/bcmfw/hostproto.c b/bcmfw/hostproto.c
+index d440f9c..5c5e4d5 100644
+--- a/bcmfw/hostproto.c
++++ b/bcmfw/hostproto.c
+@@ -674,7 +674,7 @@ static void cmd_feed(uint32_t tag, const uint32_t *a, uint32_t n)
+ 
+ static void cmd_status(uint32_t tag, const uint32_t *a, uint32_t n)
+ {
+-    uint32_t r[16];
++    uint32_t r[18];
+ 
+     r[0] = state;
+     r[1] = session;
+@@ -697,7 +697,9 @@ static void cmd_status(uint32_t tag, const uint32_t *a, uint32_t n)
+         r[13] = v->work_us;             /* minor 1, words 13-15 (p14-player) */
+         r[14] = v->work_max_us;
+         r[15] = v->mhz;
+-        reply(HP_OP_STATUS, tag, HP_OK, r, 16);
++        r[16] = REG(TIMER_CLO);         /* the chip's clock now, and when */
++        r[17] = v->shown_clo;           /* the picture at r[11] went up */
++        reply(HP_OP_STATUS, tag, HP_OK, r, 18);
+         return;
+     }
+ #endif
+diff --git a/bcmfw/hostproto.h b/bcmfw/hostproto.h
+index 002ddf8..d57ca54 100644
+--- a/bcmfw/hostproto.h
++++ b/bcmfw/hostproto.h
+@@ -765,6 +765,15 @@
+ #define HP_OPEN_DUMP         0x40000 /* H.264, diagnostic (dev18): the
+                                        first picture's planes copied to
+                                        SDRAM (video.h VIDEO_DUMP_PIC) */
++#define HP_OPEN_SRAM_WORK    0x100000 /* H.264: a picture whose frames are
++                                       in SDRAM is decoded in SRAM and
++                                       copied out by DMA (h264_set_work) */
++#define HP_OPEN_REFWIN       0x200000 /* H.264, with HP_OPEN_SRAM_WORK: the
++                                       reference's rows around the row
++                                       being decoded in SRAM
++                                       (h264_set_refwin) */
++#define HP_OPEN_STAGE        0x400000 /* H.264: each packet copied from the
++                                       FIFO into SRAM before decoding */
+ #define HP_OPEN_SELFTEST     0x20000 /* H.264, diagnostic (dev14): the
+                                        vector kernels against their C
+                                        versions at OPEN (video.h VIDEO_ST_*,
+@@ -779,6 +788,9 @@
+ #define HP_FEED_ACK          0x8    /* reply even on success */
+ #define HP_FEED_HIDE         0x10   /* decode, don't show (a seek's
+                                        catch-up from its key) */
++#define HP_FEED_DROP         0x20   /* neither decode nor show: a dropped
++                                       GOP's tail, passed over in its
++                                       place so the FIFO stays in order */
+ 
+ /* ---- Where the rings live (memory map: hostproto.md) ------------------- */
+ #define HP_CMD_RING          0xD0000
+diff --git a/bcmfw/video/video.c b/bcmfw/video/video.c
+index 83ce37b..3cd7aa2 100644
+--- a/bcmfw/video/video.c
++++ b/bcmfw/video/video.c
+@@ -65,6 +65,73 @@ static uint32_t mode;
+ static uint32_t pic_pts_lo, pic_pts_hi;     /* PTS of the picture in progress */
+ static int pic_open;
+ static uint32_t pic_flags;               /* its packet's FEED flags */
++static int stage_on;                    /* HP_OPEN_STAGE */
++
++/* The working picture's copy to SDRAM: channel 7 sub-channel 1 with
++ * Apple's dma_memcpy words (PW8, passed on silicon), 16 KB a block as
++ * PW8 proved it; the core's copy if a block never ends */
++#define WORK_DMA        (0x10000800 + 7 * 0x80)
++#define WORK_DMA_BLOCK  16384
++#define WORK_DMA_POLLS  0x40000
++static uint32_t work_cb[8] __attribute__((aligned(32)));
++static uint32_t work_dma_fails;
++
++/* The reference window's copies, on the same channel between pictures'
++ * copies (the decoder drains it first) */
++static uint32_t rw_cb[8] __attribute__((aligned(32)));
++
++static void rw_start(void *dst, const void *src, size_t n)
++{
++    rw_cb[0] = 0;
++    rw_cb[1] = (uint32_t)src;
++    rw_cb[2] = (uint32_t)dst;
++    rw_cb[3] = n / 32;
++    rw_cb[4] = 0x01025151;
++    rw_cb[5] = rw_cb[6] = rw_cb[7] = 0;
++    REG(WORK_DMA) = 0x0000E802;
++    REG(WORK_DMA + 0x04) = 0xFFFFFFFF;
++    REG(WORK_DMA + 0x58) = (uint32_t)rw_cb;
++}
++
++static int rw_busy(void)
++{
++    return !(REG(WORK_DMA + 0x04) & 0x4000);
++}
++
++static void work_copy(void *dst, const void *src, size_t n)
++{
++    const uint8_t *s = src;
++    uint8_t *d = dst;
++
++    while (n)
++    {
++        uint32_t k = n > WORK_DMA_BLOCK ? WORK_DMA_BLOCK : n, i;
++
++        work_cb[0] = 0;
++        work_cb[1] = (uint32_t)s;
++        work_cb[2] = (uint32_t)d;
++        work_cb[3] = k / 32;
++        work_cb[4] = 0x01025151;
++        work_cb[5] = work_cb[6] = work_cb[7] = 0;
++        REG(WORK_DMA) = 0x0000E802;
++        REG(WORK_DMA + 0x04) = 0xFFFFFFFF;
++        REG(WORK_DMA + 0x58) = (uint32_t)work_cb;
++        for (i = 0; i != WORK_DMA_POLLS; i++)
++            if (REG(WORK_DMA + 0x04) & 0x4000)
++                break;
++        REG(WORK_DMA + 0x04) = 0xFFFFFFFF;
++        REG(WORK_DMA) = 0;
++        if (i == WORK_DMA_POLLS)
++        {
++            work_dma_fails++;
++            memcpy(d, s, n);
++            return;
++        }
++        s += k;
++        d += k;
++        n -= k;
++    }
++}
+ static uint32_t ovl_x, ovl_y, ovl_w, ovl_h;     /* HP_OP_OVERLAY; ovl_w 0: none */
+ /* the band's slide (HP_OVL_SLIDE_*): ovl_shift rows lowered, so panel rows
+  * ovl_y + ovl_shift on show the rectangle's top ovl_h - ovl_shift rows;
+@@ -371,6 +438,14 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+      * when they don't, or always for a diagnostic OPEN */
+     dec = h264_open((void *)VIDEO_ARENA, VIDEO_ARENA_SIZE);
+     h264_frames_arena_first(dec, !(flags & HP_OPEN_SDRAM_DPB));
++    /* the region above the RGB picture is free in video mode once the
++     * parked AAC tables are in SDRAM (aac_image_place, above) */
++    h264_set_work(dec, !!(flags & HP_OPEN_SRAM_WORK),
++                  (void *)VIDEO_WORK_EXTRA, VIDEO_WORK_EXTRA_SIZE, work_copy);
++    /* the luma ring in the host's frame above the OSD's rows, which
++     * nothing reads while a session owns the display */
++    h264_set_refwin(dec, !!(flags & HP_OPEN_REFWIN), (void *)VIDEO_REFWIN_Y,
++                    VIDEO_REFWIN_Y_SIZE, rw_start, rw_busy);
+     if (!dec || h264_set_frames(dec, (void *)(VIDEO_SDRAM + VIDEO_DPB_OFF),
+                                 VIDEO_DPB_SIZE))
+     {
+@@ -383,6 +458,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+     memset(&st, 0, sizeof(st));
+     q_rd = q_wr = 0;
+     mode = m;
++    stage_on = !!(flags & HP_OPEN_STAGE);
+     /* the kernels: vectors, or scalar C per family (dev14's A/B) */
+     h264_vpu_off = (flags & HP_OPEN_C_MASK & ~HP_OPEN_C_DISP)
+                  >> HP_OPEN_C_SHIFT;
+@@ -439,6 +515,8 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+ void video_close(void)
+ {
+     lcd_blit_wait();
++    if (dec)
++        h264_refwin_drain(dec);
+     dec = 0;
+     q_rd = q_wr = 0;
+     video_clock(0);
+@@ -809,6 +887,7 @@ static void present(void)
+     picture_blit(fb);
+     guard_check(VIDEO_GC_BLIT);
+     st.shown++;
++    st.shown_clo = REG(TIMER_CLO);
+     PROG(VIDEO_PH_SHOWN, st.shown);
+     st.pts_lo = pic_pts_lo;
+     st.pts_hi = pic_pts_hi;
+@@ -869,7 +948,24 @@ static void decode_packet(const struct packet *p)
+     uint8_t *buf = (uint8_t *)(VIDEO_SDRAM + VIDEO_FIFO_OFF) + p->off;
+     int len = p->len, pos = 0, nal, nal_len, next, r;
+ 
+-    if (p->off + p->len > VIDEO_FIFO_SIZE)
++    if (stage_on && p->len <= VIDEO_STAGE_SIZE)
++    {
++        /* into SRAM first: the bit reader and the escape removal touch
++         * every byte, several times over, and SDRAM is uncached.  Whole
++         * 32-byte units (packets start 64-byte aligned in the FIFO) */
++        uint32_t first = p->off + p->len > VIDEO_FIFO_SIZE ?
++                         VIDEO_FIFO_SIZE - p->off : (uint32_t)p->len;
++        uint8_t *stage = (uint8_t *)VIDEO_STAGE;
++
++        h264_refwin_drain(dec);         /* channel 7 is the window's too */
++        work_copy(stage, buf, (first + 31) & ~31u);
++        if (first < (uint32_t)p->len)
++            work_copy(stage + first,
++                          (uint8_t *)(VIDEO_SDRAM + VIDEO_FIFO_OFF),
++                          (p->len - first + 31) & ~31u);
++        buf = stage;
++    }
++    else if (p->off + p->len > VIDEO_FIFO_SIZE)
+     {
+         /* the packet wraps the FIFO's end: decode a linear copy */
+         uint32_t first = VIDEO_FIFO_SIZE - p->off;
+@@ -947,7 +1043,7 @@ uint32_t video_work(void)
+     if (q_rd == q_wr)
+         return 0;
+     p = &queue[q_rd % VIDEO_QUEUE_DEPTH];
+-    if (dec && !st.fatal)
++    if (dec && !st.fatal && !(p->flags & HP_FEED_DROP))
+     {
+         /* the packet's whole cost on the chip, for STATUS (stage 6) */
+         uint32_t t0 = REG(TIMER_CLO);
+diff --git a/bcmfw/video/video.h b/bcmfw/video/video.h
+index a454496..8ff7b02 100644
+--- a/bcmfw/video/video.h
++++ b/bcmfw/video/video.h
+@@ -44,6 +44,12 @@
+  * + 5 x 113 KB); larger streams put their frames in SDRAM at VIDEO_DPB */
+ #define VIDEO_ARENA          BCMFW_VIDEO_ARENA
+ #define VIDEO_ARENA_SIZE     (0x0CC000 - VIDEO_ARENA)   /* to the stack */
++#define VIDEO_WORK_EXTRA     0x12B000   /* to SRAM's end: a working U plane */
++#define VIDEO_WORK_EXTRA_SIZE (0x140000 - VIDEO_WORK_EXTRA)
++#define VIDEO_REFWIN_Y       0x0E0000   /* the luma ring: the host frame's */
++#define VIDEO_REFWIN_Y_SIZE  0x20000    /* rows 0-204 (the OSD's below) */
++#define VIDEO_STAGE          0x0D4000   /* a packet staged from the FIFO */
++#define VIDEO_STAGE_SIZE     0x8000     /* (J_CLS_SCRATCH: jobs only) */
+ #define VIDEO_STRIP          0x0DC000   /* the scaler's strip (7,680 B) */
+ #define VIDEO_FB             0x105800   /* the RGB565 picture, 320 x 240,
+                                            rows 640 bytes apart */
+@@ -65,6 +71,7 @@ struct video_stats
+     uint32_t work_max_us;   /* the longest since OPEN */
+     uint32_t mhz;           /* the core clock now: 27-150 */
+     uint32_t hidden;        /* decoded under HP_FEED_HIDE, not shown */
++    uint32_t shown_clo;     /* TIMER_CLO as the last shown went up */
+ };
+ 
+ /* OPEN with HP_CODEC_H264: w x h from OPEN (the SPS decides), mode

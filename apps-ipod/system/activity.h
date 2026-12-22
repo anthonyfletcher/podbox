@@ -63,7 +63,8 @@ enum current_activity {
     ACTIVITY_LISTENPROGRESS,
     ACTIVITY_BOOKSHELF,
     ACTIVITY_MUSICQUIZ,         /* the C game, gone: kept for its number */
-    ACTIVITY_ARCADE
+    ACTIVITY_ARCADE,
+    ACTIVITY_VIDEOSHELF
 };
 
 /* custom string representation of activity */

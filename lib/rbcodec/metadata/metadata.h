@@ -347,6 +347,12 @@ struct mp3entry {
     /* The book's place in its series, as series_part.h says; 0 for none */
     int series_part;
 
+    /* An MP4's TV tags (tvsh, tvsn, tves) and media kind (stik: 6 music
+     * video, 9 movie, 10 TV show, 21 podcast); NULL or 0 where untagged */
+    char* tv_show;
+    unsigned short tv_season, tv_episode;
+    unsigned char stik;
+
     /* What the media type names, as media_kind.h says; 0 for neither */
     unsigned char media_kind;
     /* The genre media_kind_fold() writes, where it writes one */

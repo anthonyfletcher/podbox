@@ -1,0 +1,19 @@
+/***************************************************************************
+ * GNU General Public License (version 2+)
+ *
+ * What a video must be to play: one check for every player, so a file
+ * plays on all of them or on none.
+ ****************************************************************************/
+
+#ifndef _VIDEO_FORMAT_H_
+#define _VIDEO_FORMAT_H_
+
+#include <stdbool.h>
+#include "mp4_demux.h"
+
+/* Whether the video track plays on every player. When it does not, *why
+ * names the first limit it breaks, for the splash. */
+bool video_format_supported(const struct mp4v_demux_res *demux,
+                            const char **why);
+
+#endif /* _VIDEO_FORMAT_H_ */

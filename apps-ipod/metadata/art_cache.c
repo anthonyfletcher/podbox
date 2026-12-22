@@ -69,6 +69,13 @@
 #include "database/db_spoken.h"   /* which albums are books */
 #include "system/bg_task.h"         /* the caching pass runs as one */
 #include "files/book_index.h"       /* the books the pass visits */
+/* Videos' posters: on a player that plays them, and in the desktop tool,
+ * which caches a player's art */
+#include "files/videos.h"
+#if defined(HAVE_VIDEO_SHELF) || defined(DBTOOL)
+#define AA_VIDEOS
+#include "files/video_index.h"      /* the videos the pass visits */
+#endif
 #include "files/zip_member.h"       /* a deflated cover, inflated */
 #include "files/path_list.h"        /* the "found nothing" lists */
 #include "lcd.h"
@@ -3468,6 +3475,137 @@ static bool aa_book_visit(const struct book_entry *e, void *data)
     return !*c->aborted;
 }
 
+/* ---- videos ---- */
+
+#ifdef AA_VIDEOS
+/* Videos' folders in the book-folder table, apart from books': a folder
+ * holding one video is that video's own */
+#define AA_VIDEO_DIRS 0x7F4A7C15u
+
+static struct video_index_text aa_video_text;
+
+/* A poster.* in the folder that is the first 'dirlen' bytes of 'path',
+ * into aa_artpath */
+static bool aa_poster_in(const char *path, size_t dirlen)
+{
+    static const char * const exts[] = { ".jpg", ".jpeg", ".png", ".bmp",
+                                         ".gif", ".webp" };
+    unsigned i;
+
+    for (i = 0; i < ARRAYLEN(exts); i++)
+    {
+        if (dirlen + 8 + strlen(exts[i]) >= sizeof(aa_artpath))
+            return false;
+        memcpy(aa_artpath, path, dirlen);
+        strcpy(aa_artpath + dirlen, "/poster");
+        strcat(aa_artpath, exts[i]);
+        if (art_file_usable(aa_artpath))
+        {
+            aa_note("Poster: %s", aa_leaf(aa_artpath));
+            return true;
+        }
+    }
+    return false;
+}
+
+/* A folder's poster, cover or folder image; 'probe' is a file in it */
+static bool aa_folder_poster(const char *probe)
+{
+    const char *end = strrchr(probe, '/');
+
+    return end && (aa_poster_in(probe, end - probe) || aa_find_file(probe));
+}
+
+/* A show's poster: in the episode's folder, else in the one above it,
+ * where a show keeps its seasons */
+static bool aa_show_poster(const char *path)
+{
+    static char probe[MAX_PATH];
+    const char *end = strrchr(path, '/'), *up;
+
+    if (!end)
+        return false;
+    if (aa_folder_poster(path))
+        return true;
+    for (up = end; up > path && up[-1] != '/'; up--)
+        ;
+    if (up <= path + 1)
+        return false;
+    snprintf(probe, sizeof(probe), "%.*s/-", (int)(up - 1 - path), path);
+    return aa_folder_poster(probe);
+}
+
+/* One video of the index noted: its folder, for whether it is its own */
+static bool aa_video_note(const struct video_entry *e, void *data)
+{
+    (void)data;
+    aa_book_noted(e->path, AA_VIDEO_DIRS, aa_hash(e->path));
+    return true;
+}
+
+/* One video of the index: a visit, as a book has one. An image named after
+ * it comes first; then a poster.*, cover.* or folder.* in its folder, a
+ * show's for every episode in it, a movie's or a music video's only when
+ * the folder is its alone; and the poster inside it, in the order the
+ * album art source setting names. A poster is fitted, not cropped. */
+static bool aa_video_visit(const struct video_entry *e, void *data)
+{
+    struct aa_books_ctx *c = data;
+    unsigned int bh = aa_hash(e->path);
+    struct aa_stamp *slot;
+    struct aa_src src = { .emb_pos = -1 };
+    unsigned int stamp;
+    int source = global_settings.art_cache_album_source;
+    bool show = e->kind == VIDEO_KIND_TV || e->kind == VIDEO_KIND_PODCAST;
+    bool inside = source != ART_SOURCE_FILES && e->cover_at >= 0
+                  && image_embedded_usable(e->cover_type);
+
+    if (aa_check_abort() || tagcache_is_busy())
+    {
+        *c->aborted = true;
+        return false;
+    }
+    if (!(slot = aa_visit(bh)))
+        return true;
+    if (!aa_check_all && slot->stamp != AA_STAMP_NONE && aa_thumbs_exist(bh))
+        return true;
+
+    if (aa_book_file(e->path)
+        || ((source <= ART_SOURCE_FILES_FIRST || !inside)
+            && source != ART_SOURCE_EMBEDDED
+            && (show ? aa_show_poster(e->path)
+                : aa_book_folder(e->path, AA_VIDEO_DIRS, e->artist)
+                  && aa_folder_poster(e->path))))
+    {
+        src.path = aa_artpath;
+        stamp = aa_art_stamp(aa_artpath);
+    }
+    else if (inside)
+    {
+        aa_note("Inside the video: %lu KB",
+                (unsigned long)(e->cover_size + 1023) / 1024);
+        src.path = e->path;
+        src.emb_pos = e->cover_at;
+        src.emb_size = e->cover_size;
+        src.emb_flags = e->cover_type;
+        stamp = aa_art_stamp(e->path);
+    }
+    else
+    {
+        aa_note("No poster found");
+        if (slot->stamp > AA_STAMP_NO_EMBED)
+            aa_remove_thumbs(bh);
+        slot->stamp = AA_STAMP_NONE;
+        return true;
+    }
+
+    aa_book = true;
+    aa_fill(&src, stamp, bh, slot, c->workbuf, c->worksz, c->aborted);
+    aa_book = false;
+    return !*c->aborted;
+}
+#endif /* AA_VIDEOS */
+
 /* On the pass that moves albums from their folders' keys to their names'
  * (see AA_SCHEME), for each track whose album key 'dh' is not its folder's
  * 'fh'. A folder's thumbnails and stamp were made from its first track, so
@@ -3712,6 +3850,14 @@ static enum bg_result aa_run_pass(void)
 
         book_index_each(aa_book_note, &books, &aa_book_text);
         book_index_each(aa_book_visit, &books, &aa_book_text);
+#ifdef AA_VIDEOS
+        /* and every video's poster, which the sweep spares as well */
+        if (!aborted)
+        {
+            video_index_each(aa_video_note, &books, &aa_video_text);
+            video_index_each(aa_video_visit, &books, &aa_video_text);
+        }
+#endif
     }
     /* People and audiobook covers are found through the album rows, which
      * only the RAM copy has. Refused one, the pass keeps those still there. */

@@ -45,6 +45,7 @@
 #define LIB_BOOKMARKS_FILE  LIB_USER_DIR "/bookmarks.dat"
 #define LIB_BADGES_FILE     LIB_USER_DIR "/report_badges.dat"
 #define LIB_READING_FILE    LIB_USER_DIR "/reading.dat"
+#define LIB_VIDEO_MARKS_FILE LIB_USER_DIR "/video_marks.dat"
 #define LIB_READING_STATS_FILE LIB_USER_DIR "/reading_stats.dat"
 #define LIB_LISTEN_STATS_FILE LIB_USER_DIR "/listen_stats.dat"
 #define LIB_KNOWN_ARTISTS_FILE LIB_USER_DIR "/known_artists.txt"
@@ -65,6 +66,7 @@
 #define LIB_IMAGES_FILE     LIB_CACHE_DIR "/images.dat"
 #define LIB_GAMES_FILE      LIB_CACHE_DIR "/games.dat"
 #define LIB_BOOK_INDEX_FILE LIB_CACHE_DIR "/books.dat"
+#define LIB_VIDEO_INDEX_FILE LIB_CACHE_DIR "/videos.dat"
 #define LIB_UNREADABLE_FILE LIB_CACHE_DIR "/unreadable.dat"
 #define LIB_UNREADABLE_LIST LIB_CACHE_DIR "/unreadable.txt"
 #define LIB_COVERS_EMPTY_FILE LIB_ART_DIR "/covers_empty.pfraw"
@@ -82,6 +84,7 @@
 #define LIB_METADATA_LOG    LIB_LOGS_DIR "/metadata.log"
 #define LIB_SKIN_LOG        LIB_LOGS_DIR "/theme.log"
 #define LIB_TASKS_LOG       LIB_LOGS_DIR "/tasks.log"
+#define LIB_VIDEO_LOG       LIB_LOGS_DIR "/video.log"
 
 /* The libfile magic of each .dat, and the version of its records where the
  * file's own module does not set one. Records of size 1 are a byte stream
@@ -101,6 +104,10 @@
 #define LIB_BOOK_INDEX_MAGIC 0x58444e49u    /* "INDX" */
 #define LIB_BOOK_INDEX_VERSION 4   /* 3: no first-page cover; 2: no series;
                                       1: no subjects */
+#define LIB_VIDEO_INDEX_MAGIC 0x58444956u   /* "VIDX" */
+#define LIB_VIDEO_INDEX_VERSION 2  /* 1: media kinds 6 and 9 swapped */
+#define LIB_VIDEO_MARKS_MAGIC 0x4b4d4956u   /* "VIMK" */
+#define LIB_VIDEO_MARKS_VERSION 1
 #define LIB_MARKS_MAGIC     0x4b52414du     /* "MARK" */
 #define LIB_MARKS_VERSION   1
 #define LIB_READING_MAGIC   0x44414552u     /* "READ" */

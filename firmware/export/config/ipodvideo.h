@@ -141,6 +141,8 @@
 #define HAVE_COMPOSITE_VIDEO_OUT
 #define HAVE_VIDEOOUT_STANDARD
 #ifndef SIMULATOR
+/* A video plays on the BCM2722 with ProkBox5g's image (lcd-video-bcmfw.c) */
+#define HAVE_BCMFW_VIDEO
 /* lcd_update_start(): the screen sent by DMA while the caller works on */
 #define HAVE_LCD_UPDATE_ASYNC
 #endif

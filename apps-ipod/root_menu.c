@@ -49,6 +49,11 @@
 #include "screens/browse/browser.h"
 #include "screens/browse/browser_db.h"
 #include "screens/browse/ebook_shelf.h"
+#include "files/videos.h"
+#ifdef HAVE_VIDEO_SHELF
+#include "screens/browse/video_shelf.h"
+#include "files/video_index.h"
+#endif
 #include "input/pad.h"
 #ifdef HAVE_ARCADE
 #include "games/arcade/shelf.h"
@@ -973,6 +978,27 @@ static int books_scrn(void* param)
     return ebook_shelf_run();
 }
 
+static int videos_scrn(void* param)
+{
+    (void)param;
+#ifdef HAVE_VIDEO_SHELF
+    return video_shelf_run();
+#else
+    return GO_TO_PREVIOUS;
+#endif
+}
+
+/* Whether the Videos row has anything to open: never on a player that
+ * plays no video */
+static bool videos_found(void)
+{
+#ifdef HAVE_VIDEO_SHELF
+    return video_index_has_videos();
+#else
+    return false;
+#endif
+}
+
 static int arcade_scrn(void* param)
 {
     (void)param;
@@ -1059,6 +1085,7 @@ static const struct root_items items[] = {
     [GO_TO_IMAGES] = { images_scrn, NULL, NULL },
     [GO_TO_BOOKS] = { books_scrn, NULL, &text_viewer_menu },
     [GO_TO_ARCADE] = { arcade_scrn, NULL, NULL },
+    [GO_TO_VIDEOS] = { videos_scrn, NULL, NULL },
     [GO_TO_PODCASTS] = { browser, (void*)GO_TO_PODCASTS, &tagcache_menu },
     [GO_TO_SPUN] = { playback_viewer_scrn, NULL, NULL },
     [GO_TO_MUSIC_QUIZ] = { plugins_browser_removed, NULL, NULL },
@@ -1126,6 +1153,8 @@ MENUITEM_RETURNVALUE(books_item, ID2P(LANG_EBOOKS), GO_TO_BOOKS,
                         item_callback, Icon_Font);
 MENUITEM_RETURNVALUE(arcade_item, ID2P(LANG_ARCADE), GO_TO_ARCADE,
                         item_callback, Icon_Plugin);
+MENUITEM_RETURNVALUE(videos_item, ID2P(LANG_VIDEOS), GO_TO_VIDEOS,
+                        item_callback, Icon_Font);
 MENUITEM_RETURNVALUE(spun_item, ID2P(LANG_SPUN), GO_TO_SPUN,
                         NULL, Icon_Audio);
 MENUITEM_RETURNVALUE(podcasts_item, ID2P(LANG_PODCASTS), GO_TO_PODCASTS,
@@ -1235,6 +1264,7 @@ static struct menu_table menu_table[] = {
     { "docs", &documents_item },
     { "images", &images_item },
     { "books", &books_item },
+    { "videos", &videos_item },
     { "arcade", &arcade_item },
     { "spun", &spun_item },
     { "podcasts", &podcasts_item },
@@ -1288,7 +1318,8 @@ static void root_menu_apply_canonical_order(void)
     };
     static const struct menu_item_ex * const after_tagnavi[] = {
         &current_playlist, &playlists, &spun_item,
-        &file_browser, &books_item, &documents_item, &images_item,
+        &file_browser, &books_item, &videos_item, &documents_item,
+        &images_item,
         &arcade_item, &shortcut_menu,
         &menu_, &system_menu_,
     };
@@ -1405,13 +1436,15 @@ static int root_menu_off_find(const struct menu_item_ex *item)
  * its anchors that is on, else before Settings. Customize Main Menu then
  * shows it there, and turning it on leaves it there. Podcasts and the tagnavi
  * rows are left out: their settings and tagnavi.config place them. The
- * Arcade joins turned on instead: it shows itself only once a game is found
- * (item_callback()), so it costs an order saved before it nothing. */
+ * Arcade and Videos join turned on instead: each shows itself only once
+ * there is a game or a video (item_callback()), so it costs an order saved
+ * before it nothing. */
 static const struct {
     const struct menu_item_ex *item;
     const struct menu_item_ex *after[3];
 } root_menu_homes[] = {
     { &books_item,        { &file_browser, NULL } },
+    { &videos_item,       { &books_item, &file_browser } },
     { &documents_item,    { &books_item, &file_browser } },
     { &images_item,       { &documents_item, &books_item, &file_browser } },
     { &arcade_item,        { &images_item, &documents_item, &file_browser } },
@@ -1452,7 +1485,7 @@ static void root_menu_place(int idx, int home)
             break;
         }
     }
-    if (item == &arcade_item)
+    if (item == &arcade_item || item == &videos_item)
     {
         if (count < MAX_MENU_ITEMS)
         {
@@ -2096,7 +2129,8 @@ static int item_callback(int action,
                       !file_index_has_documents()) ||
                      (this_item == &images_item &&
                       !file_index_has_images()) ||
-                     (this_item == &books_item && !book_index_has_books()))
+                     (this_item == &books_item && !book_index_has_books()) ||
+                     (this_item == &videos_item && !videos_found()))
                 return ACTION_EXIT_MENUITEM;
         break;
     }

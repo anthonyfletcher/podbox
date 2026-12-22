@@ -651,6 +651,11 @@ bool track_decode_busy(void)
     return codec_borrowed;
 }
 
+void track_decode_hold_slot(bool hold)
+{
+    codec_borrowed = hold;
+}
+
 void track_decode_abandon(void)
 {
     close_file();

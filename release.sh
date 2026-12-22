@@ -174,6 +174,14 @@ games_want() {
     esac
 }
 
+# What bundle-video.sh adds: the iPod Video's VideoCore image, without which
+# no video plays there and nothing else says so
+video_want() {
+    case "$1" in
+        ipodvideo) echo .rockbox/bcmvideo.bin ;;
+    esac
+}
+
 # The themes bundle-theme.sh puts in each player's zip, named by files only it
 # writes: a .cfg, a .sbs and, where the theme has one, a bitmap, because a
 # half-copied theme still passes a .cfg-only check
@@ -627,6 +635,7 @@ for target in $TARGETS; do
                     .rockbox/trim.config \
                     .rockbox/speech/cmudict.bin \
                     $(games_want "$target") \
+                    $(video_want "$target") \
                     .rockbox/langs/english.vstrings \
                     .rockbox/fonts/LICENSE-Noto.txt \
                     $TOOL_WANT $btfile \

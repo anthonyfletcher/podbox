@@ -91,6 +91,9 @@
 #define MP4_trak FOURCC('t', 'r', 'a', 'k')
 #define MP4_tref FOURCC('t', 'r', 'e', 'f')
 #define MP4_trkn FOURCC('t', 'r', 'k', 'n')
+#define MP4_tves FOURCC('t', 'v', 'e', 's')
+#define MP4_tvsh FOURCC('t', 'v', 's', 'h')
+#define MP4_tvsn FOURCC('t', 'v', 's', 'n')
 #define MP4_udta FOURCC('u', 'd', 't', 'a')
 #define MP4_extra FOURCC('-', '-', '-', '-')
 
@@ -539,7 +542,33 @@ static bool read_mp4_tags(int fd, struct mp3entry* id3,
                 unsigned char kind;
 
                 if (read_mp4_tag(fd, size, (char *)&kind, 1) == 1)
+                {
                     media_kind_stik(kind, id3);
+                    id3->stik = kind;
+                }
+            }
+            break;
+
+        case MP4_tvsh:
+            read_mp4_tag_string(fd, size, &buffer, &buffer_left,
+                &id3->tv_show);
+            break;
+
+        case MP4_tvsn:
+        case MP4_tves:
+            {
+                /* A big-endian integer of 1 to 4 bytes */
+                unsigned char num[4];
+                unsigned long n = 0, len;
+
+                len = read_mp4_tag(fd, size, (char *)num, sizeof(num));
+                for (unsigned long i = 0; i < len; i++)
+                    n = n << 8 | num[i];
+                n = MIN(n, 65535ul);
+                if (type == MP4_tvsn)
+                    id3->tv_season = n;
+                else
+                    id3->tv_episode = n;
             }
             break;
 

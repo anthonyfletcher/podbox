@@ -33016,3 +33016,157 @@
     *: "Missing tracks removed"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_VIDEO
+  desc: in Debug Logs: the video log's switch
+  user: core
+  <source>
+    *: "Video Log"
+  </source>
+  <dest>
+    *: "Video Log"
+  </dest>
+  <voice>
+    *: "Video Log"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS
+  desc: main menu row and screen title: the Videos shelf
+  user: core
+  <source>
+    *: "Videos"
+  </source>
+  <dest>
+    *: "Videos"
+  </dest>
+  <voice>
+    *: "Videos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_CONTINUE
+  desc: Videos shelf row: videos part watched, the last watched first
+  user: core
+  <source>
+    *: "Continue Watching"
+  </source>
+  <dest>
+    *: "Continue Watching"
+  </dest>
+  <voice>
+    *: "Continue Watching"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_MOVIES
+  desc: Videos shelf row and title: every movie
+  user: core
+  <source>
+    *: "Movies"
+  </source>
+  <dest>
+    *: "Movies"
+  </dest>
+  <voice>
+    *: "Movies"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_TV_SHOWS
+  desc: Videos shelf row and title: every TV show
+  user: core
+  <source>
+    *: "TV Shows"
+  </source>
+  <dest>
+    *: "TV Shows"
+  </dest>
+  <voice>
+    *: "TV Shows"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_MUSIC
+  desc: Videos shelf row and title: every music video
+  user: core
+  <source>
+    *: "Music Videos"
+  </source>
+  <dest>
+    *: "Music Videos"
+  </dest>
+  <voice>
+    *: "Music Videos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_PODCASTS
+  desc: Videos shelf row and title: every video podcast
+  user: core
+  <source>
+    *: "Video Podcasts"
+  </source>
+  <dest>
+    *: "Video Podcasts"
+  </dest>
+  <voice>
+    *: "Video Podcasts"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_SEASON
+  desc: Videos shelf: a TV show's season row; %d is its number
+  user: core
+  <source>
+    *: "Season %d"
+  </source>
+  <dest>
+    *: "Season %d"
+  </dest>
+  <voice>
+    *: "Season"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_EPISODE
+  desc: Videos shelf: an episode that names no title; %d is its number
+  user: core
+  <source>
+    *: "Episode %d"
+  </source>
+  <dest>
+    *: "Episode %d"
+  </dest>
+  <voice>
+    *: "Episode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_VIDEOS_EMPTY
+  desc: splash when the Videos shelf finds no video
+  user: core
+  <source>
+    *: "No videos found"
+  </source>
+  <dest>
+    *: "No videos found"
+  </dest>
+  <voice>
+    *: "No videos found"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_DB_VIDEO_ART
+  desc: in Art Rows: posters beside the rows of the Videos lists
+  user: core
+  <source>
+    *: "Video Art Rows"
+  </source>
+  <dest>
+    *: "Video Art Rows"
+  </dest>
+  <voice>
+    *: "Video Art Rows"
+  </voice>
+</phrase>

@@ -140,6 +140,8 @@ enum {
     GO_TO_LISTEN_STATS,
     /* The Arcade: the game carts on the player (games/arcade/shelf.c) */
     GO_TO_ARCADE,
+    /* The Videos screen (screens/browse/video_shelf.c) */
+    GO_TO_VIDEOS,
 };
 extern struct menu_item_ex root_menu_;
 

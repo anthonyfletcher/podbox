@@ -1277,8 +1277,16 @@ static void bcm_init(void)
     /* sleep(HZ/2) apparently unneeded */
 }
 
+#ifdef HAVE_BCMFW_VIDEO
+static bool bcm_video_owned;
+#endif
+
 void lcd_awake(void)
 {
+#ifdef HAVE_BCMFW_VIDEO
+    if (bcm_video_owned)        /* a video's image has the panel */
+        return;
+#endif
     bool locked = lcd_port_lock();
 
     if (!lcd_state.display_on && flash_vmcs_length != 0)
@@ -1321,6 +1329,10 @@ void lcd_sleep(void)
     if (tv_bcm_mode)
         return;
 #endif
+#ifdef HAVE_BCMFW_VIDEO
+    if (bcm_video_owned)
+        return;
+#endif
     /* Held so a push in flight ends before the BCM powers down */
     bool locked = lcd_port_lock();
 
@@ -1361,3 +1373,7 @@ void lcd_shutdown(void)
 }
 #endif /* HAVE_LCD_SHUTDOWN */
 #endif /* HAVE_LCD_SLEEP */
+
+#ifdef HAVE_BCMFW_VIDEO
+#include "lcd-video-bcmfw.c"
+#endif

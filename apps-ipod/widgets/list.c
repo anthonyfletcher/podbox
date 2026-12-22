@@ -324,6 +324,7 @@ void gui_synclist_init(struct gui_synclist * gui_list,
     gui_list->unnumbered = false;
     gui_list->callback_get_item_disc = NULL;
     gui_list->callback_get_item_length = NULL;
+    gui_list->callback_get_item_number = NULL;
     gui_list->generation = ++last_generation;
 }
 
@@ -794,6 +795,12 @@ void gui_synclist_set_range_callback(struct gui_synclist * lists,
     lists->callback_get_item_range = range_callback;
 }
 
+void gui_synclist_set_number_callback(struct gui_synclist * lists,
+                                      list_get_number number_callback)
+{
+    lists->callback_get_item_number = number_callback;
+}
+
 void gui_synclist_set_count_down(struct gui_synclist * lists, bool count_down)
 {
     lists->count_down = count_down;
@@ -1254,6 +1261,7 @@ bool simplelist_show_list(struct simplelist_info *info)
     gui_synclist_set_row_callbacks(&lists, info->get_kind, info->get_value,
                                    NULL);
     gui_synclist_set_range_callback(&lists, info->get_range);
+    gui_synclist_set_number_callback(&lists, info->get_number);
     gui_synclist_set_albumart_callback(&lists, info->get_albumart);
     gui_synclist_set_row_height(&lists, info->row_height);
     if (info->selection_color)
@@ -1386,6 +1394,7 @@ void simplelist_info_init(struct simplelist_info *info, char* title,
     info->get_kind = NULL;
     info->get_value = NULL;
     info->get_range = NULL;
+    info->get_number = NULL;
     info->get_albumart = NULL;
     info->row_height = 0;
     info->selection_color = NULL;

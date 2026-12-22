@@ -565,6 +565,7 @@ void adjust_mp3entry(struct mp3entry *entry, void *dest, const void *orig)
     MOVE_ENTRY(entry->albumartist)
     MOVE_ENTRY(entry->grouping)
     MOVE_ENTRY(entry->mb_track_id)
+    MOVE_ENTRY(entry->tv_show)
 }
 
 void copy_mp3entry(struct mp3entry *dest, const struct mp3entry *orig)

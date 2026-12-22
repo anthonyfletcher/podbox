@@ -26,6 +26,10 @@
 #include "filetypes.h"
 #include "viewers/text_viewer/text_viewer.h"
 #include "viewers/image_viewer/image_viewer_pub.h"
+#include "files/videos.h"
+#ifdef HAVE_VIDEO_PLAYER
+#include "viewers/video_viewer/video_viewer.h"
+#endif
 #include "input/pad.h"
 #ifdef HAVE_ARCADE
 #include "games/arcade/shell.h"
@@ -109,6 +113,11 @@ static const struct filetype_inbuilt inbuilt_filetypes[] = {
 #ifdef HAVE_ARCADE
     { "pbg",  FILE_ATTR_GAME },
 #endif
+#ifdef HAVE_VIDEO_SHELF
+    { "m4v",  FILE_ATTR_VIDEO },
+    { "mov",  FILE_ATTR_VIDEO },
+    { "mkv",  FILE_ATTR_VIDEO },
+#endif
 };
 
 struct fileattr_icon_voice {
@@ -143,6 +152,9 @@ static const struct fileattr_icon_voice inbuilt_attr_icons_voices[] = {
     { FILE_ATTR_BOOK,  Icon_Last_Themeable + 3, -1 },
     { FILE_ATTR_LYRICS, Icon_Last_Themeable + 4, -1 },
     { FILE_ATTR_GAME,  Icon_Plugin,    -1 },
+#ifdef HAVE_VIDEO_SHELF
+    { FILE_ATTR_VIDEO, Icon_Plugin,    -1 },
+#endif
 };
 
 static int filetype_inbuilt_index(int tree_attr)
@@ -444,6 +456,11 @@ bool filetype_open_core_viewer(int attr, const char *file, int *rc)
 #ifdef HAVE_ARCADE
         case FILE_ATTR_GAME:
             *rc = arcade_play(file);
+            return true;
+#endif
+#ifdef HAVE_VIDEO_PLAYER
+        case FILE_ATTR_VIDEO:
+            *rc = video_viewer(file);
             return true;
 #endif
     }

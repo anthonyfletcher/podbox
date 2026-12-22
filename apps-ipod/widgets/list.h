@@ -172,6 +172,10 @@ typedef int list_get_disc(int selected_item, void * data);
 /* Length callback, read by %Lz: a track row's length in ms, 0 for none. */
 typedef long list_get_length(int selected_item, void * data);
 
+/* Number callback, read by %Lp: a track row's own number, as a TV
+ * episode's is, in place of its place in the list; 0 to count it. */
+typedef int list_get_number(int selected_item, void * data);
+
 struct list_selection_color
 {
     /* text color, in native lcd format
@@ -255,6 +259,7 @@ struct gui_synclist
      * each disc, and %Ls names it */
     list_get_disc *callback_get_item_disc;
     list_get_length *callback_get_item_length;
+    list_get_number *callback_get_item_number;
 
     /* Changes whenever the items may have: init, the item count or the kind
      * callback. Unique across lists, so a reused struct gets a new one. */
@@ -291,6 +296,9 @@ extern void gui_synclist_set_row_callbacks(struct gui_synclist * lists,
 /* The answer to %Lr. May be NULL. */
 extern void gui_synclist_set_range_callback(struct gui_synclist * lists,
                                             list_get_range range_callback);
+/* A track row's own number for %Lp. May be NULL. */
+extern void gui_synclist_set_number_callback(struct gui_synclist * lists,
+                                             list_get_number number_callback);
 /* Whether %Lp counts down, or is empty; see count_down and unnumbered */
 extern void gui_synclist_set_count_down(struct gui_synclist * lists,
                                         bool count_down);
@@ -381,8 +389,9 @@ bool skinlist_item_is_playing(int offset, bool wrap);
 int skinlist_get_item_range(int offset, bool wrap);
 /* %LD of the list on screen, or NULL */
 const char *skinlist_get_selected_description(char *buf, int buf_size);
-/* %Lp: the row's number among the list's tracks, or its disc's, from 1; -1 on
- * any row that is not a track. */
+/* %Lp: the row's own number where the list gives one, else its number
+ * among the list's tracks, or its disc's, from 1; -1 on any row that is not
+ * a track. */
 int skinlist_get_item_position(int offset, bool wrap);
 /* %Ls: the track row's disc on a list of several, 0 for one that names none;
  * -1 on any other row and list. */
@@ -464,6 +473,7 @@ struct simplelist_info {
     list_get_kind *get_kind; /* can be NULL; every row is then plain */
     list_get_name *get_value; /* can be NULL; a setting row's value, for %Lv */
     list_get_range *get_range; /* can be NULL; where it sits, for %Lr */
+    list_get_number *get_number; /* can be NULL; a track's number, for %Lp */
     list_get_albumart *get_albumart; /* can be NULL for no art */
     int row_height; /* 0 for the skin's own */
     struct list_selection_color *selection_color;

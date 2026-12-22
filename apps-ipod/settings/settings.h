@@ -846,6 +846,7 @@ struct user_settings
     bool debug_log_playback;   /* a line per track playback gives up on */
     bool debug_log_skin;       /* a line per skin file a theme loads */
     bool debug_log_tasks;      /* background passes started and finished */
+    bool debug_log_video;      /* each video's start, timings and drops */
     int  album_covers_view_mode;  /* CAROUSEL_VIEW_*: tilted, or flat piles */
     /* Flat view only: how far the two piles are blended toward the background,
      * so the cover in the middle stands out. Per cent; 0 leaves them solid. */
@@ -902,6 +903,8 @@ struct user_settings
      * ebook_shelf.c) */
     struct layout_state playlists_layout;
     struct layout_state books_layout;
+    /* Videos' rows (screens/browse/video_shelf.c) */
+    struct layout_state videos_layout;
     /* Music's, Audiobooks' and Podcasts' rows, from tagnavi.config and the
      * built-in menus (screens/browse/browser_db.c) */
     struct layout_state music_layout;
@@ -971,6 +974,8 @@ struct user_settings
     /* Covers on the Books lists. Off by default; a theme that draws art in
      * lists turns it on. */
     bool db_ebookart;
+    /* Posters on the Videos lists */
+    bool db_videoart;
     /* Audiobooks kept apart from the music: spoken word out of the Music
      * menu, Album covers, Artist portraits and Random album, and the
      * Audiobooks row put in the main menu. One setting rather than two,

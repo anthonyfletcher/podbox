@@ -66,6 +66,8 @@ SRC := artcache_pb.c stubs.c \
        $(APPS)/files/inflate.c \
        $(APPS)/files/path_list.c \
        $(APPS)/files/book_index.c \
+       $(APPS)/files/video_index.c \
+       $(APPS)/files/video_class.c \
        $(APPS)/files/zip_member.c \
        $(APPS)/database/tagcache.c \
        $(APPS)/database/libfile.c \
