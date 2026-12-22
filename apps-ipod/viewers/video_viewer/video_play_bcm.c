@@ -302,7 +302,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     video_bcm_osd_forget();
     video_bcm_start((int64_t)clock_ms * 1000);
     audio_hold_until = current_tick + HZ;
-    button_clear_queue();
+    video_viewer_clear_buttons();
 
     while (action == VIDEO_INPUT_NONE)
     {
@@ -385,7 +385,8 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                     video_bcm_dark(false);
                     splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
                             "Video decoder stopped");
-                    break;
+                    /* keeps the resume point, as the other errors do */
+                    goto cleanup;
                 }
                 video_bcm_osd_forget();
                 continue;

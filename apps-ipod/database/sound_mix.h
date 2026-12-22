@@ -216,9 +216,10 @@ int sound_mix_winddown(const char *path, int want, long target_ms);
 
 /* Extend the playlist now playing with more of the same. Stopped, it plays on
  * from the first added track; playing, the added tracks follow the last one
- * without a gap. Adds nothing after a track that is spoken word. Appends rather than replaces, and refuses anything the
- * playlist already holds -- without which a continuation returns tracks that
- * played minutes ago. Returns the number added, or one of the codes above. */
+ * without a gap. Adds nothing after a track that is spoken word. Appends
+ * rather than replaces, and refuses anything the playlist already holds --
+ * without which a continuation returns tracks that played minutes ago.
+ * Returns the number added, or one of the codes above. */
 int sound_mix_continue(int want);
 
 /* Put a set of tracks the listener already chose into an order where

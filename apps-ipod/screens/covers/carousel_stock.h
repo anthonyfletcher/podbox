@@ -5,8 +5,8 @@
  * Every cover eases on one shared timer from wherever it is to its slot, by
  * 1 - (1 - t)^5 over STOCK_EASE_US, and every step restarts that timer from
  * the poses then on screen. Stock's ease is a second; this one is 0.7 s,
- * which lands a click when the carousel's own motion does. The slots are the carousel's resting layout, so
- * a cover at rest is where it is without this.
+ * which lands a click when the carousel's own motion does. The slots are the
+ * carousel's resting layout, so a cover at rest is where it is without this.
  ****************************************************************************/
 #ifndef CAROUSEL_STOCK_H
 #define CAROUSEL_STOCK_H

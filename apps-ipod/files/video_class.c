@@ -292,8 +292,7 @@ static void tv(const struct video_class_in *in, const struct place *p,
         clean(out->show, sizeof(out->show), p->dir[p->ndirs - 1]);
 
     out->season = in->tv_season > 0 ? in->tv_season
-                : pattern ? pat_s
-                : season_n > 0 ? season_n : 1;
+                : pattern ? pat_s : season_n;
     if (out->season <= 0)
         out->season = 1;
 

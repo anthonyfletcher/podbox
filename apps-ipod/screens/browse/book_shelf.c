@@ -1269,7 +1269,7 @@ static int menu_info(void)
     first[0] = '\0';
     menu_tracks(first_track, first);
     if (first[0] && properties(first) == GO_TO_ROOT)
-        menu_exit = GO_TO_ROOT;
+        return ONPLAY_MAINMENU;
     return ONPLAY_OK;
 }
 
@@ -1318,14 +1318,14 @@ static int menu_bookmarks(void)
 static bool book_menu(const char *book, const char *name)
 {
     static const struct context_menu_row mark =
-        { LANG_BOOK_MARK_AS,     menu_mark,            false };
+        { LANG_BOOK_MARK_AS,     menu_mark,            false, false };
     static const struct context_menu_row marks =
-        { LANG_BOOKMARK_MENU,    menu_bookmarks,       false };
+        { LANG_BOOKMARK_MENU,    menu_bookmarks,       false, false };
     static const struct context_menu_row progress =
-        { LANG_LISTENING_STATS,  menu_listen_progress, false };
+        { LANG_LISTENING_STATS,  menu_listen_progress, false, false };
     static const struct context_menu_row tail[] = {
-        { LANG_BOOK_INFO,        menu_info,            false },
-        { LANG_SHOW_IN_FILES,    menu_show_in_files,   true },
+        { LANG_BOOK_INFO,        menu_info,            false, true },
+        { LANG_SHOW_IN_FILES,    menu_show_in_files,   true, false },
     };
     struct context_menu_row rows[5];
     char sel[MAX_PATH];

@@ -73,9 +73,17 @@ static void channel_start(void)
     static struct mixer_play_cbs cbs = { .get_more = get_more };
     const void *start;
     size_t size;
+    bool playing;
 
-    if (mixer_channel_status(PCM_MIXER_CHAN_BEEP) != CHANNEL_STOPPED
-        && !stopping)
+    /* Still fading out, it glides back up from where it is: a restart from
+     * 0 would click */
+    pcm_play_lock();
+    playing = mixer_channel_status(PCM_MIXER_CHAN_BEEP) != CHANNEL_STOPPED
+              && (!stopping || level > 0);
+    if (playing)
+        stopping = false;
+    pcm_play_unlock();
+    if (playing)
         return;
     mixer_channel_stop(PCM_MIXER_CHAN_BEEP);
     glide = MAX(1, FULL / (int)(mixer_get_frequency() / 20));

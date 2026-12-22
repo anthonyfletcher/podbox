@@ -92,9 +92,9 @@ static int           hop;           /* Decimated samples between frames */
 static int           since;
 
 /* Summed over the track: all four octaves for the key, and the top three on
- * their own for clarity and change, which are mood axes and read as they did
- * before the bottom octave was added. And the previous frame of the top
- * three, for the change measure. */
+ * their own for clarity and change: those are mood axes, and must keep the
+ * scale the index's existing records were measured on. And the previous
+ * frame of the top three, for the change measure. */
 static uint32_t      acc[12];
 static uint32_t      acc_top[12];
 static uint16_t      prev[12];

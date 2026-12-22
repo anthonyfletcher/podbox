@@ -1706,9 +1706,9 @@ static int select_delete(void)
 static int select_menu(void)
 {
     static const struct context_menu_row file_rows[] = {
-        { LANG_CUT,    select_cut,    false },
-        { LANG_COPY,   select_copy,   false },
-        { LANG_DELETE, select_delete, false },
+        { LANG_CUT,    select_cut,    false, false },
+        { LANG_COPY,   select_copy,   false, false },
+        { LANG_DELETE, select_delete, false, false },
     };
     bool db = *tc.dirfilter == SHOW_ID3DB;
     char name[48];

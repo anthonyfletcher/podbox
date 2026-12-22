@@ -61,7 +61,7 @@ void video_marks_left(const char *path, unsigned permille, bool finished)
     int handle, count, oldest = 0;
     bool ok;
 
-    handle = core_alloc((VIDEO_MARKS_MAX + 1) * sizeof(struct video_mark));
+    handle = core_alloc(VIDEO_MARKS_MAX * sizeof(struct video_mark));
     if (handle <= 0)
         return;
     marks = core_get_data_pinned(handle);

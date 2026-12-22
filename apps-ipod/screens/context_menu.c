@@ -2431,11 +2431,20 @@ static bool prepare_database_sel(void *param)
  * own return value unless the item carries MENU_FUNC_CHECK_RETVAL. */
 static bool context_menu_properties(void *param)
 {
-    (void)param;
-    if (!prepare_database_sel((void *)"properties"))
-        return false;
+    const char *path = MAKE_ACT_STR(ACTIVITY_DATABASEBROWSER);
 
-    int ret = properties(selected_file.path);
+    (void)param;
+    /* A library row other than a track is handed over without touching
+     * selected_file, which the menu's later rows still read */
+    if (selected_file.context != CONTEXT_ID3DB
+        || (selected_file.attr & FILE_ATTR_MASK) == FILE_ATTR_AUDIO)
+    {
+        if (!prepare_database_sel(NULL))
+            return false;
+        path = selected_file.path;
+    }
+
+    int ret = properties(path);
     if (ret == GO_TO_ROOT)
         context_menu_result = ONPLAY_MAINMENU;
     return false;
@@ -3776,7 +3785,13 @@ static int item_row_speak(int selected_item, void *data)
 
 static int item_row_run(void *data)
 {
-    context_menu_result = item_rows[item_row_index(data)].run();
+    /* read first: the row may open a menu of its own, with its own rows */
+    const struct context_menu_row *row = &item_rows[item_row_index(data)];
+    bool stays = row->stays;
+
+    context_menu_result = row->run();
+    if (!stays)
+        ctx_done = true;
     return 0;
 }
 

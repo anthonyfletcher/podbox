@@ -752,6 +752,8 @@ static bool read_chunk_stsd_audio(struct mp4_parse_ctx *ctx, size_t chunk_len)
 
     if (chunk_len < 16)
         return false;
+    /* a second stsd replaces the first's format, so PCM's frame size too */
+    ctx->res->audio_block_align = 0;
     size_remaining = chunk_len - 8;
     stream_read_uint32(&ctx->stream); /* version + flags */
     size_remaining -= 4;

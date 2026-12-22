@@ -417,7 +417,7 @@ static int guest_go_to_artist(void)
 static int guest_menu(int g)
 {
     static const struct context_menu_row rows[] = {
-        { LANG_GO_TO_ARTIST, guest_go_to_artist, false },
+        { LANG_GO_TO_ARTIST, guest_go_to_artist, false, false },
     };
     char name[MAX_PATH];
 

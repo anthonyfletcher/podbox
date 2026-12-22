@@ -977,9 +977,9 @@ static bool mix_resolve_ram(struct tagcache_search *tcs, char *buf,
 
 /* The candidate arrays, cand_ax among them, are one set. A mix is built
  * from the player's own screens and from an accessory's thread
- * (iap/iap-library.c), so whoever comes second waits for the first. Recursive,
- * as Rockbox mutexes are; every caller is the UI thread or that one, never
- * the audio thread a mix ends by asking to play. */
+ * (iap/iap-library.c) and Continue Playing's from the background thread, so
+ * whoever comes second waits for the first. Recursive, as Rockbox mutexes
+ * are; never taken on the audio thread a mix ends by asking to play. */
 static struct mutex mix_mutex;
 static bool mix_mutex_ready;
 
@@ -987,9 +987,27 @@ static bool mix_mutex_ready;
  * holds mix_mutex. NULL for a build nobody can call off. */
 static const volatile bool *mix_stop;
 
+/* Bumped by sound_mix_forget(): a Continue Playing build that a new playlist
+ * overtook gives up rather than add to it */
+static unsigned int mix_generation;
+/* Set while mix_event() builds, under mix_mutex, with the generation it
+ * began in */
+static bool mix_from_task;
+static unsigned int mix_task_generation;
+
+static struct bg_task mix_task;
+static bool continue_wanted(void);
+
 static bool mix_stopped(void)
 {
-    return mix_stop != NULL && *mix_stop;
+    return (mix_stop != NULL && *mix_stop)
+           || (mix_from_task && bg_task_should_stop(&mix_task));
+}
+
+static bool mix_overtaken(void)
+{
+    return mix_from_task
+           && (mix_generation != mix_task_generation || !continue_wanted());
 }
 
 static void mix_lock(void)
@@ -1623,6 +1641,12 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
         return chosen;
     }
 
+    if (mix_overtaken())
+    {
+        cpu_boost(false);
+        return 0;
+    }
+
     bool keep = false;
 
     /* Extending leaves the playlist alone: it is the listener's, it is the
@@ -1664,6 +1688,8 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
             cpu_boost(false);
             return SOUND_MIX_NO_PLAYLIST;
         }
+        /* the playlist this build made is its own, not one overtaking it */
+        mix_task_generation = mix_generation;
     }
 
     /* Reopened rather than held across the choice: this one only reads the
@@ -1717,6 +1743,8 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
      * different fault from finding nothing near enough. */
     if (added <= (lead ? 1 : 0))
         return SOUND_MIX_NO_PLAYLIST;
+    if (mix_overtaken())
+        return added;
 
     /* What built this, so a continuation can carry on in the same terms
      * rather than inferring them from whatever happened to play last. */
@@ -1884,6 +1912,7 @@ int sound_mix_station(int mood, int want, struct sound_mix_out *out)
 
 void sound_mix_forget(void)
 {
+    mix_generation++;
     have_remembered = false;
     n_skipped = 0;
 }
@@ -1950,6 +1979,7 @@ static void mix_event(const struct queue_event *ev)
 {
     bool ended = continue_due;
     bool playing = audio_status() & AUDIO_STATUS_PLAY;
+    unsigned int generation;
 
     if (ev->id != MIX_EVENT_CONTINUE)
         return;
@@ -1959,7 +1989,13 @@ static void mix_event(const struct queue_event *ev)
     if (!continue_wanted() || (ended ? playing : !playing || playlist_check(1)))
         return;
 
+    generation = mix_generation;
+    mix_lock();
+    mix_task_generation = generation;
+    mix_from_task = true;
     sound_mix_continue(global_settings.mix_length);
+    mix_from_task = false;
+    mutex_unlock(&mix_mutex);
 }
 
 static struct bg_task mix_task = {

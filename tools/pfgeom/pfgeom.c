@@ -782,7 +782,7 @@ struct sm_pose { int angle; PFreal cx; int alpha; };
 static struct sm_pose sm_start[2 * SM_W + 1];
 static int sm_sel;
 static long sm_t0;
-static int sm_dur = 1000;   /* ms */
+static int sm_dur = 700;    /* ms, carousel_stock.h's STOCK_EASE_US */
 static int shape_mode;      /* 0 all square, 1 album-keyed mixture */
 static int sort_depth;      /* 1: draw by depth (how turned), not by |cx| */
 
@@ -842,13 +842,27 @@ static struct sm_pose sm_start_of(int a)
     return p;
 }
 
+/* The resting alphas by position, as carousel_stock.c's fade_at() */
+static int sm_fade_at(PFreal cx)
+{
+    long d = labs((long)cx) - (offsetX + auto_slide_spacing);
+
+    if (d <= 0)
+        return 256;
+    if (d >= 2 * auto_slide_spacing)
+        return 0;
+    if (d <= auto_slide_spacing)
+        return 256 - (int)(d * 128 / auto_slide_spacing);
+    return 128 - (int)((d - auto_slide_spacing) * 128 / auto_slide_spacing);
+}
+
 static struct sm_pose sm_pose_of(int a, int e)
 {
     struct sm_pose s = sm_start_of(a), g = sm_slot(a - sm_sel), r;
 
     r.angle = s.angle + (int)(((int64_t)(g.angle - s.angle) * e) >> 16);
     r.cx = s.cx + (PFreal)(((int64_t)(g.cx - s.cx) * e) >> 16);
-    r.alpha = s.alpha + (int)(((int64_t)(g.alpha - s.alpha) * e) >> 16);
+    r.alpha = sm_fade_at(r.cx);
     return r;
 }
 
@@ -874,9 +888,9 @@ static void sm_step(int n, long now)
     sm_t0 = now;
 }
 
-/* The largest movement left, in tenths of a pixel: a cx in PFreal is a pixel
- * at the slide's own depth, and a turn moves a 128-wide cover's edge by
- * 64 * angle in radians. */
+/* The largest movement left, in tenths of a pixel, as carousel_stock.c's
+ * stock_moving(): a cx in PFreal is a pixel at the slide's own depth, and a
+ * turn moves a 128-wide cover's edge by 0.39 px an IANGLE unit. */
 static long sm_left(long now)
 {
     int e = sm_ease(now);
@@ -887,7 +901,7 @@ static long sm_left(long now)
     for (int i = -SM_W; i <= SM_W; i++) {
         struct sm_pose s = sm_start[i + SM_W], g = sm_slot(i);
         long dc = labs((long)(g.cx - s.cx)) * 10 >> PFREAL_SHIFT;
-        long da = labs((long)(g.angle - s.angle)) * 64 * 62832 / 10240 / 1000;
+        long da = labs((long)(g.angle - s.angle)) * 39 / 10;
 
         if (s.alpha == 0 && g.alpha == 0)
             continue;
@@ -898,7 +912,7 @@ static long sm_left(long now)
 
 static int sm_moving(long now)
 {
-    if (sm_left(now) >= 5)  /* half a pixel */
+    if (sm_left(now) >= 10)  /* a pixel */
         return 1;
     if (sm_t0 > -1000000)
         sm_rest(sm_sel);

@@ -10,8 +10,8 @@
  * unloaded, so the next track loads its codec again. Its buffer is the
  * audio buffer, pinned: the decoder and the codec hold raw pointers into
  * it. A pinned block blocks the compaction a USB connect needs, so a USB
- * insertion makes the player leave and free it, and some memory is left
- * free throughout.
+ * insertion makes the player leave and free it, and play on if no host
+ * speaks; some memory is left free throughout.
  *
  * Parts: the backlight, the USB hook, the entry point.
  ****************************************************************************/
@@ -42,11 +42,18 @@
 #include "video_viewer.h"
 #include "video_osd.h"
 #include "system/bg_task.h"
+#include "usb.h"
+#include "misc.h"
 
 /* Left free beside the pinned buffer for whatever allocates meanwhile */
 #define VV_HEADROOM (1024 * 1024)
+/* A host that has not spoken this long after the insertion is a charger */
+#define VV_HOST_WAIT (2 * HZ)
 
 static volatile bool vv_usb_pending;
+static long vv_usb_tick;
+/* SYS_USB_CONNECTED taken and owed its answer; a session already run */
+static bool vv_usb_owed, vv_usb_ran;
 
 void backlight_ignore_timeout(void)
 {
@@ -81,12 +88,46 @@ void error_splashf(int ticks, const char *fmt, ...)
 static void vv_usb_inserted(unsigned short id, void *event_data)
 {
     (void)id; (void)event_data;
+    vv_usb_tick = current_tick;
     vv_usb_pending = true;
 }
 
 bool video_viewer_usb_pending(void)
 {
-    return vv_usb_pending;
+    return vv_usb_pending || vv_usb_owed;
+}
+
+void video_viewer_usb_connected(void)
+{
+    vv_usb_owed = true;
+}
+
+void video_viewer_usb_done(void)
+{
+    vv_usb_ran = true;
+}
+
+void video_viewer_clear_buttons(void)
+{
+    long button;
+
+    while ((button = button_get(false)) != BUTTON_NONE)
+    {
+        if (button == SYS_USB_CONNECTED)
+            vv_usb_owed = true;
+    }
+}
+
+/* After the buffer went for an insertion: whether a host spoke within
+ * VV_HOST_WAIT, else it was a charger or the cable is gone again */
+static bool vv_host_spoke(void)
+{
+    long until = vv_usb_tick + VV_HOST_WAIT;
+
+    while (usb_inserted() && !usb_host_is_present()
+           && TIME_BEFORE(current_tick, until))
+        sleep(HZ/20);
+    return usb_inserted() && usb_host_is_present();
 }
 
 /* An MP4 with no video, such as AAC music, plays as audio */
@@ -105,14 +146,13 @@ static int vv_play_as_audio(const char *file)
     return GO_TO_WPS;
 }
 
-int video_viewer(const char *file)
+/* One play of the file. `again` is set when a charger, not a host, made it
+ * leave: the video goes on from its resume point. */
+static int vv_play(const char *file, bool *again)
 {
     struct viewport vp;
     size_t size;
     int handle, result;
-
-    if (file == NULL || file[0] == '\0')
-        return GO_TO_PREVIOUS;
 
     /* Over the screen it was chosen from, before the activity and the
      * theme change, which leave an empty page to be drawn over; it stays
@@ -141,6 +181,7 @@ int video_viewer(const char *file)
     core_shrink(handle, core_get_data(handle), size);
 
     vv_usb_pending = false;
+    vv_usb_owed = vv_usb_ran = false;
     add_event(SYS_EVENT_USB_INSERTED, vv_usb_inserted);
     push_current_activity(ACTIVITY_PLUGIN);
     viewportmanager_theme_enable(SCREEN_MAIN, false, &vp);
@@ -152,16 +193,40 @@ int video_viewer(const char *file)
     bg_task_resume();
 
     remove_event(SYS_EVENT_USB_INSERTED, vv_usb_inserted);
-    button_clear_queue();
+    video_viewer_clear_buttons();
     core_free(handle);
     video_osd_close();
     track_decode_hold_slot(false);
     viewportmanager_theme_undo(SCREEN_MAIN, false);
     pop_current_activity();
 
-    if (result == 2)
+    if (vv_usb_owed)
+    {
+        default_event_handler(SYS_USB_CONNECTED);
         return GO_TO_ROOT;
+    }
+    if (result == 2)
+    {
+        if (!vv_usb_ran && !vv_host_spoke())
+            *again = true;
+        return GO_TO_ROOT;
+    }
     if (result == 3)
         return vv_play_as_audio(file);
     return GO_TO_PREVIOUS;
+}
+
+int video_viewer(const char *file)
+{
+    bool again;
+    int ret;
+
+    if (file == NULL || file[0] == '\0')
+        return GO_TO_PREVIOUS;
+    do
+    {
+        again = false;
+        ret = vv_play(file, &again);
+    } while (again);
+    return ret;
 }

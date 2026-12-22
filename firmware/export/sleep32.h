@@ -67,6 +67,8 @@ enum sleep32_why
     SLEEP32_WHY_QUICK,     /* ...quick wakes in a row: given up so */
     SLEEP32_WHY_LATE,      /* ...woken well after its alarm, which then
                               didn't wake it: given up so */
+    SLEEP32_WHY_USB,       /* ...a DAC on the host port, whose bus it would
+                              stop */
     SLEEP32_WHY_COUNT
 };
 

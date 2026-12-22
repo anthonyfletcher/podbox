@@ -84,7 +84,9 @@ static void silence_tick(void)
     if (!heard || ++quiet_n < SILENT_SAMPLES)
         return;
 
-    if (playing->length > playing->elapsed + LEFT_MS)
+    /* a playlist started meanwhile, not the station's, is not sought */
+    if (stations_playing() >= 0
+        && playing->length > playing->elapsed + LEFT_MS)
         audio_ff_rewind(playing->length);
     /* Once a track: the next track change watches again */
     watching = false;

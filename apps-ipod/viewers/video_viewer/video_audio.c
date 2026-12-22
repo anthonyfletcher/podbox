@@ -310,6 +310,8 @@ static uint32_t audio_opus_page(uint32_t index)
                            audio_end_sample);
     uint32_t crc, done = 0;
 
+    if (p[1].start - p->start < 28 || laces > 255)
+        return 0;
     if (index == audio_page_index)
         return 27 + laces;
     /* the capture pattern, version, flags, granule position, the serial

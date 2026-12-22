@@ -212,13 +212,11 @@ static void load_old(void)
     {
         size_t len = sizeof(r) + r.path_len + r.title_len + r.show_len
                      + r.artist_len;
-        struct video_old *o = &work->old[old_count++];
+        struct video_old *o;
 
         if (len > sizeof(work->copy))
-        {
-            old_count--;
             break;
-        }
+        o = &work->old[old_count++];
         o->key = r.key;
         o->size = r.size;
         o->mtime = r.mtime;
@@ -280,12 +278,13 @@ static bool write_new(const char *path, uint64_t key, unsigned long size,
     struct video_class_out *c = &work->class;
     struct video_class_in in = { .path = path };
     struct video_rec r;
+    bool mp4 = is_mp4_family(path);
 
     memset(&r, 0, sizeof r);
     r.cover_at = -1;
-    if (!is_mp4_family(path) || read_tags(path))
+    if (!mp4 || read_tags(path))
     {
-        if (is_mp4_family(path))
+        if (mp4)
         {
             in.title = id3->title;
             in.album = id3->album;

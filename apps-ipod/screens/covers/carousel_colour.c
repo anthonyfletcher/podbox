@@ -92,17 +92,15 @@ void cover_colours_close(void)
 
     if (!table)
         return;
-    if (!learned)
+    if (learned)
     {
-        table = NULL;
-        return;
-    }
-    fd = open(LIB_COVER_COLOURS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-    if (fd >= 0)
-    {
-        write(fd, head, sizeof(head));
-        write(fd, table, (mask + 1) * sizeof(uint16_t));
-        close(fd);
+        fd = open(LIB_COVER_COLOURS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        if (fd >= 0)
+        {
+            write(fd, head, sizeof(head));
+            write(fd, table, (mask + 1) * sizeof(uint16_t));
+            close(fd);
+        }
     }
     table = NULL;
 }

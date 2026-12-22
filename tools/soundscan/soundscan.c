@@ -649,6 +649,7 @@ int main(int argc, char **argv)
     time_t t0;
     int total = 0;
     int i, rc;
+    bool update = true, rebuild;
 
     setvbuf(stdout, NULL, _IONBF, 0);
 
@@ -748,6 +749,10 @@ int main(int argc, char **argv)
     if (total == 0 || stop_asked)
         return 0;
 
+    /* A rebuild: -r, or a working file a stopped -r left, which holds no
+     * seed from the finished index */
+    rebuild = opt_rebuild || (sound_index_partial(NULL, &update) && !update);
+
     /* The index works in the part file, seeded from the finished one. A dry
      * run only reads them, so it works on a read-only mount. */
     rc = opt_dry ? sound_index_begin_dry(total + 1)
@@ -778,7 +783,7 @@ int main(int argc, char **argv)
 
     printf("\r%-79s\r", "");
     if (stop_asked)
-        printf(opt_rebuild ? "Stopped. Running it again without -r carries"
+        printf(rebuild ? "Stopped. Running it again without -r carries"
                              " on from here.\n"
                            : "Stopped. Running it again carries on from here.\n");
     printf("%d tracks: %d measured, %d already current, %d too short, "
@@ -795,7 +800,7 @@ int main(int argc, char **argv)
     /* A stopped rebuild holds only what it has measured so far, so writing
      * it would take the rest of the library's analysis away. Kept as the
      * working file instead, which the next run resumes. */
-    if (stop_asked && opt_rebuild)
+    if (stop_asked && rebuild)
     {
         sound_index_close();
         return 0;

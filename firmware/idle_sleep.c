@@ -289,11 +289,6 @@ const struct idle_sleep_deep *idle_sleep_deep_report(void)
     return &deep_report;
 }
 
-static void deep_note(int why)
-{
-    deep_report.last_why = why;
-}
-
 /* sleep32_sleep()'s last check, with interrupts off: still asleep as the
    step found it, nothing used since, no power-off asked for, the headphones
    as they were */
@@ -308,11 +303,11 @@ static bool deep_still(void)
 static void deep_woke(long before)
 {
     /* the RTC's time the tick didn't count: the sleep's hours go on by it */
+    const bool rtc_ok = deep.rtc_read && deep.rtc_after >= deep.rtc_before;
+    const time_t secs = rtc_ok ? deep.rtc_after - deep.rtc_before : 0;
     long passed = 0;
-    if (deep.rtc_read && deep.rtc_after >= deep.rtc_before
-        && deep.rtc_after - deep.rtc_before < DEEP_SECONDS_MAX)
-        passed = MAX((long)(deep.rtc_after - deep.rtc_before) * HZ
-                     - (current_tick - before), 0);
+    if (rtc_ok && secs < DEEP_SECONDS_MAX)
+        passed = MAX((long)secs * HZ - (current_tick - before), 0);
     sleep_since -= passed;
     if (level_dropped)
         level_dropped_tick -= passed;
@@ -339,14 +334,13 @@ static void deep_woke(long before)
     else if (++deep_quick >= DEEP_QUICK_MAX)
     {
         deep_off = true;
-        deep_note(SLEEP32_WHY_QUICK);
+        deep_report.last_why = SLEEP32_WHY_QUICK;
     }
     /* the battery's checks and the power-off come by the alarm */
-    if (deep.rtc_read && deep.rtc_after >= deep.rtc_before
-        && deep.rtc_after - deep.rtc_before > deep.alarm + DEEP_LATE_SECONDS)
+    if (rtc_ok && secs > deep.alarm + DEEP_LATE_SECONDS)
     {
         deep_off = true;
-        deep_note(SLEEP32_WHY_LATE);
+        deep_report.last_why = SLEEP32_WHY_LATE;
     }
 }
 
@@ -391,6 +385,8 @@ static void deep_step(long tick, long left)
         why = SLEEP32_WHY_BATTERY;
     else if (sleep_held)
         why = SLEEP32_WHY_HELD;
+    else if (usb_host_probe_active())
+        why = SLEEP32_WHY_USB;
     else
     {
         deep.alarm = left >= 0 ? MIN(left / HZ + 1, DEEP_CHECK_SECONDS)
@@ -417,7 +413,7 @@ static void deep_step(long tick, long left)
             backlight_lcd_sleep_asleep();
 #endif
     }
-    deep_note(why);
+    deep_report.last_why = why;
 }
 #endif /* HAVE_SLEEP_32KHZ */
 

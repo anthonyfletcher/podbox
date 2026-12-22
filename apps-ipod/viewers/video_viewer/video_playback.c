@@ -61,6 +61,8 @@
 #include "video_log.h"
 #include "video_osd.h"
 #include "files/video_marks.h"
+#include "idle_sleep.h"
+#include "powermgmt.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -633,6 +635,9 @@ static bool video_osd_stale(struct video_osd_shown *k, uint32_t position_ms)
     return true;
 }
 
+/* When playing last told power management it is not idle */
+static long watched_tick;
+
 static enum video_input_action video_input(bool *paused, long *start_tick,
                                            long *pause_started,
                                            bool have_audio,
@@ -645,10 +650,28 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
     *redraw = false;
     if (video_viewer_usb_pending())
         return VIDEO_INPUT_USB;
+#ifdef HAVE_IDLE_SLEEP
+    /* asleep, by a held Play or the Sleep Timer: the video waits for Play */
+    if (idle_sleep_asleep() && !*paused)
+    {
+        video_set_paused(true, paused, start_tick, pause_started,
+                         have_audio, cpu_boosted);
+        return VIDEO_INPUT_NONE;
+    }
+#endif
+    /* watching is not idle */
+    if (!*paused && TIME_AFTER(current_tick, watched_tick + HZ))
+    {
+        watched_tick = current_tick;
+        reset_poweroff_timer();
+    }
     action = get_action(CONTEXT_WPS, TIMEOUT_NOBLOCK);
     /* the buffer must be gone before the USB screen runs */
     if (action == SYS_USB_CONNECTED)
+    {
+        video_viewer_usb_connected();
         return VIDEO_INPUT_USB;
+    }
     if (action == ACTION_NONE)
         return VIDEO_INPUT_NONE;
     /* Menu leaves the video, at its resume point; a hardware display's
@@ -730,11 +753,18 @@ static enum video_input_action video_show_menu(
 
     video_set_paused(true, paused, start_tick, pause_started, have_audio,
                      cpu_boosted);
-    button_clear_queue();
+    video_viewer_clear_buttons();
+    if (video_viewer_usb_pending())
+        return VIDEO_INPUT_USB;
     osd_panel.shown = false;
     selection = do_menu(&menu, NULL, NULL, false);
-    button_clear_queue();
+    video_viewer_clear_buttons();
     if (selection == MENU_ATTACHED_USB)
+    {
+        video_viewer_usb_done();
+        return VIDEO_INPUT_USB;
+    }
+    if (video_viewer_usb_pending())
         return VIDEO_INPUT_USB;
     if (selection == VIDEO_MENU_QUIT)
         return VIDEO_INPUT_EXIT;
@@ -751,7 +781,10 @@ static enum video_input_action video_show_menu(
         configfile_save(VIDEO_CONFIG, video_config, ARRAYLEN(video_config), 1);
         video_apply_flip();
         if (usb)
+        {
+            video_viewer_usb_done();
             return VIDEO_INPUT_USB;
+        }
     }
 #endif
     if (resume_after)
@@ -1199,7 +1232,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     video_wait_audio(have_audio);
 
     /* Discard the launch button and wheel events queued while loading */
-    button_clear_queue();
+    video_viewer_clear_buttons();
     lcd_set_background(LCD_BLACK);
     lcd_clear_display();
     lcd_update();

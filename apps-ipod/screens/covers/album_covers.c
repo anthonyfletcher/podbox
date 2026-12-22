@@ -987,24 +987,25 @@ int carousel_cover_menu(void)
      * Biography and Mentions where an album offers its notes */
     if (cover_album.seek >= 0)
     {
-        rows[n++] = (struct context_menu_row){ LANG_GO_TO_ARTIST,
-                                               cover_go_to_artist, false };
+        rows[n++] = (struct context_menu_row){
+            LANG_GO_TO_ARTIST, cover_go_to_artist, false, false };
         if (notes_album_of(cover_album.seek, cover_album.artist_seek,
                            &cover_notes_album)
             && notes_find_album(&cover_notes_album, &pages))
             rows[n++] = (struct context_menu_row){
-                context_menu_notes_label(pages.have), cover_notes, false };
+                context_menu_notes_label(pages.have), cover_notes,
+                false, true };
     }
     else
     {
         /* Both open the artist's page: one row or the other */
         if (notes_has_bio(name))
-            rows[n++] = (struct context_menu_row){ LANG_NOTES_BIOGRAPHY,
-                                                   cover_biography, false };
+            rows[n++] = (struct context_menu_row){
+                LANG_NOTES_BIOGRAPHY, cover_biography, false, true };
         else if (name_index_named(art_name_hash(name),
                                   art_name_alt_hash(name)))
-            rows[n++] = (struct context_menu_row){ LANG_NOTES_MENTIONS,
-                                                   cover_mentions, false };
+            rows[n++] = (struct context_menu_row){
+                LANG_NOTES_MENTIONS, cover_mentions, false, true };
     }
 
     switch (context_menu_show_item(cover_name, ATTR_DIRECTORY, false, false,

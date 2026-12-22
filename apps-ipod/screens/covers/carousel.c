@@ -2779,9 +2779,6 @@ static void NO_INLINE draw_edges(const struct pf_edge *top,
 }
 #endif
 
-/* Draw only columns in [x_from, x_to). The projection's state is carried
- * forward a column at a time, so the walk starts at the slide's left edge and
- * jumps the hidden columns before x_from rather than stepping through them. */
 /* A cover not loaded yet, as a column of its own colour that every column of
  * the placeholder's shape reads: NULL when the colour is not known */
 static const pix_t *colour_column(int slide_index, int sh)
@@ -2806,6 +2803,9 @@ static const pix_t *colour_column(int slide_index, int sh)
     return column;
 }
 
+/* Draw only columns in [x_from, x_to). The projection's state is carried
+ * forward a column at a time, so the walk starts at the slide's left edge and
+ * jumps the hidden columns before x_from rather than stepping through them. */
 static void render_slide_clipped(struct slide_data *slide, const int alpha,
                                  int x_from, int x_to)
 {
@@ -3682,6 +3682,8 @@ static void stock_update(void)
 
     if (center_index != middle || pf_load_ahead != ahead)
     {
+        if (center_index != middle && pf_random_spinning)
+            keyclick_click(true, BUTTON_SCROLL_FWD);
         center_index = middle;
         pf_load_ahead = ahead;
         queue_remove_from_head(&thread_q, EV_WAKEUP);
@@ -3712,11 +3714,17 @@ static void stock_update(void)
  * the carousel's own to handle. */
 static bool stock_click(int dir)
 {
+    struct stock_layout l = stock_layout_now();
     int to, lead;
 
     if (flat_view())
         return false;
-    pf_random_spinning = false;
+    /* a click stops a random spin a cover past where it has got to */
+    if (pf_random_spinning)
+    {
+        pf_random_spinning = false;
+        target = center_index;
+    }
     if (pf_state != pf_scrolling)
     {
         stock_rest(center_index);
@@ -3735,11 +3743,7 @@ static bool stock_click(int dir)
     target = to;
     step = dir;
     pf_state = pf_scrolling;
-    {
-        struct stock_layout l = stock_layout_now();
-
-        stock_retarget(target, &l, USEC_TIMER);
-    }
+    stock_retarget(target, &l, USEC_TIMER);
     return true;
 }
 #endif /* PF_STOCK_MOTION */

@@ -422,8 +422,12 @@ static bool read_tracks(struct context *c, const struct element *tracks)
                 c->audio_seen = true;
             if (t.enabled && !t.encoded && t.number && t.format)
             {
-                struct track *dst = t.type == 1 ? &c->video :
-                                    t.type == 2 ? &c->audio : NULL;
+                /* a codec of the track's own kind only */
+                bool video = t.format == FOURCC_AVC ||
+                             t.format == FOURCC_MP4V;
+                struct track *dst = t.type == 1 && video ? &c->video :
+                                    t.type == 2 && !video ? &c->audio :
+                                    NULL;
 
                 /* the first track, or the first default one */
                 if (dst && (!dst->number || (!dst->preferred && t.preferred)))

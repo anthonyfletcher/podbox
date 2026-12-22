@@ -1087,8 +1087,8 @@ static int select_write(const char *playlist, bool new_playlist)
 static enum pv_context_result select_menu(void)
 {
     static const struct context_menu_row rows[] = {
-        { LANG_REMOVE,    select_remove,    false },
-        { LANG_MOVE_HERE, select_move_here, false },
+        { LANG_REMOVE,    select_remove,    false, false },
+        { LANG_MOVE_HERE, select_move_here, false, false },
     };
     char name[48];
     int ret;
@@ -1116,15 +1116,15 @@ static enum pv_context_result select_menu(void)
 static enum pv_context_result context_menu(int index)
 {
     static const struct context_menu_row rows[] = {
-        { LANG_REMOVE,                  menu_remove,   false },
-        { LANG_MOVE,                    menu_move,     false },
-        { LANG_TRACK_INFO,              menu_info,     false },
-        { LANG_SELECT_MANY,             menu_select,   false },
-        { LANG_SHUFFLE,                 menu_shuffle,  true },
-        { LANG_REMOVE_MISSING_TRACKS,   menu_remove_missing, true },
-        { LANG_SAVE,                    menu_save,     true },
-        { LANG_PLAYLISTVIEWER_SETTINGS, menu_settings, true },
-        { LANG_SOUND_REORDER,           menu_reorder,  true },
+        { LANG_REMOVE,                  menu_remove,   false, false },
+        { LANG_MOVE,                    menu_move,     false, false },
+        { LANG_TRACK_INFO,              menu_info,     false, true },
+        { LANG_SELECT_MANY,             menu_select,   false, false },
+        { LANG_SHUFFLE,                 menu_shuffle,  true, false },
+        { LANG_REMOVE_MISSING_TRACKS,   menu_remove_missing, true, false },
+        { LANG_SAVE,                    menu_save,     true, false },
+        { LANG_PLAYLISTVIEWER_SETTINGS, menu_settings, true, true },
+        { LANG_SOUND_REORDER,           menu_reorder,  true, false },
     };
     /* Order by Sound last, so leaving it out where it could only fail is a
      * shorter count */

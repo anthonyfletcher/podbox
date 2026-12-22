@@ -181,7 +181,7 @@ bool video_format_supported(const struct mp4v_demux_res *demux,
     const char *fault;
 
     *why = "Need H.264 Baseline";
-    if (demux->format != MAKEFOURCC('a', 'v', 'c', '1') || n < 7 ||
+    if (demux->format != MAKEFOURCC('a', 'v', 'c', '1') || n < 8 ||
         (c[5] & 0x1f) == 0)
         return false;
     /* the 5G's Annex B conversion takes 4-byte NAL lengths, as every

@@ -183,12 +183,14 @@ int context_menu_show_playlist(const char* path, int attr, void (*playlist_inser
 
 /* A row a screen adds to the menu it shows for one of its own items. run()
  * returns an ONPLAY_* value; anything only the screen needs to know it keeps
- * itself. */
+ * itself. The menu closes after the row unless it 'stays', as a screen to
+ * look at does, which must then return a leaving ONPLAY_* value to close. */
 #define CONTEXT_ROWS_MAX 8
 struct context_menu_row {
     int lang_id;
     int (*run)(void);
     bool more;          /* under More rather than at the top */
+    bool stays;         /* Back from it returns to the menu */
 };
 
 /* The browser's menu for one item a screen of its own shows: the ways of
