@@ -412,6 +412,8 @@ MENUITEM_SETTING(battery_capacity, &global_settings.battery_capacity, NULL);
 #endif
 #ifdef HAVE_IDLE_SLEEP
 MENUITEM_SETTING(sleep_poweroff, &global_settings.sleep_poweroff, NULL);
+MENUITEM_SETTING(sleep_poweroff_used, &global_settings.sleep_poweroff_used,
+                 NULL);
 #endif
 
 static int usbcharging_callback(int action,
@@ -1020,7 +1022,8 @@ MAKE_MENU(power_menu, ID2P(LANG_BATTERY_POWER), 0, Icon_System_menu,
             &battery_capacity,
 #endif
 #ifdef HAVE_IDLE_SLEEP
-            &sleep_poweroff,    /* its Auto goes by Battery Capacity */
+            &sleep_poweroff,
+            &sleep_poweroff_used,
 #endif
             &car_adapter_mode_menu,
             &usb_charging);

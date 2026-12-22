@@ -128,10 +128,12 @@
 /* Unboosted at 24 MHz from the crystal while asleep on battery, as the
    Video is with its screen asleep */
 #define HAVE_IDLE_SLEEP_CPU_IDLE
+/* Asleep with all done and on battery, the PP5020 stops on its 32 kHz clock
+   with SDRAM in self-refresh, as Apple's firmware sleeps (sleep32.h) */
+#define HAVE_SLEEP_32KHZ
+/* its wakes set the battery's reading from their own (idle_sleep.c) */
+#define HAVE_RESET_BATTERY_FILTER
 #endif
-/* Battery current asleep, for Turn Off After Sleep's Auto: the Video's
-   figure until a 4G run-down measures its own */
-#define SLEEP_CURRENT_UA 12000
 #endif
 
 /* The number of bytes reserved for loadable codecs */

@@ -278,6 +278,18 @@ int i2c_read(int bus, unsigned char slave, int address, int len, unsigned char *
     return ret;
 }
 
+#ifdef HAVE_SLEEP_32KHZ
+void i2c_lock(int bus)
+{
+    mutex_lock(&i2c_mtx[bus]);
+}
+
+void i2c_unlock(int bus)
+{
+    mutex_unlock(&i2c_mtx[bus]);
+}
+#endif
+
 int i2c_preinit(int bus)
 {
 #if CONFIG_CPU == S5L8702

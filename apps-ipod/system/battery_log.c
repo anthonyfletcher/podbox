@@ -6,6 +6,11 @@
  * Parts: the minute being counted (every tick, so every field is a share of
  * the minute's ticks rather than a guess from one look); the ring of finished
  * minutes; the writer, run as the disk is about to sleep; the setting's hooks.
+ *
+ * The sleep at 32 kHz (sleep32.h) stops the tick: the minutes it
+ * spanned are closed as it wakes, from the time the RTC told, each with the
+ * battery as it woke and an MHz of 0, which is how a run-down shows that it
+ * slept so.
  ****************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -24,6 +29,9 @@
 #include "system/activity.h"
 #include "system/debug_log.h"
 #include "battery_log.h"
+#ifdef HAVE_SLEEP_32KHZ
+#include "idle_sleep.h"
+#endif
 
 #define SAMPLE_TICKS (60*HZ)
 /* Four hours: far longer than the disk ever goes without sleeping while
@@ -70,7 +78,8 @@ static volatile unsigned int ring_head;     /* written by the tick */
 static volatile unsigned int ring_tail;     /* written by the writer */
 static volatile unsigned int dropped;
 
-static void close_minute(void)
+/* mv 0 for the filtered voltage */
+static void close_minute(int mv)
 {
     unsigned int next = (ring_head + 1) % RING_SIZE;
 
@@ -81,7 +90,7 @@ static void close_minute(void)
         struct battery_sample *s = &ring[ring_head];
 
         s->minute = minute;
-        s->mv = battery_voltage();
+        s->mv = mv > 0 ? mv : battery_voltage();
         s->level = battery_level();
 #if CONFIG_CHARGING >= CHARGING_MONITOR
         s->charging = charge_state > DISCHARGING;
@@ -104,6 +113,29 @@ static void close_minute(void)
     minute++;
     acc_reset();
 }
+
+#ifdef HAVE_SLEEP_32KHZ
+static long deep_seen;          /* the sleep at 32 kHz's ticks counted */
+
+static void deep_minutes(void)
+{
+    const struct idle_sleep_deep *d = idle_sleep_deep_report();
+    long owed = d->ticks - deep_seen;
+
+    deep_seen = d->ticks;
+    while (owed > 0)
+    {
+        long room = SAMPLE_TICKS - acc.ticks;
+        if (owed < room)
+        {
+            acc.ticks += owed;
+            break;
+        }
+        owed -= room;
+        close_minute(d->mv);
+    }
+}
+#endif
 
 static struct timeout tick_tmo;
 
@@ -135,8 +167,11 @@ static int battery_log_tick(struct timeout *tmo)
     }
     disk_was = disk;
 
+#ifdef HAVE_SLEEP_32KHZ
+    deep_minutes();
+#endif
     if (++acc.ticks >= SAMPLE_TICKS)
-        close_minute();
+        close_minute(0);
 
     (void)tmo;
     return 1;           /* again next tick */
@@ -185,6 +220,16 @@ static void write_minutes(void)
                      s->spinups, s->frames, s->activity);
             ring_tail = (ring_tail + 1) % RING_SIZE;
         }
+#ifdef HAVE_SLEEP_32KHZ
+        {
+            /* what woke it, as SLEEP32_BY_ bits, and why it last would
+               not, as SLEEP32_WHY_ (sleep32.h) */
+            const struct idle_sleep_deep *d = idle_sleep_deep_report();
+            fdprintf(fd, "# sleep at 32 kHz: %u times, last woken by 0x%02x,"
+                         " last refused for %d\n",
+                     d->times, d->last_woke, d->last_why);
+        }
+#endif
         debug_log_close(DEBUG_LOG_BATTERY, fd);
     }
 }
@@ -225,6 +270,9 @@ static void start(void)
         return;
     minute = 0;
     acc_reset();
+#ifdef HAVE_SLEEP_32KHZ
+    deep_seen = idle_sleep_deep_report()->ticks;
+#endif
     disk_was = storage_disk_is_active();
     add_event(DISK_EVENT_SPINUP, disk_idle_cb);
     timeout_register(&tick_tmo, battery_log_tick, 1, 0);

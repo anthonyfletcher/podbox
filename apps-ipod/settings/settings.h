@@ -1037,7 +1037,8 @@ struct user_settings
     int battery_capacity; /* in mAh */
 #endif
 #ifdef HAVE_IDLE_SLEEP
-    int sleep_poweroff; /* Turn Off After Sleep: Auto, 2 h ... Never */
+    int sleep_poweroff; /* Turn Off After Sleep: 2 h ... Never */
+    int sleep_poweroff_used; /* Turn Off After Using: percent, 0 off */
 #endif
     int usb_charging;
     bool debug_log_battery;     /* the battery log, one line a minute */

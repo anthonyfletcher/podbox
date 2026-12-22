@@ -527,8 +527,16 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
             break;
 #ifdef HAVE_IDLE_SLEEP
         case SYS_SLEEP_FLUSH:
+        {
+#ifdef HAVE_SLEEP_32KHZ
+            const long flush = button_get_data();
+#endif
             sleep_flush();
+#ifdef HAVE_SLEEP_32KHZ
+            idle_sleep_flushed(flush);
+#endif
             return 0;
+        }
 #endif
         case SYS_CHARGER_CONNECTED:
             car_adapter_mode_processing(true);

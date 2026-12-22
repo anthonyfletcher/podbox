@@ -193,6 +193,9 @@ unsigned short pmu_read_adc(const struct pmu_adc_channel *ch)
  * eINT
  */
 #define Q_EINT  0
+#ifdef HAVE_SLEEP_32KHZ
+#define Q_SERVE 1   /* events read by the sleep at 32 kHz, in its data */
+#endif
 
 static long pmu_thread_stack[DEFAULT_STACK_SIZE/2/sizeof(long)];
 static struct event_queue pmu_queue;
@@ -263,6 +266,17 @@ static void pmu_eint_isr(struct eic_handler *h)
      queue_post(&pmu_queue, Q_EINT, 0);
 }
 
+/* the inputs read again for the events read, INT1's, INT2's and INT6's in
+   ints[0], [1] and [5]: those unmasked here only */
+static void pmu_serve(const unsigned char *ints)
+{
+#if CONFIG_CHARGING
+    if (ints[0] & ~ints_msk[0]) pmu_read_inputs_mbcs();
+#endif
+    if (ints[1] & ~ints_msk[1]) pmu_read_inputs_ooc();
+    if (ints[5] & ~ints_msk[5]) pmu_read_inputs_gpio();
+}
+
 static void NORETURN_ATTR pmu_thread(void)
 {
     struct queue_event ev;
@@ -279,20 +293,69 @@ static void NORETURN_ATTR pmu_thread(void)
                 pmu_read_multiple(PCF5063X_REG_INT1, 2, ints);
                 ints[5] = pmu_read(PCF50635_REG_INT6);
 
-#if CONFIG_CHARGING
-                if (ints[0] & ~ints_msk[0]) pmu_read_inputs_mbcs();
-#endif
-                if (ints[1] & ~ints_msk[1]) pmu_read_inputs_ooc();
-                if (ints[5] & ~ints_msk[5]) pmu_read_inputs_gpio();
+                pmu_serve(ints);
 
                 eint_register(&pmu_eint);
                 break;
+
+#ifdef HAVE_SLEEP_32KHZ
+            case Q_SERVE:
+                /* read, and so cleared, by the sleep (pmu_sleep_serve()):
+                   the interrupt's line may have gone high again without
+                   this thread's reading */
+                ints[0] = ev.data;
+                ints[1] = ev.data >> 8;
+                ints[5] = ev.data >> 16;
+                pmu_serve(ints);
+                break;
+#endif
 
             case SYS_TIMEOUT:
                 break;
         }
     }
 }
+
+#ifdef HAVE_SLEEP_32KHZ
+/* From RockWheel (ssarkisy/RockWheel), commit 9f7f74d13. The events the
+   sleep at 32 kHz wakes by besides those unmasked here: the RTC's alarm,
+   and with Hold off ONKEY and EXTON1, by which the wheel's buttons wake
+   Apple's sleep (its masks leave them unmasked; its wake's decode takes
+   ONKEY's either way and EXTON1's rise for a button) and power_off()'s
+   standby (EXTON1) */
+bool pmu_sleep_masks(bool asleep, bool buttons)
+{
+    unsigned char m[2] = { ints_msk[0], ints_msk[1] }, back[2];
+    if (asleep)
+        m[0] &= ~PCF5063X_INT1_ALARM;
+    if (asleep && buttons)
+        m[1] &= ~PMU_SLEEP_BUTTONS;
+    return pmu_write_multiple(PCF5063X_REG_INT1M, 2, m) == 0
+           && pmu_read_multiple(PCF5063X_REG_INT1M, 2, back) == 0
+           && back[0] == m[0] && back[1] == m[1];
+}
+
+bool pmu_sleep_read(unsigned char *ints)
+{
+    for (int i = 0; i < 6; i++)
+        ints[i] = 0;
+    /* both tried: a transfer fails before its data (i2c-s5l8702.c), so a
+       failed one has read, and cleared, nothing */
+    const bool int12 = pmu_read_multiple(PCF5063X_REG_INT1, 2, ints) == 0;
+    const bool int6 = pmu_read_multiple(PCF50635_REG_INT6, 1, &ints[5]) == 0;
+    return int12 && int6;
+}
+
+bool pmu_sleep_serve(const unsigned char *ints)
+{
+    if (!(ints[0] & ~ints_msk[0]) && !(ints[1] & ~ints_msk[1])
+        && !(ints[5] & ~ints_msk[5]))
+        return false;
+    queue_post(&pmu_queue, Q_SERVE,
+               ints[0] | (ints[1] << 8) | ((long)ints[5] << 16));
+    return true;
+}
+#endif /* HAVE_SLEEP_32KHZ */
 
 /* main init */
 void pmu_init(void)

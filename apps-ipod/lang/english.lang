@@ -29921,6 +29921,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_SLEEP_POWEROFF_USED
+  desc: Battery & Power: the share of the battery a sleep may use before it turns off
+  user: core
+  <source>
+    *: "Turn Off After Using"
+  </source>
+  <dest>
+    *: "Turn Off After Using"
+  </dest>
+  <voice>
+    *: "Turn Off After Using"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_EFFECTS
   desc: Sound Settings: the menu of the DSP effects
   user: core

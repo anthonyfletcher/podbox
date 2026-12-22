@@ -456,6 +456,7 @@ static const struct tag_row tag_rows[] = {
 { "contrast",            TAG_APPEARANCE,                         "screen panel dark light smear" },
 { "idle poweroff",       TAG_BATTERY|TAG_SYSTEM,                 "idle sleep power off shutdown" },
 { "sleep poweroff",      TAG_ADVANCED|TAG_BATTERY|TAG_SYSTEM,    "sleep power off shutdown turn" },
+{ "sleep poweroff used", TAG_ADVANCED|TAG_BATTERY|TAG_SYSTEM,    "sleep power off shutdown turn battery percent" },
 { "sleeptimer duration", TAG_BATTERY|TAG_SYSTEM,                 "sleep timer" },
 { "sleeptimer on startup", TAG_ADVANCED|TAG_BATTERY|TAG_SYSTEM,  "sleep timer boot" },
 { "keypress restarts sleeptimer", TAG_ADVANCED|TAG_BATTERY|TAG_SYSTEM, "sleep timer" },

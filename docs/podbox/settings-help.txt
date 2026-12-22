@@ -129,9 +129,9 @@ nothing at all on one with an SSD fitted.
 [battery capacity]
 The capacity of the cell actually fitted, in mAh.
 
-Only affects the runtime estimate and Turn Off After Sleep's Auto, not
-charging. Worth correcting after a battery replacement, since a new cell is
-often a different size from the original.
+Only affects the runtime estimate, not charging. Worth correcting after a
+battery replacement, since a new cell is often a different size from the
+original.
 
 [debug log battery]
 Writes a line a minute to battery.csv in the .rockbox/logs folder: the battery
@@ -1697,10 +1697,13 @@ charging. On the 4G the screen is blank while it sleeps.
 
 [sleep poweroff]
 How long the player may sleep on battery before it switches itself off.
-Auto switches off once a sleep has used 5 % of the battery, as the battery
-reads from its first half hour on, or after the time Battery Capacity says
-that should take, whichever comes first. On a charger it never switches off, and below 20 % it does
-after 10 minutes, whatever this says.
+Turn Off After Using may switch it off sooner. On a charger it never switches
+off, and below 20 % it does after 10 minutes, whatever this says.
+
+[sleep poweroff used]
+Switches the player off once a sleep has used this much of the battery, as
+the battery reads from the sleep's first half hour on, if Turn Off After Sleep
+has not already. Off leaves it to Turn Off After Sleep alone.
 
 [sleeptimer duration]
 How long the sleep timer runs for, after which the music pauses and the

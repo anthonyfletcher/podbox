@@ -26,6 +26,12 @@
 
 void rtc_init(void)
 {
+#ifdef HAVE_SLEEP_32KHZ
+    /* the sleep's alarm, set for a date (sleep32-6g.c), left on by a reset
+       or a crash while it slept: off whatever is there, the year 2099 in
+       its register never coming */
+    pmu_write(PCF5063X_REG_RTCYRA, 0x99);
+#endif
 }
 
 int rtc_read_datetime(struct tm *tm)

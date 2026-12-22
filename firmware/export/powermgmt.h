@@ -169,6 +169,11 @@ void set_keypress_restarts_sleep_timer(bool enable);
 void handle_auto_poweroff(void);
 void set_car_adapter_mode(bool setting);
 void reset_poweroff_timer(void);
+#ifdef HAVE_SLEEP_32KHZ
+/* the tick of the last use, for the sleep at 32 kHz's check with interrupts
+   off (idle_sleep.c) */
+long powermgmt_last_event_tick(void);
+#endif
 void cancel_shutdown(void);
 void shutdown_hw(enum shutdown_type sd_type);
 void sys_poweroff(void);

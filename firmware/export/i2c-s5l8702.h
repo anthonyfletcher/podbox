@@ -30,5 +30,13 @@ int i2c_read(int bus, unsigned char slave, int address, int len, unsigned char *
 int i2c_preinit(int bus);
 int i2c_wr(int bus, unsigned char slave, int address, int len, const unsigned char *data);
 int i2c_rd(int bus, unsigned char slave, int address, int len, unsigned char *data);
+#ifdef HAVE_SLEEP_32KHZ
+/* A bus's transfers held off, by others than the caller, until unlocked:
+   the sleep at 32 kHz (sleep32-6g.c) holds the PMU's and the codec's while
+   it stops their clocks. The lock is the one each transfer takes, which
+   the caller's own still take again */
+void i2c_lock(int bus);
+void i2c_unlock(int bus);
+#endif
 
 #endif /* _I2C_S5l8702_H */

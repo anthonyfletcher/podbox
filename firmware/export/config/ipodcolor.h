@@ -119,10 +119,12 @@
 /* The panel reads without its light, so asleep it goes off with the
    light (backlight.c) */
 #define HAVE_IDLE_SLEEP_LCD
+/* Asleep with all done and on battery, the PP5020 stops on its 32 kHz clock
+   with SDRAM in self-refresh, as Apple's firmware sleeps (sleep32.h) */
+#define HAVE_SLEEP_32KHZ
+/* its wakes set the battery's reading from their own (idle_sleep.c) */
+#define HAVE_RESET_BATTERY_FILTER
 #endif
-/* Battery current asleep, for Turn Off After Sleep's Auto: the 4G's figure
-   until a run-down on this player measures its own */
-#define SLEEP_CURRENT_UA 12000
 #endif
 
 /* The number of bytes reserved for loadable codecs */

@@ -1615,6 +1615,7 @@ void settings_apply(bool read_disk)
 #endif
 #ifdef HAVE_IDLE_SLEEP
     idle_sleep_set_poweroff(global_settings.sleep_poweroff);
+    idle_sleep_set_poweroff_used(global_settings.sleep_poweroff_used);
 #endif
 
     lcd_update(); /* refresh after flipping the screen */

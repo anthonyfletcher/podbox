@@ -36,8 +36,11 @@ void idle_sleep_keep_press(void);
 bool idle_sleep_press_kept(void);
 void idle_sleep_press_over(void);
 bool idle_sleep_asleep(void);
-/* Turn Off After Sleep's choice: Auto, 2 h, 6 h, 12 h, 24 h, 2 days, Never */
+/* Turn Off After Sleep's choice: 2 h, 6 h, 12 h, 24 h, 2 days, Never */
 void idle_sleep_set_poweroff(int choice);
+/* Turn Off After Using: the percent of the battery a sleep may use, 0 for
+   no limit */
+void idle_sleep_set_poweroff_used(int percent);
 
 /* powermgmt.c's hooks, all from the power thread but the first */
 
@@ -57,6 +60,22 @@ bool idle_sleep_timer_end(bool shutting_down);
 /* From the backlight thread: the panel on before the light, and into
    standby as the light goes off if asleep */
 void idle_sleep_lcd(bool lit);
+#endif
+
+#ifdef HAVE_SLEEP_32KHZ
+/* SYS_SLEEP_FLUSH's data is its number: the handler passes it back here once
+   written, and the sleep at 32 kHz waits for it */
+void idle_sleep_flushed(long flush);
+/* The sleep at 32 kHz so far, for the Battery Log */
+struct idle_sleep_deep
+{
+    long ticks;               /* its time, which current_tick did not count */
+    int mv;                   /* the battery as it last woke, 0 before */
+    unsigned int times;
+    unsigned char last_woke;  /* SLEEP32_BY_ bits */
+    unsigned char last_why;   /* the last refusal's SLEEP32_WHY_, or none */
+};
+const struct idle_sleep_deep *idle_sleep_deep_report(void);
 #endif
 #endif /* HAVE_IDLE_SLEEP */
 

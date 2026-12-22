@@ -22,3 +22,9 @@
   in the letter jumps of Cover Flow. The **Artists**, **Albums** and other
   library lists take the new order once you run **Rebuild Database** (your
   play counts and ratings are kept); until then they keep the old one.
+- **Turn Off After Sleep** no longer has **Auto**: it is now only a time,
+  24 hours if it was on Auto. The new **Turn Off After Using**, beside it
+  in **Settings > Battery & Power**, switches the player off once
+  a sleep has used that much of the battery, 5 % unless you change it;
+  whichever comes first wins. The iPod Video, 4G, photo and Classic now
+  sleep at a far lower power, so a sleep lasts much longer than before.

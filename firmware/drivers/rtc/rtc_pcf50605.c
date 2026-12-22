@@ -37,6 +37,11 @@ void rtc_init(void)
 #ifdef HAVE_RTC_ALARM
     rtc_check_alarm_started(false);
 #endif
+#ifdef HAVE_SLEEP_32KHZ
+    /* the sleep at 32 kHz's alarm (sleep32-ipod.c), left on by a reset
+       while it slept: off, by the year that marks it so */
+    pcf50605_write(0x17, 0x99);
+#endif
 }
 
 int rtc_read_datetime(struct tm *tm)

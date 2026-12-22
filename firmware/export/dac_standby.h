@@ -20,6 +20,8 @@ void dac_idle_poll(bool sleeping);
    its way, and on the 5G wakes the codec from standby, waiting on I2C in a
    thread; awake it returns at once, from an interrupt too */
 void dac_wake(void);
+/* In standby now: the sleep at 32 kHz waits for it (sleep32.h) */
+bool dac_in_standby(void);
 #else
 static inline void dac_idle_poll(bool sleeping)
 {
