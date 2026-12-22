@@ -183,7 +183,7 @@ MENUITEM_FUNCTION(signal_path_item, MENU_FUNC_CHECK_RETVAL,
 MAKE_MENU(info_menu, ID2P(LANG_SYSTEM), 0, Icon_System_menu,
           &show_about_item, &show_info_item, &signal_path_item,
           &show_credits_item, &bg_task_info, &show_license_item,
-          &debug_menu_item);
+          &system_power_menu, &debug_menu_item);
 
 /* System's rows as a layout (settings/menu_layout.c), in info_menu's order:
  * which are shown, and in what order. About stays. */
@@ -194,6 +194,7 @@ static const struct layout_row system_rows[] = {
     { LAYOUT_KEY("credits"),    LANG_CREDITS,       0 },
     { LAYOUT_KEY("bgtasks"),    LANG_BG_TASK_INFO,  0 },
     { LAYOUT_KEY("license"),    LANG_LICENSE,       0 },
+    { LAYOUT_KEY("power"),      LANG_POWER,         0 },
     { LAYOUT_KEY("debug"),      LANG_DEBUG,         0 },
 };
 

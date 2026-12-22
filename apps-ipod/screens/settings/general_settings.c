@@ -37,6 +37,9 @@
 #include "speech/talk.h"
 #include "powermgmt.h"
 #include "power.h"               /* charger_inserted */
+#ifdef HAVE_IDLE_SLEEP
+#include "idle_sleep.h"          /* sys_sleep */
+#endif
 #include "button.h"
 #include "audio/playback.h"
 #include "screens/playback/quick_screen.h"
@@ -989,21 +992,39 @@ MENUITEM_FUNCTION(shutdown_item, 0, ID2P(LANG_SHUT_DOWN), menu_shutdown,
 MENUITEM_FUNCTION(reboot_item, 0, ID2P(LANG_REBOOT), menu_reboot,
                   NULL, Icon_NOICON);
 
-/* The sleep timer is its own screen under Battery & Power rather than four
-   rows of Startup/Shutdown: it is the thing people reach for to make the
-   player stop on its own, and it has nothing to do with booting. */
+#ifdef HAVE_IDLE_SLEEP
+/* As a held Play: dark at once, asleep at the power thread's next step */
+static int menu_sleep(void)
+{
+    sys_sleep();
+    return 0;
+}
+
+MENUITEM_FUNCTION(sleep_item, 0, ID2P(LANG_SLEEP_NOW), menu_sleep,
+                  NULL, Icon_NOICON);
+#endif
+
 MAKE_MENU(sleep_timer_menu, ID2P(LANG_SLEEP_TIMER), 0, Icon_NOICON,
             &sleeptimer_toggle,
             &sleeptimer_duration,
             &sleeptimer_on_startup,
             &keypress_restarts_sleeptimer);
 
+/* The ways to stop the player, now or later: on the main menu's System
+   screen, outside Settings. Now Playing's context menu has a Power of its
+   own, sharing Shut Down. */
+MAKE_MENU(system_power_menu, ID2P(LANG_POWER), 0, Icon_NOICON,
+            &sleep_timer_menu,
+#ifdef HAVE_IDLE_SLEEP
+            &sleep_item,
+#endif
+            &shutdown_item,
+            &reboot_item);
+
 MAKE_MENU(startup_shutdown_menu, ID2P(LANG_STARTUP_SHUTDOWN),
           0, Icon_System_menu,
             &show_shutdown_message,
             &start_screen,
-            &shutdown_item,
-            &reboot_item,
          );
 
 /* Battery & Power.
@@ -1022,7 +1043,6 @@ MAKE_MENU(power_menu, ID2P(LANG_BATTERY_POWER), 0, Icon_System_menu,
             &brightness_item,
             &backlight_menu,
             &poweroff,
-            &sleep_timer_menu,
             &storage_menu,
 #if BATTERY_CAPACITY_INC > 0
             &battery_capacity,

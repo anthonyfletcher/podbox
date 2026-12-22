@@ -117,6 +117,9 @@
 #include "string-extra.h"
 #include "dir.h"
 #include "playlist/stations.h"
+#ifdef HAVE_IDLE_SLEEP
+#include "idle_sleep.h"
+#endif
 
 static int context_menu_result = ONPLAY_OK;
 
@@ -879,6 +882,7 @@ static int sleep_timer_run(void)
 
         audio_pause_at_chapter_end(minutes == SLEEP_CHAPTER);
         set_sleeptimer_duration(minutes == SLEEP_CHAPTER ? 0 : minutes);
+        ctx_done = true;
     }
     return ONPLAY_OK;
 }
@@ -2951,6 +2955,29 @@ MAKE_ONPLAYMENU( wps_more_menu, ID2P(LANG_MORE),
            &wps_delete_item,
          );
 
+#ifdef HAVE_IDLE_SLEEP
+/* As a held Play. The menu closes, so a press wakes it on Now Playing. */
+static int ctx_sleep_run(void)
+{
+    sys_sleep();
+    ctx_done = true;
+    return 0;
+}
+
+MENUITEM_FUNCTION(ctx_sleep_item, 0, ID2P(LANG_SLEEP_NOW), ctx_sleep_run,
+                  NULL, Icon_NOICON);
+#endif
+
+/* Now Playing's and the radio's ways to stop the player, now or later */
+MAKE_ONPLAYMENU( wps_power_menu, ID2P(LANG_POWER),
+           submenu_callback, Icon_NOICON,
+           &sleep_timer_item,
+#ifdef HAVE_IDLE_SLEEP
+           &ctx_sleep_item,
+#endif
+           &shutdown_item,
+         );
+
 /* used when context_menu_show() is called in the CONTEXT_WPS context */
 MAKE_ONPLAYMENU_TITLED( wps_context_menu,
            context_menu_callback, Icon_Audio,
@@ -2961,7 +2988,7 @@ MAKE_ONPLAYMENU_TITLED( wps_context_menu,
            &go_to_podcast_item, &go_to_audiobook_item, &go_to_author_item,
            &lyrics_item,
            &notes_item,
-           &sleep_timer_item,
+           &wps_power_menu,
            &wps_speed_item,
            &sound_mix_item,
            &wps_playlist_menu, &cat_playlist_menu,
@@ -2999,7 +3026,7 @@ MAKE_ONPLAYMENU_TITLED( radio_context_menu,
            &go_to_album_item, &go_to_artist_item,
            &lyrics_item,
            &notes_item,
-           &sleep_timer_item,
+           &wps_power_menu,
            &cat_playlist_menu,
            &theme_options_item,
            &radio_more_menu,
@@ -3832,7 +3859,7 @@ static const struct layout_row now_playing_rows[] = {
     ROW("gotopodcast", LANG_GO_TO_PODCAST),
     ROW("gotobook", LANG_GO_TO_AUDIOBOOK), ROW("gotoauthor", LANG_GO_TO_AUTHOR),
     ROW("lyrics", LANG_LYRICS), ROW("linernotes", LANG_NOTES_LINER_NOTES),
-    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("sleeptimer", LANG_SLEEP_TIMER),
+    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("power", LANG_POWER),
     ROW("soundmix", LANG_SOUND_MIX), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
     ROW("addtolist", LANG_ADD_TO_PL),
     /* Shown only while the theme has options that change without a reload */
@@ -3911,7 +3938,7 @@ static const struct layout_row radio_rows[] = {
     ROW("rating", LANG_MENU_SET_RATING), ROW("gotoalbum", LANG_GO_TO_ALBUM),
     ROW("gotoartist", LANG_GO_TO_ARTIST), ROW("lyrics", LANG_LYRICS),
     ROW("linernotes", LANG_NOTES_LINER_NOTES),
-    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("sleeptimer", LANG_SLEEP_TIMER),
+    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("power", LANG_POWER),
     ROW("addtolist", LANG_ADD_TO_PL),
     { LAYOUT_KEY("themeoptions"), LANG_THEME_OPTIONS, LAYOUT_OFF },
     ROW("viewart", LANG_VIEW_ALBUMART), ROW("equalizer", LANG_EQUALIZER),
@@ -4000,8 +4027,6 @@ static int row_lang_id(const struct menu_item_ex *row)
     {
         const struct menu_get_name_and_icon *d = row->menu_get_name_and_icon;
 
-        if (row == &sleep_timer_item)
-            return LANG_SLEEP_TIMER;
         if (row == &notes_item || row == &album_notes_item)
             return context_menu_notes_label(notes_have);
         if (d->list_get_name == item_row_name)

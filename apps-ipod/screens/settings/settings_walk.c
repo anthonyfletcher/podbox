@@ -15,6 +15,9 @@
 
 /* The full settings tree, as the root Settings entry opens it. */
 extern const struct menu_item_ex main_menu_;
+/* Power is on the main menu's System screen, and its Sleep Timer screen holds
+ * settings, so it is walked after the tree as if it hung from a System. */
+extern const struct menu_item_ex system_power_menu;
 
 /* Second copies of an Appearance screen, shown again beside the settings they
  * style. The walk skips them so each setting has one path, the one under
@@ -103,14 +106,24 @@ static bool walk(const struct menu_item_ex *menu, const char *parent,
     return true;
 }
 
+static void walk_all(settings_walk_fn visit, settings_walk_menu_fn visit_menu,
+                     void *ctx)
+{
+    if (!walk(&main_menu_, settings_walk_menu_label(&main_menu_), visit,
+              visit_menu, ctx, 0))
+        return;
+    if (visit_menu && !visit_menu(&system_power_menu, str(LANG_SYSTEM), ctx))
+        return;
+    walk(&system_power_menu, settings_walk_menu_label(&system_power_menu),
+         visit, visit_menu, ctx, 1);
+}
+
 void settings_walk(settings_walk_fn visit, void *ctx)
 {
-    walk(&main_menu_, settings_walk_menu_label(&main_menu_), visit, NULL,
-         ctx, 0);
+    walk_all(visit, NULL, ctx);
 }
 
 void settings_walk_menus(settings_walk_menu_fn visit, void *ctx)
 {
-    walk(&main_menu_, settings_walk_menu_label(&main_menu_), NULL, visit,
-         ctx, 0);
+    walk_all(NULL, visit, ctx);
 }

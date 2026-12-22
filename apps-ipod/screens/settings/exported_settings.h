@@ -58,7 +58,11 @@ extern const struct menu_item_ex
         , codepage_setting          /* display_settings.c -- under System >
                                        Language & Text */
         , autoresume_menu           /* general_settings.c -- under Playback */
-        , car_adapter_mode_menu;    /* general_settings.c -- under Battery */
+        , car_adapter_mode_menu     /* general_settings.c -- under Battery */
+        , system_power_menu         /* general_settings.c -- on the main
+                                       menu's System screen */
+        , shutdown_item;            /* general_settings.c -- under Power, and
+                                       Now Playing's Power */
 
 struct browse_folder_info {
     const char* dir;
