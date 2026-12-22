@@ -7,7 +7,9 @@
  * Made in the mixer's callback, an interrupt: a linear congruential source,
  * softened by a one-pole low-pass so it hisses like a radio rather than
  * fizzing, with an occasional crackle. The level glides to where the tuner
- * sets it over about 50 ms, so the needle moving never clicks.
+ * sets it over about 50 ms, so the needle moving never clicks. The channel
+ * runs only while the level is above 0: a silent one would still count as
+ * sound playing, which keeps the codec up and the player from sleeping.
  ****************************************************************************/
 
 #include "config.h"
@@ -29,6 +31,7 @@ static int level;                 /* now, out of 32767 */
 static volatile int target;
 static int glide;                 /* per frame */
 static volatile bool stopping;
+static bool open;                 /* between radio_static_start() and _stop() */
 
 static void get_more(const void **start, size_t *size)
 {
@@ -65,7 +68,7 @@ static void get_more(const void **start, size_t *size)
     *size = sizeof frames;
 }
 
-void radio_static_start(void)
+static void channel_start(void)
 {
     static struct mixer_play_cbs cbs = { .get_more = get_more };
     const void *start;
@@ -89,13 +92,34 @@ void radio_static_start(void)
 #endif
 }
 
+/* fades out, and stops at 0 */
+static void channel_stop(void)
+{
+    if (mixer_channel_status(PCM_MIXER_CHAN_BEEP) != CHANNEL_STOPPED)
+        stopping = true;
+}
+
+void radio_static_start(void)
+{
+    open = true;
+    if (target > 0)
+        channel_start();
+}
+
 void radio_static_level(int permille)
 {
     target = FULL * MAX(0, MIN(permille, 1000)) / 1000;
+    if (!open)
+        return;
+    if (target == 0)
+        channel_stop();
+    else if (stopping
+             || mixer_channel_status(PCM_MIXER_CHAN_BEEP) == CHANNEL_STOPPED)
+        channel_start();
 }
 
 void radio_static_stop(void)
 {
-    if (mixer_channel_status(PCM_MIXER_CHAN_BEEP) != CHANNEL_STOPPED)
-        stopping = true;
+    open = false;
+    channel_stop();
 }

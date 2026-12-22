@@ -61,6 +61,9 @@
 #include "skin/statusbar_skinned.h"
 #include "pcm_mixer.h"
 #include "audio/radio_static.h"
+#ifdef HAVE_IDLE_SLEEP
+#include "idle_sleep.h"
+#endif
 #include "audio/playback.h"
 #include "audio/pcmbuf.h"
 #include "playlist/playlist.h"
@@ -522,7 +525,13 @@ static void mix(void)
     /* Paused, the static is quiet too */
     int s = t.locked >= 0 || t.paused ? 1000 : t.tuned >= 0 ? signal() : 0;
 
-    radio_static_level(1000 - s);
+#ifdef HAVE_IDLE_SLEEP
+    /* and asleep, whose pause leaves the needle where it is */
+    if (idle_sleep_asleep())
+        radio_static_level(0);
+    else
+#endif
+        radio_static_level(1000 - s);
     /* A pause and its resume fade this same amplitude: set under them, the
      * level jumps each pass, which crackles */
     if (t.paused || pcmbuf_fading())
