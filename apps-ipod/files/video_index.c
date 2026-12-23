@@ -36,7 +36,9 @@
 #include "system/library_files.h"
 #include "video_index.h"
 #include "videos.h"
-#ifdef HAVE_VIDEO_PLAYER
+/* The desktop tools only read the index, so only the player probes */
+#if defined(HAVE_VIDEO_PLAYER) && !defined(DBTOOL)
+#define VIDEO_INDEX_PROBE
 #include "viewers/video_viewer/video_format.h"
 #endif
 
@@ -189,7 +191,7 @@ struct video_work
                  + VIDEO_CLASS_SHOW + VIDEO_CLASS_ARTIST];
     struct mp3entry id3;
     struct video_class_out class;
-#ifdef HAVE_VIDEO_PLAYER
+#ifdef VIDEO_INDEX_PROBE
     struct mp4v_demux_res demux;
     uint32_t probe_sample, probe_chunk, probe_sync;
 #endif
@@ -280,7 +282,7 @@ static bool read_tags(const char *path)
     return id3->has_video;
 }
 
-#ifdef HAVE_VIDEO_PLAYER
+#ifdef VIDEO_INDEX_PROBE
 /* Whether the player would play it: the first pass of its own parse, which
  * reads the video track's header and no tables */
 static bool plays(const char *path)
@@ -337,7 +339,7 @@ static bool write_new(const char *path, uint64_t key, unsigned long size,
         memset(c, 0, sizeof(*c));     /* audio alone: kept, not read again */
         c->kind = VIDEO_KIND_NONE;
     }
-#ifdef HAVE_VIDEO_PLAYER
+#ifdef VIDEO_INDEX_PROBE
     if (c->kind != VIDEO_KIND_NONE && !plays(path))
         c->kind = VIDEO_KIND_NONE;
 #endif
