@@ -1,9 +1,10 @@
 # Installing PodBox on an iPod
 
 PodBox runs on the iPod Classic (6th and 7th generation), the iPod Video (5th
-and 5.5th generation), the iPod photo and iPod color, and the iPod 4G with a
-greyscale screen. Nothing else: not the Nano, Mini, Shuffle or Touch. For
-those, use [Rockbox](https://www.rockbox.org) itself.
+and 5.5th generation), the iPod photo and iPod color, the iPod 4G with a
+greyscale screen, and the first-generation iPod mini. Nothing else: not the
+Nano, the second-generation mini, the Shuffle or the Touch. For those, use
+[Rockbox](https://www.rockbox.org) itself.
 
 Coming from Rockbox or RockPod? Read
 [what changes](../../README.md#coming-from-rockbox-or-rockpod) first.
@@ -25,6 +26,7 @@ Download the zip for your player from the
 | Video | `rockbox-ipodvideo-5g.zip` |
 | photo / color | `rockbox-ipodcolor.zip` |
 | 4G, greyscale | `rockbox-ipod4g.zip` |
+| mini, 1st generation | `rockbox-ipodmini1g.zip` |
 
 Unzip it into the root of the iPod's disk, so that the `.rockbox` folder sits
 alongside your music, and eject.
@@ -58,6 +60,18 @@ black on white.
 - **`Settings > Appearance > Contrast`** sets how dark the screen draws
 - **The screen is slow to change**, so moving things smear: this impacts
   games
+
+## On the iPod mini
+
+The first-generation mini runs the 4G's PodBox, drawn for its smaller
+138x110 screen, in the same four greys.
+
+- **Two themes made for it come in its zip**: Scrim 138, which it starts on,
+  and iClassic 138; see [its themes](../../themes/README.md#ipod-mini-138x110-greyscale).
+  Themes made for the other iPods do not fit its screen
+- **There is no Arcade**: the screen is smaller than a game's
+- **`Settings > Battery & Power > Brightness`** dims the backlight in 16 steps
+- **Covers, Contrast and the slow screen** are as on the 4G, above
 
 ## On the iPod photo
 

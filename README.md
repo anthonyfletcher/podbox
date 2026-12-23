@@ -5,8 +5,8 @@
   </picture>
 </h1>
 
-**PodBox is Rockbox, reworked for the iPod Classic and iPod Video, and for the iPod 4G's
-greyscale screen. It runs on the HiFi Walker H2 too.** Album covers and artist
+**PodBox is Rockbox, reworked for the iPod Classic and iPod Video, and for the greyscale
+screens of the iPod 4G and iPod mini. It runs on the HiFi Walker H2 too.** Album covers and artist
 photos sit beside every list, and the whole interface takes its colours from whatever is
 playing.
 
@@ -24,8 +24,8 @@ made for the click wheel - all on the player.
 # Quick start
 
 1. Check you have an iPod Classic (6th or 7th generation), an iPod Video (5th or 5.5th
-   generation), an iPod photo or color, or an iPod 4G with a greyscale screen, with the
-   Rockbox bootloader installed
+   generation), an iPod photo or color, an iPod 4G with a greyscale screen, or a
+   first-generation iPod mini, with the Rockbox bootloader installed
 2. Coming from Rockbox or RockPod? Read [what changes](#coming-from-rockbox-or-rockpod) first
 3. Download your iPod's zip from the
    [latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest): see the
@@ -111,7 +111,7 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
     can turn it on, as iClassic Square does, and a change you make is kept with the theme
 - Warm the screen at night, or show it in black and white, whatever the theme draws
   - `Settings > Appearance > Screen Colour`: `Night`, `Auto Night` between the times you set,
-    or `Black and White`. Not on the iPod 4G, whose screen is grey already
+    or `Black and White`. Not on the iPod 4G or mini, whose screens are grey already
 - Hold `Select` on a track, folder or file and select `Select...`
   - Click `Select` to tick or untick a row; hold `Select` and turn the wheel to tick a run of
     rows, and turn back to untick them
@@ -736,6 +736,7 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
 <img src="docs/podbox/images/ss_grid_games.png" alt="Screenshot"/>
 
 The main menu's **Arcade** holds the games, each with its logo, and every game's high scores.
+Not on the iPod mini, whose screen is smaller than a game's.
 
 > **Find more games in [Discussions](https://github.com/anthonyfletcher/podbox/discussions/categories/games)**,
 > where players share the games they make. Download a game's `.pbg` file and copy it anywhere onto
@@ -917,17 +918,19 @@ music**
 | Player | Generation | Years | Install guide |
 |---|---|---|---|
 | **iPod 4G**, greyscale screen | 4th gen | 2004 | [iPod](docs/podbox/ipod-install-guide.md) |
+| **iPod mini** | 1st gen | 2004 | [iPod](docs/podbox/ipod-install-guide.md) |
 | **iPod photo** / iPod color | 4th gen, colour screen | 2004–2005 | [iPod](docs/podbox/ipod-install-guide.md) |
 | **iPod Video** | 5th / 5.5th gen | 2005–2006 | [iPod](docs/podbox/ipod-install-guide.md) |
 | **iPod Classic** | 6th / 7th gen | 2007–2014 | [iPod](docs/podbox/ipod-install-guide.md) |
 | **HiFi Walker H2** | firmware V1.1 to V2.4 | — | [H2](docs/podbox/h2-guide.md) |
 | **AIGO Eros Q, Surfans F20** | firmware V1.8 to V2.2; V2.2 to V3.4 | — | [H2](docs/podbox/h2-guide.md) |
 
-Nothing else — not the Nano, Mini, Shuffle or Touch. If you have one of those,
+Nothing else — not the Nano, the second-generation mini, the Shuffle or the Touch. If you have one of those,
 you want [Rockbox](https://www.rockbox.org) itself, which supports 80+ players.
 
-The iPod 4G and iPod photo each come with themes drawn for their screens:
-[the 4G's](themes/README.md#ipod-4g-160x128-greyscale) and
+The iPod 4G, iPod mini and iPod photo each come with themes drawn for their screens:
+[the 4G's](themes/README.md#ipod-4g-160x128-greyscale),
+[the mini's](themes/README.md#ipod-mini-138x110-greyscale) and
 [the photo's](themes/README.md#ipod-photo-220x176). The H2 shares the Classic's screen
 size and its themes; [the H2 guide](docs/podbox/h2-guide.md#how-it-differs-from-the-ipods)
 lists where it differs.
@@ -1135,6 +1138,7 @@ show dynamic colours or art in lists.
 | iPod Classic, iPod Video | [Scrim](themes/scrim/README.md), [iClassic Square](themes/iclassic_square/README.md) - classic, dark and light |
 | iPod photo | [Scrim 220](themes/scrim220/README.md), [iClassic 220](themes/iclassic220/README.md) - classic, dark and light |
 | iPod 4G | [Scrim 160](themes/scrim160/README.md), [iClassic 160](themes/iclassic160/README.md) |
+| iPod mini | [Scrim 138](themes/scrim138/README.md), [iClassic 138](themes/iclassic138/README.md) |
 
 They are updated with PodBox itself, so there is nothing extra to download.
 

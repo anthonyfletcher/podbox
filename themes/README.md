@@ -54,6 +54,21 @@ second playing screen.
 
 After the 4G's own look, black on white in the screen's four greys.
 
+## iPod mini (138x110, greyscale)
+
+### [Scrim 138](scrim138/README.md)
+
+<img src="scrim138/ss_3.png"/>
+
+Scrim for the mini's screen, and the theme it starts with. `scrim138_p` is the
+second playing screen.
+
+### [iClassic 138](iclassic138/README.md)
+
+<img src="iclassic138/ss_2.png"/>
+
+After the mini's own look, black on white in the screen's four greys.
+
 ## More themes
 
 [PodBox Themes](https://github.com/anthonyfletcher/podbox-themes) has Themify 2,
