@@ -12,6 +12,10 @@
  *
  * The message is drawn with glyphs already in the font cache: the card that
  * holds the font files is gone.
+ *
+ * Parts, in order:
+ *   - whether the screen is up, and whether the card is back
+ *   - the screen: letting the card go, waiting, and coming back
  ****************************************************************************/
 
 #include <stdbool.h>

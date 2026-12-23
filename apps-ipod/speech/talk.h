@@ -136,7 +136,9 @@ int talk_text_playing(void);
 /* A string that is a lang ID (ID2P) said by its id, anything else read by
  * the synthesiser. */
 int talk_string(const char *s, bool enqueue);
-/* Say a name: the synthesiser's reading if it is on, else spelled. */
+/* Say a name: the synthesiser's reading if it is on, else spelled. Spelling
+ * holds the UI thread once 127 letters queue, so prose goes to talk_text(),
+ * which says nothing without the synthesiser. */
 int talk_name(const char *name, bool enqueue);
 /* How long a selection has to stay put before it is spoken: scrolling past
  * a row says nothing, and the speech cut off at each step stutters. */

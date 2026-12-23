@@ -31,6 +31,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
+#include "string-extra.h"
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
@@ -530,21 +531,28 @@ static bool step(int d)
     return true;
 }
 
-/* New cards keep the cursor on the same one if it is still there */
+/* New cards keep the cursor on the same one if it is still there: two
+ * cards can share an icon and a name, and the first detail tells them
+ * apart where it has not changed */
 static void refresh(void)
 {
+    static char detail[INFO_DETAIL_LEN];
     int icon = scr->count ? scr->card[sel].icon : -1;
     const char *name = scr->count ? scr->card[sel].name : NULL;
 
+    strmemccpy(detail, scr->count ? scr->card[sel].detail[0] : "",
+               sizeof detail);
     scr->collect();
-    for (int i = 0; i < scr->count; i++)
-        if (scr->card[i].icon == icon && scr->card[i].name == name)
-        {
-            if (i != sel)
-                cam += (i - sel) * 256;
-            sel = i;
-            return;
-        }
+    for (int pass = 0; pass < 2; pass++)
+        for (int i = 0; i < scr->count; i++)
+            if (scr->card[i].icon == icon && scr->card[i].name == name
+                && (pass || !strcmp(scr->card[i].detail[0], detail)))
+            {
+                if (i != sel)
+                    cam += (i - sel) * 256;
+                sel = i;
+                return;
+            }
     sel = MIN(sel, scr->count - 1);
     cam = sel * 256;
     mo.slide_at = 0;
@@ -576,10 +584,11 @@ static void speak(void)
 bool info_cards_screen(struct info_cards *s)
 {
     struct viewport vp;
-    bool ret = false, whole = true;
+    bool ret = false, whole = true, left = false;
     long next_collect;
 
     scr = s;
+    s->to_root = false;
     icons_load(s->icon_file, s->icon_count);
     load_colours();
     load_layout();
@@ -646,6 +655,11 @@ bool info_cards_screen(struct info_cards *s)
                 break;
             if (s->select && s->select(sel))
             {
+                if (s->to_root)
+                {
+                    ret = true;
+                    goto done;
+                }
                 refresh();
                 whole = true;
                 mo.speak_at = current_tick | 1;
@@ -671,6 +685,12 @@ bool info_cards_screen(struct info_cards *s)
         case ACTION_NONE:
             break;
         default:
+            /* Left before the USB screen, which runs inside the handler */
+            if (action == SYS_USB_CONNECTED && s->leave)
+            {
+                s->leave();
+                left = true;
+            }
             if (default_event_handler(action) == SYS_USB_CONNECTED)
             {
                 ret = true;
@@ -681,7 +701,7 @@ bool info_cards_screen(struct info_cards *s)
     }
 
 done:
-    if (s->leave)
+    if (s->leave && !left)
         s->leave();
     lcd_setfont(FONT_UI);
     viewportmanager_theme_undo(SCREEN_MAIN, true);

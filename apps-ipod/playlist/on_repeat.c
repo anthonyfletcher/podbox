@@ -29,6 +29,7 @@
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
+#include "general.h"
 #include "file.h"
 #include "lang.h"
 #include "timefuncs.h"
@@ -269,7 +270,7 @@ static void rep_order(uint64_t *keys, int n)
 
     if (n < 2)
         return;
-    srand((unsigned)current_tick);
+    srand(prng_newseed());
     for (i = n - 1; i > 0; i--)
     {
         int j = rand() % (i + 1);
@@ -396,11 +397,12 @@ static bool rep_path(struct tagcache_search *tcs, uint64_t key, char *path,
            && file_exists(path);
 }
 
+/* UI thread, never re-entered: its buffers are static, off the main stack */
 static bool rep_start(const uint64_t *keys, int n)
 {
     struct playlist_insert_context context;
-    struct tagcache_search tcs;
-    char path[MAX_PATH];
+    static struct tagcache_search tcs;
+    static char path[MAX_PATH];
     int i, added = 0;
 
     if (!tagcache_search(&tcs, tag_filename))

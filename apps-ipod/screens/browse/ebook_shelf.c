@@ -594,7 +594,10 @@ static const char *list_title(void)
     }
 }
 
-/* Mark as..., on the book held; true if it moved */
+/* A GO_TO_* a menu row leaves the shelf with, or GO_TO_PREVIOUS */
+static int menu_exit;
+
+/* Mark as..., on the book held; true if it moved or USB took the screen */
 static bool mark_menu(int b)
 {
     static const int marks[] = {
@@ -602,7 +605,7 @@ static bool mark_menu(int b)
         [BOOK_SHELF_NOT_STARTED] = TV_MARK_NOT_STARTED,
         [BOOK_SHELF_FINISHED]    = TV_MARK_FINISHED,
     };
-    char path[MAX_PATH];
+    static char path[MAX_PATH];     /* off the main stack */
     int choice = books[b].state;
 
     MENUITEM_STRINGLIST(menu, ID2P(LANG_BOOK_MARK_AS), NULL,
@@ -613,6 +616,11 @@ static bool mark_menu(int b)
     choice = do_menu(&menu, &choice, NULL, false);
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)
         pop_current_activity();
+    if (choice == MENU_ATTACHED_USB)
+    {
+        menu_exit = GO_TO_ROOT;
+        return true;
+    }
     if (choice < 0 || choice >= (int)ARRAYLEN(marks)
         || choice == books[b].state)
         return false;
@@ -675,8 +683,6 @@ static bool book_info(int b)
 
 /* The row a mark was made on, which ends the list for a reload */
 static int marked_row;
-/* A GO_TO_* a menu row leaves the shelf with, or GO_TO_PREVIOUS */
-static int menu_exit;
 
 /* The book Browse Chapters or Bookmarks opens, the row it was on, and
  * which of the two; -1 for none */

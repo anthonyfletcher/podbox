@@ -47,6 +47,7 @@
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
+#include "general.h"
 #include "file.h"
 #include "lang.h"
 #include "settings/settings.h"
@@ -790,7 +791,7 @@ static int mix_vary_begin(int mode)
         return MIX_TAU;
 
     case MIX_VARY_VARIABLE:
-        srand((unsigned)current_tick);
+        srand(prng_newseed());
         return MIX_TAU;
 
     default:
@@ -1351,9 +1352,10 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
     static uint8_t take[MIX_CAND];
     static int order[SOUND_MIX_MAX];   /* chosen, in running order */
     struct sound_index_reader r;
-    struct tagcache_search tcs;
+    /* Off the UI stack; mix_mutex is held */
+    static struct tagcache_search tcs;
     struct playlist_insert_context context;
-    char buf[MAX_PATH];
+    static char buf[MAX_PATH];
     static uint64_t excl[MIX_EXCLUDE];
     uint32_t seed_artist = seed_path != NULL ? artist_key(seed_path) : 0;
     int n_excl = append ? mix_playlist_keys(excl, MIX_EXCLUDE - MIX_SKIPPED)
@@ -1363,7 +1365,7 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
     int held, walked = 0;
     int base = 0;
     int chosen = 0, added = 0;
-    int tau = mix_vary_begin(vary);
+    int tau;
     int i;
 
     /* Skips are refused alongside the history, with room reserved above so a
@@ -1539,6 +1541,10 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
      * or the seed under a second path. */
     memset(take, 0, sizeof (take));
 
+    /* Seeded here, where nothing yields until the last draw: another
+     * thread's rand() would take from a sequence seeded to repeat */
+    tau = mix_vary_begin(vary);
+
     /* The seed leads unless Play Selected First is off, and a playlist filled
      * to a time counts it. */
     bool lead = !append && seed_path != NULL && skip_key != 0
@@ -1621,6 +1627,10 @@ static int mix_build_held(const struct mix_goal *g, uint64_t skip_key,
         chosen++;
         filled_ms += cand[i].len;
     }
+
+    /* Weekly's fixed seed would leave every later rand() repeating */
+    if (vary == MIX_VARY_WEEKLY)
+        srand(prng_newseed());
 
     if (chosen == 0)
     {

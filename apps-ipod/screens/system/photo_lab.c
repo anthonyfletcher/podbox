@@ -15,6 +15,12 @@
  * The test area: red, green, blue and white bars, which a wrong byte order
  * shows as other colours, and a red and a grey ramp, which it shows as
  * coloured noise.
+ *
+ * Parts, in order:
+ *   - the controls, and what is set
+ *   - drawing: the controls and the test area
+ *   - timing frames
+ *   - the screen
  ****************************************************************************/
 
 #include <stdio.h>

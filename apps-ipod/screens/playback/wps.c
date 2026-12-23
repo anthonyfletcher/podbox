@@ -358,7 +358,7 @@ enum peek_result
 static enum peek_result peek_album(int steps, char *album, size_t size)
 {
     static struct mp3entry id3;
-    char buf[MAX_PATH];
+    static char buf[MAX_PATH];
     const char *name = playlist_peek(steps, buf, sizeof(buf));
 
     if (!name)
@@ -381,8 +381,9 @@ static void change_album(int direction)
 {
     struct wps_state *state = get_wps_state();
     int amount = MIN(playlist_amount(), ALBUM_SCAN_MAX);
-    char current[MAX_PATH];
-    char album[MAX_PATH];
+    /* UI thread only, and off its stack */
+    static char current[MAX_PATH];
+    static char album[MAX_PATH];
     int steps = direction;
     enum peek_result peek = PEEK_END;
 
@@ -554,8 +555,12 @@ static struct
     long target;            /* ms into the track */
     long last_turn;
     long last_input;
-    struct mp3entry *id3;   /* the track being scrubbed */
+    unsigned int track;     /* track_changes at the start */
 } scrub;
+
+/* Counts track changes, which end a scrub: state->id3 is the same pointer
+ * for every track */
+static unsigned int track_changes;
 
 bool wps_scrubbing(void)
 {
@@ -570,7 +575,7 @@ static bool scrub_start(void)
         return false;
     scrub.on = true;
     scrub.pending = false;
-    scrub.id3 = state->id3;
+    scrub.track = track_changes;
     scrub.last_input = current_tick;
     return true;
 }
@@ -580,7 +585,7 @@ static void scrub_seek(void)
 {
     struct wps_state *state = get_wps_state();
 
-    if (scrub.pending && state->id3 == scrub.id3)
+    if (scrub.pending && state->id3 && scrub.track == track_changes)
     {
         state->id3->elapsed = scrub.target;
         audio_pre_ff_rewind();
@@ -628,7 +633,7 @@ static long scrub_action(long button)
 {
     struct wps_state *state = get_wps_state();
 
-    if (state->id3 != scrub.id3)    /* the track ended under the wheel */
+    if (!state->id3 || scrub.track != track_changes) /* ended under the wheel */
     {
         scrub_end(false);
         return button;
@@ -1473,6 +1478,8 @@ static void track_info_callback(unsigned short id, void *param)
 {
     struct wps_state *state = get_wps_state();
 
+    if (id == PLAYBACK_EVENT_TRACK_CHANGE || id == PLAYBACK_EVENT_TRACK_SKIP)
+        track_changes++;
     if (id == PLAYBACK_EVENT_TRACK_CHANGE || id == PLAYBACK_EVENT_CUR_TRACK_READY)
     {
         state->id3 = ((struct track_event *)param)->id3;

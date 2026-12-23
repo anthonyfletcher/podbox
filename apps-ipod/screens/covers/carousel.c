@@ -21,8 +21,10 @@
  * Slides are decoded on a worker thread into a fixed set of cache slots.
  * Which slot holds which slide is tracked by the lla_* helpers -- a doubly
  * linked list whose "pointers" are array indices rather than addresses, so
- * the whole structure survives being moved and costs no allocation. Reading
- * the cache requires buf_ctx_lock().
+ * the whole structure survives being moved and costs no allocation. The
+ * loader changes the cache under buf_ctx_lock(); the render reads it without
+ * the lock, which is safe only while the loader runs on the same core and
+ * threads switch cooperatively. A loader on the COP needs the render locked.
  *
  * Parts, in order:
  *   - fixed-point and geometry constants, module state, theme colours
@@ -164,7 +166,7 @@ const struct button_mapping *pf_contexts[] =
 #define G_BRIGHT(y) LCD_RGBPACK(y,y,y)
 #define BUFFER_WIDTH LCD_WIDTH
 /* pix_t, the index structs, the scroll-line enum, the SUCCESS/ERROR_* codes and
- * struct carousel_model now live in carousel.h (shared with artist_portraits.c). */
+ * struct carousel_model are in carousel.h, shared with artist_portraits.c. */
 
 static pix_t pf_bg_color;     /* theme background, replaces G_BRIGHT(0) */
 pix_t pf_fg_color;     /* theme foreground, replaces G_BRIGHT(255) */
@@ -298,7 +300,14 @@ static void pf_update_dynamic_colors(void)
  * screen's own lcd_update(), and %Vd()'d content left "shown" by whatever
  * screen preceded this one bleeds through. Themeable layout means giving up
  * the per-frame raw redraw first. */
-#define THREAD_STACK_SIZE DEFAULT_STACK_SIZE + 0x200
+
+/* The loader's stack in bytes: 0x1200 is what it runs on, a cover decoded at
+ * a time. A hosted build adds its DEFAULT_STACK_SIZE for the host's calls. */
+#if (CONFIG_PLATFORM & PLATFORM_NATIVE)
+#define THREAD_STACK_SIZE 0x1200
+#else
+#define THREAD_STACK_SIZE (DEFAULT_STACK_SIZE + 0x1200)
+#endif
 
 /* Timing overlay, off. Set to 1 to draw a two-line readout over the covers:
  * frames a second, microseconds inside the render, the worst gap between two
@@ -616,7 +625,7 @@ static bool pf_missed;
 /** code */
 static inline struct dim *get_slide(const int hid);
 static bool free_slide_prio(int prio);
-bool load_new_slide(void);
+static bool load_new_slide(void);
 static void free_all_slide_prio(int prio);
 
 /* The artist-portraits model lives in artist_portraits.c (over the same
@@ -1801,7 +1810,7 @@ static inline bool load_and_prepare_surface(const int slide_index,
  Load the "next" slide that we can load, freeing old slides if needed, provided
  that they are further from center_index than the current slide
 */
-bool load_new_slide(void)
+static bool load_new_slide(void)
 {
     if (wants_to_quit)
         return false;
@@ -5208,7 +5217,7 @@ static int album_covers_loop(void)
             if (!model->on_menu)
                 break;
             ret = model->on_menu();
-            if (ret >= 0)
+            if (ret != CAROUSEL_MENU_STAY && ret != CAROUSEL_MENU_RELOADED)
                 return ret;   /* a GO_TO_* screen code */
             /* Handled in place -- restore the carousel's own status bar/viewport
              * after the menu overlay, and (on a rebuild) its colours. */

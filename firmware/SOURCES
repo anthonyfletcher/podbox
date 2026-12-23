@@ -15,6 +15,9 @@ powermgmt.c
 #ifdef HAVE_IDLE_SLEEP
 idle_sleep.c
 #endif
+#ifdef HAVE_SLEEP_32KHZ
+sleep32.c
+#endif
 #if (CONFIG_PLATFORM & PLATFORM_HOSTED)
 
 #ifdef __linux__

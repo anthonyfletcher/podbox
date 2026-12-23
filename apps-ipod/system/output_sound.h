@@ -50,6 +50,11 @@ void output_sound_changed(void);
  * which does not leave it */
 void output_sound_save(void);
 
+/* Before Reset Settings: the own set global_settings holds is kept and the
+ * headphones' set put back unapplied, so the reset and config.cfg reach
+ * the headphones' set. settings_apply() then follows the output again. */
+void output_sound_reset(void);
+
 /* The settings' callback */
 void output_sound_choice_set(int choice);
 

@@ -494,6 +494,7 @@ int pv_play_save_top(const char *playlist)
     static char path[MAX_PATH];
     struct tagcache_search tcs;
     int n, fd, written = 0;
+    bool ok = true;
 
     if (!tagcache_is_usable())
     {
@@ -514,16 +515,25 @@ int pv_play_save_top(const char *playlist)
     }
 
     cpu_boost(true);
-    for (int i = 0; i < n; i++)
-        if (song_path(&tcs, pv_agg_file_key(rows[i]), path, sizeof(path))
-            && fdprintf(fd, "%s\n", path) > 0)
-            written++;
+    /* One byte short, for the newline */
+    for (int i = 0; ok && i < n; i++)
+        if (song_path(&tcs, pv_agg_file_key(rows[i]), path, sizeof(path) - 1))
+        {
+            ssize_t len = strlen(path);
+
+            path[len++] = '\n';
+            if (write(fd, path, len) == len)
+                written++;
+            else
+                ok = false;
+        }
     cpu_boost(false);
 
-    close(fd);
+    if (close(fd) < 0)
+        ok = false;
     tagcache_search_finish(&tcs);
-    /* Not a file of nothing left lying in the playlists */
-    if (written == 0)
+    /* Not a file of nothing, nor a part of one, left in the playlists */
+    if (!ok || written == 0)
         remove(playlist);
-    return written;
+    return ok ? written : -1;
 }

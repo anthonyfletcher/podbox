@@ -1774,8 +1774,10 @@ static int parse_filetext(struct skin_element *element,
 {
     (void)wps_data;
     const char* filename;
-    char path[MAX_PATH];
-    char buf[MAX_PATH];
+    /* Static: a %ft sits at any depth of the parser's recursion, and the
+     * parse runs on the UI thread only */
+    static char path[MAX_PATH];
+    static char buf[MAX_PATH];
     int line = 0;
     const char *search_text = NULL;
     int search_len = 0;
@@ -2561,7 +2563,9 @@ static int load_skin_bmp(struct wps_data *wps_data, struct gui_img *img, char* b
 
 /* Marks the first member of each %Vk stack, which lays it out when the render
  * reaches it, and no_hold on every member, which can move. A %VB viewport
- * draws into the backdrop, which a move would not clear, so it is left out. */
+ * draws into the backdrop, which a move would not clear, so it is left out,
+ * and so is a member past the SKIN_STACK_MAX that stack_layout() places: it
+ * stays where the skin put it. */
 static void mark_stacks(struct skin_element *tree)
 {
     struct skin_element *el, *earlier;
@@ -2569,6 +2573,7 @@ static void mark_stacks(struct skin_element *tree)
     for (el = tree; el; el = SKINOFFSETTOPTR(skin_buffer, el->next))
     {
         struct skin_viewport *a = SKINOFFSETTOPTR(skin_buffer, el->data);
+        int before = 0;
 
         if (!a || !a->stack_height)
             continue;
@@ -2577,19 +2582,21 @@ static void mark_stacks(struct skin_element *tree)
             a->stack_height = 0;
             continue;
         }
-        a->no_hold = true;
-        a->stack_first = true;
         for (earlier = tree; earlier != el;
              earlier = SKINOFFSETTOPTR(skin_buffer, earlier->next))
         {
             struct skin_viewport *b = SKINOFFSETTOPTR(skin_buffer, earlier->data);
 
             if (b && skin_vp_same_stack(a, b))
-            {
-                a->stack_first = false;
-                break;
-            }
+                before++;
         }
+        if (before >= SKIN_STACK_MAX)
+        {
+            a->stack_height = 0;
+            continue;
+        }
+        a->no_hold = true;
+        a->stack_first = before == 0;
     }
 }
 
@@ -3409,26 +3416,15 @@ static bool load_skin_data(enum skinnable_screens skin,
     {
         debug_log(DEBUG_LOG_SKIN, "no room for a %lu byte copy: it draws "
                   "nothing", (unsigned long)skin_buffer_usage());
-        /* No buflib copy, so the chain the slots are recorded in dies with the
-         * parse buffer this function is about to let go of -- and
-         * skin_data_free_buflib_allocs() takes its `!skin_buffer` exit, having
-         * nothing left to walk. Give them back here or they are gone until
-         * reboot, which with two slots means album art stops working.
-         *
-         * The skin itself is already inert: get_skin_buffer() returns NULL
-         * without a handle and every renderer turns round on that. */
-        struct skin_token_list *node =
-                SKINOFFSETTOPTR(skin_buffer, wps_data->albumart);
-
-        while (node)
-        {
-            struct skin_albumart *aa = skin_albumart_of(skin_buffer, node);
-
-            if (aa)
-                playback_release_aa_slot(aa->slot);
-            node = SKINOFFSETTOPTR(skin_buffer, node->next);
-        }
-        wps_data->albumart = PTRTOSKINOFFSET(skin_buffer, NULL);
+        /* No buflib copy, so the lists of images, fonts and album art slots
+         * die with the parse buffer this function is about to let go of.
+         * They are freed here, while skin_buffer still is that buffer, and
+         * no offset into it is kept. The skin is inert: get_skin_buffer()
+         * returns NULL without a handle and every renderer turns round on
+         * that. */
+        skin_data_free_buflib_allocs(wps_data);
+        wps_data->tree = INVALID_OFFSET;
+        wps_data->skinvars = INVALID_OFFSET;
     }
 
     skin_buffer = NULL;

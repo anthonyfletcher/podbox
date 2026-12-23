@@ -97,9 +97,13 @@ void cover_colours_close(void)
         fd = open(LIB_COVER_COLOURS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
         if (fd >= 0)
         {
-            write(fd, head, sizeof(head));
-            write(fd, table, (mask + 1) * sizeof(uint16_t));
-            close(fd);
+            ssize_t size = (mask + 1) * sizeof(uint16_t);
+            bool ok = write(fd, head, sizeof(head)) == (ssize_t)sizeof(head)
+                      && write(fd, table, size) == size;
+
+            /* The reader drops a short file anyway: leave none */
+            if (close(fd) < 0 || !ok)
+                remove(LIB_COVER_COLOURS_FILE);
         }
     }
     table = NULL;

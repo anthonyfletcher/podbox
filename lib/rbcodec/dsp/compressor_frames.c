@@ -34,21 +34,22 @@
 
 #define UNITY (1L << 24)
 
-/* A frame peaking at `peak` comes out at full scale or under while the total
- * gain t holds t * peak <= 2^52, the output being t * sample >> 24 in s3.28;
- * the total is gain * makeup >> 24. Only reached for a frame that would pass
- * full scale, so its peak is not 0. */
-int32_t compressor_limit_most(int32_t peak, int32_t makeup)
+/* A frame peaking at `peak` comes out at full scale, 2^(shift + 15), or
+ * under while the total gain t holds t * peak <= 2^(shift + 39), the output
+ * being t * sample >> 24; the total is gain * makeup >> 24. Only reached
+ * for a frame that would pass full scale, so its peak is not 0. */
+int32_t compressor_limit_most(const struct compressor_run *c, int32_t peak)
 {
-    int64_t total_most = ((int64_t)1 << 52) / peak;
-    return (int32_t)((total_most << 24) / makeup);
+    int64_t total_most = ((int64_t)1 << (c->shift + 39)) / peak;
+    return (int32_t)((total_most << 24) / c->makeup_gain);
 }
 
 /* The gain is above the most here, so the step is at least 1 */
-int32_t compressor_limit_step(int32_t gain, int32_t peak, int32_t makeup,
-                              int32_t delay)
+int32_t compressor_limit_step(const struct compressor_run *c, int32_t gain,
+                              int32_t peak)
 {
-    int64_t over = (int64_t)gain - compressor_limit_most(peak, makeup);
+    int64_t over = (int64_t)gain - compressor_limit_most(c, peak);
+    int32_t delay = c->delay_time;
     return over > 0 ? (int32_t)((over + delay - 1) / delay) : 1;
 }
 
@@ -80,6 +81,8 @@ void compressor_frames(struct compressor_run *c, int32_t *l, int32_t *r,
 {
     int32_t * const line[2] = { c->lines, c->lines + COMPRESSOR_DLY };
     int32_t *buf[2] = { l, r };
+    /* full scale, as FRACMUL_SHL(total, peak, 3) gives it */
+    const int32_t full = 1L << (c->shift + 11);
 
     while (count-- > 0)
     {
@@ -124,11 +127,9 @@ void compressor_frames(struct compressor_run *c, int32_t *l, int32_t *r,
                               FRACMUL_SHL(gain, c->rlsca, 7);
 
         int32_t total = FRACMUL_SHL(c->release_gain, c->makeup_gain, 7);
-        if (FRACMUL_SHL(total, peak, 3) > UNITY)
+        if (FRACMUL_SHL(total, peak, 3) > full)
         {
-            int32_t step = compressor_limit_step(c->release_gain, peak,
-                                                 c->makeup_gain,
-                                                 c->delay_time);
+            int32_t step = compressor_limit_step(c, c->release_gain, peak);
             if (c->limit_left == 0 || step > c->limit_step)
                 c->limit_step = step;
             c->limit_left = c->delay_time;
@@ -155,9 +156,9 @@ void compressor_frames(struct compressor_run *c, int32_t *l, int32_t *r,
             if (s > out_peak)
                 out_peak = s;
         }
-        if (FRACMUL_SHL(total, out_peak, 3) > UNITY)
+        if (FRACMUL_SHL(total, out_peak, 3) > full)
         {
-            c->release_gain = compressor_limit_most(out_peak, c->makeup_gain);
+            c->release_gain = compressor_limit_most(c, out_peak);
             c->release_holdoff = c->delay_time;
             total = FRACMUL_SHL(c->release_gain, c->makeup_gain, 7);
         }

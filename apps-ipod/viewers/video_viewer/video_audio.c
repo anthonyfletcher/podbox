@@ -1112,7 +1112,10 @@ int video_audio_init(const char *filepath,
     video_ci.curpos = 0;
     video_ci.id3 = &video_id3;
     video_ci.audio_hid = -1;
-    if (!video_pcm_init(audio_sample_rate, pcm_buffer, pcm_buffer_size))
+    /* a rate the hardware lacks would play at another, and the pictures
+     * follow the sound: the video plays without it */
+    if (!mp4v_audio_rate_plays(audio_sample_rate) ||
+        !video_pcm_init(audio_sample_rate, pcm_buffer, pcm_buffer_size))
     {
         close(audio_fd);
         audio_fd = -1;

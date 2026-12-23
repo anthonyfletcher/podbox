@@ -105,6 +105,21 @@ struct sleep32
    receiver had no clock, and the controller doesn't send it again. */
 int sleep32_sleep(struct sleep32 *s);
 
+/* sleep32.c's, for both frames. The PMU's alarm: its registers from second
+   to year, and the year register's value that keeps it off, 2099, which
+   never comes */
+#define SLEEP32_ALARM_REGS     7
+#define SLEEP32_ALARM_YEAR_OFF 0x99
+
+/* The RTC's seconds; false for a date the clock never counts to, as an
+   unset one's day 0, which the alarm's, from gmtime_r(), would never
+   match */
+bool sleep32_rtc_seconds(time_t *t);
+
+/* The alarm's registers for t, the weekday's at a value not compared;
+   false outside 2000 to 2098 */
+bool sleep32_alarm_regs(time_t t, unsigned char at[SLEEP32_ALARM_REGS]);
+
 /* button-clickwheel.c's, from sleep32_sleep() with interrupts off, after a
    wake by the wheel (the Classic: after any stay with Hold off): the
    controller asked which buttons are held, as Apple's firmware asks after

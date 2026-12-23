@@ -98,7 +98,10 @@ sleep32_iram:
     mov     r12, #0x0a000000        @ PLL_CONTROL as Apple's, the PLL off
     str     r12, [r1, #0x34]
 
-    ldr     r10, [r2, #4]           @ the COP parked: r10 how to leave it
+    @ The COP parked: r10 how to leave it, PROC_WAIT_CNT kept and anything
+    @ else woken (0). A COP idle in PROC_SLEEP so wakes on each exit, finds
+    @ nothing to run and sleeps again.
+    ldr     r10, [r2, #4]
     cmp     r10, #0x40000000
     movne   r10, #0
     mov     r12, #0x40000000

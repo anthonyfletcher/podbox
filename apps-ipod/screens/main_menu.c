@@ -37,6 +37,7 @@
 #include "root_menu.h"
 #include "viewers/text_viewer/text_viewer.h"
 #include "dir.h"
+#include "system/output_sound.h"
 
 static const struct browse_folder_info config = {ROCKBOX_DIR, SHOW_CFG};
 static int show_info(void);
@@ -60,6 +61,7 @@ static int reset_settings(void)
     switch(gui_syncyesno_run(&message, &yes_message, &no_message))
     {
         case YESNO_YES:
+            output_sound_reset();
             settings_reset();
             /* Defaults now, not an upgrade: the next boot carries nothing
              * from the Music lists into the carousel */

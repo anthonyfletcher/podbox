@@ -139,6 +139,12 @@ void catalog_seen_end(int fd)
     seen_size = ffilesize(fd);
 }
 
+/* The set is read from the file again by the next begin */
+void catalog_seen_failed(void)
+{
+    seen_playlist[0] = '\0';
+}
+
 void catalog_seen_count_from_zero(void)
 {
     seen_skipped = 0;
@@ -379,7 +385,10 @@ static int add_track_to_playlist(char* filename, void* context)
     if (!catalog_seen_new(filename))
         return 0;
     if (fdprintf(c->fd, "%s\n", filename) <= 0)
+    {
+        catalog_seen_failed();
         return -1;
+    }
 
     (c->count)++;
 
@@ -425,6 +434,8 @@ static int insert_into(const char* playlist, bool new_playlist,
             result = 0;
         else if (fdprintf(fd, "%s\n", sel) > 0)
             result = 0;
+        else
+            catalog_seen_failed();
     }
     else if ((sel_attr & FILE_ATTR_MASK) == FILE_ATTR_M3U)
     {
@@ -446,6 +457,7 @@ static int insert_into(const char* playlist, bool new_playlist,
                 continue;
             if (fdprintf(fd, "%s\n", line) <= 0)
             {
+                catalog_seen_failed();
                 result = -1;
                 break;
             }

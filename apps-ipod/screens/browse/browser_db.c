@@ -4521,15 +4521,12 @@ void browser_db_enter_menu_row_value_on_next_load(const char *menu_id,
 static int shortcut_base_level = -1;
 
 /* Note the level a shortcut just entered, and open it the way a descent would.
- *
- * Faking dirlevel = 0 was the obvious way to make BACK leave, and it is wrong
- * twice over. load_root() takes dirlevel 0 to mean the root menu and resets
- * currextra to it, so a submenu shortcut lost which submenu it had chosen and
- * showed the Music root. And exiting from a level the browser thinks is the
- * top skips browser_db_exit(), which is what used to put currtable back --
- * leaving it pointing at the shortcut's listing for the next Music entry to
- * inherit. Recording the level instead keeps dirlevel, currtable and currextra
- * agreeing with each other, which everything else here assumes. */
+ * Trap: faking dirlevel = 0 to make BACK leave breaks two things. load_root()
+ * takes dirlevel 0 as the root menu and resets currextra to it, so a submenu
+ * shortcut shows the Music root; and leaving a level the browser takes for the
+ * top skips browser_db_exit(), which puts currtable back, so the next Music
+ * entry inherits the shortcut's listing. Recording the level keeps dirlevel,
+ * currtable and currextra agreeing, which everything else here assumes. */
 static void enter_as_root_shortcut(struct browser_context *c)
 {
     shortcut_base_level = c->dirlevel;
@@ -6433,6 +6430,7 @@ static bool insert_all_playlist(struct browser_context *c,
         }
         else if (catalog_seen_new(buf) && fdprintf(fd, "%s\n", buf) <= 0)
         {
+            catalog_seen_failed();
             exit_loop_now = true;
             break;
         }

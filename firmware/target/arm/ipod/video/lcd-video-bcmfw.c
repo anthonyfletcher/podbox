@@ -42,7 +42,6 @@
 /* bcm_video_owned, declared in lcd-video.c: lcd_awake()/lcd_sleep() step
  * aside while it is set */
 static bool bcm_video_alive;    /* an image answers: stop in stock order */
-static bool bcm_video_ours;     /* that image is the video one, not the vmcs */
 
 /* ---- The port ---------------------------------------------------------- */
 
@@ -238,22 +237,28 @@ static int bv_boot(const void *img, uint32_t bytes)
 
 /* ---- The public calls -------------------------------------------------- */
 
+bool bcm_video_after_tv(void)
+{
+#ifdef HAVE_COMPOSITE_VIDEO_OUT
+    return tv_on || tv_starting || tv_bcm_mode;
+#else
+    return false;
+#endif
+}
+
 int bcm_video_take(void)
 {
     bool locked = lcd_port_lock();
     long t0;
 
     if (!lcd_state.display_on || flash_vmcs_length == 0 || bcm_video_owned
-#ifdef HAVE_COMPOSITE_VIDEO_OUT
-        || tv_on || tv_starting
-#endif
-       )
+        || bcm_video_after_tv())
     {
         lcd_port_unlock(locked);
         return -1;
     }
     bcm_video_owned = true;
-    bcm_video_alive = true;     /* Apple's vmcs, or ours if lent */
+    bcm_video_alive = true;     /* Apple's vmcs */
     lcd_state.display_on = false;
     t0 = current_tick;
     while (lcd_state.state != LCD_INITIAL && lcd_state.state != LCD_IDLE &&
@@ -275,7 +280,7 @@ int bcm_video_boot(const void *img, uint32_t bytes)
     locked = lcd_port_lock();
     bv_off(bcm_video_alive);
     rc = bv_boot(img, bytes);
-    bcm_video_alive = bcm_video_ours = rc == 0;
+    bcm_video_alive = rc == 0;
     if (rc < 0)
         GPO32_VAL &= ~0x4000;
     lcd_port_unlock(locked);
@@ -309,31 +314,6 @@ int bcm_video_wr_block(uint32_t addr, const uint16_t *src, uint32_t n)
     return rc;
 }
 
-void bcm_video_lend(void)
-{
-    bool locked;
-
-    if (!bcm_video_owned)
-        return;
-    locked = lcd_port_lock();
-    lcd_state.state = LCD_IDLE;
-    lcd_state.display_on = true;
-    bcm_video_owned = false;
-    tick_add_task(&lcd_tick);
-    lcd_port_unlock(locked);
-}
-
-bool bcm_video_running(void)
-{
-    bool locked = lcd_port_lock();
-    uint32_t v;
-    bool ours = bcm_video_owned && bcm_video_ours &&
-                bv_rd(BVA_INFO, &v) == 0 && (v >> 16) == BV_INFO_MAGIC;
-
-    lcd_port_unlock(locked);
-    return ours;
-}
-
 void bcm_video_release(void)
 {
     bool locked;
@@ -342,7 +322,7 @@ void bcm_video_release(void)
         return;
     locked = lcd_port_lock();
     bv_off(bcm_video_alive);
-    bcm_video_alive = bcm_video_ours = false;
+    bcm_video_alive = false;
     /* off long enough already: the stock wake boots the vmcs at once */
     lcd_state.update_timeout = current_tick - HZ;
     bcm_video_owned = false;

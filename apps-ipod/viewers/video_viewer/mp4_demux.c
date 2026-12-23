@@ -600,8 +600,7 @@ static bool read_chunk_esds(struct mp4_parse_ctx *ctx, size_t chunk_len)
     return !ctx->stream.eof && ctx->stream.pos == box_end;
 }
 
-/* The sample rates up to 48 kHz the target plays */
-static bool audio_rate_plays(uint32_t rate)
+bool mp4v_audio_rate_plays(uint32_t rate)
 {
     static const uint32_t rates[] =
     {
@@ -717,7 +716,7 @@ static uint32_t pcm_audio(struct mp4_parse_ctx *ctx, uint32_t format,
     }
     if (version == 2)
         bits = pcm->bits;
-    if (channels < 1 || channels > 2 || !audio_rate_plays(rate) ||
+    if (channels < 1 || channels > 2 || !mp4v_audio_rate_plays(rate) ||
         (real ? bits != 32 && bits != 64 :
                 bits & 7 || bits < 8 || bits > 32 || (!sign && bits != 8)) ||
         (pcm->frame_bytes && pcm->frame_bytes != channels * bits / 8))
@@ -991,7 +990,7 @@ static bool read_chunk_stsd_audio(struct mp4_parse_ctx *ctx, size_t chunk_len)
         uint32_t bits = ((c[12] & 1) << 4 | c[13] >> 4) + 1;
 
         if (block >= 16 && block <= 8192 && block == largest &&
-            channels <= 2 && bits <= 24 && audio_rate_plays(rate))
+            channels <= 2 && bits <= 24 && mp4v_audio_rate_plays(rate))
         {
             ctx->trak_audio = MAKEFOURCC('f','L','a','C');
             ctx->res->audio_sample_rate = rate;
@@ -2064,7 +2063,7 @@ static bool composition_times(struct mp4_parse_ctx *ctx, int64_t *first)
     uint32_t entries = ctx->ctts_entries, last, have = 0, used = 0;
     int32_t offset = 0;
     uint64_t dts = 0;
-    uint8_t buf[512];
+    static uint8_t buf[512];    /* off the UI stack */
 
     if (res->stts_cap < n || !raw || raw > n)
         return false;

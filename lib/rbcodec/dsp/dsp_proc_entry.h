@@ -92,6 +92,14 @@ struct dsp_proc_entry;
 
 #include "dsp_core.h"
 
+/* A buffer's samples are in its frac_bits, which the codec sets: 24 to 31.
+ * A stage that adds a level of its own (a noise, a limit, a line's full
+ * scale) works it out in s3.28 and shifts it by this, never assuming 28. */
+static inline int dsp_frac_shift(const struct sample_format *format)
+{
+    return format->frac_bits - 28;
+}
+
 /* DSP sample transform function prototype */
 typedef void (*dsp_proc_fn_type)(struct dsp_proc_entry *this,
                                  struct dsp_buffer **buf);

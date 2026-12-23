@@ -52,6 +52,7 @@
 #define F_START     60                      /* the first line */
 #define F_LOOP      64
 #define F_LLEFT     68                      /* the ramp's frames to run */
+#define F_FULL      72          /* full scale, as mulshl's 3 gives it */
 #define F_SIZE      76          /* with the nine pushed, 8-byte aligned */
 
 /* struct compressor_run, past those twelve */
@@ -167,7 +168,8 @@ compressor_loop_\chans:
     ldr     r9, [sp, #F_MAKEUP]
     mulshl  r12, r7, r9, r11, 7     @ the total gain
     mulshl  r10, r12, lr, r11, 3
-    cmp     r10, #UNITY
+    ldr     r11, [sp, #F_FULL]
+    cmp     r10, r11
     bgt     8f                      @ the peak would pass full scale
 9:
     ldr     r10, [sp, #F_LLEFT]
@@ -192,7 +194,8 @@ compressor_loop_\chans:
     eor     r10, r8, r8, asr #31
 .endif
     mulshl  lr, r12, r10, r11, 3
-    cmp     lr, #UNITY
+    ldr     r11, [sp, #F_FULL]
+    cmp     lr, r11
     bgt     11f                     @ it would pass full scale
 12:
     mulshl  r11, r12, r8, r10, 7
@@ -212,10 +215,9 @@ compressor_loop_\chans:
     b       .cmp_wrap
 8:  @ start or steepen the ramp, and hold the release until the peak is out
     stmfd   sp!, { r0-r3 }
-    mov     r0, r7
-    mov     r1, lr
-    mov     r2, r9
-    ldr     r3, [sp, #F_DTIME + 16]
+    ldr     r0, [sp, #F_S + 16]
+    mov     r1, r7
+    mov     r2, lr
     bl      compressor_limit_step
     mov     r8, r0
     ldmfd   sp!, { r0-r3 }
@@ -232,8 +234,8 @@ compressor_loop_\chans:
     b       9b
 11: @ the gain down to what holds the frame going out, and the release waits
     stmfd   sp!, { r0-r3 }
-    mov     r0, r10
-    ldr     r1, [sp, #F_MAKEUP + 16]
+    ldr     r0, [sp, #F_S + 16]
+    mov     r1, r10
     bl      compressor_limit_most
     mov     r7, r0
     ldmfd   sp!, { r0-r3 }
@@ -257,6 +259,10 @@ compressor_frames:
     mov     r1, r2
     ldmia   r12!, { r2-r9 }
     stmia   sp, { r2-r9 }
+    add     r5, r5, #11
+    mov     r6, #1
+    mov     r6, r6, lsl r5
+    str     r6, [sp, #F_FULL]       @ 1 << (shift + 11)
     ldmia   r12!, { r2-r5 }
     add     r6, sp, #F_MAKEUP
     stmia   r6, { r2-r5 }

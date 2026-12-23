@@ -32,7 +32,8 @@ static bool paused_for_us;      /* this announcement paused the music */
 static void announce_track(bool enqueue)
 {
     struct mp3entry *id3 = audio_current_track();
-    char trimmed[MAX_PATH], text[2 * MAX_PATH];
+    /* Off the UI stack: reached from any screen, at any depth */
+    static char trimmed[MAX_PATH], text[2 * MAX_PATH];
     const char *title;
 
     if (!global_settings.talk_menu || !id3)

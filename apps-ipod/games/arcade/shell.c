@@ -67,6 +67,9 @@
 #ifdef HAVE_HARDWARE_CLICK
 #include "piezo.h"
 #endif
+#ifdef HAVE_IDLE_SLEEP
+#include "idle_sleep.h"       /* idle_sleep_asleep, idle_sleep_keep_press */
+#endif
 #include "audio.h"            /* audio_status, audio_current_track */
 #include "metadata.h"         /* struct mp3entry */
 #include "string-extra.h"     /* strmemccpy */
@@ -1041,6 +1044,8 @@ static void take_screen(struct viewport *vp)
     wheel_events(false);
     hold_backlight(true);
     cpu_boost(true);
+    /* Play is a game button: held, it neither sleeps nor powers off */
+    button_set_sw_poweroff_state(false);
 }
 
 static void give_screen(void)
@@ -1054,6 +1059,12 @@ static void give_screen(void)
     lcd_lab_set_overdrive(overdrive_outside);
 #endif
     banner_away = current_tick;
+#ifdef HAVE_IDLE_SLEEP
+    /* a Play held in the game is not a hold to sleep once it is over */
+    if (button_status() & PAD_PLAY)
+        idle_sleep_keep_press();
+#endif
+    button_set_sw_poweroff_state(true);
     cpu_boost(false);
     hold_backlight(false);
     wheel_events(true);
@@ -1099,11 +1110,13 @@ static int host_frame(void *ctx, unsigned *held, int *wheel)
     }
     if (dialog_to_root)
         return 0;
-    if (!screen_held) {
+    bool took = !screen_held;
+    if (took) {
         take_screen(game_vp);
         dialog_took = true;
     }
-    present(vm, true);
+    /* the whole screen once taken; after, only the rows the box changed */
+    present(vm, took);
     int rate = arcade_rate(vm) > 0 ? arcade_rate(vm) : 30;
     long due = current_tick + HZ / rate;
     while (TIME_BEFORE(current_tick, due)) {
@@ -1119,10 +1132,18 @@ static int host_frame(void *ctx, unsigned *held, int *wheel)
     }
     /* held or left alone, a dialog rests as the game does */
     bool idle = TIME_AFTER(current_tick, dialog_touched + IDLE_PAUSE);
+#ifdef HAVE_IDLE_SLEEP
+    bool asleep = idle_sleep_asleep();
+    idle = idle || asleep;
+#endif
     if (button_hold() || idle) {
         /* a question asked in a pause holds the music already, and keeps
          * holding it once the hold switch is off */
         bool was_held = shell_tracks_held();
+#ifdef HAVE_IDLE_SLEEP
+        if (asleep)
+            shell_tracks_slept();
+#endif
         pause_begin(vm);
         if (hold_pause(vm, idle && !button_hold()) == USB) {
             dialog_to_root = true;
@@ -1638,6 +1659,14 @@ static int run(const char *path, void *mem, size_t size)
 
         if (menu_held_long(button_status()))
             menu_pressed = true;
+#ifdef HAVE_IDLE_SLEEP
+        /* asleep (idle, or the Sleep Timer's end): the game paused, silent,
+         * and the player wakes to the pause menu */
+        if (idle_sleep_asleep()) {
+            shell_tracks_slept();
+            menu_pressed = true;
+        }
+#endif
         /* a finger on the wheel counts, though it sends no events */
         if (button_status() || wheel_position() >= 0) {
             touched = current_tick;

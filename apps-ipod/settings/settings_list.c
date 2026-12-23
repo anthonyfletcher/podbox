@@ -20,6 +20,9 @@
  * variable for find_setting() -- so entries can be reordered freely. What
  * order does affect is the order settings are written into config.cfg.
  *
+ * A setting whose callback reaches the hardware is applied in
+ * settings_apply() too: Reset Settings and a .cfg load run no callback.
+ *
  * Parts, in order:
  *   - the value-wrapper and *_SETTING macros that build each entry
  *   - table data shared by several settings (choice strings, ranges)
@@ -2393,7 +2396,7 @@ const struct settings_list settings[] = {
     TEXT_SETTING(F_THEMESETTING|F_NEEDAPPLY,sbs_file, "sbs",
                      DEFAULT_SBSNAME, SBS_DIR "/", ".sbs"),
     TEXT_SETTING(F_THEMESETTING|F_NEEDAPPLY,fms_file, "fms",
-                     "-", WPS_DIR "/", ".fms"),
+                     "", WPS_DIR "/", ".fms"),
     /* Deliberately neither F_THEMESETTING nor F_THEMERESET: this records
      * *which* theme is loaded, so a theme .cfg must not be able to set it and
      * loading one must not clear it before it can be written. */

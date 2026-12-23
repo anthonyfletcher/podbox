@@ -542,8 +542,10 @@ static void put_line(const char *key, const char *value, bool crlf)
 bool theme_options_write(const char *path, const char * const *keys,
                          const char * const *values, int count)
 {
-    char newpath[MAX_PATH];
-    unsigned char in[256];
+    /* Static, like `out`: the UI thread only, reached from deep in a skin
+     * parse */
+    static char newpath[MAX_PATH];
+    static unsigned char in[256];
     char la[THEME_OPTION_KEY_MAX + 2];   /* a line's start, up to any ':' */
     char held[THEME_OPTION_KEY_MAX + 2]; /* a replaced line's own key */
     int la_len = 0, skipping = -1, src, n;
@@ -739,7 +741,7 @@ void theme_options_forget(void)
 
 void theme_options_met(const char *path)
 {
-    char opts[MAX_PATH];
+    static char opts[MAX_PATH];    /* UI thread, deep in a skin parse */
     char *title;
     int fd;
 

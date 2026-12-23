@@ -56,11 +56,19 @@ static int bg_tasks_count;
 static struct bg_task *bg_steps[BG_MAX_STEPS];
 static int bg_steps_count;
 
-/* Set by bg_task_halt(): no work starts, and a pass under way stops at its
- * next check. bg_working is true while the thread is doing anything but
- * waiting, so the halt can tell when the last file is closed. */
-static volatile bool bg_halted;
+/* Counted by bg_task_halt() and bg_task_resume(): while it is not zero no work
+ * starts, and a pass under way stops at its next check. bg_working is true
+ * while the thread is doing anything but waiting, so the halt can tell when
+ * the last file is closed. */
+static volatile int bg_halts;
 static volatile bool bg_working;
+
+/* A task's events that arrived while halted, posted again by the last
+ * resume. One of each (id, task): every poster keeps its work in its own
+ * state, and some post only while no event of theirs is outstanding. */
+#define BG_KEPT_MAX 16
+static struct queue_event bg_kept[BG_KEPT_MAX];
+static int bg_kept_count;
 
 /* Sized for the deepest pass: the artwork cache's JPEG decoder and the album
  * index's builder each need DEFAULT_STACK_SIZE + 0x2000, and the file index's
@@ -246,7 +254,7 @@ bool bg_task_should_stop(const struct bg_task *task)
         { SYS_REBOOT, SYS_REBOOT },
     };
 
-    if (bg_halted || bg_task_preempted(task))
+    if (bg_halts || bg_task_preempted(task))
         return true;
 
     /* Only a pass: a fit run from an event is not taken up again */
@@ -470,6 +478,21 @@ static void bg_task_tick(struct bg_task *task)
  * The thread
  * ------------------------------------------------------------------------ */
 
+static void bg_keep(const struct queue_event *ev)
+{
+    int i;
+
+    for (i = 0; i < bg_kept_count; i++)
+    {
+        if (bg_kept[i].id == ev->id && bg_kept[i].data == ev->data)
+            return;
+    }
+    if (bg_kept_count < BG_KEPT_MAX)
+        bg_kept[bg_kept_count++] = *ev;
+    else
+        debug_log(DEBUG_LOG_TASKS, "bg: event %ld lost while halted", ev->id);
+}
+
 static void bg_thread(void)
 {
     struct queue_event ev;
@@ -507,10 +530,10 @@ static void bg_thread(void)
                 if (usb_session_checks_pending())
                     break;
                 bg_working = true;
-                for (i = 0; i < bg_tasks_count && !bg_halted
+                for (i = 0; i < bg_tasks_count && !bg_halts
                             && !bg_prompt_waiting(); i++)
                     bg_task_tick(bg_tasks[i]);
-                for (i = 0; i < bg_steps_count && !bg_halted
+                for (i = 0; i < bg_steps_count && !bg_halts
                             && !bg_prompt_waiting(); i++)
                     bg_steps[i]->tick();
                 bg_working = false;
@@ -519,12 +542,15 @@ static void bg_thread(void)
             default:
                 /* bg_task_post() carries the task in the data word. A
                  * broadcast has SYS_EVENT set and is nobody's here. */
-                bg_working = true;
-                if (!(ev.id & SYS_EVENT) && !bg_halted)
+                if (ev.id & SYS_EVENT)
+                    break;
+                if (bg_halts)
                 {
-                    struct bg_task *task = (struct bg_task *)ev.data;
-                    task->handle_event(&ev);
+                    bg_keep(&ev);
+                    break;
                 }
+                bg_working = true;
+                ((struct bg_task *)ev.data)->handle_event(&ev);
                 bg_working = false;
                 break;
         }
@@ -535,7 +561,7 @@ bool bg_task_halt(long timeout)
 {
     long end = current_tick + timeout;
 
-    bg_halted = true;
+    bg_halts++;
     while (bg_working && TIME_BEFORE(current_tick, end))
         sleep(HZ / 20);
     return !bg_working;
@@ -543,7 +569,13 @@ bool bg_task_halt(long timeout)
 
 void bg_task_resume(void)
 {
-    bg_halted = false;
+    int i;
+
+    if (bg_halts == 0 || --bg_halts > 0)
+        return;
+    for (i = 0; i < bg_kept_count; i++)
+        queue_post(&bg_queue, bg_kept[i].id, bg_kept[i].data);
+    bg_kept_count = 0;
 }
 
 void bg_task_start(void)

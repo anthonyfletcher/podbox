@@ -94,12 +94,12 @@ FNR == 1 {
         }
 }
 
-# The Video and Classic trees, the shared ARM files and the simulator are
+# The Video, Classic and 4G trees, the shared ARM files and the simulator are
 # ours; any other target directory or model header is not. No apostrophes
 # here: this program is a single-quoted shell string.
 function other_target(f,    d) {
     if (f ~ /^firmware\/export\/config\//)
-        return f !~ /\/(ipod6g|ipodvideo)\.h$/
+        return f !~ /\/(ipod6g|ipodvideo|ipod4g)\.h$/
     if (f ~ /^firmware\/target\/(coldfire|mips)\//)
         return 1
     if (match(f, /^firmware\/target\/arm\/[^\/]+\//)) {

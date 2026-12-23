@@ -190,6 +190,11 @@ static bool usr_cancel(void);
 #define TAGCACHE_FILE_REBUILD    "database_rebuild.tcd"
 #define TAGCACHE_OLD             ".old"
 
+/* Present from a rebuild made for a database that would not load, until a
+ * load succeeds or the owner asks for a rebuild. While it is, a failed load
+ * asks for no rebuild. */
+#define TAGCACHE_FILE_LOAD_REBUILT "database_load_rebuilt.tcd"
+
 
 /* Flags */
 #define FLAG_DELETED     0x0001  /* Entry has been removed from db */
@@ -325,9 +330,10 @@ static volatile uint32_t db_generation;
 /* Set once boot has loaded the skins; the boot scan waits for it. */
 static volatile bool boot_finished;
 /* A load found a tag file that disagrees with the master: the database is
- * rebuilt once the boot has finished, once per boot, so a library that will
- * not load even rebuilt is not rebuilt for ever */
-static bool rebuild_owed, rebuilt_for_load;
+ * rebuilt once the boot has finished. Once only, so a library that will not
+ * load even rebuilt is not rebuilt at every boot: TAGCACHE_FILE_LOAD_REBUILT
+ * carries rebuilt_for_load across boots, and load_marker says it is there. */
+static bool rebuild_owed, rebuilt_for_load, load_marker;
 
 /* Tag database structures. */
 
@@ -462,9 +468,13 @@ static int processed_dir_count;
  * a header promising entries the file does not hold */
 static bool cache_write_failed;
 
-/* Thread safe locking */
+/* Thread safe locking. write_lock counts open searches and an import;
+ * read_lock is a commit's, taken only once write_lock is clear. */
 static volatile int write_lock;
 static volatile int read_lock;
+/* An import is writing the master: what a shutdown waits for besides a
+ * commit. Open searches only read, and are not waited for. */
+static volatile bool importing;
 
 /* Sticky for the length of one commit. Trap: USR_CANCEL is asked again at the
  * guard around the master header update, long after the loops have fallen out.
@@ -2715,7 +2725,7 @@ static bool build_lookup_list(struct tagcache_search *tcs)
  * clause check is downstream of, and there is no other moment both late enough
  * to have a database and early enough to be before the question.
  *
- * Three things the flag and the captured commitid are each load-bearing for:
+ * Four things the flag and the captured commitid are each load-bearing for:
  *
  * db_spoken_build() runs a search of its own and so arrives back here. Without
  * the flag that is unbounded recursion rather than a wasted rebuild.
@@ -5087,16 +5097,22 @@ static bool merge_temp(void)
 
     /* Beyond here, jump to commit_error to undo locks and restore dircache */
     rc = false;
-    /* Under the queue's mutex, so a flush already writing the master
-     * finishes before the merge reads it, and none starts after. */
-    mutex_lock(&command_queue_mutex);
-    read_lock++;
-    mutex_unlock(&command_queue_mutex);
-
-    /* Again under read_lock: a search can start between the wait at the top
-     * and here, and may be walking the RAM copy lent out below. */
-    while (write_lock)
+    /* read_lock under the queue's mutex, so a flush already writing the
+     * master finishes before the merge reads it, and none starts after. The
+     * searches are waited for again: one can start between the wait at the
+     * top and here, and may be walking the RAM copy lent out below. Trap:
+     * read_lock is let go while one is open, or a shutdown waiting for it on
+     * the thread holding that search never ends. */
+    while (1)
+    {
+        mutex_lock(&command_queue_mutex);
+        read_lock++;
+        mutex_unlock(&command_queue_mutex);
+        if (!write_lock)
+            break;
+        read_lock--;
         sleep(1);
+    }
 
     /* Try to steal every buffer we can :) */
     if (tempbuf_size == 0)
@@ -5828,6 +5844,7 @@ static bool import_runtime_data(bool from_export)
     }
 
     write_lock++;
+    importing = true;
 
     /* Trap: filenametag_fd belongs to a scan that may be running on the
      * tagcache thread. find_index() opens its own descriptor. */
@@ -5843,6 +5860,7 @@ static bool import_runtime_data(bool from_export)
     write_lock--;
 
     update_master_header();
+    importing = false;
     albums_retotal();
 
     return true;
@@ -7533,6 +7551,13 @@ static void load_ramcache(void)
     if (tc_stat.ramcache)
         record_loaded_sizes();
 
+    /* From the next boot, a load that fails is rebuilt for again */
+    if (tc_stat.ramcache && load_marker)
+    {
+        remove_db_file(TAGCACHE_FILE_LOAD_REBUILT);
+        load_marker = false;
+    }
+
     if (!tc_stat.ramcache)
         debug_log(DEBUG_LOG_TAGCACHE, "ramcache: buffer taken but load failed");
 
@@ -7591,6 +7616,7 @@ static void tagcache_thread(void)
     bool check_done = false;
     cpu_boost(true);
     finish_interrupted_swap();
+    load_marker = rebuilt_for_load = db_file_exists(TAGCACHE_FILE_LOAD_REBUILT);
 
     /* If the previous cache build/update was interrupted, commit
      * the changes first in foreground. */
@@ -7640,7 +7666,7 @@ static void tagcache_thread(void)
                       "load: tag file and master disagree, rebuilding");
             rebuild_owed = false;
             rebuilt_for_load = true;
-            queue_post(&tagcache_queue, Q_REBUILD, 0);
+            queue_post(&tagcache_queue, Q_REBUILD, 1);
         }
 
         /* A database a host replaced is not this run's: a scan of it with
@@ -7675,6 +7701,22 @@ static void tagcache_thread(void)
                     splashf(HZ*2, "%s %s", str(LANG_TAGCACHE_FORCE_UPDATE),
                             str(LANG_FAILED));
                     break;
+                }
+                /* ev.data is set for the rebuild a failed load asks for; the
+                 * owner's allows that one again */
+                if (ev.data)
+                {
+                    int fd = open_db_fd(TAGCACHE_FILE_LOAD_REBUILT,
+                                        O_WRONLY | O_CREAT | O_TRUNC);
+                    if (fd >= 0)
+                        close(fd);
+                    load_marker = true;
+                }
+                else
+                {
+                    if (load_marker)
+                        remove_db_file(TAGCACHE_FILE_LOAD_REBUILT);
+                    load_marker = rebuilt_for_load = false;
                 }
                 remove_files();
                 /* What the save could not flush names entries that no
@@ -7814,16 +7856,28 @@ static void tagcache_thread(void)
     }
 }
 
+/* An open search is not waited for: it only reads, so its files lose nothing
+ * by being left open, and the caller can be the thread holding it. */
+static bool shutdown_writes_done(void)
+{
+    return !read_lock && !importing;
+}
+
 bool tagcache_prepare_shutdown(void)
 {
     if (tagcache_get_commit_step() > 0)
         return false;
 
     tagcache_stop_scan();
-    while (read_lock || write_lock)
+    while (!shutdown_writes_done())
         sleep(1);
 
     return true;
+}
+
+bool tagcache_shutdown_ready(void)
+{
+    return shutdown_writes_done() && !tagcache_is_busy();
 }
 
 void tagcache_shutdown(void)

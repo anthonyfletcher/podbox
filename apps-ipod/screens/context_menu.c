@@ -1428,7 +1428,8 @@ void context_menu_clip_many(const char *dir, bool copy)
  * keeps the names not yet done, so Paste again carries on from there. */
 static int clipboard_paste_many(void)
 {
-    char dst[MAX_PATH], src[MAX_PATH], name[MAX_PATH];
+    /* UI thread only, and off its stack */
+    static char dst[MAX_PATH], src[MAX_PATH], name[MAX_PATH];
     int fd = open(CLIPBOARD_LIST, O_RDONLY);
     int done = 0;           /* lines ahead of the one a cancel stopped at */
     bool stopped = false;
@@ -2124,8 +2125,12 @@ static int mark_book_callback(int action,
 
 static int mark_book_run(void)
 {
-    if (book_shelf_mark_menu(mark_book, -1))
+    bool to_root;
+
+    if (book_shelf_mark_menu(mark_book, -1, &to_root))
         context_menu_result = ONPLAY_RELOAD_DIR;
+    else if (to_root)
+        context_menu_result = ONPLAY_MAINMENU;
     return 0;
 }
 
@@ -2162,6 +2167,8 @@ static int episode_mark_run(void *param)
         choice = do_menu(partway ? &three : &two, &choice, NULL, false);
         if (get_current_activity() == ACTIVITY_CONTEXTMENU)
             pop_current_activity();
+        if (choice == MENU_ATTACHED_USB)
+            context_menu_result = ONPLAY_MAINMENU;
         if (choice < 0)
             return 0;
         choice += first;

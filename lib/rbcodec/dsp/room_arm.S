@@ -36,8 +36,8 @@
 #define XI 2
 #define XC 3
 
-/* The stack frame: the run's coefficients, y, phase and prev, copied in
-   for the call */
+/* The stack frame: the run's coefficients, y, phase, prev and shifts,
+   copied in for the call */
 #define F_COEFS 0
 #define F_Y     12
 #define F_LK    28                          /* l less twice p, and r's */
@@ -47,7 +47,9 @@
 #define F_S     44
 #define F_PHASE 48
 #define F_PREV  52
-#define F_SIZE  64
+#define F_LSH   60                          /* shift, to the lines */
+#define F_WSH   64                          /* wet_shift */
+#define F_SIZE  72
 
 /* One tap's pair of products: a and b read through its delays, into the
    left and right ears' accumulators by its class. The first tap of OI and
@@ -99,16 +101,21 @@
 .endif
 .endm
 
-/* The sums through the filters, r6 a_head, r7 a_wall, r8 dry, r9-r12 y
-   from the frame, r1 and lr the products; y is stored back. HALF leaves
-   the old and new wall outputs' sums in r2 and r4. */
+/* The sums to the buffer's depth and through the filters, r6 a_head, r7
+   a_wall, r8 dry, r9-r12 y from the frame, r1 and lr the products; y is
+   stored back. HALF leaves the old and new wall outputs' sums in r2 and
+   r4. */
 .macro  filters half
     ldmia   sp, { r6-r12 }
-    mov     r3, r3, asr #3                  @ left: contra through the head
-    sub     r3, r3, r9
+    ldr     r1, [sp, #F_WSH]
+    mov     r2, r2, asr r1
+    mov     r3, r3, asr r1
+    mov     r4, r4, asr r1
+    mov     r5, r5, asr r1
+    sub     r3, r3, r9                      @ left: contra through the head
     smull   r1, lr, r3, r6
     add     r9, r9, lr, lsl #1
-    add     r2, r9, r2, asr #3              @ and all through the walls
+    add     r2, r9, r2                      @ and all through the walls
     sub     r2, r2, r10
     smull   r1, lr, r2, r7
 .if \half
@@ -118,11 +125,10 @@
 .else
     add     r10, r10, lr, lsl #1
 .endif
-    mov     r5, r5, asr #3                  @ right, the same
-    sub     r5, r5, r11
+    sub     r5, r5, r11                     @ right, the same
     smull   r1, lr, r5, r6
     add     r11, r11, lr, lsl #1
-    add     r4, r11, r4, asr #3
+    add     r4, r11, r4
     sub     r4, r4, r12
     smull   r1, lr, r4, r7
 .if \half
@@ -136,9 +142,10 @@
     stmia   r1, { r9-r12 }
 .endm
 
-/* x in \x saturated to 16 bits into \t, with \u spare */
-.macro  sat16 t, u, x
-    mov     \t, \x, asr #12
+/* x in \x shifted down by \s and saturated to 16 bits into \t, with \u
+   spare */
+.macro  sat16 t, u, x, s
+    mov     \t, \x, asr \s
     mov     \u, \t, asr #15
     teq     \u, \t, asr #31
     movne   \t, \t, asr #31
@@ -147,8 +154,8 @@
 .endm
 
 /* One channel out: dry * x plus the wet sound in \wet, through \k (lK or
-   rK), and x into its line at \line. HALF writes the mean of x and the
-   channel's last input, at \prev in the frame. */
+   rK), and x into its line at \line, shifted down by r1. HALF writes the
+   mean of x and the channel's last input, at \prev in the frame. */
 .macro  out wet, k, line, half, prev
     ldr     r2, [\k, r0, lsl #1]
     smull   r3, lr, r2, r8
@@ -160,7 +167,7 @@
     mov     r3, r3, asr #1
     add     r2, r3, r2, asr #1
 .endif
-    sat16   r3, r4, r2
+    sat16   r3, r4, r2, r1
     strh    r3, [\line]
 .endm
 
@@ -168,6 +175,7 @@
 .macro  outs half
     add     r1, sp, #F_LK
     ldmia   r1, { r6, r7 }
+    ldr     r1, [sp, #F_LSH]
     out     r10, r6, r0, \half, F_PREV
     add     r5, r0, #ROOM_GAP
     out     r12, r7, r5, \half, (F_PREV+4)
@@ -204,9 +212,9 @@ room_frames:
     ldmia   r4, { r4-r10 }                  @ coefficients and y
     stmia   sp, { r4-r10 }
     add     r4, r0, #RR_PHASE
-    ldmia   r4, { r4-r6 }                   @ phase, prev
-    add     r7, sp, #F_PHASE
-    stmia   r7, { r4-r6 }
+    ldmia   r4, { r4-r8 }                   @ phase, prev, shifts
+    add     r9, sp, #F_PHASE
+    stmia   r9, { r4-r8 }
     sub     r4, r1, r12, lsl #1
     sub     r5, r2, r12, lsl #1
     add     r6, r0, #RR_TAPS
@@ -290,7 +298,8 @@ room_frames:
 #define T_OUT   36
 #define T_END   40                          /* l's end */
 #define T_T     44
-#define T_SIZE  48
+#define T_SH    48                          /* shift */
+#define T_SIZE  56
 
 /* Line k's sample through its delay \L, through the damping in r11, into
    its state \d */
@@ -340,6 +349,8 @@ room_tail:
     stmia   r0, { r3-r6 }
     ldr     r3, [r12, #RT_OUT]
     str     r3, [sp, #T_OUT]
+    ldr     r3, [r12, #RT_SHIFT]
+    str     r3, [sp, #T_SH]
     ldr     r7, [r12, #RT_LINES]
     ldr     r0, [r12, #RT_W]
     mov     r0, r0, lsl #21
@@ -363,14 +374,16 @@ room_tail:
     ldr     r10, [sp, #T_OUT]
     add     r11, r3, r5
     smull   r12, lr, r11, r10
-    add     r11, r8, lr, lsl #3
-    str     r11, [r1], #4
     add     r11, r4, r6
-    smull   r12, lr, r11, r10
-    add     r11, r9, lr, lsl #3
-    str     r11, [r2], #4
-    mov     r8, r8, asr #TAIL_SEND
-    mov     r9, r9, asr #TAIL_SEND
+    smull   r12, r10, r11, r10
+    ldr     r12, [sp, #T_SH]                @ out up by the shift, and
+    add     r11, r12, #1                    @ the sound in down
+    add     lr, r8, lr, lsl r11
+    str     lr, [r1], #4
+    add     lr, r9, r10, lsl r11
+    str     lr, [r2], #4
+    mov     r8, r8, asr r12
+    mov     r9, r9, asr r12
 
     @ Back into the lines through the mix, r10 stepping between them: 0
     @ and 2 from the sums, with the left in r8; 1 and 3 from the

@@ -38,7 +38,8 @@ int video_bcm_open(const struct video_bcm_source *src,
 void video_bcm_start(int64_t audio_us);
 
 /* Every tick, with the audio clock. false once the last picture is out,
- * or when the BCM failed: video_bcm_failed() tells which. */
+ * or when the BCM failed or a sample could not be read or pushed:
+ * video_bcm_failed() tells which. */
 bool video_bcm_tick(int64_t audio_us);
 bool video_bcm_failed(void);
 /* After a failure: the chip booted again and the session opened at
@@ -50,12 +51,6 @@ bool video_bcm_shown(void);
 
 void video_bcm_pause(bool paused);
 void video_bcm_seek(int64_t target_us);
-
-/* For a menu: the session closed and the panel lent to the LCD driver,
- * then taken back and a session opened again at audio_us. 0, or < 0 with
- * *why set: the caller then ends the video. */
-void video_bcm_lend(void);
-int video_bcm_take_back(int64_t audio_us, const char **why);
 
 /* The OSD: rows rows of RGB565, the panel's width, shown over the picture
  * from row top until the next call; NULL takes it away. The strip must

@@ -406,7 +406,10 @@ void usb_firewire_connect_event(void);
 void usb_set_hid(bool enable);
 #endif
 #ifdef USB_ENABLE_IAP
-/* enable or disable USB iAP, from the next connection */
+/* usb_set_iap(), usb_set_iap2_mode() and usb_set_identity() take effect at
+ * once with a host connected that has not been given the disk, which sees
+ * the player leave the bus and come back; else at the next connection. */
+/* enable or disable USB iAP */
 void usb_set_iap(bool enable);
 /* Support iPhone Accessories: 0 off, 1 auto, 2 on (USB_IAP2_MODE_*) */
 void usb_set_iap2_mode(int mode);
@@ -416,8 +419,8 @@ void usb_car_found(void);
 bool usb_iap_drives_playback(void);
 
 /* Identify As: what an accessory is told the player is -- the USB product ID
- * and names from the next connection, and the iAP model number over USB and
- * serial. Saved by name, so the order is the menu's. */
+ * and names, and the iAP model number over USB and serial. Saved by name, so
+ * the order is the menu's. */
 enum {
     USB_IDENTITY_OWN,           /* the player's own product ID and names */
     USB_IDENTITY_IPOD_VIDEO,

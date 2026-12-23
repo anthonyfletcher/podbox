@@ -1137,6 +1137,12 @@ int bufopen(const char *file, off_t offset, enum data_type type,
         size += IMAGE_DECODE_OVERHEAD;
        /* resize_on_load requires space for 1 line + 2 spare lines */
         size += sizeof(struct uint32_argb) * 3 * aa->dim->width;
+        /* An interlaced PNG's reduced image, or it is drawn from pass 1 */
+        if (!aa->embedded_albumart
+            || !(aa->embedded_albumart->type & ~AA_CLEAR_FLAGS_MASK))
+            size += png_adam7_grid(fd, aa->embedded_albumart ?
+                                       aa->embedded_albumart->pos : 0,
+                                   aa->dim->width, aa->dim->height);
     }
 
     if (size == 0)

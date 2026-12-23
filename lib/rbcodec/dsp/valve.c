@@ -102,6 +102,7 @@ static struct dsp_filter lp_f;
 static int32_t h[2][RUN];           /* the low-passed copy */
 static int32_t dry[2][RUN];         /* the run's input, while fading */
 static int32_t a_dc, a_attack, a_release;               /* s0.31 */
+static int release_sag = -1;        /* the Sag a_release is for, -1 none */
 static int32_t dc[2];
 
 /* where the curve is, and where it is going: s0.31 */
@@ -170,6 +171,7 @@ static void load(void)
     design_lowpass(&lp_f, MIN(LOWPASS_HZ, (int)fout * 2 / 5));
     a_dc = pole(2 * 314159ULL * 5, 100000ULL * fout);        /* 5 Hz */
     a_attack = pole_ms(ATTACK_MS);
+    release_sag = -1;
     reload = false;
 }
 
@@ -195,7 +197,11 @@ static void aim(int preset)
     a3_to = FRACMUL(FRACMUL(p->a3, g), g);
     precut_to = p->precut;
     depth_to = sags[sag].depth;
-    a_release = pole_ms(sags[sag].release_ms);
+    if (sag != release_sag)
+    {
+        a_release = pole_ms(sags[sag].release_ms);  /* a 64-bit divide */
+        release_sag = sag;
+    }
 }
 
 static inline int32_t step_to(int32_t x, int32_t target)
@@ -387,7 +393,7 @@ static void valve_process(struct dsp_proc_entry *this,
     int32_t *x[2] = { buf->p32[0], buf->p32[nch - 1] };
     int count = buf->remcount;
 
-    fshift = buf->format.frac_bits - 28;
+    fshift = dsp_frac_shift(&buf->format);
     while (count > 0)
     {
         steer();

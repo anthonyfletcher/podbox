@@ -487,16 +487,10 @@ static void put_string(struct jout *o, const uint8_t *b, uint32_t n)
     put_c(o, '"');
 }
 
-static int write_value(struct vm *vm, struct jout *o, struct value v,
-                       int depth, const char *what)
+/* Anything but an array or a record */
+static int write_plain(struct vm *vm, struct jout *o, struct value v,
+                       const char *what)
 {
-    if (depth > DEPTH)
-        return vm_fail(vm, what, ": more than 64 lists inside one another, "
-                       "or a list inside itself", "");
-    if (o->full)
-        return 1;
-    if (!vm_spend(vm, 1))
-        return 0;
     switch (v.tag) {
     case T_NULL:
         put(o, "null", 4);
@@ -527,38 +521,72 @@ static int write_value(struct vm *vm, struct jout *o, struct value v,
         put_c(o, ']');
         return vm_spend(vm, n / 16);
     }
-    case T_ARR: {
-        put_c(o, '[');
-        for (uint32_t i = 0; i < ARR(vm, v)->len && !o->full; i++) {
-            if (i)
-                put_c(o, ',');
-            struct value e = BUF(vm, ARR(vm, v)->buf)->v[i];
-            if (!write_value(vm, o, e, depth + 1, what))
-                return 0;
-        }
-        put_c(o, ']');
-        return 1;
-    }
-    case T_OBJ: {
-        struct value name, e;
-        /* vm_field() walks from the last key back to the i'th */
-        uint32_t keys = vm->shapes[OBJ(vm, v)->shape].nkeys;
-        put_c(o, '{');
-        for (uint32_t i = 0; !o->full && vm_field(vm, v, i, &name, &e); i++) {
-            if (!vm_spend(vm, (keys - i) / 8))
-                return 0;
-            if (i)
-                put_c(o, ',');
-            put_string(o, STR(vm, name)->b, STR(vm, name)->len);
-            put_c(o, ':');
-            if (!write_value(vm, o, e, depth + 1, what))
-                return 0;
-        }
-        put_c(o, '}');
-        return 1;
-    }
     default:
         return vm_fail(vm, what, ": cannot keep a ", vm_typename(v.tag));
+    }
+}
+
+/* v as text, the arrays and records it is inside kept on a list of their
+ * own rather than the C stack, which on the player is the UI thread's.
+ * Static: a write runs no cart code, so nothing writes again meanwhile. */
+static int write_value(struct vm *vm, struct jout *o, struct value v,
+                       const char *what)
+{
+    static struct
+    {
+        struct value v;
+        uint32_t i;                 /* its next element */
+    } open[DEPTH + 1];
+    int depth = 0;
+    for (;;) {
+        if (depth > DEPTH)
+            return vm_fail(vm, what, ": more than 64 lists inside one "
+                           "another, or a list inside itself", "");
+        if (o->full)
+            return 1;
+        if (!vm_spend(vm, 1))
+            return 0;
+        if (v.tag == T_ARR || v.tag == T_OBJ) {
+            put_c(o, v.tag == T_ARR ? '[' : '{');
+            open[depth].v = v;
+            open[depth].i = 0;
+            depth++;
+        } else if (!write_plain(vm, o, v, what))
+            return 0;
+        /* the next element of the innermost list still open, each one
+         * finished closed on the way out */
+        for (;;) {
+            if (!depth || o->full)
+                return 1;
+            struct value c = open[depth - 1].v;
+            uint32_t i = open[depth - 1].i;
+            if (c.tag == T_ARR) {
+                if (i < ARR(vm, c)->len) {
+                    if (i)
+                        put_c(o, ',');
+                    v = BUF(vm, ARR(vm, c)->buf)->v[i];
+                    open[depth - 1].i++;
+                    break;
+                }
+                put_c(o, ']');
+            } else {
+                struct value name;
+                /* vm_field() walks from the last key back to the i'th */
+                if (vm_field(vm, c, i, &name, &v)) {
+                    uint32_t keys = vm->shapes[OBJ(vm, c)->shape].nkeys;
+                    if (!vm_spend(vm, (keys - i) / 8))
+                        return 0;
+                    if (i)
+                        put_c(o, ',');
+                    put_string(o, STR(vm, name)->b, STR(vm, name)->len);
+                    put_c(o, ':');
+                    open[depth - 1].i++;
+                    break;
+                }
+                put_c(o, '}');
+            }
+            depth--;
+        }
     }
 }
 
@@ -566,7 +594,7 @@ int json_write(struct vm *vm, struct value v, const char *what,
                uint32_t most, struct value *out)
 {
     struct jout count = { NULL, 0, most, 0 };
-    if (!write_value(vm, &count, v, 0, what))
+    if (!write_value(vm, &count, v, what))
         return 0;
     if (count.full)
         return 2;
@@ -577,5 +605,5 @@ int json_write(struct vm *vm, struct value v, const char *what,
     if (!ok)
         return 0;
     struct jout text = { STR(vm, *out)->b, 0, count.n, 0 };
-    return write_value(vm, &text, v, 0, what);
+    return write_value(vm, &text, v, what);
 }

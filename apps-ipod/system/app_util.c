@@ -105,7 +105,7 @@ bool warn_on_pl_erase(void)
 }
 
 /* Whether replacing the current playlist asks first */
-static bool pl_erase_asks(void)
+bool pl_erase_asks(void)
 {
     return global_status.resume_index != -1 &&
            global_settings.warnon_erase_dynplaylist &&

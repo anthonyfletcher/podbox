@@ -45,6 +45,8 @@
 #define RR_HALF     (RR_WIDTH + 4)
 #define RR_PHASE    (RR_HALF + 4)
 #define RR_PREV     (RR_PHASE + 4)
+#define RR_SHIFT    (RR_PREV + 8)
+#define RR_WET      (RR_SHIFT + 4)
 
 #ifndef __ASSEMBLER__
 #include <stdint.h>
@@ -66,6 +68,11 @@ struct room_run
     int32_t half;                   /* the reflections at half rate */
     int32_t phase;                  /* half: 1 on a frame between two */
     int32_t prev[2];                /* half: each channel's last input */
+    int32_t shift;                  /* the buffer's frac_bits less 15: a
+                                       sample to the lines' 16 bits */
+    int32_t wet_shift;              /* 30 less frac_bits, at least 1 (so
+                                       31 plays the room 12 dB low): the
+                                       taps' s0.30 sums to the buffer's */
 };
 
 /* n frames of l and r in place: each frame is written to the lines at p,
@@ -89,8 +96,9 @@ void room_frames(struct room_run *s, int32_t *l, int32_t *r, int n);
 #define TAIL_STRIDE (TAIL_LINE + 32)    /* line to line, in samples: the gap
                                            keeps the four frames written
                                            together out of one cache set */
-#define TAIL_SEND   2               /* the sound goes in at 1 >> this, a
-                                       quarter, so the lines rarely clip */
+#define TAIL_SEND   2               /* the sound goes in at 1 >> this of
+                                       s4.27, a quarter, so the lines
+                                       rarely clip */
 
 /* struct room_tail's byte offsets, for room_arm.S */
 #define RT_LINES    0
@@ -100,6 +108,7 @@ void room_frames(struct room_run *s, int32_t *l, int32_t *r, int n);
 #define RT_DAMP     (RT_FB + TAIL_LINES * 4)
 #define RT_D        (RT_DAMP + 4)
 #define RT_OUT      (RT_D + TAIL_LINES * 4)
+#define RT_SHIFT    (RT_OUT + 4)
 
 #ifndef __ASSEMBLER__
 struct room_tail
@@ -111,6 +120,10 @@ struct room_tail
     int32_t a_damp;                 /* the damping lowpass, s0.31 */
     int32_t d[TAIL_LINES];          /* the damped line outputs, s4.27 */
     int32_t out;                    /* what of the tail comes out, s2.29 */
+    int32_t shift;                  /* frac_bits - 27 + TAIL_SEND, at
+                                       least 0: the sound in is shifted
+                                       down by it and the tail out of s2.29
+                                       up by it, as TAIL_SEND is 2 */
 };
 
 /* n frames of l and r in place: each is fed to the tail, and leaves with

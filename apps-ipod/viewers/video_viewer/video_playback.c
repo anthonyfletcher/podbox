@@ -20,12 +20,12 @@
  ****************************************************************************/
 
 /*
- * S5L8702 hardware H.264 player.
- *
- * This is deliberately a narrow production contract: non-fragmented MP4/M4V,
- * the measured iTunes 9.2.1 Constrained Baseline syntax (Level 1.3 or 3.0,
- * one or two advertised reference pictures and ordered slices),
- * <= 640x480, <= 30 fps, with optional AAC-LC audio.
+ * The video player: an MP4 or Matroska file's tables, its sound
+ * (video_audio.c), the controls, the bar and the resume point, and the
+ * 6G's loop, which decodes each sample on the S5L8702's H.264 decoder and
+ * shows it when the audio clock gets there. The 5G's loop is
+ * video_play_bcm.c, #included at the end. What plays is decided once, for
+ * both, by video_format.c.
  *
  * Copyright (C) 2025-2026 David Cormier
  */
@@ -43,6 +43,8 @@
 #include "misc.h"
 #include "mp4_demux.h"
 #include "audio/pcmbuf.h"
+#include "pcm.h"
+#include "pcm_sink.h"
 #include "rbpaths.h"
 #include "settings.h"
 #include "sound.h"
@@ -638,6 +640,14 @@ static bool video_osd_stale(struct video_osd_shown *k, uint32_t position_ms)
 /* When playing last told power management it is not idle */
 static long watched_tick;
 
+#ifdef HAVE_IDLE_SLEEP
+/* Asleep this long, the video leaves at its resume point, so that its
+ * decoder powers down and the sleep can go deeper */
+#define VIDEO_ASLEEP_LEAVE (30 * HZ)
+static bool video_asleep;
+static long video_asleep_tick;
+#endif
+
 static enum video_input_action video_input(bool *paused, long *start_tick,
                                            long *pause_started,
                                            bool have_audio,
@@ -651,8 +661,18 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
     if (video_viewer_usb_pending())
         return VIDEO_INPUT_USB;
 #ifdef HAVE_IDLE_SLEEP
-    /* asleep, by a held Play or the Sleep Timer: the video waits for Play */
-    if (idle_sleep_asleep() && !*paused)
+    /* asleep, by a held Play or the Sleep Timer: the video waits for Play,
+     * then leaves after VIDEO_ASLEEP_LEAVE */
+    if (!idle_sleep_asleep())
+        video_asleep = false;
+    else if (!video_asleep)
+    {
+        video_asleep = true;
+        video_asleep_tick = current_tick;
+    }
+    else if (TIME_AFTER(current_tick, video_asleep_tick + VIDEO_ASLEEP_LEAVE))
+        return VIDEO_INPUT_EXIT;
+    if (video_asleep && !*paused)
     {
         video_set_paused(true, paused, start_tick, pause_started,
                          have_audio, cpu_boosted);
@@ -666,14 +686,29 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
         reset_poweroff_timer();
     }
     action = get_action(CONTEXT_WPS, TIMEOUT_NOBLOCK);
-    /* the buffer must be gone before the USB screen runs */
+    /* the buffer must be gone before the USB screen runs, and the resume
+     * point written before a power-off: both are answered after */
     if (action == SYS_USB_CONNECTED)
     {
-        video_viewer_usb_connected();
+        video_viewer_usb_connected(button_get_data());
         return VIDEO_INPUT_USB;
+    }
+    if (action == SYS_POWEROFF || action == SYS_REBOOT)
+    {
+        video_viewer_owe_event(action);
+        return VIDEO_INPUT_EXIT;
     }
     if (action == ACTION_NONE)
         return VIDEO_INPUT_NONE;
+    /* the headphones out pause the video as they pause playback */
+    if (action == SYS_PHONE_UNPLUGGED && global_settings.unplug_mode &&
+        pcm_current_sink() == PCM_SINK_BUILTIN)
+    {
+        video_set_paused(true, paused, start_tick, pause_started,
+                         have_audio, cpu_boosted);
+        *overlay_until = current_tick + VIDEO_OSD_SHOW_TICKS;
+        *redraw = true;
+    }
     /* Menu leaves the video, at its resume point; a hardware display's
      * player has a menu, for its one setting */
     if (action == ACTION_WPS_MENU)
@@ -1006,11 +1041,11 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     enum video_input_action action = VIDEO_INPUT_NONE;
     const char *why;
     int result = -1;
-    video_log_begin(filepath);
 
     if (filepath == NULL || filepath[0] == '\0' || buffer == NULL ||
         buffer_size == 0)
         return -1;
+    buffer_size -= video_log_begin(filepath, buffer, buffer_size);
 
 #ifdef HAVE_HW_VIDEO_DISPLAY
     video_flip = 0;

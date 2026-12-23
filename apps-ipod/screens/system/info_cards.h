@@ -39,7 +39,7 @@ struct info_card
 struct info_cards
 {
     /* RB12 file of square 4bpp glyphs from 0x21, icon_count of them, at
-     * most 12 KB; the 33 px set on the 320x240 screens, the 20 px on the
+     * most 13 KB; the 33 px set on the 320x240 screens, the 20 px on the
      * 4G's */
     const char *icon_file;
     int icon_count;
@@ -62,6 +62,9 @@ struct info_cards
     /* Select on card i: true when it did something, false moves on.
      * Right does neither. */
     bool (*select)(int i);
+    /* Set by select when a dialog of its own met a USB connection: the
+     * screen leaves for the root menu */
+    bool to_root;
     /* Says card i; else its name and details are read out */
     void (*speak)(int i);
     /* On leaving */

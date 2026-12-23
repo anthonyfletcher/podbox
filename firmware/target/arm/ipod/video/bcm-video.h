@@ -12,9 +12,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* TV Out is on or has been since the player started: the BCM stays in TV
+ * mode until a restart, and bcm_video_take() refuses */
+bool bcm_video_after_tv(void);
+
 /* The panel taken from the LCD driver: no update, tick, sleep or wake
  * touches the BCM until bcm_video_release(). 0, or -1 when the display is
- * off, the TV is on or there is no vmcs to come back to. */
+ * off, after TV Out or with no vmcs to come back to. */
 int bcm_video_take(void);
 
 /* Whatever runs stops in the stock order, then the image is uploaded and
@@ -27,14 +31,6 @@ int bcm_video_boot(const void *img, uint32_t bytes);
 int bcm_video_rd(uint32_t addr, uint32_t *val);
 int bcm_video_wr(uint32_t addr, uint32_t val);
 int bcm_video_wr_block(uint32_t addr, const uint16_t *src, uint32_t n);
-
-/* The panel lent back to the LCD driver with the image still running, for
- * a menu over a video: the image draws the driver's updates as the vmcs
- * would. bcm_video_take() takes it back; bcm_video_running() then says
- * whether the image survived (a backlight sleep meanwhile boots the vmcs
- * again) or must be booted again. */
-void bcm_video_lend(void);
-bool bcm_video_running(void);
 
 /* The image stops (in the stock order if it still answers), and Apple's
  * vmcs is booted again with the panel handed back to the LCD driver. */

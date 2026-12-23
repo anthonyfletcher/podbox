@@ -125,6 +125,15 @@ static void apply_band(int band)
     dsp_set_eq_coefs(band, &s);
 }
 
+bool eq_band_valid(const struct eq_band_setting *s)
+{
+    return (unsigned)s->type <= EQ_FILTER_HIGH_SHELF
+        && s->cutoff >= EQ_CUTOFF_MIN && s->cutoff <= EQ_CUTOFF_MAX
+        && s->q >= EQ_Q_MIN && s->q <= EQ_Q_MAX
+        && s->gain >= EQ_GAIN_MIN && s->gain <= EQ_GAIN_MAX
+        && eq_band_fits(s, PLAY_SAMPR_MIN) && eq_band_fits(s, PLAY_SAMPR_MAX);
+}
+
 static int play_exact(void);
 
 static const struct eq_band_setting flat_band =

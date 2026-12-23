@@ -97,10 +97,10 @@ static void set_current(const char *name)
     settings_save();
 }
 
-/* Loads the profile and says its name, or that it failed */
+/* Loads the profile and says its name, or that it failed. UI thread. */
 static void load(const char *name)
 {
-    char path[MAX_PATH];
+    static char path[MAX_PATH];     /* off the stack under the config's */
     /* An older profile carries these two, and changing either remakes the
      * audio buffer: they keep their values */
     int crossfade = global_settings.crossfade;
@@ -162,10 +162,11 @@ static void save_new(void)
     save(name, true);
 }
 
+/* UI thread */
 static void rename_profile(int i)
 {
-    char from[MAX_PATH], to[MAX_PATH];
-    char name[NAME_MAX_LEN];
+    static char from[MAX_PATH], to[MAX_PATH];
+    static char name[NAME_MAX_LEN];
     bool was_current = i == current();
 
     strmemccpy(name, names[i], sizeof name);
@@ -174,7 +175,9 @@ static void rename_profile(int i)
         return;
     profile_path(from, sizeof from, names[i]);
     profile_path(to, sizeof to, name);
-    if (file_exists(to) || rename(from, to) < 0)
+    /* FAT finds the old file under a name that differs only in case */
+    if ((strcasecmp(name, names[i]) && file_exists(to))
+        || rename(from, to) < 0)
     {
         splash(HZ, ID2P(LANG_FAILED));
         return;

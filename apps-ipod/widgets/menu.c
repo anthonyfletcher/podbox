@@ -1097,6 +1097,10 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                 bool hide_row = type != -1 && row_hiding
                                 && (menu->flags & MENU_EXITAFTERTHISMENU)
                                 && row_hiding->hideable(temp);
+                /* Read before the context menu's do_menu() writes over the
+                   row mapping */
+                int beside = hide_row ?
+                    menu_row_beside(gui_synclist_get_sel_pos(&lists)) : -1;
 
                 if (hide_row && !ctx_setting)
                 {
@@ -1105,7 +1109,11 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                                         ID2P(LANG_HIDE));
 
                     if (do_menu(&row_op_menu, NULL, NULL, false) == 0)
+                    {
                         row_hiding->hide(temp);
+                        if (beside >= 0)
+                            selected = beside;
+                    }
                     /* Built again below, without the row */
                     current_submenus_menu = NULL;
                     redraw_lists = true;
@@ -1169,6 +1177,8 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                     if (hide_row && msel == 0)
                     {
                         row_hiding->hide(temp);
+                        if (beside >= 0)
+                            selected = beside;
                         /* Built again below, without the row */
                         current_submenus_menu = NULL;
                         hidden = true;

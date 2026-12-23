@@ -20,9 +20,8 @@
 /* The chosen correction's filters as the DSP plays them, into out: Q in
  * tenths, raised where it must be to fit the DSP at both output rates.
  * Returns how many; 0 when Headphone Correction is Off or its file is
- * missing or unusable. A file read whole is kept until the setting names
- * a different one or eq_correction_forget(); an unusable one is read again
- * each time. */
+ * missing or unusable. What a file gave, none if it was unusable, is kept
+ * until the setting names a different one or eq_correction_forget(). */
 int eq_correction_bands(struct eq_band_setting *out);
 /* The file may have changed on disk: reads it again now, on the calling
  * thread, so the background thread never reads it. */

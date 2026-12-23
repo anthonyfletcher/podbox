@@ -470,7 +470,8 @@ int video_bcm_open(const struct video_bcm_source *src,
     *why = "Video decoder missing";
     if (vb_load_image(p, VB_IMAGE_MAX) < 0)
         return -1;
-    *why = "Display busy";
+    *why = bcm_video_after_tv() ? "Restart to play video after TV Out"
+                                : "Display busy";
     if (bcm_video_take() < 0)
         return -1;
     vb.open = true;
@@ -521,6 +522,13 @@ bool video_bcm_tick(int64_t audio_us)
         vp_seek(&vb.eng, audio_us + vb_catchup_us(audio_us));
     }
     more = vp_tick(&vb.eng, audio_us, &vb.st) || vb.resync;
+    /* a sample that cannot be read or pushed ends the pictures early: a
+     * failure, not the end */
+    if (!more && vb.eng.posted < vb.nsamples)
+    {
+        vb.failed = true;
+        return false;
+    }
     /* a picture sent, the audio 3 s past it and the screen not changed:
      * the chip hung. A long still's next picture is sent as it falls due. */
     if (vb.pending && !vb.eng.paused &&
@@ -565,34 +573,6 @@ void video_bcm_seek(int64_t target_us)
     vp_seek(&vb.eng, target_us + vb_catchup_us(target_us));
 }
 
-void video_bcm_lend(void)
-{
-    if (vb.bvp.session)
-        bvp_close(&vb.bvp, 0);
-    bcm_video_lend();
-}
-
-int video_bcm_take_back(int64_t audio_us, const char **why)
-{
-    *why = "Display busy";
-    if (bcm_video_take() < 0)
-        return -1;
-    *why = "Video decoder did not start";
-    /* a backlight sleep meanwhile brought the vmcs back */
-    if (!bcm_video_running() &&
-        (bcm_video_boot(vb.image, vb.image_size) < 0 ||
-         bvp_attach(&vb.bvp, &vb_port) != 0 || bvp_hello(&vb.bvp) != HP_OK))
-        return -1;
-    if (vb_open_session() != HP_OK)
-        return -1;
-    vb.fresh = true;
-    vb.resync = false;
-    vb.audio_us = audio_us;
-    vb.pending = false;
-    vp_seek(&vb.eng, audio_us + vb_catchup_us(audio_us));
-    return 0;
-}
-
 int video_bcm_recover(int64_t audio_us)
 {
     /* no CLOSE: a hung chip would not answer it, and the boot stops
@@ -619,7 +599,7 @@ void video_bcm_overlay(const uint16_t *strip, uint32_t top, uint32_t rows)
     vb.ovl = strip;
     vb.ovl_top = top;
     vb.ovl_rows = rows;
-    /* lent out for a menu: the next session shows it */
+    /* between sessions: the next one shows it */
     if (vb.bvp.session)
         vb_overlay_apply();
 }

@@ -6,9 +6,9 @@
  *   Firmware   |____|_  /\____/ \___  >__|_ \|___  /\____/__/\_ \
  *                     \/            \/     \/    \/            \/
  *
- * Hearing Correction: each ear's own filters, from a hearing test, run on
- * that ear's channel alone with the equaliser's filter code, then a precut
- * that keeps the larger boost from clipping. It sits after everything that
+ * Hearing Correction: a precut that keeps the larger boost from clipping,
+ * then each ear's own filters, from a hearing test, run on that ear's
+ * channel alone with the equaliser's filter code. It sits after everything that
  * mixes or swaps the channels (Channels, Haas Surround), so each channel
  * is what reaches that ear; a mono source is widened to two channels at the
  * DSP's input while it is on (dsp_sample_io.c asks).
@@ -94,17 +94,18 @@ static void hearing_process(struct dsp_proc_entry *this,
     if (buf->format.num_channels < 2)
         return;     /* mono still being widened, for a buffer or so */
 
+    /* The precut first: the filters' sums do not saturate */
     for (int ch = 0; ch < 2; ch++)
     {
-        for (int i = 0; i < set.n[ch]; i++)
-            eq_filter_process(&filter[ch][i], set.band[ch][i].type, false,
-                              &buf->p32[ch], count, 1);
         if (gain)
         {
             int32_t *x = buf->p32[ch];
             for (int s = 0; s < count; s++)
                 x[s] = FRACMUL(x[s], gain);
         }
+        for (int i = 0; i < set.n[ch]; i++)
+            eq_filter_process(&filter[ch][i], set.band[ch][i].type, false,
+                              &buf->p32[ch], count, 1);
     }
 
     (void)this;

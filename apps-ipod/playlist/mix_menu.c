@@ -61,9 +61,20 @@ static void save(const char *name, int (*build)(void *data, uint64_t *keys),
                  void *data)
 {
     static uint64_t keys[SOUND_MIX_MAX];
-    static char dir[MAX_PATH], file[MAX_PATH], path[MAX_PATH], base[64];
+    static char dir[MAX_PATH], file[MAX_PATH], tmp[MAX_PATH], path[MAX_PATH];
+    static char base[64];
     static struct tagcache_search tcs;
     int n, i, fd, written = 0;
+    bool ok = true;
+
+    catalog_get_directory(dir, sizeof(dir));
+    /* A genre's name may hold a character a file name cannot */
+    strmemccpy(base, name, sizeof(base));
+    fix_path_part(base, 0, strlen(base));
+    snprintf(file, sizeof(file), "%s/%s.m3u8", dir, base);
+    /* "Rock" or "1990s" may well be the listener's own playlist */
+    if (file_exists(file) && !yesno_pop(ID2P(LANG_REALLY_OVERWRITE)))
+        return;
 
     splash(0, ID2P(LANG_WAIT));
     n = build(data, keys);
@@ -73,38 +84,40 @@ static void save(const char *name, int (*build)(void *data, uint64_t *keys),
         return;
     }
 
-    catalog_get_directory(dir, sizeof(dir));
     if (!dir_exists(dir))
         mkdir(dir);
-    /* A genre's name may hold a character a file name cannot */
-    strmemccpy(base, name, sizeof(base));
-    fix_path_part(base, 0, strlen(base));
-    snprintf(file, sizeof(file), "%s/%s.m3u8", dir, base);
-
     if (!tagcache_search(&tcs, tag_filename))
     {
         splash(HZ, ID2P(LANG_TAGCACHE_BUSY));
         return;
     }
-    fd = open_utf8(file, O_CREAT | O_WRONLY | O_TRUNC);
+    /* Written whole beside it and renamed over it, so a failed save leaves
+     * the old playlist as it was */
+    snprintf(tmp, sizeof(tmp), "%s.new", file);
+    fd = open_utf8(tmp, O_CREAT | O_WRONLY | O_TRUNC);
     if (fd >= 0)
     {
         cpu_boost(true);
-        for (i = 0; i < n; i++)
+        for (i = 0; i < n && ok; i++)
         {
             int idx_id = tagcache_find_key(keys[i]);
 
-            if (idx_id >= 0
-                && tagcache_retrieve(&tcs, idx_id, tag_filename, path,
-                                     sizeof(path))
-                && fdprintf(fd, "%s\n", path) > 0)
-                written++;
+            if (idx_id < 0
+                || !tagcache_retrieve(&tcs, idx_id, tag_filename, path,
+                                      sizeof(path)))
+                continue;
+            ok = fdprintf(fd, "%s\n", path) > 0;
+            written += ok;
         }
         cpu_boost(false);
-        close(fd);
+        if (close(fd) < 0)
+            ok = false;
         /* Not a file of nothing left lying in the playlists */
-        if (written == 0)
-            remove(file);
+        if (!ok || written == 0 || rename(tmp, file) < 0)
+        {
+            remove(tmp);
+            written = 0;
+        }
     }
     tagcache_search_finish(&tcs);
 

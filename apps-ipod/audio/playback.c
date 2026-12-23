@@ -65,6 +65,7 @@
 #include "iap-usb.h"
 #include "playback.h"
 #include "storage.h"
+#include "dir.h"
 #include "system/app_util.h"
 #include "system/bg_task.h"    /* the headroom a background pass needs */
 #include "system/debug_log.h"
@@ -215,7 +216,8 @@ static int last_folder_aa_hid[MAX_MULTIPLE_AA] = {0};
 static int line_in_aa_hid[MAX_MULTIPLE_AA] = {0};
 static volatile bool line_in_art_loaded;
 static void line_in_art_close(void);
-#define LINE_IN_ART ICON_DIR "/line_in.png"
+#define LINE_IN_NAME "line_in.png"
+#define LINE_IN_ART ICON_DIR "/" LINE_IN_NAME
 #endif
 
 /* Same idea as last_folder_aa_path/last_folder_aa_hid above, but for
@@ -1367,16 +1369,27 @@ static void audio_on_line_in_art(bool show)
     int wps = art_cache_size_index("wps");
     int hid;
 
-    /* The image's size stamps the cached copy, so a new image replaces it */
-    int fd = open(LINE_IN_ART, O_RDONLY);
-    if (fd < 0)
+    /* The image's size and time stamp the cached copy, so a new image
+     * replaces it, one of the same size too */
+    DIR *dir = opendir(ICON_DIR);
+    struct dirent *e = NULL;
+    uint32_t id = 0;
+
+    while (dir && (e = readdir(dir)) != NULL)
+        if (!strcasecmp(e->d_name, LINE_IN_NAME))
+        {
+            struct dirinfo info = dir_get_info(dir, e);
+            id = (uint32_t)info.size ^ (uint32_t)info.mtime;
+            break;
+        }
+    if (dir)
+        closedir(dir);
+    if (!e)
     {
         line_in_art_loaded = true;
         return;
     }
-    off_t size = ffilesize(fd);
-    close(fd);
-    uint16_t stamp = (uint16_t)(size ^ (size >> 16));
+    uint16_t stamp = (uint16_t)(id ^ (id >> 16));
     bool cached = wps >= 0 && art_cache_line_in(aat, sizeof(aat), stamp);
 
     if (wps >= 0 && !cached)

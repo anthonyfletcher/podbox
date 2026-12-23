@@ -10,12 +10,17 @@
  * sets it over about 50 ms, so the needle moving never clicks. The channel
  * runs only while the level is above 0: a silent one would still count as
  * sound playing, which keeps the codec up and the player from sleeping.
+ *
+ * The Clicker's click is mixed in here while the static runs: a beep of its
+ * own would take the channel, and the static would restart from silence
+ * after each one.
  ****************************************************************************/
 
 #include "config.h"
 #include "system.h"
 #include "pcm.h"
 #include "pcm_mixer.h"
+#include "fixedpoint.h"
 #ifdef HAVE_CS42L55
 #include "audiohw.h"
 #endif
@@ -35,14 +40,20 @@ static volatile int target;
 static int glide;                 /* per frame */
 static volatile bool stopping;
 static bool open;                 /* between radio_static_start() and _stop() */
+static bool ours;                 /* the channel is the static's */
+
+/* The click being mixed in: a square wave, set under pcm_play_lock() */
+static uint32_t click_phase, click_step;
+static int click_amp, click_count;
 
 static void get_more(const void **start, size_t *size)
 {
     int16_t *d = frames;
     int n = FRAMES;
 
-    if (stopping && level == 0)
+    if (stopping && level == 0 && click_count <= 0)
     {
+        ours = false;
         *start = NULL;
         *size = 0;
         return;
@@ -64,6 +75,13 @@ static void get_more(const void **start, size_t *size)
             v *= 4;
         lp += (v - lp) >> 2;
         v = (MAX(-32767, MIN(32767, lp)) * level) >> 15;
+        if (click_count > 0)
+        {
+            click_count--;
+            click_phase += click_step;
+            v += (click_phase & 0x80000000u) ? -click_amp : click_amp;
+            v = MAX(-32767, MIN(32767, v));
+        }
         d[0] = d[1] = (int16_t)v;
         d += 2;
     }
@@ -81,7 +99,8 @@ static void channel_start(void)
     /* Still fading out, it glides back up from where it is: a restart from
      * 0 would click */
     pcm_play_lock();
-    playing = mixer_channel_status(PCM_MIXER_CHAN_BEEP) != CHANNEL_STOPPED
+    playing = ours
+              && mixer_channel_status(PCM_MIXER_CHAN_BEEP) != CHANNEL_STOPPED
               && (!stopping || level > 0);
     if (playing)
         stopping = false;
@@ -92,6 +111,8 @@ static void channel_start(void)
     glide = MAX(1, FULL / (int)(mixer_get_frequency() / 20));
     level = 0;
     stopping = false;
+    click_count = 0;
+    ours = true;
     get_more(&start, &size);
     mixer_channel_set_amplitude(PCM_MIXER_CHAN_BEEP, MIX_AMP_UNITY);
     mixer_channel_play_data(PCM_MIXER_CHAN_BEEP, &cbs, start, size);
@@ -131,6 +152,26 @@ void radio_static_level(int permille)
     else if (stopping
              || mixer_channel_status(PCM_MIXER_CHAN_BEEP) == CHANNEL_STOPPED)
         channel_start();
+}
+
+bool radio_static_beep(unsigned int frequency, unsigned int duration,
+                       unsigned int amplitude)
+{
+    uint32_t fs = mixer_get_frequency();
+    bool mixed;
+
+    pcm_play_lock();
+    mixed = ours
+            && mixer_channel_status(PCM_MIXER_CHAN_BEEP) != CHANNEL_STOPPED;
+    if (mixed)
+    {
+        click_phase = 0;
+        click_step = fp_div(frequency, fs, 32);
+        click_amp = MIN(amplitude, INT16_MAX);
+        click_count = frequency ? (int)(fs / 1000 * duration) : 0;
+    }
+    pcm_play_unlock();
+    return mixed;
 }
 
 void radio_static_stop(void)

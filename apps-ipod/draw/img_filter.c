@@ -1729,7 +1729,9 @@ static void upscale(fb_data *dst, int dw, int y0, int y1,
     const bool dither = (f->stages & IMG_CLASS_SCREEN) != 0;
     const bool fast = upscale_row_fast_ok(f);
     const int sr = f->lut_span[0], sg = f->lut_span[1], sb = f->lut_span[2];
-    uint32_t line[BLUR_MAX_W + 1];
+    /* Static, as blur_buf is: off the UI stack under a skin render, and
+     * nothing here yields */
+    static uint32_t line[BLUR_MAX_W + 1];
     unsigned wt[BLUR_MAX_DIV];
     int sy = y0 / div, fy = y0 % div;
 

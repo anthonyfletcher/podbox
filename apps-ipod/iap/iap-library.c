@@ -20,15 +20,23 @@
  * Queue with them all and plays from it, a book from where it was left when
  * it is played from its start.
  *
- * Every list lives in one block, allocated the first time the database is
- * browsed (over USB iAP1, at the accessory's first report), sized by
- * Accessory Browsing, and freed when the accessory goes; iAP2's playlists
+ * Every list lives in one block, sized by Accessory Browsing and freed when
+ * the accessory goes. Serial allocates it the first time the database is
+ * browsed; USB iAP1 at every accessory's first report, an audio-only dock's
+ * too, since it cannot allocate under its lock later. iAP2's playlists
  * and covers have pools of their own, allocated at a car's first ask for
  * them. A list longer than the block is cut short. The
  * block also holds the stack of a thread that builds the Queue and the
  * engine's playlists, which take longer than an accessory waits for a reply;
  * while it runs the Track category is the Queue as it grows, and the
  * database lists are refused.
+ *
+ * The entry points run on the caller: the serial thread, or the USB thread
+ * holding USB iAP's lock, which the codec thread also takes. There they read
+ * RAM, apart from a few file checks and a scan of the playlist catalogue
+ * before the worker has counted it. Whatever starts playback or reads a
+ * playlist goes to the worker through start_work(): playlist_start() waits
+ * on the audio thread, and that can wait on the codec.
  *
  * Parts, in order:
  *   - the selection
@@ -63,6 +71,7 @@
 #include "playlist/playlist.h"
 #include "playlist/mood_screen.h"
 #include "playlist/on_repeat.h"
+#include "playlist/stations.h"
 #include "database/tagcache.h"
 #include "system/collate.h"
 #include "database/path_key.h"
@@ -222,8 +231,9 @@ static uint32_t list_count;
 /* The database commit the lists and the selection were read under */
 static int32_t lists_commit = -1;
 
-enum { EV_PLAY = 1, EV_MIX, EV_ON_REPEAT, EV_ON_REPEAT_ASK, EV_START,
-       EV_ARTWORK, EV_PREFETCH, EV_LIST, EV_SHUFFLE, EV_REPEAT, EV_EXIT };
+enum { EV_PLAY = 1, EV_MIX, EV_ON_REPEAT, EV_ON_REPEAT_ASK, EV_CATALOG,
+       EV_COUNT, EV_START, EV_ARTWORK, EV_PREFETCH, EV_LIST, EV_SHUFFLE,
+       EV_REPEAT, EV_EXIT };
 static struct event_queue worker_q;
 static unsigned int worker_id;
 /* Set by the caller before it posts work and cleared by the worker; while it
@@ -235,6 +245,8 @@ static volatile int lists_state, queue_state;
 
 /* An EV_ON_REPEAT_ASK is waiting, so another is not posted */
 static volatile bool repeat_asked;
+/* An EV_COUNT is waiting, so another is not posted */
+static volatile bool count_asked;
 
 /* What EV_PLAY plays, taken before the selection is cleared */
 static bool play_book;
@@ -243,6 +255,8 @@ static long play_book_seek;
 static void play_tracks(uint32_t start);
 static void play_mix(int mix);
 static void play_on_repeat(void);
+static void play_catalog_playlist(uint32_t nth);
+static uint32_t count_catalog(void);
 static void read_artwork(intptr_t request);
 static void prefetch_artwork(bool wake);
 static void read_lists(intptr_t what);
@@ -278,6 +292,13 @@ static void worker(void)
             repeat_asked = false;
             continue;
         }
+        if (ev.id == EV_COUNT)
+        {
+            if (!leaving)
+                count_catalog();
+            count_asked = false;
+            continue;
+        }
         if (ev.id == EV_SHUFFLE || ev.id == EV_REPEAT)
         {
             if (leaving)
@@ -294,6 +315,8 @@ static void worker(void)
             play_mix(ev.data);
         else if (ev.id == EV_ON_REPEAT)
             play_on_repeat();
+        else if (ev.id == EV_CATALOG)
+            play_catalog_playlist(ev.data);
         else if (ev.id == EV_START && !leaving)
             playlist_start(ev.data, 0, 0);
         building = false;
@@ -370,12 +393,23 @@ static bool open_pools(void)
     return true;
 }
 
+/* The worker counts the playlist catalogue, so the caller need not */
+static void ask_count(void)
+{
+    if (block && !count_asked)
+    {
+        count_asked = true;
+        queue_post(&worker_q, EV_COUNT, 0);
+    }
+}
+
 void iap_library_open(void)
 {
     if (!usb_opened)
     {
         usb_opened = true;
         open_block(false);
+        ask_count();
     }
 }
 
@@ -1002,20 +1036,31 @@ static uint32_t find_catalog_playlist(uint32_t nth, char *name, size_t size)
 
 /* The catalogue's filenames as the Playlist category was last counted, one
  * after another, so that naming a record reads RAM rather than the
- * directory. A catalogue that does not fit is scanned for each name. */
+ * directory. A catalogue that does not fit is scanned for each name. One
+ * thread writes them at a time; a second only counts. */
 static char catalog_names[2048];
 static uint32_t catalog_count;
 static bool catalog_cached;
+static bool catalog_counted;    /* catalog_count holds a finished count */
+static bool catalog_counting;
 
 static uint32_t count_catalog(void)
 {
+    if (catalog_counting)
+        return find_catalog_playlist(0, NULL, 0);
+    catalog_counting = true;    /* before opendir(), which can yield */
+
     DIR *dir = opendir(global_settings.playlist_catalog_dir);
     size_t used = 0;
 
     catalog_count = 0;
     catalog_cached = false;
+    catalog_counted = !dir;
     if (!dir)
+    {
+        catalog_counting = false;
         return 0;
+    }
 
     bool fits = true;
     struct dirent *entry;
@@ -1035,6 +1080,8 @@ static uint32_t count_catalog(void)
     }
     closedir(dir);
     catalog_cached = fits;
+    catalog_counted = true;
+    catalog_counting = false;
     return catalog_count;
 }
 
@@ -1053,20 +1100,21 @@ static bool catalog_name(uint32_t nth, char *name, size_t size)
     return true;
 }
 
-static bool play_catalog_playlist(uint32_t nth)
+/* On the worker */
+static void play_catalog_playlist(uint32_t nth)
 {
     char file[MAX_PATH];
 
-    if (!catalog_name(nth, file, sizeof(file)))
-        return false;
+    if (leaving || iap_library_queue_lent()
+        || !catalog_name(nth, file, sizeof(file)))
+        return;
 
     book_resume_save();
     if (playlist_create(global_settings.playlist_catalog_dir, file) == -1)
-        return false;
+        return;
     if (global_settings.playlist_shuffle)
         playlist_shuffle(0, -1);
     playlist_start(0, 0, 0);
-    return true;
 }
 
 static bool playlist_record_name(uint32_t index, char *buf, size_t size)
@@ -1132,7 +1180,12 @@ static bool playlist_record_select(uint32_t index)
         start_work(EV_ON_REPEAT, 0);
         return true;
     }
-    return play_catalog_playlist(index - PLAYLIST_QUEUE - folders - repeat);
+
+    uint32_t nth = index - PLAYLIST_QUEUE - folders - repeat;
+    if ((catalog_counted && nth > catalog_count) || !open_block(false))
+        return false;
+    start_work(EV_CATALOG, nth);
+    return true;
 }
 
 /* The Track category of a folder */
@@ -1217,10 +1270,23 @@ bool iap_library_count(int type, uint32_t *count)
 {
     if (type == TYPE_PLAYLIST)
     {
+        uint32_t catalog;
+
         folder_count_seen = find_folders(folder_rows);
         repeat_count_seen = -1;
+        /* The lock's holder must not wait on the disk either: it takes the
+         * worker's count, made once a connection */
+        if (may_allocate())
+            catalog = count_catalog();
+        else if (catalog_counted)
+            catalog = catalog_count;
+        else
+        {
+            catalog = find_catalog_playlist(0, NULL, 0);
+            ask_count();
+        }
         *count = PLAYLIST_QUEUE + 1 + folder_count_seen + repeat_offered()
-                 + count_catalog();
+                 + catalog;
         return true;
     }
     if (type == TYPE_TRACK && iap_library_tracks_are_queue())
@@ -1326,6 +1392,11 @@ bool iap_library_start(int index)
     return true;
 }
 
+bool iap_library_queue_is_station(void)
+{
+    return stations_playing() >= 0;
+}
+
 bool iap_library_queue_lent(void)
 {
 #ifdef HAVE_ARCADE
@@ -1371,7 +1442,9 @@ void iap_library_close(int transport)
     folder_count_seen = -1;
     repeat_count_seen = -1;
     repeat_asked = false;
+    count_asked = false;
     catalog_cached = false;
+    catalog_counted = false;
     lists_state = queue_state = IAP_LIST_IDLE;
     iap_library_reset();
     all_songs = false;

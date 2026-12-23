@@ -260,7 +260,13 @@ bool tagcache_is_busy(void);
  * yield in between. */
 bool tagcache_search_ready(void);
 int tagcache_get_commit_step(void);
+/* For a power-off: false, at once, while a commit is merging; otherwise asks
+ * a scan to stop and waits out a commit or an import. An open search is not
+ * waited for. */
 bool tagcache_prepare_shutdown(void);
+/* For a reload, polled: true once no commit, import or scan is running.
+ * Asks nothing to stop. */
+bool tagcache_shutdown_ready(void);
 void tagcache_shutdown(void);
 
 void tagcache_screensync_event(void);

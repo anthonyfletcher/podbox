@@ -826,6 +826,25 @@ static void usb_dac_auto_step(void)
 }
 #endif
 
+#ifdef USB_ENABLE_IAP
+/* Off the bus and back with the drivers as the settings now say, so the host
+ * enumerates them as at an unplug and a plug-in. Half a second: a hub may
+ * poll its port status only every 255 ms, and misses a shorter absence. */
+static void usb_reenumerate(void)
+{
+    usb_stack_enable(false);
+    sleep(HZ / 2);
+    usb_iap_set_iap2_mode(usb_iap2_mode);
+    usb_stack_enable(true);
+#ifdef HAVE_USB_POWER
+    /* charge only stays charge only */
+    usb_configure_drivers(usb_power_only ? USB_POWERED : USB_INSERTED);
+#else
+    usb_configure_drivers(USB_INSERTED);
+#endif
+}
+#endif
+
 /*--- General driver code ---*/
 static void NORETURN_ATTR usb_thread(void)
 {
@@ -981,21 +1000,13 @@ static void NORETURN_ATTR usb_thread(void)
                 break;
             usb_car_no_audio = true;
             usb_log(USB_LOG_IAP2_EVENT, USB_LOG_IAP2_RECONNECT, 0, 0, 0);
-            usb_stack_enable(false);
-            sleep(HZ / 5);      /* long enough for the car to see it go */
-            usb_stack_enable(true);
-#ifdef HAVE_USB_POWER
-            /* charge only stays charge only */
-            usb_configure_drivers(usb_power_only ? USB_POWERED : USB_INSERTED);
-#else
-            usb_configure_drivers(USB_INSERTED);
-#endif
+            usb_reenumerate();
             break;
 
-        /* A car setting changed with a host connected: off the bus and back,
-         * so the host enumerates the new offer, as at an unplug and a
-         * plug-in. Not with the disk handed over or about to be, nor once
-         * the computer has ejected it: it would be offered an empty drive. */
+        /* A car setting changed with a host connected: it is shown the new
+         * offer at once. Not with the disk handed over or about to be, nor
+         * once the computer has ejected it: it would be offered an empty
+         * drive. */
         case USB_CAR_SETTINGS:
             usb_car_settings_pending = false;
             if(usb_state != USB_INSERTED || !usb_host_present ||
@@ -1003,15 +1014,7 @@ static void NORETURN_ATTR usb_thread(void)
                usb_host_wants_storage())
                 break;
             usb_log(USB_LOG_IAP2_EVENT, USB_LOG_IAP2_RECONNECT, 1, 0, 0);
-            usb_stack_enable(false);
-            sleep(HZ / 2);      /* long enough for a car to see it go */
-            usb_iap_set_iap2_mode(usb_iap2_mode);
-            usb_stack_enable(true);
-#ifdef HAVE_USB_POWER
-            usb_configure_drivers(usb_power_only ? USB_POWERED : USB_INSERTED);
-#else
-            usb_configure_drivers(USB_INSERTED);
-#endif
+            usb_reenumerate();
             break;
 #endif
 

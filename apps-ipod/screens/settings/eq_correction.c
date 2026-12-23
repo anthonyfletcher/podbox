@@ -147,7 +147,8 @@ static bool parse_apo(char *line, struct corr_filter *f)
     {
         if (!strcmp(tok[i], "Fc"))
             have_fc = parse_fixed(tok[i + 1], 0, &f->fc);
-        else if (!strcmp(tok[i], "Gain") && !parse_fixed(tok[i + 1], 1, &f->g10))
+        else if (!strcmp(tok[i], "Gain")
+                 && !parse_fixed(tok[i + 1], 1, &f->g10))
             return false;
         else if (!strcmp(tok[i], "Q"))
             have_q = parse_fixed(tok[i + 1], 2, &f->q100);
@@ -184,7 +185,8 @@ static int parse_cfg(char *line, struct corr_filter *f)
          t && n < (int)ARRAYLEN(field); t = strtok_r(NULL, ",", &save))
         field[n++] = t;
     if (n < 3 || !parse_fixed(field[0], 0, &f->fc)
-        || !parse_fixed(field[1], 0, &q10) || !parse_fixed(field[2], 0, &f->g10))
+        || !parse_fixed(field[1], 0, &q10)
+        || !parse_fixed(field[2], 0, &f->g10))
         return 0;
     if (f->type < 0)
     {
@@ -210,6 +212,7 @@ static enum corr_error read_correction(const char *file,
     int fd, n = 0;
     bool first = true;
 
+    *count = 0;
     snprintf(path, sizeof path, EQ_CORRECTION_DIR "/%s", file);
     fd = open(path, O_RDONLY);
     if (fd < 0)
@@ -294,10 +297,13 @@ int eq_correction_bands(struct eq_band_setting *out)
 
     if (!file[0])
         return 0;
+    /* An unusable file is kept as none, so the background thread, which
+     * reaches here through eq_play_exact(), never reads it */
     if (!chosen.loaded || strcmp(chosen.file, file))
     {
         strmemccpy(chosen.file, file, sizeof chosen.file);
-        chosen.loaded = read_correction(file, chosen.f, &chosen.n) == CORR_OK;
+        read_correction(file, chosen.f, &chosen.n);
+        chosen.loaded = true;
     }
     to_dsp(chosen.f, chosen.n, out);
     return chosen.n;
@@ -331,8 +337,9 @@ const char *eq_correction_name(char *buf, size_t len)
  * change, in as few bands as stay within the fit's tolerance, and again
  * with Virtual Speakers' two peaks when it is on, kept if that saves on the
  * peaks' own pass. A fit that saves a filter plays in place of the exact
- * set; else, past ten bands, If Too Many Bands decides. The last FITS_KEPT fits are kept, in RAM and in FITS_FILE, so a
- * combination heard before plays its fit at once, boot included. A change
+ * set; else, past ten bands, If Too Many Bands decides. The last FITS_KEPT
+ * fits are kept, in RAM and in FITS_FILE, so a combination heard before
+ * plays its fit at once, boot included. A change
  * plays the exact set at once where the caller is auditioning
  * (eq_audition()); elsewhere the fit playing plays on, if there is one.
  * While a fit is made, that fit, or else the half of the exact set that
@@ -441,18 +448,43 @@ static bool same_peaks(const struct kept_fit *f, const struct fit_job *job)
                    &job->in[job->n - job->nv], job->nv * sizeof job->in[0]);
 }
 
+/* A job's band within what eq_correction_fit() asks: a correction's Q
+ * reaches 64 */
+static bool in_sound(const struct eq_fit_band *b, int n)
+{
+    for (int i = 0; i < n; i++)
+        if ((unsigned)b[i].type > EQ_FILTER_HIGH_SHELF
+            || b[i].cutoff < EQ_CUTOFF_MIN || b[i].cutoff > EQ_CUTOFF_MAX
+            || b[i].q100 < 10 || b[i].q100 > 6400
+            || b[i].gain < EQ_GAIN_MIN || b[i].gain > EQ_GAIN_MAX)
+            return false;
+    return true;
+}
+
+static bool out_sound(const struct eq_band_setting *s, int n)
+{
+    for (int i = 0; i < n; i++)
+        if (!eq_band_valid(&s[i]))
+            return false;
+    return true;
+}
+
 /* A file from a damaged write or another build: whatever does not hold
  * together is an empty slot */
 static bool kept_sound(const struct kept_fit *f)
 {
     for (int e = 0; e < HEARING_EARS; e++)
         if (f->job.nh[e] < 0 || f->job.nh[e] > HEARING_MAX_FILTERS
-            || f->fk[e] < 0 || f->fk[e] > EQ_NUM_BANDS)
+            || f->fk[e] < 0 || f->fk[e] > EQ_NUM_BANDS
+            || !in_sound(f->job.hear[e], f->job.nh[e])
+            || !out_sound(f->fout[e], f->fk[e]))
             return false;
     return f->job.n >= 0 && f->job.n <= EQ_DSP_SLOTS && f->job.nv >= 0
         && f->job.nv <= f->job.n && f->job.nv <= VSPEAKERS_PEAKS
         && f->count <= EQ_NUM_BANDS
-        && f->count >= EQ_FIT_NONE;
+        && f->count >= EQ_FIT_NONE
+        && in_sound(f->job.in, f->job.n)
+        && out_sound(f->out, f->count);
 }
 
 static void kept_load(void)
@@ -748,8 +780,9 @@ bool eq_correction_fit(const struct eq_band_setting *owner, int nc, bool keep)
         return false;           /* the owner's bands alone play exactly */
 
     want.fs = eq_dsp_frequency();
+    /* A band the exact set plays flat (apply_band()) is no band here */
     for (int i = 0; i < EQ_NUM_BANDS; i++)
-        if (owner[i].gain != 0)
+        if (owner[i].gain != 0 && fits_both_rates(&owner[i]))
             want.in[want.n++] = (struct eq_fit_band){
                 owner[i].type, owner[i].cutoff, owner[i].q * 10,
                 owner[i].gain };

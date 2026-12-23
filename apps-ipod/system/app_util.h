@@ -37,6 +37,8 @@ bool warn_on_pl_erase(void);
 /* The same, also setting *usb when a USB connect answered the prompt, which
  * the caller passes on as GO_TO_ROOT. usb may be NULL. */
 bool warn_on_pl_erase_usb(bool *usb);
+/* Whether warn_on_pl_erase() would ask */
+bool pl_erase_asks(void);
 
 enum pl_erase_answer
 {

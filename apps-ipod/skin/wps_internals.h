@@ -255,6 +255,8 @@ static inline bool skin_vp_same_stack(const struct skin_viewport *a,
            && a->stack_top == b->stack_top
            && a->stack_align == b->stack_align;
 }
+/* The members a %Vk stack lays out; the parser drops later ones from it */
+#define SKIN_STACK_MAX 32
 struct viewport_colour {
     unsigned colour;
     bool is_default; /* true if parsed from `-` (theme default) */

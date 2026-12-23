@@ -33,6 +33,10 @@ bool shell_tracks_held(void);
  * meanwhile, so a round timed against it loses nothing */
 void shell_tracks_hold(bool hold);
 
+/* The player asleep: music the cart owns, which played until the sleep
+ * paused it, counts as held by a pause, so playing on resumes it */
+void shell_tracks_slept(void);
+
 /* A Sound Index record as playback.sound() and tracks.sound() hand it over,
  * in the order of SOUND.* */
 void shell_sound_out(const struct sound_record *s,
