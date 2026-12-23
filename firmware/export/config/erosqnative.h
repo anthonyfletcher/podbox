@@ -36,6 +36,9 @@
 #define BT_HEAP_SIZE       0xC0000 /* 768 KiB: ~1 s A2DP TX queue of 4 KiB buffers + HFP */
 #endif
 
+/* No video hardware: H.264 and MPEG-4 Part 2 are decoded on the CPU */
+#define HAVE_SW_VIDEO_DECODER (VIDEO_H264 | VIDEO_MPEG4)
+
 /* LCD defines */
 #define CONFIG_LCD   LCD_EROSQ
 #define LCD_WIDTH  320
