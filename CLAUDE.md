@@ -131,20 +131,25 @@ digital audio players. Written in C (gnu11) with ARM assembly where performance
 demands it. Licensed under GPLv2.
 
 Upstream Rockbox supports 80+ targets across several architectures; **this fork
-builds three**, all ARM: two at 320x240 in colour and one at 160x128 in
-greyscale. The wider target trees under `firmware/target/` are still present
+builds six**: five iPods (ARM) and the HiFi Walker H2 (MIPS). Three are
+320x240 in colour, one 220x176 in colour, and two greyscale, at 160x128 and
+138x110. The wider target trees under `firmware/target/` are still present
 but are neither built nor tested here.
 
 ## Custom Build Targets
 
-This tree is a custom build for **iPod Classic 6G/7G**, **iPod Video 5G/5.5G** and **iPod 4G** (greyscale). Changes may diverge from upstream Rockbox to suit these targets. The Classic and Video share the same 320x240 LCD and most app-layer code, but have different SoCs, USB controllers, and board-level drivers:
+This tree is a custom build for **iPod Classic 6G/7G**, **iPod Video 5G/5.5G**, **iPod 4G** (greyscale), **iPod photo**, **iPod mini 1G** and **HiFi Walker H2**. Changes may diverge from upstream Rockbox to suit these targets. The Classic, Video and H2 share the same 320x240 screen size and most app-layer code, but have different SoCs, USB controllers, and board-level drivers:
 
 - **iPod Classic (6G/7G):** S5L8702 SoC, DesignWare USB OTG, CS42L55 codec. Config: `ipod6g`. SSD power management, and the inline earphone remote.
 - **iPod Video (5G/5.5G):** PP5022 SoC, ARC USB OTG, WM8758 codec. Config: `ipodvideo`. UI features (Cover Flow, dynamic colors, themes).
 - **iPod 4G (greyscale):** PP5020 SoC, 160x128 panel with four greys. Config: `ipod4g`. The app layer draws in RGB565 (`HAVE_LCD_SHADOW_GREY`) and the LCD driver dithers each frame to the panel's greys, so skins and code see a colour screen; covers are diffused to the four greys as they are drawn (**Art Dithering**). Its codec IRAM is 48 KB, not the PP5022's 80 KB. It boots from upstream's Rockbox bootloader; the PodBox bootloader does not cover it.
+- **iPod photo / iPod with colour display:** PP5020 SoC, 220x176 colour panel. Config: `ipodcolor`. The panel takes byte-swapped RGB565, so the driver swaps each line as it writes it and the app layer sees plain RGB565. 48 KB codec IRAM and upstream's bootloader, as on the 4G.
+- **iPod mini (1st generation):** PP5020 SoC, 138x110 panel with four greys. Config: `ipodmini1g`. The 4G's build on a smaller screen: the same shadow-grey drawing, upstream's bootloader, and no Arcade, since its screen is smaller than a game's.
+- **HiFi Walker H2:** Ingenic X1000 (MIPS), 320x240. Config: `erosqnative`, upstream's Eros Q port, which also runs the AIGO Eros Q and Surfans F20. Takes the Classic's themes. Has Bluetooth (Bluedroid, `lib/bluedroid/`), which the iPods do not; has no Arcade, no 30-pin docks or TV out, and no two-button chords. Toolchain `mipsel-elf`. Boots from upstream's bootloader.
 
-Connectivity works on the Classic and the Video, and is built for the 4G too,
-where so far only docks have been tested; `.specifications/interface-matrix.md`
+Connectivity works on the Classic and the Video, and is built for the other
+players too, where little has been tested on hardware; the H2 has no 30-pin
+connector, so its accessories are USB and Bluetooth only. `.specifications/interface-matrix.md`
 is the one-page state of it, and names the specification for each:
 
 - **USB sound card** (a computer plays through the player) behind the **USB
@@ -188,11 +193,17 @@ omits it will silently build against whatever is in `apps/` instead.
 ./build-sim.sh 5g            # iPod Video 5G
 ./build-sim.sh 5g win        # cross-compile a 64-bit Windows .exe
 ./build-sim.sh 4g            # iPod 4G, greyscale
+./build-sim.sh photo         # iPod photo
+./build-sim.sh mini          # iPod mini 1G
+./build-sim.sh h2            # HiFi Walker H2
 
 # Hardware builds (clean) — output in build-hw-<target>/
 ./build-hw.sh                # iPod Classic 6G (default)
 ./build-hw.sh 5g             # iPod Video 5G
 ./build-hw.sh 4g             # iPod 4G, greyscale
+./build-hw.sh photo          # iPod photo (ipodcolor)
+./build-hw.sh mini           # iPod mini 1G (ipodmini1g)
+./build-hw.sh h2             # HiFi Walker H2 (erosqnative)
 ./build-hw.sh ipod6g         # explicit target name
 ./build-hw.sh ipodvideo      # explicit target name
 
@@ -203,6 +214,9 @@ cd build-hw-ipodvideo && make -j"$(nproc)" && make zip && ../bundle-theme.sh && 
 ../tools/configure --target=ipodvideo --type=n --appsdir=apps-ipod  # 5G
 ../tools/configure --target=ipod6g    --type=n --appsdir=apps-ipod  # 6G
 ../tools/configure --target=ipod4g    --type=n --appsdir=apps-ipod  # 4G
+../tools/configure --target=ipodcolor --type=n --appsdir=apps-ipod  # photo
+../tools/configure --target=ipodmini1g --type=n --appsdir=apps-ipod # mini
+../tools/configure --target=erosqnative --type=n --appsdir=apps-ipod # H2
 
 # Other make targets
 make codecs                 # codecs only
@@ -227,8 +241,9 @@ desktop tools as `.rockbox/tools/soundscan.exe`, `database_pb.exe` and
 first six; a bare `make zip` runs none.
 
 `bundle-theme.sh` puts each player's own themes in its zip, Scrim as the
-default: Scrim and the iClassic Squares on the Classic and Video, Scrim 160
-and iClassic 160 on the 4G. A theme drawn for the other screen size must not
+default: Scrim and the iClassic Squares on the Classic, Video and H2, Scrim
+160 and iClassic 160 on the 4G, Scrim 220 and iClassic 220 on the photo, and
+Scrim 138 and iClassic 138 on the mini. A theme drawn for the other screen size must not
 ship, and `release.sh` refuses a zip that carries one. There is no separate
 themes download.
 
@@ -411,7 +426,7 @@ must fail the way the caller already handles, and a guard is the escalation.
 **The repository mirrors upstream; `apps-ipod/` is ours, and outside it the
 fork changes what its features need: mostly the USB stack (`firmware/usbstack/`,
 `firmware/usb.c` and the players' USB controller drivers), drivers and
-firmware core for the three targets, `lib/skin_parser` and `lib/rbcodec/metadata`,
+firmware core for the six targets, `lib/skin_parser` and `lib/rbcodec/metadata`,
 and its own tools under `tools/`; `docs/podbox/upstream-divergence.md` lists
 every file. Ask before changing anything outside `apps-ipod/`.**
 
@@ -442,13 +457,15 @@ carry the `--screenshot` argument; `upstream-divergence.md` lists them under
 
 ### Threading
 
-Native assembler threads (ARM) with cooperative multitasking.
+Native assembler threads (ARM, and MIPS on the H2) with cooperative
+multitasking.
 
 ### The main stack and IRAM
 
-**Treat the main (UI) thread's stack as a budget.** It is 10 KB on the 5G and
-4G and 12 KB on the 6G, in IRAM (`firmware/target/arm/pp/app-pp.lds`,
-`firmware/target/arm/s5l8702/app.lds`). A tick task panics *Main stack
+**Treat the main (UI) thread's stack as a budget.** It is 10 KB on the 5G,
+4G, photo and mini and 12 KB on the 6G and H2, in IRAM
+(`firmware/target/arm/pp/app-pp.lds`, `firmware/target/arm/s5l8702/app.lds`,
+`X1000_STACKSIZE` in `firmware/export/x1000.h`). A tick task panics *Main stack
 overflow* once its bottom 256 bytes are touched. The deepest routes measured
 on 5G frames are about 7.4 KB: a theme loaded from **Load Theme**, which
 re-renders the old status bar mid-parse, and **Files** with art rows.
@@ -471,14 +488,16 @@ mark on the player. For frame sizes, add `-fstack-usage` to `GCCOPTS` in a
 scratch build's `Makefile`; for whole routes, the instrumented simulator in
 the git-ignored `.build/stack/`, whose `README.md` has the recipe.
 
-**Core IRAM is 48 KB on all three, and the stack sits at its top.** With
-the sleep at 32 kHz's `sleep32_iram` in it, 408 B is spare on the 5G,
-1112 B on the 4G and 696 B on the 6G, read
+**Core IRAM is 48 KB on the five iPods, and the stack sits at its top.**
+With the sleep at 32 kHz's `sleep32_iram` in it, 408 B is spare on the 5G,
+1112 B on the 4G, 536 B on the photo, 304 B on the mini and 688 B on the
+6G, read
 from `arm-elf-eabi-objdump -h rockbox.elf` as the gap between `.stack`'s
 end and 0x4000c000 (0xc000 on the 6G). Every `ICODE_ATTR` or `IBSS_ATTR`
 comes out of that, and past it the link fails. Make room by moving something
 seldom used to SDRAM, as the voice thread's stack and TV out are, not by
-shrinking the main stack.
+shrinking the main stack. The H2's IRAM is 16 KB, and its 12 KB stack
+and the IRQ stack share it with `.iram`.
 
 **A change to `app-pp.lds` needs `ram.link` deleted** in an existing build
 directory: it depends on `ipod/app.lds`, which includes it, so an incremental
@@ -593,7 +612,8 @@ in this order:
 3. **Tests** in `arcade/sdk/test/` for the new behaviour, then `sh
    host/build.sh` and `node --test test/*.test.js`.
 4. **Builds**: the WebAssembly (`wasm/build.sh`, on the build server; the wasm
-   tests refuse a module older than the engine), and all three players. A new
+   tests refuse a module older than the engine), and every player with the
+   Arcade (all but the mini and the H2). A new
    engine `.c` file also goes in `host/build.sh`, `wasm/build.sh` and the
    rig's `.build/arcade-rig/build.sh`.
 5. **The IDE**: rebuild `ide/dist/` (`node ide/build.js`, see the README), so
@@ -751,7 +771,7 @@ export PODBOX_BUILD_SERVER=user@host   # or pass --server; never committed
 ./release.sh                           # for real
 ```
 
-It builds all three targets on the build server from a `git archive` of HEAD,
+It builds all six targets on the build server from a `git archive` of HEAD,
 checks each zip really contains its own themes, none of the other screen's,
 and the binary, and only then replaces the
 releases -- so a failed build leaves the previous ones standing. Four releases
@@ -760,7 +780,7 @@ uploaded first as a `<name>-next` draft and swapped in once all four are up;
 `--draft` stops after the uploads. `Voices` is `build-voices.sh`'s zip, one
 per player. `Bootloader` is
 `build-bootloader.sh`'s zip: the Classic's and the Video's bootloaders (the
-4G uses upstream's), `ipodpatcher.exe` and
+other four use upstream's), `ipodpatcher.exe` and
 `mks5lboot.exe` built from `utils/`, and the scripts and README in
 `tools/bootloader-installer/`. Then it starts
 `.github/workflows/fetch-tools.yml` on the new `latest` tag, which builds the
