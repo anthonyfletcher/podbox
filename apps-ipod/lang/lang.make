@@ -59,6 +59,13 @@ $(BUILDDIR)/%.lng $(BUILDDIR)/%.vstrings: $(ROOTDIR)/%.lang $(APPSDIR)/lang/$(EN
 	$(SILENT)$(TOOLSDIR)/genlang -e=$(APPSDIR)/lang/$(ENGLISH).lang -t=$(MODELNAME):`cat $(APPSBUILDDIR)/genlang-features` -i=$(TARGET_ID) -b=$*.lng -c=$*.vstrings $@.tmp
 	$(SILENT)rm -f $@.tmp
 
+# genlang -b caches the English ids in english.list beside the .lng files,
+# truncating it as it starts to write; another genlang trusts the file once
+# it is newer than english.lang, so one that reads it mid-write writes a
+# language with no strings. English's own run writes it, alone, first.
+ENGLISH_LNG := $(filter %/$(ENGLISH).lng,$(LANGOBJ))
+$(filter-out $(ENGLISH_LNG),$(LANGOBJ)): | $(ENGLISH_LNG)
+
 $(APPSBUILDDIR)/lang/voice-corrections.txt: $(ROOTDIR)/tools/voice-corrections.txt
 	$(SILENT)mkdir -p $(dir $@)
 	$(call PRINTS,CP $(subst $(ROOTDIR)/,,$<))cp $< $@
