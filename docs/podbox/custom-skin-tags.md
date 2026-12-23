@@ -192,6 +192,7 @@ whichever is on show sets its height.
 - When the layout changes, every member is cleared where it stood and drawn
   again. Keep other viewports out of the band, or they may lose what they drew.
 - A `%VB` viewport cannot be a member.
+- A stack takes 32 members; a later one stays where its own line puts it.
 - Rows that add up to more than the band start at its top and run past its
   bottom.
 
@@ -792,7 +793,8 @@ The owner names their own rows, so a skin cannot recognise them by `%LT`;
 ### `%Lp` — the row's number among the tracks
 
 The row's place among the list's track rows, from `1`, and empty on any other
-row. A list's [Random] or [Resume] row does not shift the numbers, nor does a
+row. A list whose tracks carry their own numbers gives those instead: in Videos,
+a show's seasons and a season's episodes show their own. A list's [Random] or [Resume] row does not shift the numbers, nor does a
 folder or an image among a folder's files. On an album whose tracks are on
 more than one disc, it starts again at `1` on each; [`%Ls`](#ls--the-rows-disc)
 says which disc.
@@ -1549,6 +1551,7 @@ upstream does not. The numbers never change; a new screen gets the next one.
 | 7 files | 17 time and date | 27 documents | 37 listening progress |
 | 8 database | 18 bookmarks | 28 images | 38 book shelf |
 | 9 *unused* | 19 shortcuts | 29 search | 39 *unused* |
+| 40 Arcade | 41 videos | | |
 
 3, 9, 11, 14, 34 and 39 never come up in this build. A skin may test them; it will
 never match.

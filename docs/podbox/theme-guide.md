@@ -43,7 +43,7 @@ for them, because it checks syntax, not whether a tag draws.
 
 An `.fms`, named by `fms:` in your `.cfg`, draws the radio's tuner
 (**Playlists > Radio**). With no `fms:` line, an `.fms` of the same name as
-your `.wps` is used; without either the player draws its own. One made for a
+your `.wps` is used; with `fms: -`, or neither, the player draws its own. One made for a
 player with an FM tuner works as it is: its radio tags read the stations,
 which are generated playlists (see `custom-skin-tags.md`).
 

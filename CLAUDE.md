@@ -197,7 +197,7 @@ omits it will silently build against whatever is in `apps/` instead.
 ./build-hw.sh ipodvideo      # explicit target name
 
 # Incremental rebuild
-cd build-hw-ipodvideo && make -j"$(nproc)" && make zip && ../bundle-theme.sh && ../bundle-help.sh && ../bundle-trim.sh && ../bundle-speech.sh && ../bundle-font.sh && ../bundle-games.sh && ../bundle-tools.sh
+cd build-hw-ipodvideo && make -j"$(nproc)" && make zip && ../bundle-theme.sh && ../bundle-help.sh && ../bundle-trim.sh && ../bundle-speech.sh && ../bundle-font.sh && ../bundle-games.sh && ../bundle-video.sh && ../bundle-tools.sh
 
 # Non-interactive configure (reference)
 ../tools/configure --target=ipodvideo --type=n --appsdir=apps-ipod  # 5G
@@ -216,12 +216,14 @@ make clean / make veryclean
 close to upstream as possible and knows nothing about this fork's theme, so a
 zip straight from `make zip` has **no Scrim, no first-boot `config.cfg`, no
 setting explanations, no title trimming patterns, no speech
-dictionary, no Arcade text font and no Arcade games**. Follow it with the
+dictionary, no Arcade text font, no Arcade games and, on the iPod Video,
+no video image**. Follow it with the
 bundle scripts -- `../bundle-theme.sh`, `../bundle-help.sh`,
 `../bundle-trim.sh`, `../bundle-speech.sh`, `../bundle-font.sh`,
-`../bundle-games.sh`, and for the player `../bundle-tools.sh`, which adds the
+`../bundle-games.sh`, `../bundle-video.sh`, and for the player
+`../bundle-tools.sh`, which adds the
 desktop tools as `.rockbox/tools/soundscan.exe`, `database_pb.exe` and
-`artcache_pb.exe`. `./build-hw.sh` runs all seven and `./build-sim.sh` the
+`artcache_pb.exe`. `./build-hw.sh` runs all eight and `./build-sim.sh` the
 first six; a bare `make zip` runs none.
 
 `bundle-theme.sh` puts each player's own themes in its zip, Scrim as the
@@ -239,8 +241,8 @@ too: a change to Scrim's icon font is finished only when the same file is
 copied over theirs and pushed there, which republishes that repository's
 zips.
 
-`bundle-help.sh`, `bundle-trim.sh`, `bundle-speech.sh`, `bundle-font.sh` and
-`bundle-games.sh` are the five whose absence is silent.
+`bundle-help.sh`, `bundle-trim.sh`, `bundle-speech.sh`, `bundle-font.sh`,
+`bundle-games.sh` and `bundle-video.sh` are the six whose absence is silent.
 The first ships `docs/podbox/settings-help.txt` as
 `.rockbox/docs/settings-help.txt`, and without it every **Explain** entry in a
 setting's context menu finds no file and shows nothing. The second ships
@@ -258,8 +260,11 @@ Chinese and Korean text shows as `?`. The fifth builds each cart in
 `arcade/games/` into `.rockbox/games/<folder>.pbg` with the SDK's compiler,
 which needs Node (on the build server, `~/.local/node`) and installs the
 SDK's npm packages the first time; without it the main menu's Arcade has no
-games. None makes anything else misbehave, so a zip built by hand without
-them looks finished.
+games. The sixth ships the iPod Video's VideoCore image,
+`firmware/target/arm/ipod/video/bcmfw/bcmvideo.bin`, as
+`.rockbox/bcmvideo.bin`, and adds nothing on another player; without it no
+video plays on the 5G. None makes anything else misbehave, so a zip built by
+hand without them looks finished.
 
 `bundle-theme.sh` also deletes the `classic_statusbar` theme, which
 `buildzip.pl` copies straight out of `wps/` without consulting `WPSLIST`. It
@@ -466,8 +471,9 @@ mark on the player. For frame sizes, add `-fstack-usage` to `GCCOPTS` in a
 scratch build's `Makefile`; for whole routes, the instrumented simulator in
 the git-ignored `.build/stack/`, whose `README.md` has the recipe.
 
-**Core IRAM is 48 KB on all three, and the stack sits at its top.** About
-1 KB is spare on the 5G, 1.7 KB on the 4G and 1.2 KB on the 6G, read
+**Core IRAM is 48 KB on all three, and the stack sits at its top.** With
+the sleep at 32 kHz's `sleep32_iram` in it, 408 B is spare on the 5G,
+1112 B on the 4G and 696 B on the 6G, read
 from `arm-elf-eabi-objdump -h rockbox.elf` as the gap between `.stack`'s
 end and 0x4000c000 (0xc000 on the 6G). Every `ICODE_ATTR` or `IBSS_ATTR`
 comes out of that, and past it the link fails. Make room by moving something

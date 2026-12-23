@@ -41,7 +41,18 @@ gcc -O2 -W -Wall -Wextra -std=gnu11 -o pfgeom tools/pfgeom/pfgeom.c
 ./pfgeom -x       # compare dy at every column instead of sampling three
 ./pfgeom -v       # print every frame, not just the failures
 ./pfgeom -r 12    # reflection rows to check (24 by default, 0 for none)
+./pfgeom -z -m    # today's motion against the stock iPod's, per wheel script
+./pfgeom -z -mm   # the same, then the cull swept under the stock motion
+./pfgeom -z -m0   # the comparison with Spacing off
 ```
+
+`-m` drives both motions through the same wheel scripts at frame periods of
+50 and 70 ms, the 5G's paused and playing rates, and prints for each the
+covers travelled, frames drawn, how long it kept drawing, culled pixels a
+frame (mean and worst), pixels in all, edge pixels for anti-aliasing, and
+`order`: pixels where a farther cover was drawn over a nearer one. `-z`
+draws the stock covers by how far they are turned rather than by distance
+from the middle; without it `order` shows why.
 
 `-x` is the one worth knowing about. `slide_covers()` decides whether one slide
 hides another by comparing how compressed each is at three columns — the two

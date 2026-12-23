@@ -107,7 +107,6 @@ iPods. On the H2 it is the same PodBox, with these differences.
 **Not on the H2:**
 
 - The Arcade and its games
-- Wheel Glide, which needs a touch wheel
 - Two buttons pressed together, so **Select + Play Action** does nothing;
   the Hotkey is Back held on Now Playing
 - **Screen Colour** (Night, Auto Night and Black and White)

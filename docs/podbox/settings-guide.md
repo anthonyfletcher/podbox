@@ -44,6 +44,9 @@ Settings
 └─ Changed Settings…           everything no longer at its default
 ```
 
+The Sleep Timer, Sleep, Shut Down and Reboot are not in Settings: they are
+under **Power** on the main menu's **System** screen.
+
 ---
 
 ### Sound Settings
@@ -400,8 +403,6 @@ Audiobooks lists have no <All Tracks> or <Random> rows.
 | Sort ▸ Artists By | The order artist portraits appear in: by name, or most played first. | Name |  |
 | Sort ▸ Ignore The/A/An | Sorts covers and portraits as if a leading "The", "A" or "An" were not there, so The Beatles sits among the Bs. The names still show in full. | No |  |
 | On Album Select | What Select does on a cover: open the album's track list, or start playing it. | Show tracks |  |
-| Scroll Speed | How far a flick of the wheel carries. Affects both view modes. | 175% |  |
-| Wheel Glide | After a quick flick of the wheel, the covers coast on and slow to a stop, each album clicking as it passes. Rest a finger on the wheel to stop them, or flick again the same way to go further. | No |  |
 | Random Spin Length | How many covers go past when holding Play picks an album at random. Long makes more of a show of it and takes a little longer to land. | Medium | **Adv** |
 
 **Appearance** opens `Settings > Appearance > Carousel`, below.
@@ -534,6 +535,7 @@ and Night Until only while it is Auto Night.
 | Art Rows ▸ Audiobook Cover If No Photo | Shows the cover of an audiobook author's latest book beside their row when there is no photograph of them, instead of the placeholder. Only shown where Audiobook Author Art Rows is on. | No | **Adv** |
 | Art Rows ▸ Book Art Rows | Draws each book's cover beside its row in the Books lists. Needs a theme that supports artwork in lists, or the rows are tall and empty. | Yes |  |
 | Art Rows ▸ Book Author Art Rows | Draws a photograph beside each author in Books > By Author, from an image named after them in /Artwork/People, or a folder.jpg in a folder named after them, or else in the folder the book is in or the one above. | No | **Adv** |
+| Art Rows ▸ Video Art Rows | Draws each video's poster beside its row in the Videos lists: a movie's, a show's and a music video's. A season's episodes are numbered instead. Needs a theme that supports artwork in lists, or the rows are tall and empty. | Yes |  |
 | Art Rows ▸ Podcast Art Rows | Draws each show's art beside its row in the Podcasts list, from an image named after the show in /Artwork/Covers, the art its episodes carry or a folder.jpg beside them. Needs a theme that supports artwork in lists, or the rows are tall and empty. | Yes |  |
 | Art Dithering | How covers and other pictures are drawn in the screen's four greys. Smooth keeps the most detail in a photograph; Pattern uses the screen's own even texture, as menus and backgrounds do; Classic is starker and higher in contrast, with less in the shadows. iPod 4G only. | Smooth |  |
 | `database art row height` | Row height in the database browser when album or artist art is shown beside rows. A theme-author setting -- it has to match the artwork the theme draws. | 52 px | **Cfg** |
@@ -581,7 +583,6 @@ Also reached as **Appearance** under `Settings > Playback > Now Playing Screen`.
 | 3D Centre Margin | The gap between the front cover and its neighbours in the 3D view. | 0 | **Adv** |
 | 3D Slide Tuck | How far the side covers stack back behind the front one in the 3D view. | 32 | **Adv** |
 | 3D Parallel Slides | Draws the side covers face-on rather than angled, which reads as a row of covers rather than a tunnel. | Yes | **Adv** |
-| 3D Transition Speed | How quickly the 3D view settles after scrolling. No effect in Flat, which times itself off the wheel instead. | 325% | **Adv** |
 | Flat Pile Fade | How far the two piles in the Flat view are blended towards the background, so the cover in the middle stands out. Zero leaves them solid. | 0% | **Adv** |
 | Flat Pile Offset | How far below the middle cover the Flat view's piles sit. A cover eases down onto its pile as it leaves and back up as it arrives. | 0 px | **Adv** |
 | Artwork Filter ▸ Filter 1 | First of three image adjustments applied to the covers in the carousel. Art rows in the browser are not affected. | Off | **Adv** |
@@ -700,6 +701,7 @@ and **Reset to Default**. Holding Select on a row in the menu itself offers
 | Moods Menu | The moods in Playlists > Moods, so the ones you play most can come first. |
 | Journeys | The journeys in Playlists > Journeys. |
 | Books | The rows at the top of Books. Search and By Title always stay. |
+| Videos | The rows at the top of Videos. Search, Movies and TV Shows always stay. |
 | System | The rows of System. About always stays. |
 | Context Menus | Which rows each kind of context menu shows, one screen per kind: Now Playing, Track, Album, Artist, Folder, Audiobook, Podcast, Book and Radio. These hide rows but do not reorder them. |
 
@@ -724,14 +726,6 @@ and **Reset to Default**. Holding Select on a row in the menu itself offers
 | Turn Off After Sleep | How long the player may sleep on battery before it switches itself off. Turn Off After Using may switch it off sooner. On a charger it never switches off, and below 20 % it does after 10 minutes, whatever this says. | 24 hours | **Adv** |
 | Turn Off After Using | Switches the player off once a sleep has used this much of the battery, as the battery reads from the sleep's first half hour on, if Turn Off After Sleep has not already. Off leaves it to Turn Off After Sleep alone. | 5 % | **Adv** |
 | Charge During USB Connection | Whether the player charges from a USB connection. Force charges even from a port that does not advertise enough current, which not every port tolerates. On an iPod Classic, Force also tops up a nearly full battery from a plain charger, which it otherwise leaves alone. | Yes (iPod Classic), Force (iPod Video) |  |
-
-### Battery & Power — Sleep Timer
-
-| Setting | What it does | Default | |
-|---|---|---|---|
-| Default Sleep Timer Duration | How long the sleep timer runs for, after which the music pauses and the player goes to sleep. Sets the length only; starting the timer is a separate entry on the same screen. | 30 min |  |
-| Start Sleep Timer on Boot | Starts the sleep timer automatically at power-on, for a player used mostly to fall asleep to. | No | **Adv** |
-| Restart Sleep Timer on Keypress | Any button press resets the countdown, so the timer only fires once you have actually stopped touching it. | No | **Adv** |
 
 ### Battery & Power — Car Adapter
 
@@ -841,8 +835,6 @@ restart, which costs battery life: restart the player afterwards.
 |---|---|---|---|
 | Show Shutdown Message | Shows a message while shutting down, rather than the screen simply going dark. | Yes | **Adv** |
 | Start Screen | Which screen opens at power-on. | Main Menu |  |
-| Shut Down | Switches the player off now, as holding Play does. Refused while charging, on a player that cannot switch off on the charger. | — |  |
-| Reboot | Restarts the player now. Refused while charging, as Shut Down is. | — |  |
 
 ### System — Language & Text
 
@@ -887,6 +879,7 @@ restart, which costs battery life: restart the player afterwards.
 | Playback Error Log | Writes a line to playback_errors.log in the .rockbox/logs folder for every track playback skips or cannot finish, saying why: the file would not open, had no codec, or the codec failed. For working out why tracks skip. Also each cover Now Playing loads, written before it is decoded, so a cover that never appears, or a freeze while one loads, is the last line. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Theme Log | Writes a line to theme.log in the .rockbox/logs folder for each skin file a theme loads: whether it loaded and how much memory it took, and any font or bitmap that would not load. For working out why a theme looks wrong or will not load. A skin that does not parse is logged without its line; CheckWPS gives that. Each line reaches the disk at once, so a theme change is a little slower. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Background Task Log | Writes a line to tasks.log in the .rockbox/logs folder whenever a background task starts or finishes: database updates, album art and the documents and images index, with what each pass came to, and a line whenever the disk has trouble: a sector that would not read, or on the Classic a transfer it had to retry. For working out why the Building indicator will not go away, why a pass keeps starting, or where the disk is failing. Switches itself off after the time set in Switch Off After. | No | **Adv** |
+| Video Log | Writes to video.log in the .rockbox/logs folder for every video played: how long the first picture and the sound took, then a line a second with the slowest decode, drawing and disk read, how late the picture was, and how many pictures were shown and skipped. For working out why a video stutters. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Switch Off After | How long the debug logs stay on, counted by the clock from when a log was switched on, whether the player is on or off. When the time is up every log switches itself off, and a message says so. Switching a log on starts the count again. Never keeps them on until they are switched off by hand, for chasing a fault that comes and goes. | 24 hours | **Adv** |
 | Turn All Off | Switches every debug log off at once. The files stay in the .rockbox/logs folder. | — |  |
 
@@ -895,6 +888,17 @@ off, and how much space their files take. A log file that reaches 256 KB is
 renamed with `.1` before its extension, replacing the last one, and a new file
 starts; send both when asked for a log. While any log is on, a message at
 startup says so, and how long is left.
+
+### Main Menu — System — Power
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Sleep Timer ▸ Default Sleep Timer Duration | How long the sleep timer runs for, after which the music pauses and the player goes to sleep. Sets the length only; starting the timer is a separate entry on the same screen. | 30 min |  |
+| Sleep Timer ▸ Start Sleep Timer on Boot | Starts the sleep timer automatically at power-on, for a player used mostly to fall asleep to. | No | **Adv** |
+| Sleep Timer ▸ Restart Sleep Timer on Keypress | Any button press resets the countdown, so the timer only fires once you have actually stopped touching it. | No | **Adv** |
+| Sleep | Puts the player to sleep now, as holding Play does: the screen goes dark and everything stays in memory, so any button wakes it where it was. | — |  |
+| Shut Down | Switches the player off now, as holding Play for about 6 seconds does. Refused while charging, on a player that cannot switch off on the charger. | — |  |
+| Reboot | Restarts the player now. Refused while charging, as Shut Down is. | — |  |
 
 ---
 

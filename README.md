@@ -17,7 +17,7 @@ made for the click wheel - all on the player.
 
 <a href='https://ko-fi.com/P3J3200FZY' target='_blank'><img height='36' style='border:0px;height:36px;' src='docs/podbox/images/support_me_on_kofi_dark.png' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
-**[Features](#features) · [Install](#installation) · [Library setup](#setting-up-your-music-library) ·
+**[Features](#features) · [Install](#installation) · [Library setup](#setting-up-your-library) ·
 [First run](#first-run) · [Themes](#installing-themes) · [Connectivity](#connectivity) ·
 [Help](#reporting-a-problem)**
 
@@ -94,7 +94,7 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
   - What Now Playing shows is under `Settings > Appearance > Now Playing Screen`, and what its
     buttons do under `Settings > Playback > Now Playing Screen`
 - Start a sleep timer from the Now Playing screen, with your usual length already chosen
-  - Hold `Select` and select `Sleep Timer`
+  - Hold `Select` and select `Power`, then `Sleep Timer`. `Sleep` and `Shut Down` are there too
 - Message, input, confirmation, search, colour, date and time and folder dialogs share one
   themed design: a rounded card over the screen, coloured like the EQ and System Info screens
   - `Settings > Appearance > Dialogs`
@@ -281,8 +281,8 @@ their own, a rewind when you resume and a sleep timer that stops at the end of a
   - `Settings > Playback > Fast-Forward/Rewind > Spoken Word Rewind Before Resume` and
     `Spoken Word Rewind on Pause`. Each follows its music setting until you set it
 - Fall asleep at the end of a chapter
-  - While a book plays, hold `Select` on the Now Playing screen, choose `Sleep Timer` and then
-    `End of Chapter`
+  - While a book plays, hold `Select` on the Now Playing screen, choose `Power`, `Sleep Timer`
+    and then `End of Chapter`
 
 </details>
 
@@ -350,9 +350,9 @@ random spin and wheel glide**
   - `Settings > Library > Carousel > Random Spin Length` sets how far it spins
 - Spin to the next letter, or the next year when sorted by year
   - Press `Left` or `Right`; hold to keep going
-- Flick the wheel and let go, and the covers glide on and slow to a stop; rest a finger on the
-  wheel to stop them
-  - Off by default. `Settings > Library > Carousel > Wheel Glide`
+- The 3D view moves the way the iPod Classic's own Cover Flow does: each click eases every cover
+  to its place, and a fast wheel carries them on as far as the covers have loaded
+  - A cover not loaded yet shows in its own colour once it has been seen
 
 </details>
 
@@ -488,6 +488,36 @@ colours, footnotes, pictures in books and reading sideways in one hand**
     picture up and down and `|<<` and `>>|` move it sideways. Click `Menu` to switch it off
 - List every document and every picture on the player, search them, and sort them by type
   - Hidden by default. Add it with `Settings > Appearance > Menus > Edit Menus > Main Menu`
+
+</details>
+
+## Videos
+
+<img src="docs/podbox/images/ss_grid_videos.png" alt="Screenshot"/>
+
+Videos keeps every video on the player in one library, with its poster: Continue Watching,
+Movies, TV Shows by season and episode, Music Videos and Video Podcasts. A video plays where
+you left it, with the time and the volume in a bar along the bottom.
+
+Features include: **a Videos library with posters, resume and Continue Watching, TV shows by
+season and episode, an on-screen bar with the time and volume, and H.264 and MPEG-4 at up
+to 640x480 on both players**
+
+<details>
+<summary>Details</summary>
+
+- `Videos` on the main menu, once the first video is found
+  - H.264 and MPEG-4 up to 640x480 in `.m4v`, `.mov`, `.mp4` or `.mkv`, with the sound in
+    AAC, MP3, AC-3, FLAC, Opus or uncompressed
+  - The picture must be H.264 Baseline or MPEG-4 Simple Profile, as Apple's own firmware
+    required: most downloads need converting first, and DivX and Xvid files usually do too.
+    The [Video guide](docs/podbox/video-guide.md) has the conversion
+  - [Setting up your library](#setting-up-your-library) says where to put videos and their posters
+- `Search`, at the top of Videos, finds shows by name and videos by title or artist
+- Click `Menu` to leave a video; it opens where you left it next time
+- Choose and order the rows in Videos: `Settings > Appearance > Menus > Edit Menus > Videos`
+- Posters beside the rows: `Settings > Appearance > Interface Elements > Art Rows > Video Art
+  Rows`
 
 </details>
 
@@ -820,8 +850,8 @@ of settings you've changed, and an explanation of every setting**
   - `Settings > Changed Settings`
 - Read what a setting does
   - Hold `Select` on it and select `Explain`
-- Shut down or restart from the menu
-  - `Settings > System > Startup/Shutdown`
+- Sleep, shut down or restart from the menu
+  - `System > Power` on the main menu, or hold `Select` on the Now Playing screen and select `Power`
 
 </details>
 
@@ -961,7 +991,7 @@ To try PodBox before installing it, the
 [Simulator release](https://github.com/anthonyfletcher/podbox/releases/tag/Simulator) runs it in
 a window on a Windows PC.
 
-# Setting up your music library
+# Setting up your library
 
 For best results, your music library should be set up in the following structure:
 
@@ -997,7 +1027,8 @@ Audiobooks
 │   │   ├── ...
 │   │   └── folder.jpg
 │   ├── Dune Messiah
-│   │   └── Dune Messiah.m4b
+│   │   ├── Dune Messiah.m4b
+│   │   └── Dune Messiah.jpg   (optional: replaces the art inside the audio)
 │   └── folder.jpg
 Podcasts
 └── Show Name
@@ -1029,11 +1060,44 @@ itself. An image named after a book is its cover, in place of the one inside it:
 Books
 ├── Frank Herbert
 │   ├── Dune.epub
-│   ├── Dune.jpg            (optional: replaces the cover inside the book)
+│   ├── Dune.jpg    (optional: replaces the cover inside the book)
 │   └── Dune Messiah.epub
 └── Ursula K. Le Guin
     └── The Dispossessed.epub
 ```
+
+A video sorts itself by its tags, else by its folders and name. The tags are those of an
+`.m4v`, `.mp4` or `.mov` file - media kind, TV show, season and episode - which iTunes, Mp3tag,
+Subler and most video taggers write. Laid out like this, nothing needs tagging:
+
+```text
+Movies
+└── Title (2001)
+    ├── Title (2001).m4v
+    └── poster.jpg
+TV Shows
+└── Show Name
+    ├── Season 1
+    │   ├── Show Name S01E01.m4v
+    │   ├── Show Name S01E02.m4v
+    │   └── ...
+    └── poster.jpg
+Music Videos
+├── Artist - Title.m4v
+└── Artist - Title.jpg   (optional: replaces the art inside the video)
+Podcasts
+└── Show Name
+    └── ...
+```
+
+- A TV episode is found from `S01E02`, `1x02` or a `Season 1` folder; a film's year from
+  `(2001)` at the end of its name
+- A poster is an image named after the video, else a `poster.jpg`, `cover.jpg` or
+  `folder.jpg` beside it, else the one inside the file. A show's poster can sit in the show's
+  folder or in each season's; a film's beside it only when the folder holds that film alone
+
+The [Video guide](docs/podbox/video-guide.md) says how to convert a video the player will not
+play.
 
 ## Artwork
 
@@ -1126,8 +1190,8 @@ The tools are for Windows only. On a Mac or Linux, leave the player to do the wo
 
 # Installing themes
 
-PodBox comes with two themes for each player, in the zip you install: a Scrim, which it starts on
-and which gets the most out of it, and an iClassic. Pick one under
+PodBox comes with two themes for each player, in the zip you install: Scrim, which it starts on
+and which gets the most out of it, and iClassic, which is close to stock. Pick one under
 `Settings > Appearance > Load Theme`. Any Rockbox theme works too, but without changes it will not
 show dynamic colours or art in lists.
 
@@ -1284,7 +1348,7 @@ Theme builders: see [`theme-guide.md`](docs/podbox/theme-guide.md) for guidance 
 themes for PodBox, and the [Theme IDE](https://anthonyfletcher.github.io/podbox/theme-ide/) to
 edit one beside the player.
 
-# Credits and licence
+## Credits and licence
 
 ## Licence
 
@@ -1297,6 +1361,12 @@ the GPL only from version 3, so a build with Bluetooth is distributed under the
 Imported code governed by a previous licence is listed in
 [`docs/LICENSES`](docs/LICENSES); the fonts and themes this fork adds are
 credited below, each with a link to its full licence text.
+
+## Attribution & Acknowledgments
+
+If you use, adapt, or reference this repository in your work—including via AI coding assistants—please credit it and link back to this repository.
+
+This project builds upon the work of others. If you reuse code or concepts from this repository, please also preserve credit for the foundational projects that made it possible from the details below.
 
 ## Development credits
 
@@ -1316,7 +1386,7 @@ Built on the work of:
   the starting point for the app layer, the iPod hardware work in `firmware/`, and much of
   the serial accessory protocol
 
-## Other credits
+## Supporting credits
 
 ### Themes
 
@@ -1411,6 +1481,23 @@ layouts and behaviour to support the iAP2 development. Which fact came from wher
   - Copyright Unicode, Inc.
   - Licensed under the Unicode License v3 — [full text](docs/LICENSES)
   - Each Chinese character's pinyin, by which Search finds names written in them
+
+### Video
+
+- ProkBox5g by prokopto-dev (https://github.com/prokbox/prokbox5g), GPL v2 or later
+  - The VideoCore image the iPod Video plays video with (`bcmvideo.bin`, built from its
+    `bcmfw/` with PodBox's patch, and `bcmvideo-mp4v.bin` from the same tree), the H.264
+    decoder the H2 plays video with, and the rules that sort videos into movies, TV shows
+    and music videos
+- FFmpeg (https://ffmpeg.org)
+  - Copyright Fabrice Bellard and Michael Niedermayer
+  - Licensed under the GNU Lesser General Public License v2.1 or later — [full text](docs/LICENSES)
+  - The MPEG-4 decoder's tables and inverse DCT
+- The Independent JPEG Group's software, through FFmpeg
+  - Copyright Thomas G. Lane
+  - Licensed under the IJG licence — [full text](docs/LICENSES)
+  - The inverse DCT for pictures decoded at half size. This software is based in part on the
+    work of the Independent JPEG Group.
 
 ### Bluetooth (HiFi Walker H2)
 
@@ -1517,22 +1604,20 @@ licences of everything inside it in full, in `LICENSES.txt`.
     and of a small composer for tags in place of utf8proc
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
-  - Playback, decoding, equalizer, carousel, database, memory, damaged-file, file system,
-    USB and volume fixes, idle sleep and its sleep at 32 kHz, MP3's decoding thread on
-    the iPod Video's second processor, Night Shift's colour values for Screen Colour's
-    Night, and the file system's crash test; the designs of decoding there, screen
-    transitions, Wheel Glide and Night Shift
-  - Opus and HE-AAC fixes, AAC's spectral decoding in ARM assembly, and the composer that
-    joins a tag's letters and marks without utf8proc, with its table generator and test
-  - From its iPod photo port: the screen written column by column at the pace of its
-    refresh, so a changing picture no longer tears, and the sequence that turns the
-    screen back on after sleep
-  - From its USB iAP work for cars: packets and messages to a car no longer lost, covers
-    checked and read ahead for it, and a car's repeat and shuffle kept to its session
-  - From its iPod classic port: the screen's frames timed to the panel's scan, so Cover
-    Flow and the slides no longer tear, flash adapters told by more of what they report,
-    and a headset plugged in no longer taken for a click; and the iPod Video 5.5G's panel
-    set up again after each sleep
+  - Playback, decoding, Opus, HE-AAC, equalizer, carousel, database, memory, damaged-file,
+    file system, USB, car iAP and volume fixes
+  - Idle sleep, and the sleep at 32 kHz on the iPod Video and Classic
+  - MP3's decoding thread on the iPod Video's second processor, and AAC's spectral
+    decoding in ARM assembly
+  - The iPod photo's screen written column by column at the pace of its refresh, and
+    turned back on after sleep; the iPod Video 5.5G's panel set up again after each sleep
+  - From its iPod Classic port: flash adapters told by more of what they report, and a
+    headset plugged in no longer taken for a click
+  - Night Shift's colour values for Screen Colour's Night, the composer that joins a tag's
+    letters and marks without utf8proc, with its table generator and test, and the file
+    system's crash test
+  - The designs of decoding on the second processor, screen transitions and Night Shift,
+    and of smoothing the covers' edges in Album Covers once they stop
 - RodBox by [@RodrigoM09](https://github.com/RodrigoM09)
   (https://github.com/RodrigoM09/RodBox), GPL v2
   - Disk, USB, earphone remote, playlist engine and Analyze Music fixes, and a USB DAC's
@@ -1542,6 +1627,8 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - The USB Sound Card's mute, dock fixes, the iPod Classic's USB and file system fixes,
     crash screen and stack fixes, an audio buffer fix, and the earphone remote's volume no
     longer running on after a hold
+  - The design of Album Covers' 3D motion, from its reading of the stock firmware's Cover
+    Flow, and of smoothing the covers' edges
 - Brik, AstraPod for the iPod Video 5.5G, by [@theMeisters](https://github.com/theMeisters)
   (https://github.com/theMeisters/Brik-AstraPod-derived-5.5g-lite-ver), GPL v2
   - A track chosen far down a long list playing that track, and fewer wake-ups with the

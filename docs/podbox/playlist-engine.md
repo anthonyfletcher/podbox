@@ -157,6 +157,7 @@ soundscan.exe E:\
 |---|---|
 | `-v` | One line per track, with its tempo, loudness and key. |
 | `-n` | Measure, but write nothing. |
+| `-r` | Measure every track again, as **Rebuild Sound Analysis** does. The player keeps using the old analysis until the new one is written; if it is stopped part-way, run the tool again without `-r` to carry on. |
 
 Running it again only measures what is new. Eject the player normally
 afterwards.

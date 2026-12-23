@@ -1156,6 +1156,11 @@ Audiobook Author Art Rows is on.
 Draws each book's cover beside its row in the Books lists. Needs a theme that
 supports artwork in lists, or the rows are tall and empty.
 
+[database video art]
+Draws each video's poster beside its row in the Videos lists: a movie's, a
+show's and a music video's. A season's episodes are numbered instead. Needs a
+theme that supports artwork in lists, or the rows are tall and empty.
+
 [database book author art]
 Draws a photograph beside each author in Books > By Author, from an image named
 after them in /Artwork/People, or a folder.jpg in a folder named after them,
@@ -1225,21 +1230,9 @@ so The Beatles sits among the Bs. The names still show in full.
 3D angles the covers away on both sides. Flat lays them face-on and the same
 size, in two piles either side of the current one.
 
-[album covers scroll speed]
-How far a flick of the wheel carries. Affects both view modes.
-
 [album covers random spin]
 How many covers go past when holding Play picks an album at random. Long
 makes more of a show of it and takes a little longer to land.
-
-[album covers wheel glide]
-After a quick flick of the wheel, the covers coast on and slow to a stop, each
-album clicking as it passes. Rest a finger on the wheel to stop them, or flick
-again the same way to go further.
-
-[album covers transition speed]
-How quickly the 3D view settles after scrolling. No effect in Flat, which times
-itself off the wheel instead.
 
 [album covers center margin]
 The gap between the front cover and its neighbours in the 3D view.
@@ -1738,9 +1731,13 @@ Shows a message while shutting down, rather than the screen simply going dark.
 [start in screen]
 Which screen opens at power-on.
 
+[action: Sleep]
+Puts the player to sleep now, as holding Play does: the screen goes dark and
+everything stays in memory, so any button wakes it where it was.
+
 [action: Shut Down]
-Switches the player off now, as holding Play does. Refused while charging, on
-a player that cannot switch off on the charger.
+Switches the player off now, as holding Play for about 6 seconds does.
+Refused while charging, on a player that cannot switch off on the charger.
 
 [action: Reboot]
 Restarts the player now. Refused while charging, as Shut Down is.
@@ -2054,6 +2051,14 @@ images index, with what each pass came to, and a line whenever the disk has
 trouble: a sector that would not read, or on the Classic a transfer it had to
 retry. For working out why the Building indicator will not go away, why a pass
 keeps starting, or where the disk is failing.
+
+Switches itself off after the time set in Switch Off After.
+
+[debug log video]
+Writes to video.log in the .rockbox/logs folder for every video played: how
+long the first picture and the sound took, then a line a second with the
+slowest decode, drawing and disk read, how late the picture was, and how many
+pictures were shown and skipped. For working out why a video stutters.
 
 Switches itself off after the time set in Switch Off After.
 
@@ -2426,6 +2431,11 @@ Holding Select on one there moves or hides it too.
 [action: System]
 Chooses which rows appear in System and in what order. About always stays.
 Holding Select on a row in System moves or hides it, or explains it.
+
+[action: Videos]
+Chooses which rows appear at the top of Videos and in what order. Movies and
+TV Shows always stay. Holding Select on one of them in Videos moves or hides
+it there too.
 
 [action: Books]
 Chooses which rows appear at the top of Books and in what order. Search and By
