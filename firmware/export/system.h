@@ -346,7 +346,7 @@ bool dbg_ports(void);
 bool dbg_hw_info(void);
 #endif
 #if defined(IPOD_6G) || defined(IPOD_VIDEO) || defined(IPOD_4G) || \
-    defined(IPOD_COLOR)
+    defined(IPOD_COLOR) || defined(IPOD_MINI)
 /* This fork's targets list their hardware info rather than draw it: each
  * line goes to addline, and opening is true on the first call for a visit. */
 void dbg_hw_info_lines(void (*addline)(const char *fmt, ...), bool opening);

@@ -16,13 +16,15 @@ case "$TARGET" in
     ipodvideo|5g) TARGET=ipodvideo ;;
     ipod4g|4g)    TARGET=ipod4g ;;
     ipodcolor|photo) TARGET=ipodcolor ;;
+    ipodmini1g|mini) TARGET=ipodmini1g ;;
     erosqnative|h2) TARGET=erosqnative ;;
     *)
-        echo "Usage: $0 [ipod6g|6g|ipodvideo|5g|ipod4g|4g|ipodcolor|photo|erosqnative|h2] [native|win]"
+        echo "Usage: $0 [ipod6g|6g|ipodvideo|5g|ipod4g|4g|ipodcolor|photo|ipodmini1g|mini|erosqnative|h2] [native|win]"
         echo "  ipod6g / 6g      iPod Classic 6G/7G (default)"
         echo "  ipodvideo / 5g   iPod Video 5G/5.5G"
         echo "  ipod4g / 4g      iPod 4G, greyscale"
         echo "  ipodcolor / photo  iPod photo / colour"
+        echo "  ipodmini1g / mini  iPod mini 1st generation"
         echo "  erosqnative / h2   HiFi Walker H2"
         echo "  native           build for this machine (default)"
         echo "  win              cross-compile a 64-bit Windows .exe"

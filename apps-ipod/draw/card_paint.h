@@ -72,7 +72,8 @@
 /* An art card is as wide as the cached artwork, so a picture is blitted at
  * its own size rather than rescaled per card: the carousel's thumbnail,
  * ART_CACHE_COVERFLOW_DIM in art_sizes.h. */
-#define CARD_ART_W (LCD_HEIGHT < 160 ? 80 : \
+#define CARD_ART_W (LCD_HEIGHT < 128 ? 64 : \
+    LCD_HEIGHT < 160 ? 80 : \
     LCD_HEIGHT < 240 ? 104 : \
     (LCD_HEIGHT / 2 > LCD_WIDTH * 2 / 5 ? LCD_HEIGHT / 2 : LCD_WIDTH * 2 / 5))
 

@@ -76,7 +76,7 @@ static void wmc_write(int reg, unsigned val)
         return;
 
     wmc_regs[reg] = (unsigned char)val;
-    wmcodec_write(reg, val);
+    wm8731_pwr_write(reg, val);
 }
 
 static void wmc_set(int reg, unsigned bits)
@@ -166,6 +166,7 @@ void audiohw_postinit(void)
     GPO32_ENABLE |= 0x2;
     GPO32_VAL &= ~0x2;
 #endif
+    wm8731_standby_ready();
 }
 
 void audiohw_set_volume(int vol_l, int vol_r)
@@ -180,6 +181,7 @@ void audiohw_set_volume(int vol_l, int vol_r)
 /* Nice shutdown of WM codec */
 void audiohw_close(void)
 {
+    wm8731_standby_close();
     /* POWER DOWN SEQUENCE */
     /* 1) Set the OUTPD bit to '1' (power down). */
     wmc_set(PDCTRL, PDCTRL_OUTPD);

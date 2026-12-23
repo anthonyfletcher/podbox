@@ -269,6 +269,19 @@ static int bl_dim_current = 0;
 static enum {DIM_STATE_START, DIM_STATE_MAIN} bl_dim_state = DIM_STATE_START;
 static bool bl_timer_active = false;
 
+#ifdef HAVE_BACKLIGHT_PWM_BRIGHTNESS
+/* The light's level while on: the fade's PWM held at this duty, out of
+   BL_PWM_COUNT, for each brightness from MIN_BRIGHTNESS_SETTING up. Steps a
+   ratio of about 1.28 apart, so each looks the same change. */
+static const unsigned char bl_pwm_levels[] = {
+    6, 8, 10, 13, 16, 21, 27, 35, 44, 57, 73, 94, 120, 154, 198,
+};
+static int bl_pwm_on = BL_PWM_COUNT;
+#define BL_PWM_ON bl_pwm_on
+#else
+#define BL_PWM_ON BL_PWM_COUNT
+#endif
+
 static void backlight_isr(void)
 {
     int timer_period = (TIMER_FREQ*BL_PWM_INTERVAL/1000);
@@ -333,7 +346,7 @@ static void backlight_isr(void)
 
 static void backlight_switch(void)
 {
-    if (bl_dim_target > (BL_PWM_COUNT/2))
+    if (bl_dim_target > 0)
     {
         _backlight_on_normal();
         bl_dim_fraction = (BL_PWM_COUNT<<16);
@@ -391,7 +404,13 @@ static void backlight_setup_fade_up(void)
 #ifdef _BACKLIGHT_FADE_ENABLE
         _backlight_hw_enable(true);
 #endif
-        backlight_dim(BL_PWM_COUNT);
+        backlight_dim(BL_PWM_ON);
+    }
+    else if (BL_PWM_ON < BL_PWM_COUNT)
+    {
+        /* No fade, but a level below full is the PWM's to hold */
+        bl_dim_fraction = BL_PWM_ON << 16;
+        backlight_dim(BL_PWM_ON);
     }
     else
     {
@@ -400,6 +419,24 @@ static void backlight_setup_fade_up(void)
         _backlight_on_normal();
     }
 }
+
+#if defined(HAVE_BACKLIGHT_PWM_BRIGHTNESS) && !defined(SIMULATOR)
+/* From the backlight thread. A lit light moves to the new level at the fade-in
+   speed. */
+void backlight_hw_brightness(int val)
+{
+    int i = val - MIN_BRIGHTNESS_SETTING;
+
+    bl_pwm_on = i < (int)ARRAYLEN(bl_pwm_levels) ? bl_pwm_levels[i]
+                                                 : BL_PWM_COUNT;
+    if (bl_dim_target > 0)
+    {
+        if (bl_fade_in_step == 0)
+            bl_dim_fraction = bl_pwm_on << 16;
+        backlight_dim(bl_pwm_on);
+    }
+}
+#endif
 
 static void backlight_setup_fade_down(void)
 {

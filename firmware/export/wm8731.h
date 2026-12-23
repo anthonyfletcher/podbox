@@ -47,6 +47,19 @@ AUDIOHW_SETTING(MIC_GAIN,   "dB", 1,  1,   0,   1,   0, val * 200)
 
 #define WMC_BOTH                (1 << 8)
 
+/* wm8731-standby.c: every register is written through the first, which
+ * keeps what standby turns off in DAPCTRL, PDCTRL and ACTIVECTRL off.
+ * postinit ends with the second; the close begins with the third. */
+#ifdef HAVE_DAC_STANDBY
+void wm8731_pwr_write(int reg, unsigned short val);
+void wm8731_standby_ready(void);
+void wm8731_standby_close(void);
+#else
+#define wm8731_pwr_write(reg, val) wmcodec_write(reg, val)
+#define wm8731_standby_ready()
+#define wm8731_standby_close()
+#endif
+
 /* Register addresses and bits */
 #ifdef HAVE_WM8731
 #define LINVOL                  0x00

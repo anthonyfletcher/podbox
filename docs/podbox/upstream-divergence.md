@@ -399,6 +399,22 @@ The `ipodcolor` target. Its board follows the grey 4G's.
 | `export/system.h` | `dbg_hw_info_lines()` for `IPOD_COLOR` too | Hardware info as a themed list. |
 | `tools/configure` | The photo's application bitmaps through `bmp2rb -f 4` (RGB565), as the 4G's | As above. |
 
+---
+
+## firmware/ — iPod mini 1G (PP5020, grey)
+
+The `ipodmini1g` target: the grey 4G's build on a 138x110 panel.
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `export/config/ipodmini1g.h` | As `ipod4g.h` outside the bootloader: `HAVE_LCD_COLOR`, `HAVE_LCD_SHADOW_GREY`, `LCD_DEPTH` 16 RGB565, `HAVE_LCD_ENABLE`, `HAVE_IDLE_SLEEP`, `USB_EXTRA_STACK` 0x400 and the COP's two threads; `HAVE_DAC_STANDBY`, `HAVE_IDLE_SLEEP_LCD`, `HAVE_IDLE_SLEEP_CPU_IDLE`, `HAVE_SLEEP_32KHZ` and `HAVE_RESET_BATTERY_FILTER` outside the simulator; `HAVE_BACKLIGHT_BRIGHTNESS` with new `HAVE_BACKLIGHT_PWM_BRIGHTNESS`, 1-16. Recording, the RTC alarm and the remote tuner off; `CODEC_SIZE` 1 MiB; ALAC's C out of IRAM; the framebuffer out of IRAM | The fork's application layer is colour-only, and the RGB565 framebuffer is 30 KB. |
+| `backlight.c` | Under `HAVE_BACKLIGHT_PWM_BRIGHTNESS`: the fade's PWM held at a duty for each level below full, from a table, and `backlight_hw_brightness()` here; a light whose timer is taken away stays on at any level above 0, not only above half | The mini's light is one GPIO with no level of its own. A light held below half went out when the timer was lost. |
+| `drivers/audio/wm8731-standby.c` (new), `wm8731.c`, `export/wm8731.h`, `SOURCES` | Under `HAVE_DAC_STANDBY`: every register is written through `wm8731_pwr_write()`; asleep with no PCM for 5 s the soft mute goes on, the DAC and outputs off, then the digital interface, and `dac_wake()` puts them back in the datasheet's order | **Idle sleep** on the mini, as the 4G's. |
+| `target/arm/ipod/lcd-gray.c` | The shadow path in 8-pixel groups from a screen row: a group running past the screen's edge is converted from a white-padded copy, and the mini's flipped 2-pixel offset is taken into it | 138 is not a whole number of groups: the 160-wide buffers overran by two bytes a row. |
+| `target/arm/ipod/sleep32-ipod.c` | On the mini the buttons, Hold and the wheel are its button driver's GPIO interrupts, armed already; only the headphones and the PMU are armed here, and a press is read from the driver's pins | The mini's wheel has no opto controller to query, and the press stays pending for its driver. |
+| `export/system.h` | `dbg_hw_info_lines()` for `IPOD_MINI` too | Hardware info as a themed list. |
+| `tools/configure` | The mini's application bitmaps through `bmp2rb -f 4` (RGB565), as the 4G's | The application draws in RGB565. |
+
 
 ## firmware/ — TV output
 

@@ -1818,8 +1818,9 @@ static bool dbg_metadatalog(void)
 
 
 /* The click wheel's own driver state. A simulator sends button events from a
- * keyboard and has no wheel to instrument. */
-#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD)
+ * keyboard and has no wheel to instrument, and the mini 1G's wheel driver
+ * keeps none of it. */
+#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD) && !defined(IPOD_MINI)
 extern bool wheel_is_touched;
 extern int old_wheel_value;
 extern int new_wheel_value;
@@ -2271,7 +2272,7 @@ static const struct {
 #if (CONFIG_BATTERY_MEASURE != 0) && !defined(SIMULATOR)
         { "Battery", view_battery, true, NULL },
 #endif
-#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD)
+#if !defined(SIMULATOR) && (CONFIG_KEYPAD == IPOD_4G_PAD) && !defined(IPOD_MINI)
         { "Click wheel", dbg_scrollwheel, false, NULL },
 #endif
 #if defined(HAVE_MIKEY_REMOTE) && !defined(SIMULATOR)

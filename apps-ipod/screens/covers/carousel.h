@@ -38,10 +38,10 @@ typedef fb_data pix_t;
  * build_index() and the engine reads it back while rendering. Bumping
  * CACHE_VERSION invalidates every cached slide; CACHE_REBUILD is the stored
  * value meaning "no valid cache". 7 on a 160x128 screen, whose slides grew
- * from 64 pixels to 80. */
+ * from 64 pixels to 80, and 8 on a 138x110 one, whose are 64. */
 #define CACHE_PREFIX     LIB_ART_DIR
 #define EMPTY_SLIDE      LIB_COVERS_EMPTY_FILE
-#define CACHE_VERSION    (LCD_HEIGHT < 160 ? 7 : 6)
+#define CACHE_VERSION    (LCD_HEIGHT < 128 ? 8 : LCD_HEIGHT < 160 ? 7 : 6)
 #define CACHE_REBUILD    0
 
 /* Number of slide slots the engine keeps decoded at once. */

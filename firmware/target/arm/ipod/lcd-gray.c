@@ -247,6 +247,21 @@ void lcd_set_flip(bool yesno)
 }
 
 #ifdef HAVE_LCD_SHADOW_GREY
+/* The panel takes 8-pixel groups. The mini's 138 is not a whole number of
+ * them, and flipped its screen starts 2 pixels into a group, so its groups
+ * run from -1: SHADOW_U0 is the index of group 0 in the arrays. A group's
+ * pixels off the screen are sent white. */
+#if defined(IPOD_MINI) || defined(IPOD_MINI2G)
+#define SHADOW_PIX_OFFSET pix_offset
+#define SHADOW_U0         1
+#else
+#define SHADOW_PIX_OFFSET 0
+#define SHADOW_U0         0
+#endif
+#define SHADOW_UNITS      ((LCD_WIDTH + 7) / 8 + SHADOW_U0)
+#define SHADOW_BYTES      (2 * SHADOW_UNITS)
+#define SHADOW_PAD        0xffff
+
 /* The LCD lab's controls: the drive fields that change how the panel looks
  * and how fast it settles. Bias and step-up stay as lcd_init_device() set
  * them -- they set the voltages, and a wrong pair over-drives the glass. */
@@ -273,7 +288,7 @@ void lcd_lab_set_opamp(int level)
  * slow panel starts moving sooner. 0 is off. sent is what the panel holds,
  * to know which pixels change. */
 static int od_ticks;
-static unsigned char sent[LCD_HEIGHT][LCD_WIDTH / 4];
+static unsigned char sent[LCD_HEIGHT][SHADOW_BYTES];
 
 int lcd_lab_set_overdrive(int ticks)
 {
@@ -390,15 +405,39 @@ static void lcd_shadow_send_row(const unsigned char *row, int ux, int y,
     lcd_write_data((const fb_data *)row, units);
 }
 
-/* Converts and sends one panel row: src is that row's first pixel in an
+/* The RGB565 pixels of panel groups ux.. from line, a screen row: the row
+ * itself where the groups lie within it, else a copy padded to them */
+static const fb_data *lcd_shadow_src(const fb_data *line, int ux, int units)
+{
+    static fb_data stage[8 * SHADOW_UNITS];
+    const int p0 = 8*ux - SHADOW_PIX_OFFSET;
+
+    if (p0 >= 0 && p0 + 8*units <= LCD_WIDTH)
+        return line + p0;
+    for (int i = 0; i < 8*units; i++)
+    {
+        int sx = p0 + i;
+        stage[i] = sx >= 0 && sx < LCD_WIDTH ? line[sx] : SHADOW_PAD;
+    }
+    return stage;
+}
+
+/* Converts panel groups ux.. of screen row y, from line, its first pixel */
+static void lcd_shadow_convert(unsigned char *dst, const fb_data *line,
+                               int ux, int y, int units)
+{
+    lcd_shadow_grey_row(dst, lcd_shadow_src(line, ux, units), 8*ux, y, units);
+}
+
+/* Converts and sends one panel row: line is that row's first pixel in an
  * RGB565 screen */
-static void lcd_shadow_write_row(const fb_data *src, int ux, int y,
+static void lcd_shadow_write_row(const fb_data *line, int ux, int y,
                                  int units)
 {
-    unsigned char row[LCD_WIDTH / 4];
+    unsigned char row[SHADOW_BYTES];
 
-    lcd_shadow_grey_row(row, src, 8*ux, y, units);
-    memcpy(&sent[y][2*ux], row, 2*units);
+    lcd_shadow_convert(row, line, ux, y, units);
+    memcpy(&sent[y][2*(ux + SHADOW_U0)], row, 2*units);
     lcd_shadow_send_row(row, ux, y, units);
 }
 
@@ -435,20 +474,21 @@ static bool lcd_shadow_overshoot(unsigned char *out, const unsigned char *row,
 static void lcd_shadow_overdrive(void *(*fbaddr)(int x, int y), int ux,
                                  int y0, int y1, int units)
 {
-    static unsigned char rows[LCD_HEIGHT][LCD_WIDTH / 4];
+    static unsigned char rows[LCD_HEIGHT][SHADOW_BYTES];
     static bool pushed[LCD_HEIGHT];
-    unsigned char push[LCD_WIDTH / 4];
+    unsigned char push[SHADOW_BYTES];
     bool any = false;
 
     for (int y = y0; y <= y1; y++)
     {
-        lcd_shadow_grey_row(rows[y], (const fb_data *)fbaddr(8*ux, y), 8*ux,
-                            y, units);
-        pushed[y] = lcd_shadow_overshoot(push, rows[y], &sent[y][2*ux],
-                                         2*units);
+        unsigned char *was = &sent[y][2*(ux + SHADOW_U0)];
+
+        lcd_shadow_convert(rows[y], (const fb_data *)fbaddr(0, y), ux, y,
+                           units);
+        pushed[y] = lcd_shadow_overshoot(push, rows[y], was, 2*units);
         any |= pushed[y];
         lcd_shadow_send_row(pushed[y] ? push : rows[y], ux, y, units);
-        memcpy(&sent[y][2*ux], rows[y], 2*units);
+        memcpy(was, rows[y], 2*units);
     }
     if (!any)
         return;
@@ -462,8 +502,9 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
                     const fb_data *left, int left_x,
                     const fb_data *right, int right_x)
 {
-    fb_data mix[LCD_WIDTH];
-    int ux = x >> 3, units = ((x + width + 7) >> 3) - ux;
+    static fb_data mix[LCD_WIDTH];
+    const int px = x + SHADOW_PIX_OFFSET;
+    const int ux = px >> 3, units = ((px + width + 7) >> 3) - ux;
 
     if (width <= 0 || height <= 0)
         return true;
@@ -476,13 +517,14 @@ bool lcd_slide_rect(int x, int y, int width, int height, int split,
         const fb_data *fb = FBADDR(0, r);
 
         /* Pixels of the end groups outside the rectangle keep the screen. */
-        for (int px = 8*ux; px < 8*(ux + units); px++)
+        for (int sx = MAX(8*ux - SHADOW_PIX_OFFSET, 0);
+             sx < MIN(8*(ux + units) - SHADOW_PIX_OFFSET, LCD_WIDTH); sx++)
         {
-            int i = px - x;
-            mix[px] = i < 0 || i >= width ? fb[px]
+            int i = sx - x;
+            mix[sx] = i < 0 || i >= width ? fb[sx]
                     : i < split ? l[i] : rt[i - split];
         }
-        lcd_shadow_write_row(mix + 8*ux, ux, r, units);
+        lcd_shadow_write_row(mix, ux, r, units);
     }
     return true;
 }
@@ -536,7 +578,7 @@ void lcd_update_rect(int x, int y, int width, int height)
     for (; y <= ymax; y++)
     {
 #ifdef HAVE_LCD_SHADOW_GREY
-        lcd_shadow_write_row(fbaddr(8*x, y), x, y, width);
+        lcd_shadow_write_row(fbaddr(0, y), x, y, width);
         continue;
 #endif
         lcd_cmd_and_data(R_RAM_ADDR_SET, (y << 5) + addr_offset - x);
