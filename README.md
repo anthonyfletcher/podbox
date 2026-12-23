@@ -1242,7 +1242,7 @@ Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays throu
 - Tested on Windows, macOS, Ubuntu and iOS
 - `Settings > System > USB > USB Sound Card` - off by default; turning it on can need a restart
 - The click wheel sets the iPod's volume while the computer plays through it
-- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, HiFi Walker H2
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
 ### USB Host
 
@@ -1259,7 +1259,7 @@ headphone amp or DAC, which does the conversion instead of the iPod.
 - A DAC also works through a USB hub; the iPod uses the first device it finds on the hub
 - Where the DAC has its own volume control, the iPod's volume sets it, so the music reaches
   the DAC bit for bit at any volume
-- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, HiFi Walker H2
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
 ### Docks and Receivers
 
@@ -1280,7 +1280,7 @@ and play your library from its own screen and remote
   the accessory offers them, sorted the way the Music menu sorts them
 - `Settings > System > Accessories > Accessory Browsing` sets how many songs a list can hold -
   10,000 by default.
-- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, and the
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, and the
   HiFi Walker H2 on a receiver's USB socket
 
 Your iPod can mirror its screen on a TV - through a dock with a video output
@@ -1309,7 +1309,7 @@ speaks iAP2, the protocol an iPhone uses, and the car plays it as a USB media so
   `Prefer Image File` send the original image - sharper, but slower to appear and more work for an iPod Video.
   Only JPEGs under 512 KB are sent as they are. A dock or older car gets the art cache's cover
   whichever is chosen; `Off` sends no cover to anything
-- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo,
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini,
   HiFi Walker H2
 
 A car stereo that plays music from USB drives, but does not see the iPod, may read it with
