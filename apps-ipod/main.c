@@ -75,6 +75,8 @@
 #include "screens/browse/browser_db.h"
 #include "lang.h"
 #include "string.h"
+#include "string-extra.h"
+#include <stdlib.h>                     /* abs */
 #include "widgets/splash.h"
 #include "eeprom_settings.h"
 #include "draw/icon.h"
@@ -218,7 +220,9 @@ int main(void)
  * this after that point jumps into whatever was laid over it. Errors keep
  * using splash() -- they can happen at any time, and the fatal ones (no disk,
  * no partition) print diagnostics and never reach a normal screen anyway. */
-#define BOOT_BAR_W      160
+/* Half a 320-wide screen; three quarters of a smaller one, which a 160 bar
+ * would fill edge to edge or overhang */
+#define BOOT_BAR_W      MIN(160, LCD_WIDTH * 3 / 4)
 #define BOOT_BAR_H        7
 #define BOOT_BAR_X      ((LCD_WIDTH - BOOT_BAR_W) / 2)
 /* The bar alone is centred, with the caption hanging below it, rather than the
@@ -407,6 +411,40 @@ static void boot_viewport(struct viewport *vp)
     vp->fg_pattern = boot_palette()->fg;
 }
 
+/* Centred under the bar. One wider than the screen, as a translation on a
+ * small screen can be, breaks at the space nearest its middle. */
+static void boot_put_caption(struct screen *screen, int width) INIT_ATTR;
+static void boot_put_caption(struct screen *screen, int width)
+{
+    char line[64];
+    const char *rest = NULL;
+    int tw, th;
+
+    strlcpy(line, boot_caption, sizeof line);
+    screen->getstringsize(line, &tw, &th);
+    if (tw > width)
+    {
+        int len = strlen(line), best = -1;
+
+        for (int i = 0; i < len; i++)
+            if (line[i] == ' '
+                && (best < 0 || abs(2 * i - len) < abs(2 * best - len)))
+                best = i;
+        if (best >= 0)
+        {
+            line[best] = '\0';
+            rest = line + best + 1;
+            screen->getstringsize(line, &tw, &th);
+        }
+    }
+    screen->putsxy((width - tw) / 2, BOOT_CAPTION_Y, line);
+    if (rest)
+    {
+        screen->getstringsize(rest, &tw, &th);
+        screen->putsxy((width - tw) / 2, BOOT_CAPTION_Y + th, rest);
+    }
+}
+
 static void boot_paint(int step, int total) INIT_ATTR;
 static void boot_paint(int step, int total)
 {
@@ -423,11 +461,7 @@ static void boot_paint(int step, int total)
     last_vp = screen->set_viewport(&vp);
 
     if (boot_caption)
-    {
-        int tw, th;
-        screen->getstringsize(boot_caption, &tw, &th);
-        screen->putsxy((vp.width - tw) / 2, BOOT_CAPTION_Y, boot_caption);
-    }
+        boot_put_caption(screen, vp.width);
 
     vp.fg_pattern = pal->accent;
     progress_bar_draw(screen, BOOT_BAR_X, BOOT_BAR_Y, BOOT_BAR_W, BOOT_BAR_H,
