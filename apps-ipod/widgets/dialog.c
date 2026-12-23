@@ -460,9 +460,14 @@ void dialog_frame_box(struct screen *screen, struct viewport *box,
         /* What is about to be copied from under the box is sent to the
          * panel with the shadow, so the panel must show it already: a skin
          * render not yet flushed would otherwise appear only in the band
-         * round the box. */
-        if (on_lcd && !unsent && !dialog_halo_current(halo))
+         * round the box. An open dialog sends it once: the status bar
+         * renders under the box at every poll, and a greyscale panel keeps
+         * no copy, so sending it each time flashes the screen beneath. */
+        if (on_lcd && !unsent && !dialog_halo_current(halo)
+            && !(halo_active && halo_active->sent))
             skin_flush_dirty();
+        if (on_lcd && halo_active)
+            halo_active->sent = true;
 
         if (unsent)
             draw_card_hard(screen, box, 0, bw, 0, bg, bc, sc);

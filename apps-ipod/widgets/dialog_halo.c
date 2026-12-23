@@ -199,6 +199,7 @@ void dialog_halo_close(struct dialog_halo *h, struct screen *s)
 void dialog_halo_forget(struct dialog_halo *h)
 {
     h->valid = false;
+    h->sent = false;
 }
 
 struct dialog_halo *dialog_halo_transient(void)
