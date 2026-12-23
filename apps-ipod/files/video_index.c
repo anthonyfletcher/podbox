@@ -12,7 +12,9 @@
  * (get_mp4_metadata()); a Matroska file's are not yet, so it is placed by
  * its folders and name alone (video_class.c). An .mp4 is a video only if
  * it holds a picture: one of audio alone is kept as VIDEO_KIND_NONE, so it
- * is not opened again.
+ * is not opened again. So is a video the player would refuse, judged by the
+ * player's own check (video_format_supported()), so the shelf lists only
+ * what plays.
  *
  * Parts, in order:
  *   - the record, and reading the file
@@ -33,6 +35,10 @@
 #include "database/path_key.h"
 #include "system/library_files.h"
 #include "video_index.h"
+#include "videos.h"
+#ifdef HAVE_VIDEO_PLAYER
+#include "viewers/video_viewer/video_format.h"
+#endif
 
 #define VIDEO_INDEX_FILE LIB_VIDEO_INDEX_FILE
 /* Videos remembered from the old index while the walk runs. Past it, a
@@ -183,6 +189,10 @@ struct video_work
                  + VIDEO_CLASS_SHOW + VIDEO_CLASS_ARTIST];
     struct mp3entry id3;
     struct video_class_out class;
+#ifdef HAVE_VIDEO_PLAYER
+    struct mp4v_demux_res demux;
+    uint32_t probe_sample, probe_chunk, probe_sync;
+#endif
 };
 
 static int work_handle;
@@ -270,6 +280,22 @@ static bool read_tags(const char *path)
     return id3->has_video;
 }
 
+#ifdef HAVE_VIDEO_PLAYER
+/* Whether the player would play it: the first pass of its own parse, which
+ * reads the video track's header and no tables */
+static bool plays(const char *path)
+{
+    struct mp4v_demux_res *d = &work->demux;
+    const char *why;
+
+    memset(d, 0, sizeof(*d));
+    return mp4v_demux_open(path, d, &work->probe_sample, 1,
+                           &work->probe_chunk, 1, NULL, 0,
+                           &work->probe_sync, 1, NULL, 0, NULL, 0) == 0
+           && video_format_supported(d, &why);
+}
+#endif
+
 /* The video at `path`, read afresh */
 static bool write_new(const char *path, uint64_t key, unsigned long size,
                       unsigned long mtime)
@@ -311,6 +337,10 @@ static bool write_new(const char *path, uint64_t key, unsigned long size,
         memset(c, 0, sizeof(*c));     /* audio alone: kept, not read again */
         c->kind = VIDEO_KIND_NONE;
     }
+#ifdef HAVE_VIDEO_PLAYER
+    if (c->kind != VIDEO_KIND_NONE && !plays(path))
+        c->kind = VIDEO_KIND_NONE;
+#endif
 
     r.key = key;
     r.size = size;

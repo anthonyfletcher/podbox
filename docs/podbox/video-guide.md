@@ -8,8 +8,9 @@ them; this guide is for getting a video the player will play.
 ## What plays
 
 An H.264 picture must be **Baseline**, at level 3.0 or below, with one reference frame, as
-Apple's own firmware required. Most downloads are Main or High profile, and the player says
-which rule a file breaks when it will not play it. Those need converting first.
+Apple's own firmware required. Most downloads are Main or High profile, and need converting
+first. **Videos** lists only the videos that play: one that does not is left out, and opening it
+from **Files** says which rule it breaks.
 
 An MPEG-4 picture (MPEG-4 Part 2, which ffmpeg calls `mpeg4`) must be **Simple Profile**, with
 no B-frames, as Apple's own firmware required. DivX and Xvid files are usually Advanced Simple

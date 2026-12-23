@@ -29,6 +29,7 @@
 #include <string.h>
 #include "config.h"
 #include "system.h"
+#include "kernel.h"
 #include "file.h"
 #include "mkv_demux.h"
 #include <limits.h>
@@ -138,8 +139,10 @@ union double_bits
 };
 
 /* Used only while opening, before the audio starts; static so that the
- * read cache does not take the plugin thread's stack. */
+ * read cache does not take the caller's stack. The player and the video
+ * index's walk both open files, so one opening waits for another. */
 static struct context ctx;
+static bool ctx_busy;
 
 static bool read_bytes(struct reader *r, void *dst, uint32_t n)
 {
@@ -1045,13 +1048,13 @@ static bool aac_supported(const struct track *a)
     return true;
 }
 
-int mkv_demux_open(const char *path, struct mp4v_demux_res *d,
-                   uint32_t *sizes, uint32_t sizes_cap,
-                   uint32_t *offsets, uint32_t offsets_cap,
-                   struct mp4v_stsc_entry *chunks, uint32_t chunks_cap,
-                   uint32_t *sync, uint32_t sync_cap,
-                   struct mp4v_stts_entry *times, uint32_t times_cap,
-                   uint8_t *prefix, uint32_t prefix_cap)
+static int open_locked(const char *path, struct mp4v_demux_res *d,
+                       uint32_t *sizes, uint32_t sizes_cap,
+                       uint32_t *offsets, uint32_t offsets_cap,
+                       struct mp4v_stsc_entry *chunks, uint32_t chunks_cap,
+                       uint32_t *sync, uint32_t sync_cap,
+                       struct mp4v_stts_entry *times, uint32_t times_cap,
+                       uint8_t *prefix, uint32_t prefix_cap)
 {
     struct context *c = &ctx;
     struct reader *r = &c->r;
@@ -1236,4 +1239,24 @@ done:
     }
     close(r->fd);
     return result;
+}
+
+int mkv_demux_open(const char *path, struct mp4v_demux_res *d,
+                   uint32_t *sizes, uint32_t sizes_cap,
+                   uint32_t *offsets, uint32_t offsets_cap,
+                   struct mp4v_stsc_entry *chunks, uint32_t chunks_cap,
+                   uint32_t *sync, uint32_t sync_cap,
+                   struct mp4v_stts_entry *times, uint32_t times_cap,
+                   uint8_t *prefix, uint32_t prefix_cap)
+{
+    int r;
+
+    while (ctx_busy)
+        yield();
+    ctx_busy = true;
+    r = open_locked(path, d, sizes, sizes_cap, offsets, offsets_cap,
+                    chunks, chunks_cap, sync, sync_cap, times, times_cap,
+                    prefix, prefix_cap);
+    ctx_busy = false;
+    return r;
 }

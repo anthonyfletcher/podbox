@@ -145,15 +145,16 @@ static const struct fileattr_icon_voice inbuilt_attr_icons_voices[] = {
 #endif
     /* Icon codes 1 and 2 of the theme's viewers iconset, which is where
      * viewers.config used to point these. Themes shipping no viewers iconset
-     * fall back to Icon_Questionmark, as they always have. A book and a
-     * lyric file are 3 and 4, which an iconset without them draws as 1. */
+     * fall back to Icon_Questionmark, as they always have. A book, a lyric
+     * file and a video are 3, 4 and 5, which an iconset without them draws
+     * as 1. */
     { FILE_ATTR_TXT,   Icon_Last_Themeable + 1, -1 },
     { FILE_ATTR_IMG,   Icon_Last_Themeable + 2, -1 },
     { FILE_ATTR_BOOK,  Icon_Last_Themeable + 3, -1 },
     { FILE_ATTR_LYRICS, Icon_Last_Themeable + 4, -1 },
     { FILE_ATTR_GAME,  Icon_Plugin,    -1 },
 #ifdef HAVE_VIDEO_SHELF
-    { FILE_ATTR_VIDEO, Icon_Plugin,    -1 },
+    { FILE_ATTR_VIDEO, Icon_Last_Themeable + 5, -1 },
 #endif
 };
 

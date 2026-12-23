@@ -107,7 +107,8 @@
 #define LIB_BOOK_INDEX_VERSION 4   /* 3: no first-page cover; 2: no series;
                                       1: no subjects */
 #define LIB_VIDEO_INDEX_MAGIC 0x58444956u   /* "VIDX" */
-#define LIB_VIDEO_INDEX_VERSION 2  /* 1: media kinds 6 and 9 swapped */
+#define LIB_VIDEO_INDEX_VERSION 3  /* 2: unplayable videos listed;
+                                      1: media kinds 6 and 9 swapped */
 #define LIB_VIDEO_MARKS_MAGIC 0x4b4d4956u   /* "VIMK" */
 #define LIB_VIDEO_MARKS_VERSION 1
 #define LIB_MARKS_MAGIC     0x4b52414du     /* "MARK" */
