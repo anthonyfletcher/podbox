@@ -35,12 +35,12 @@
 #include "piezo.h"
 #include "sleep32.h"
 
-/* The frame around sleep32-as-pp.S, on the Video (PP5022), the 4G and the
-   photo (PP5020): what must be so before it, the wakes armed, the PMU's
-   alarm set and put off again (its registers from sleep32.c), the timers
-   stopped and started again. From RockWheel (ssarkisy/RockWheel), commit
-   c76574400, which is the Video's; the 4G's and photo's differ in the pins
-   below. */
+/* The frame around sleep32-as-pp.S, on the Video (PP5022), the 4G, the
+   photo and the mini 1G (PP5020): what must be so before it, the wakes
+   armed, the PMU's alarm set and put off again (its registers from
+   sleep32.c), the timers stopped and started again. From RockWheel
+   (ssarkisy/RockWheel), commit c76574400, which is the Video's; the 4G's,
+   photo's and mini's differ in the pins below. */
 
 struct sleep32_io
 {
@@ -67,6 +67,14 @@ int sleep32_iram(struct sleep32_io *io);
                            sleeps. A wrong pin shows as quick wakes or as an
                            alarm that never wakes it (idle_sleep.c) */
 #define JACK_PIN   0x80 /* GPIOA, high with headphones in */
+#ifdef IPOD_MINI
+/* the mini's buttons, Hold and its wheel's two lines are GPIO inputs whose
+   interrupts its button driver keeps armed at the level a change gives
+   (button-mini1g.c), so they wake it as they are, and the press stays
+   pending for that driver once interrupts are on again */
+#define MINI_KEY_PINS   0x1f /* GPIOA: Select, Menu, Play, Right, Left */
+#define MINI_WHEEL_PINS 0x30 /* GPIOB */
+#endif
 #define WHEEL_PINS 0x60 /* GPIOB, the wheel's controller's two lines to its
                            receiver, in their function (not GPIO): high
                            between its packets, low with Hold on, the
@@ -84,7 +92,7 @@ int sleep32_iram(struct sleep32_io *io);
    I-L) is on for USB's detect (usb-fw-pp502x.c), and irq_handler() serves
    no GPIO0 or GPIO1 interrupt on this target, so theirs are off */
 #define HI_INT_OURS (GPIO_HI_INT_MASK(GPIOA) | GPIO_HI_INT_MASK(GPIOE))
-#else /* IPOD_4G, IPOD_COLOR */
+#else /* IPOD_4G, IPOD_COLOR, IPOD_MINI */
 #define DOCK_PORT  GPIOC
 #define DOCK_PIN   0x04 /* C2, FireWire's power: low with a charger
                            (power_input_status()) */
@@ -137,11 +145,15 @@ static int sleep32_why(bool hold)
 #endif
        )
         return SLEEP32_WHY_SOUND;
+#ifndef IPOD_MINI
     /* the sensor is off with Hold on, on with it off (button-clickwheel.c):
        else the tick hasn't taken a change yet, and the wheel's lines aren't
        what they are armed by */
     if (!(DEV_EN & DEV_OPTO) != hold)
         return SLEEP32_WHY_HOLD;
+#else
+    (void)hold;
+#endif
     if (pfn_timer != NULL)
         return SLEEP32_WHY_TIMER;
     /* a tone its caller waits out yielding, not on the timer, keeps its
@@ -289,7 +301,11 @@ int sleep32_sleep(struct sleep32 *s)
        low: a change between the reading and the wait wakes it at once. The
        wheel's lines only with its controller on (Hold off), at their low as
        a packet begins, as Apple's firmware arms its line B6 */
+#ifdef IPOD_MINI
+    const unsigned long gpioa_mask = JACK_PIN | PMU_PIN;
+#else
     const unsigned long gpioa_mask = HOLD_PIN | JACK_PIN | PMU_PIN;
+#endif
 #ifndef IPOD_VIDEO
     /* the PMU's line an input, as Apple's firmware leaves all of GPIOA */
     GPIO_SET_BITWISE(GPIOA_ENABLE, PMU_PIN);
@@ -328,6 +344,13 @@ int sleep32_sleep(struct sleep32 *s)
         OPTO_CTL |= 0x60000000;
     }
 
+#ifdef IPOD_MINI
+    /* read before its driver's interrupt takes them */
+    const unsigned long mini_keys =
+        (GPIOA_INT_STAT & GPIOA_INT_EN & MINI_KEY_PINS)
+        | (GPIOB_INT_STAT & GPIOB_INT_EN & MINI_WHEEL_PINS);
+    const unsigned long mini_hold = GPIOA_INT_STAT & GPIOA_INT_EN & HOLD_PIN;
+#endif
     const unsigned long gpioa_int = gpio_disarm(GPIOA, gpioa_mask, gpioa_was);
     const unsigned long wheel_int =
         wheel ? gpio_disarm(GPIOB, WHEEL_PINS, wheel_was) : 0;
@@ -340,9 +363,14 @@ int sleep32_sleep(struct sleep32 *s)
        pin may change after them (idle_sleep.c). The buttons held asked for
        before the next packet's interrupt; the lines' own interrupts are off
        again, and the query is in SDRAM, out of its self-refresh now */
+#ifdef IPOD_MINI
+    (void)wheel_int;
+    const bool by_wheel = rc == 0 && mini_keys && !button_hold();
+#else
     const bool by_wheel = rc == 0 && wheel_int && !button_hold();
     if (by_wheel)
         button_wheel_woke();
+#endif
 
     /* as tick_start() starts it */
     TIMER1_CFG = 0;
@@ -365,6 +393,10 @@ int sleep32_sleep(struct sleep32 *s)
             s->woke |= SLEEP32_BY_WHEEL;
         if (gpioa_int & HOLD_PIN)
             s->woke |= SLEEP32_BY_HOLD;
+#ifdef IPOD_MINI
+        if (mini_hold)
+            s->woke |= SLEEP32_BY_HOLD;
+#endif
         if (gpioa_int & JACK_PIN)
             s->woke |= SLEEP32_BY_JACK;
         if (usb)

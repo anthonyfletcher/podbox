@@ -74,7 +74,7 @@ SERVER=${PODBOX_BUILD_SERVER:-}
 # no username is written down here either.
 REMOTE_ROOT=${PODBOX_BUILD_ROOT:-podbox-release}
 
-TARGETS="ipod6g ipodvideo ipod4g ipodcolor erosqnative"
+TARGETS="ipod6g ipodvideo ipod4g ipodcolor ipodmini1g erosqnative"
 
 # The four releases, reused forever. Their tags are moved to each commit built.
 RELEASE=latest
@@ -92,6 +92,7 @@ player_name() {
         ipodvideo) echo "iPod Video 5G/5.5G" ;;
         ipod4g)    echo "iPod 4G (greyscale)" ;;
         ipodcolor) echo "iPod photo / iPod with colour display" ;;
+        ipodmini1g) echo "iPod mini (1st generation)" ;;
         erosqnative) echo "HiFi Walker H2" ;;
     esac
 }
@@ -104,6 +105,7 @@ asset_name() {
         ipodvideo) echo "rockbox-ipodvideo-5g.zip" ;;
         ipod4g)    echo "rockbox-ipod4g.zip" ;;
         ipodcolor) echo "rockbox-ipodcolor.zip" ;;
+        ipodmini1g) echo "rockbox-ipodmini1g.zip" ;;
         erosqnative) echo "rockbox-h2.zip" ;;
     esac
 }
@@ -116,6 +118,7 @@ notools_asset_name() {
         ipodvideo) echo "rockbox-ipodvideo-5g-no-tools.zip" ;;
         ipod4g)    echo "rockbox-ipod4g-no-tools.zip" ;;
         ipodcolor) echo "rockbox-ipodcolor-no-tools.zip" ;;
+        ipodmini1g) echo "rockbox-ipodmini1g-no-tools.zip" ;;
         erosqnative) echo "rockbox-h2-no-tools.zip" ;;
     esac
 }
@@ -130,6 +133,7 @@ map_name() {
         ipodvideo) echo "symbols-ipodvideo-5g.map" ;;
         ipod4g)    echo "symbols-ipod4g.map" ;;
         ipodcolor) echo "symbols-ipodcolor.map" ;;
+        ipodmini1g) echo "symbols-ipodmini1g.map" ;;
         erosqnative) echo "symbols-h2.map" ;;
     esac
 }
@@ -140,6 +144,7 @@ sim_asset_name() {
         ipodvideo) echo "simulator-ipodvideo-5g.zip" ;;
         ipod4g)    echo "simulator-ipod4g.zip" ;;
         ipodcolor) echo "simulator-ipodcolor.zip" ;;
+        ipodmini1g) echo "simulator-ipodmini1g.zip" ;;
         erosqnative) echo "simulator-h2.zip" ;;
     esac
 }
@@ -151,6 +156,7 @@ voices_asset_name() {
         ipodvideo) echo "voices-ipodvideo-5g.zip" ;;
         ipod4g)    echo "voices-ipod4g.zip" ;;
         ipodcolor) echo "voices-ipodcolor.zip" ;;
+        ipodmini1g) echo "voices-ipodmini1g.zip" ;;
         erosqnative) echo "voices-h2.zip" ;;
     esac
 }
@@ -164,10 +170,10 @@ firmware_file() {
 }
 
 # What bundle-font.sh and bundle-games.sh add: the Arcade's text font and
-# carts. The H2 has no Arcade, and its zip none of them.
+# carts. The H2 and the mini have no Arcade, and their zips none of them.
 games_want() {
     case "$1" in
-        erosqnative) ;;
+        erosqnative|ipodmini1g) ;;
         *)      echo .rockbox/games/font.bin .rockbox/games/spike.pbg \
                      .rockbox/games/musicquiz.pbg \
                      .rockbox/games/brickmania.pbg ;;
@@ -197,6 +203,12 @@ theme_want() {
                        .rockbox/themes/iclassic220.cfg \
                        .rockbox/wps/iclassic220.sbs \
                        .rockbox/wps/iclassic220/battery.bmp ;;
+        ipodmini1g) set -- .rockbox/themes/scrim138.cfg \
+                       .rockbox/wps/scrim138.sbs \
+                       .rockbox/wps/scrim138/volband.bmp \
+                       .rockbox/themes/iclassic138.cfg \
+                       .rockbox/wps/iclassic138.sbs \
+                       .rockbox/fonts/LICENSE-Galmuri.txt ;;
         *)      set -- .rockbox/themes/scrim.cfg .rockbox/wps/scrim.sbs \
                        .rockbox/wps/scrim/volband.bmp \
                        .rockbox/themes/iclassic_square.cfg \
@@ -211,6 +223,7 @@ sim_theme() {
     case "$1" in
         ipod4g) echo scrim160 ;;
         ipodcolor) echo scrim220 ;;
+        ipodmini1g) echo scrim138 ;;
         *)      echo scrim ;;
     esac
 }
@@ -492,8 +505,9 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     printf 'run `install-5g.cmd` for an iPod Video 5G/5.5G, or\n'
     printf '`install-6g.cmd` for an iPod Classic 6G/7G. It is installed once;\n'
     printf 'updating PodBox does not replace it.\n\n'
-    printf 'The iPod 4G and the iPod photo start PodBox with Rockbox'"'"'s own\n'
-    printf 'bootloader, which Rockbox Utility installs; this one is not for them.\n'
+    printf 'The iPod 4G, the iPod photo and the iPod mini start PodBox with\n'
+    printf 'Rockbox'"'"'s own bootloader, which Rockbox Utility installs; this one\n'
+    printf 'is not for them.\n'
     printf 'Nor is it for the HiFi Walker H2, AIGO Eros Q or Surfans F20, which\n'
     printf 'use Rockbox'"'"'s bootloader as their guide describes.\n'
 } > "$BOOT_NOTES"
@@ -614,9 +628,10 @@ say "Checking the zips"
 for target in $TARGETS; do
     zip=$REMOTE_DIR/build-hw-$target/rockbox.zip
     case "$target" in
-        ipod4g) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim220|iclassic220)\.cfg' ;;
-        ipodcolor) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim160|iclassic160)\.cfg' ;;
-        *)      wrong='\.rockbox/themes/(scrim160|iclassic160|scrim220|iclassic220)\.cfg' ;;
+        ipod4g) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim220|iclassic220|scrim138|iclassic138)\.cfg' ;;
+        ipodcolor) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim160|iclassic160|scrim138|iclassic138)\.cfg' ;;
+        ipodmini1g) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim160|iclassic160|scrim220|iclassic220)\.cfg' ;;
+        *)      wrong='\.rockbox/themes/(scrim160|iclassic160|scrim220|iclassic220|scrim138|iclassic138)\.cfg' ;;
     esac
     # The H2's Bluetooth file comes from the owner's flash, by this tool
     btfile=

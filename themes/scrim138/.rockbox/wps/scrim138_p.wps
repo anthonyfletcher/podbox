@@ -1,0 +1,76 @@
+#-----------------------------------------------#
+#scrim138_p
+#by Anthony Fletcher for PodBox
+#CC BY-SA 3.0
+#-----------------------------------------------#
+# Scrim P for the iPod 4G's 160x128 greyscale screen: the cover centred on
+# white, the title and artist under it, and the progress along the foot
+# with the times either side. Black on white in the panel's four greys, as
+# Scrim 160: a blurred cover behind it would only dither.
+#
+#--- Fonts ---#
+#
+%Fl(2,12x12-icons.fnt)
+%Fl(3,10-Galmuri7.fnt)
+#
+#--- Images ---#
+#
+%xl(vbg,volband.bmp,0,0)
+%xl(vwf,volfill.bmp,0,0)
+#
+#--- Background layer ---#
+#
+# The cover, and the progress track
+%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)%Cl(38,4,62,61,c,c,-,6,original)%Cd(original)
+%dr(24,97,90,3,aaaaaa,-,15)
+#
+# Paused: the cover faded towards the white, under the pause bars below
+%?mp<||%dr(38,4,62,61,ffffff,-,10,6)||>
+#
+#--- Foreground layer ---#
+#
+%V(0,0,-,-,-)
+#
+# Disable the status bar
+%wd
+#
+# The volume overlay while the volume changes; the pause bars while paused
+%?mv(3)<%Vd(Volume)|>%?mp<||%Vd(Paused)||>
+#
+# Shuffle and repeat, top right
+%V(102,3,34,12,2)%Vf(000000)
+%ar%?ps<H>%?mm<|J|J|J|J>
+#
+# Under the cover
+#
+# - Title
+%V(3,67,132,13,-)%Vf(000000)
+%s%ac%it
+#
+# - Artist, or the album where there is none
+%V(3,80,132,11,3)%Vf(555555)
+%s%ac%?ia<%ia|%id>
+#
+# Progress
+%V(24,97,90,3,-)%Vf(000000)%pb(0,0,-,-,noborder)
+#
+# - Elapsed time
+%V(2,93,24,11,3)%Vf(000000)
+%al%pc
+# - Remaining time
+%V(112,93,24,11,3)%Vf(000000)
+%ar%pr
+#
+# Pause bars, centred on the cover
+%Vl(Paused,60,24,18,21,-)
+%dr(-1,0,8,21,000000)%dr(11,0,8,21,000000)
+#
+# Volume overlay, along the top
+%Vl(Volume,0,0,138,14,-)
+%dr(0,0,138,12,ffffff)%dr(0,12,138,1,aaaaaa)
+%Vl(Volume,3,0,12,12,2)%Vf(000000)
+%?pv<M|N|N>
+%Vl(Volume,123,0,12,12,2)%Vf(000000)
+O
+%Vl(Volume,17,5,104,3,-)%Vf(000000)
+%pv(0,0,104,3,image,vwf,backdrop,vbg)

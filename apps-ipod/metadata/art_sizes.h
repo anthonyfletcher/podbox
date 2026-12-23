@@ -54,9 +54,11 @@ struct art_size
 };
 
 /* The carousel's slide width, DISPLAY_WIDTH in carousel.c, which refuses a
- * wider thumbnail: 128 at 320x240, 104 at 220x176 and 80 at 160x128, where
- * the formula's 88 and 64 leave the cover small on the screen. */
-#define ART_CACHE_COVERFLOW_DIM (LCD_HEIGHT < 160 ? 80 : \
+ * wider thumbnail: 128 at 320x240, 104 at 220x176, 80 at 160x128, where the
+ * formula's 88 and 64 leave the cover small on the screen, and 64 at
+ * 138x110, where 80 is taller than the carousel's band. */
+#define ART_CACHE_COVERFLOW_DIM (LCD_HEIGHT < 128 ? 64 : \
+    LCD_HEIGHT < 160 ? 80 : \
     LCD_HEIGHT < 240 ? 104 : \
     (LCD_HEIGHT / 2 > LCD_WIDTH * 2 / 5 ? LCD_HEIGHT / 2 : LCD_WIDTH * 2 / 5))
 

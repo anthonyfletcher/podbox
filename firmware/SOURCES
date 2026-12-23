@@ -619,6 +619,9 @@ drivers/audio/wm8758-standby.c
    || defined(HAVE_WM8721) \
    || defined(HAVE_WM8731)
 drivers/audio/wm8731.c
+#if defined(HAVE_WM8731) && defined(HAVE_DAC_STANDBY)
+drivers/audio/wm8731-standby.c
+#endif
 #elif defined(HAVE_AS3514)
 drivers/audio/as3514.c
 #elif defined(HAVE_TLV320)

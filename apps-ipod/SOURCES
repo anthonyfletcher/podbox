@@ -245,8 +245,9 @@ screens/covers/carousel_stock.c
 #endif
 #endif
 
-/* HAVE_ARCADE in input/pad.h: the pad the carts are played on */
-#if CONFIG_KEYPAD == IPOD_4G_PAD
+/* HAVE_ARCADE in input/pad.h: the pad the carts are played on, and a
+   screen that holds them */
+#if CONFIG_KEYPAD == IPOD_4G_PAD && LCD_WIDTH >= 160 && LCD_HEIGHT >= 120
 games/arcade/music_bar.c
 games/arcade/music_clock.c
 games/arcade/music_mood.c

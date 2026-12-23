@@ -25,11 +25,13 @@ if [ ! -f "$ZIP" ]; then
     exit 1
 fi
 
-# The HiFi Walker H2 has no Arcade: its buttons are not on the wheel
-if [ "$(sed -n 's/^export MODELNAME=//p' "$BUILDDIR/Makefile")" = erosqnative ]; then
-    echo "bundle-games.sh: no Arcade on this player, nothing to add"
-    exit 0
-fi
+# The HiFi Walker H2 has no Arcade: its buttons are not on the wheel. The
+# iPod mini has none either: its screen is smaller than a cart's.
+case "$(sed -n 's/^export MODELNAME=//p' "$BUILDDIR/Makefile")" in
+    erosqnative|ipodmini1g)
+        echo "bundle-games.sh: no Arcade on this player, nothing to add"
+        exit 0 ;;
+esac
 
 if [ -z "$NODE" ]; then
     if command -v node >/dev/null 2>&1; then

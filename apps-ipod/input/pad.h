@@ -34,8 +34,9 @@
 #endif
 
 /* The Arcade's carts are played on the five buttons around the click
- * wheel. A pad without them has no Arcade; SOURCES tests the same pad. */
-#if CONFIG_KEYPAD == IPOD_4G_PAD
+ * wheel, on a screen that holds their 160x120. A player without both has no
+ * Arcade; SOURCES tests the same. */
+#if CONFIG_KEYPAD == IPOD_4G_PAD && LCD_WIDTH >= 160 && LCD_HEIGHT >= 120
 #define HAVE_ARCADE
 #endif
 

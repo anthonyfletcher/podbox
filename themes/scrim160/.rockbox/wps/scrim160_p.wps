@@ -21,11 +21,11 @@
 #--- Background layer ---#
 #
 # The cover, and the progress track
-%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)%Cl(44,4,72,72,c,c,-,-,original)%Cd(original)
+%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)%Cl(44,4,72,72,c,c,-,7,original)%Cd(original)
 %dr(28,115,104,3,aaaaaa,-,15)
 #
 # Paused: the cover faded towards the white, under the pause bars below
-%?mp<||%dr(44,4,72,72,ffffff,-,10)||>
+%?mp<||%dr(44,4,72,72,ffffff,-,10,7)||>
 #
 #--- Foreground layer ---#
 #

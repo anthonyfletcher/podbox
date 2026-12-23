@@ -33,7 +33,7 @@ fi
 # The iPod 4G's 160x128 greyscale screen takes Scrim 160 and iClassic 160
 # instead, with a first-boot config of its own: Scrim's would start it on
 # Scrim's skins and 18px fonts. The iPod photo's 220x176 screen takes Scrim
-# 220 the same way.
+# 220 the same way, and the iPod mini's 138x110 Scrim 138 and iClassic 138.
 MODEL="$(sed -n 's/^export MODELNAME=//p' "$BUILDDIR/Makefile" 2>/dev/null)"
 if [ "$MODEL" = ipod4g ]; then
     THEMES="iclassic160 scrim160"
@@ -41,6 +41,9 @@ if [ "$MODEL" = ipod4g ]; then
 elif [ "$MODEL" = ipodcolor ]; then
     THEMES="iclassic220 scrim220"
     DEFAULT_CONFIG="default-config-ipodcolor.cfg"
+elif [ "$MODEL" = ipodmini1g ]; then
+    THEMES="iclassic138 scrim138"
+    DEFAULT_CONFIG="default-config-ipodmini1g.cfg"
 else
     THEMES="iclassic_square scrim"
     DEFAULT_CONFIG="default-config.cfg"
@@ -63,7 +66,7 @@ done
 # ship config.cfg itself: that file is the device's, and an install that
 # overwrites or deletes it resets the player.
 cp "$ROOT/themes/$DEFAULT_CONFIG" "$STAGE/.rockbox/default-config.cfg"
-# A `theme:` line only records the name, so the 4G's and the photo's take
+# A `theme:` line only records the name, so the 4G's, photo's and mini's take
 # their Scrim's settings from the theme itself rather than a copy that could
 # drift
 if [ "$MODEL" = ipod4g ]; then
@@ -71,6 +74,9 @@ if [ "$MODEL" = ipod4g ]; then
         >> "$STAGE/.rockbox/default-config.cfg"
 elif [ "$MODEL" = ipodcolor ]; then
     cat "$ROOT/themes/scrim220/.rockbox/themes/scrim220.cfg" \
+        >> "$STAGE/.rockbox/default-config.cfg"
+elif [ "$MODEL" = ipodmini1g ]; then
+    cat "$ROOT/themes/scrim138/.rockbox/themes/scrim138.cfg" \
         >> "$STAGE/.rockbox/default-config.cfg"
 fi
 

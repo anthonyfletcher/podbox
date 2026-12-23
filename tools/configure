@@ -4625,11 +4625,12 @@ fi
       ;;
 
   esac
-  # PodBox: the 4G's and the photo's applications draw in plain RGB565, and
-  # their bootloaders in the panel's own format (config/ipod4g.h,
-  # config/ipodcolor.h), so their bitmaps differ too.
+  # PodBox: the 4G's, the photo's and the mini 1G's applications draw in
+  # plain RGB565, and their bootloaders in the panel's own format
+  # (config/ipod4g.h, config/ipodcolor.h, config/ipodmini1g.h), so their
+  # bitmaps differ too.
   case "$modelname" in
-    ipod4g|ipodcolor)
+    ipod4g|ipodcolor|ipodmini1g)
       if [ "$bootloader" != "1" ]; then
         bmp2rb_native="$rootdir/tools/bmp2rb -f 4"
       fi
