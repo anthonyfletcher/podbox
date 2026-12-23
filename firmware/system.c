@@ -35,6 +35,12 @@ long cpu_frequency SHAREDBSS_ATTR = CPU_FREQ;
 static int boost_counter SHAREDBSS_ATTR = 0;
 /* Requests, not a flag: USB mode and the 5G's sleeping LCD each ask */
 static int cpu_idle SHAREDBSS_ATTR = 0;
+#ifdef CPUFREQ_MID
+static int mid_counter SHAREDBSS_ATTR = 0;
+#define UNBOOSTED_FREQ  (mid_counter > 0 ? CPUFREQ_MID : CPUFREQ_NORMAL)
+#else
+#define UNBOOSTED_FREQ  CPUFREQ_NORMAL
+#endif
 
 int get_cpu_boost_counter(void)
 {
@@ -137,7 +143,7 @@ void cpu_boost(bool on_off)
                 set_cpu_frequency(CPUFREQ_DEFAULT);
 #endif
             else
-                set_cpu_frequency(CPUFREQ_NORMAL);
+                set_cpu_frequency(UNBOOSTED_FREQ);
 
             /* Safety measure */
             if (boost_counter < 0)
@@ -171,9 +177,26 @@ void cpu_idle_mode(bool on_off)
             set_cpu_frequency(CPUFREQ_DEFAULT);
 #endif
         else
-            set_cpu_frequency(CPUFREQ_NORMAL);
+            set_cpu_frequency(UNBOOSTED_FREQ);
     }
 
     cpu_boost_unlock();
 }
+
+#ifdef CPUFREQ_MID
+void cpu_boost_mid(bool on_off)
+{
+    if (!cpu_boost_lock())
+        return;
+
+    if (on_off)
+        mid_counter++;
+    else if (mid_counter > 0)
+        mid_counter--;
+    if (boost_counter == 0 && !cpu_idle)
+        set_cpu_frequency(UNBOOSTED_FREQ);
+
+    cpu_boost_unlock();
+}
+#endif
 #endif /* HAVE_ADJUSTABLE_CPU_FREQ */

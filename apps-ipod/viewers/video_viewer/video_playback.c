@@ -565,6 +565,28 @@ static void video_volume_change(int delta)
         sound_set(SOUND_VOLUME, volume);
 }
 
+#ifdef HAVE_HW_VIDEO_DISPLAY
+static bool video_hw_shown(void);
+#endif
+
+/* The video's hold on the CPU clock, chosen once per video: the middle
+ * clock while the display controller shows the hardware decoder's
+ * pictures, which leaves the CPU little but the sound, else a boost */
+static bool video_boost_mid;
+
+static void video_cpu_boost(bool on)
+{
+    (void)on;                       /* where neither does anything */
+    if (video_boost_mid)
+    {
+        cpu_boost_mid(on);
+    }
+    else
+    {
+        cpu_boost(on);
+    }
+}
+
 static void video_set_paused(bool pause, bool *paused, long *start_tick,
                              long *pause_started, bool have_audio,
                              bool *cpu_boosted)
@@ -582,7 +604,7 @@ static void video_set_paused(bool pause, bool *paused, long *start_tick,
         }
         if (*cpu_boosted)
         {
-            cpu_boost(false);
+            video_cpu_boost(false);
             *cpu_boosted = false;
         }
     }
@@ -590,7 +612,7 @@ static void video_set_paused(bool pause, bool *paused, long *start_tick,
     {
         if (!*cpu_boosted)
         {
-            cpu_boost(true);
+            video_cpu_boost(true);
             *cpu_boosted = true;
         }
         *paused = false;
@@ -995,7 +1017,10 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         return -1;
     buffer_size -= video_log_begin(filepath, buffer, buffer_size);
 
-    cpu_boost(true);
+#ifdef HAVE_HW_VIDEO_DISPLAY
+    video_boost_mid = video_hw_shown();
+#endif
+    video_cpu_boost(true);
     cpu_boosted = true;
     /* Keep the screen on while the movie loads and plays */
     backlight_ignore_timeout();
@@ -1505,7 +1530,7 @@ cleanup:
     lcd_set_background(background);
     if (cpu_boosted)
     {
-        cpu_boost(false);           /* empty where it does nothing */
+        video_cpu_boost(false);     /* empty where it does nothing */
     }
     return result;
 }

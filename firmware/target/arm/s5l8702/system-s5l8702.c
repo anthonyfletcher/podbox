@@ -138,6 +138,9 @@ static const struct clocking_mode clk_modes[] =
 
 enum {
     CLK_BOOST = 0,
+#ifdef CPUFREQ_MID
+    CLK_MID = 1,
+#endif
 #ifdef CPUFREQ_ASLEEP
     CLK_ASLEEP = N_CLK_MODES - 1,
     CLK_UNBOOST = N_CLK_MODES - 2,
@@ -445,6 +448,21 @@ void set_cpu_frequency(long frequency)
         pmu_set_cpu_voltage(true); /* high */
         set_clocking_level(CLK_BOOST);
     }
+#ifdef CPUFREQ_MID
+    else if (frequency == CPUFREQ_MID)
+    {
+#ifdef HAVE_LCD_TE_SYNC
+        /* as below, coming down from boost */
+        if (cpu_frequency == CPUFREQ_MAX && lcd_te_wait_unboost()
+            && (get_cpu_boost_counter() > 0 || cpu_frequency == frequency))
+            return;
+#endif
+        /* boost's voltage: 108 MHz is qualified as a step between the
+         * two, not as a level at the low voltage */
+        pmu_set_cpu_voltage(true);
+        set_clocking_level(CLK_MID);
+    }
+#endif
     else
     {
 #ifdef HAVE_LCD_TE_SYNC
