@@ -60,7 +60,12 @@
 #include "video_sw.h"
 #endif
 #ifdef HAVE_HW_VIDEO_DISPLAY
-#include "lib/configfile.h"
+#include "hw_video_display.h"
+static const struct hw_video_display_api *const hw_video_display =
+    &target_hw_video_display_api;
+#ifdef HAVE_COMPOSITE_VIDEO_OUT
+#include "videoout.h"
+#endif
 #endif
 #include "mkv_demux.h"
 #include "video_format.h"
@@ -115,7 +120,6 @@ enum video_input_action
     VIDEO_INPUT_NONE = 0,
     VIDEO_INPUT_EXIT,
     VIDEO_INPUT_USB,
-    VIDEO_INPUT_MENU,
     VIDEO_INPUT_SEEK_BACK,
     VIDEO_INPUT_SEEK_FORWARD,
 };
@@ -154,13 +158,6 @@ struct video_read_cache
 #ifdef HAVE_VIDEO_DECODER
 /* The display shape of pictures with non-square samples, or 0 */
 static int video_aspect_w, video_aspect_h;
-#endif
-#ifdef HAVE_HW_VIDEO_DISPLAY
-static int video_flip; /* hardware picture turned by 180 degrees */
-static struct configdata video_config[] = {
-    { TYPE_INT, 0, 1, { .int_p = &video_flip }, "flip hardware video", NULL },
-};
-#define VIDEO_CONFIG "h264-player.cfg"
 #endif
 
 static const uint8_t *video_read_packet(struct video_read_cache *cache,
@@ -625,7 +622,7 @@ struct video_osd_shown
 };
 
 #ifdef HAVE_VIDEO_DECODER
-/* The 6G's panel's, forgotten when the menu draws over it */
+/* The panel's, where the CPU draws the picture */
 static struct video_osd_shown osd_panel;
 #endif
 
@@ -718,14 +715,9 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
         *overlay_until = current_tick + VIDEO_OSD_SHOW_TICKS;
         *redraw = true;
     }
-    /* Menu leaves the video, at its resume point; a hardware display's
-     * player has a menu, for its one setting */
+    /* Menu leaves the video, at its resume point */
     if (action == ACTION_WPS_MENU)
-#ifdef HAVE_HW_VIDEO_DISPLAY
-        return VIDEO_INPUT_MENU;
-#else
         return VIDEO_INPUT_EXIT;
-#endif
     if (action == ACTION_WPS_STOP)
         return VIDEO_INPUT_EXIT;
     if (action == ACTION_WPS_VOLUP)
@@ -761,84 +753,6 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
     return VIDEO_INPUT_NONE;
 }
 
-#ifdef HAVE_HW_VIDEO_DISPLAY
-enum video_menu_item
-{
-    VIDEO_MENU_RESUME = 0,
-    VIDEO_MENU_QUIT,
-#ifdef HAVE_HW_VIDEO_DISPLAY
-    VIDEO_MENU_FLIP,
-#endif
-};
-
-#ifdef HAVE_HW_VIDEO_DISPLAY
-/* Pass the saved orientation to a display that can turn its picture. */
-static void video_apply_flip(void)
-{
-    if (hw_video_display->set_flip)
-        hw_video_display->set_flip(video_flip);
-}
-#endif
-
-static enum video_input_action video_show_menu(
-    bool *paused, long *start_tick, long *pause_started, bool have_audio,
-    bool *cpu_boosted, long *overlay_until, bool *redraw)
-{
-    bool resume_after = !*paused;
-    int selection;
-
-    MENUITEM_STRINGLIST(menu, "H.264 Player", NULL,
-                        ID2P(LANG_RESUME_PLAYBACK),
-                        ID2P(LANG_MENU_QUIT)
-#ifdef HAVE_HW_VIDEO_DISPLAY
-                        , ID2P(LANG_H264_HARDWARE_VIDEO_SIDE)
-#endif
-                        );
-
-    video_set_paused(true, paused, start_tick, pause_started, have_audio,
-                     cpu_boosted);
-    video_viewer_clear_buttons();
-    if (video_viewer_usb_pending())
-        return VIDEO_INPUT_USB;
-    osd_panel.shown = false;
-    selection = do_menu(&menu, NULL, NULL, false);
-    video_viewer_clear_buttons();
-    if (selection == MENU_ATTACHED_USB)
-    {
-        video_viewer_usb_done();
-        return VIDEO_INPUT_USB;
-    }
-    if (video_viewer_usb_pending())
-        return VIDEO_INPUT_USB;
-    if (selection == VIDEO_MENU_QUIT)
-        return VIDEO_INPUT_EXIT;
-#ifdef HAVE_HW_VIDEO_DISPLAY
-    if (selection == VIDEO_MENU_FLIP)
-    {
-        static const struct opt_items flip_options[] = {
-            { STR(LANG_LEFT) },
-            { STR(LANG_RIGHT) }
-        };
-        bool usb = set_option(str(LANG_H264_HARDWARE_VIDEO_SIDE),
-                                  &video_flip, RB_INT, flip_options, 2,
-                                  NULL);
-        configfile_save(VIDEO_CONFIG, video_config, ARRAYLEN(video_config), 1);
-        video_apply_flip();
-        if (usb)
-        {
-            video_viewer_usb_done();
-            return VIDEO_INPUT_USB;
-        }
-    }
-#endif
-    if (resume_after)
-        video_set_paused(false, paused, start_tick, pause_started,
-                         have_audio, cpu_boosted);
-    *overlay_until = current_tick + VIDEO_OSD_SHOW_TICKS;
-    *redraw = true;
-    return VIDEO_INPUT_NONE;
-}
-#endif /* HAVE_HW_VIDEO_DISPLAY */
 
 
 #if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
@@ -866,6 +780,17 @@ static int vcodec;
 #endif
 
 #ifdef HAVE_HW_VIDEO_DISPLAY
+/* Whether the picture goes through the display controller. TV out copies
+ * what the LCD driver draws, so while it shows a picture the CPU draws. */
+static bool video_hw_shown(void)
+{
+#ifdef HAVE_COMPOSITE_VIDEO_OUT
+    return !videoout_active();
+#else
+    return true;
+#endif
+}
+
 /* Fit the frame to the screen and start its transfer, once the previous
  * transfer has finished. The transfer runs on while the next picture is
  * decoded; a decoder keeps its last output picture until the next one. */
@@ -918,8 +843,12 @@ static void video_display_finish(void)
 static void video_osd_panel(uint32_t position_ms, uint32_t duration_ms)
 {
 #ifdef HAVE_HW_VIDEO_DISPLAY
-    video_hw_overlay(position_ms, duration_ms, true);
-#else
+    if (video_hw_shown())
+    {
+        video_hw_overlay(position_ms, duration_ms, true);
+        return;
+    }
+#endif
     int top = SCREEN_H - video_osd_rows();
 
     if (!video_osd_stale(&osd_panel, position_ms))
@@ -927,7 +856,6 @@ static void video_osd_panel(uint32_t position_ms, uint32_t duration_ms)
     lcd_bitmap(video_osd_strip(position_ms, duration_ms), 0, top, SCREEN_W,
                video_osd_rows());
     lcd_update_rect(0, top, SCREEN_W, video_osd_rows());
-#endif
 }
 
 static void video_draw_frame(const struct hw_video_frame *frame,
@@ -936,11 +864,18 @@ static void video_draw_frame(const struct hw_video_frame *frame,
 {
 #ifdef HAVE_HW_VIDEO_DISPLAY
     /* The bar goes over the hardware video as an overlay strip where the
-     * display has one. A frame the display refuses is not shown. */
-    (void)scaled;
-    video_hw_overlay(position_ms, duration_ms, overlay_visible);
-    video_display_hardware(frame);
-#else
+     * display has one, redrawn once the last transfer, which reads it, has
+     * ended. A frame the display refuses is not shown. */
+    if (video_hw_shown())
+    {
+        if (hw_video_display->finish() < 0)
+            return;
+        video_hw_overlay(position_ms, duration_ms, overlay_visible);
+        video_display_hardware(frame);
+        osd_panel.shown = false;
+        return;
+    }
+#endif
     /* The picture above the bar, then the bar if it changed: a second
      * transfer each picture would take most of a picture's time */
     int rows = overlay_visible ? SCREEN_H - video_osd_rows() : SCREEN_H;
@@ -977,7 +912,6 @@ static void video_draw_frame(const struct hw_video_frame *frame,
         osd_panel.shown = false;
     else
         video_osd_panel(position_ms, duration_ms);
-#endif
 }
 
 static void video_redraw_frame(struct hw_video_decoder *decoder,
@@ -1061,11 +995,6 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         return -1;
     buffer_size -= video_log_begin(filepath, buffer, buffer_size);
 
-#ifdef HAVE_HW_VIDEO_DISPLAY
-    video_flip = 0;
-    configfile_load(VIDEO_CONFIG, video_config, ARRAYLEN(video_config), 1);
-    video_apply_flip();
-#endif
     cpu_boost(true);
     cpu_boosted = true;
     /* Keep the screen on while the movie loads and plays */
@@ -1324,12 +1253,6 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
             action = video_input(&paused, &start_tick,
                                  &pause_started, have_audio, &cpu_boosted,
                                  &overlay_until, &redraw_requested);
-#ifdef HAVE_HW_VIDEO_DISPLAY
-            if (action == VIDEO_INPUT_MENU)
-                action = video_show_menu(
-                    &paused, &start_tick, &pause_started, have_audio,
-                    &cpu_boosted, &overlay_until, &redraw_requested);
-#endif
             /* After a decode ahead the decoder's picture is not shown yet */
             if (redraw_requested && have_frame && !sample_decoded)
             {

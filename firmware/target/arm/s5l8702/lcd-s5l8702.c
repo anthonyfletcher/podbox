@@ -679,6 +679,13 @@ static void displaylcd_wait_dma(void)
 }
 
 #ifdef HAVE_HW_VIDEO_DISPLAY
+/* The panel interface the display controller streams through */
+#ifdef IPOD_6G
+#define LCD_VIDEO_MPUIFACE  LCD_MPUIFACE_PAR18
+#else
+#define LCD_VIDEO_MPUIFACE  LCD_MPUIFACE_SERIAL
+#endif
+
 void lcd_video_delay(void)
 {
     /* One timer tick for controller writes to settle. The spin bound
@@ -706,7 +713,7 @@ int lcd_video_begin(uint32_t *saved_mode)
     mutex_lock(&lcd_mutex);
     lcd_video_complete();
     if (!lcd_ispowered || lcd_video_fault ||
-        lcd_info->mpuiface != LCD_MPUIFACE_SERIAL)
+        lcd_info->mpuiface != LCD_VIDEO_MPUIFACE)
         goto fail;
     uint32_t start = USEC_TIMER;
     long until = current_tick + HZ / 4 + 1;
@@ -726,6 +733,36 @@ fail:
     return -1;
 }
 
+#ifdef S5L_LCD_WITH_CMDSET16
+/* lcd_video_window() for a panel of the 16-bit command set, as
+ * displaylcd_setup() sets its window */
+static int lcd_video_window16(int x, int y, int xe, int ye)
+{
+    const uint16_t regs[][2] = {
+        { R_HORIZ_ADDR_START_POS, x }, { R_HORIZ_ADDR_END_POS, xe },
+        { R_VERT_ADDR_START_POS, y }, { R_VERT_ADDR_END_POS, ye },
+        { R_HORIZ_GRAM_ADDR_SET, x }, { R_VERT_GRAM_ADDR_SET, y },
+    };
+    for (unsigned i = 0; i < sizeof(regs) / sizeof(regs[0]); i++)
+    {
+        if (!lcd_video_wait(0x10, 0))
+            return -1;
+        LCD_WCMD = regs[i][0];
+        if (!lcd_video_wait(0x10, 0))
+            return -1;
+        LCD_WDATA = regs[i][1];
+    }
+    if (!lcd_video_wait(0x10, 0))
+        return -1;
+    LCD_WCMD = R_WRITE_DATA_TO_GRAM;
+    if (!lcd_video_wait(2, 2))
+        return -1;
+    lcd_video_delay();
+    LCD_CON = lcd_frame_mode;
+    return 0;
+}
+#endif
+
 int lcd_video_window(int x, int y, int width, int height)
 {
     /* Same panel command sequence as displaylcd_setup, with bounded waits.
@@ -735,6 +772,10 @@ int lcd_video_window(int x, int y, int width, int height)
     lcd_video_delay();
     LCD_CON = lcd_cmd_mode;
     int xe = x + width - 1, ye = y + height - 1;
+#ifdef S5L_LCD_WITH_CMDSET16
+    if (lcd_info->cmdset == LCD_CMDSET_16BIT)
+        return lcd_video_window16(x, y, xe, ye);
+#endif
     const uint16_t sequence[] = {
         0x100 | R_COLUMN_ADDR_SET, x >> 8, x & 255, xe >> 8, xe & 255,
         0x100 | R_ROW_ADDR_SET, y >> 8, y & 255, ye >> 8, ye & 255,

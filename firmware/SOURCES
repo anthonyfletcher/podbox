@@ -1821,6 +1821,9 @@ target/arm/s5l8702/ipod6g/vpu-h264-6g.c
 #if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
 target/arm/s5l8702/ipod6g/mpeg4-6g.c
 #endif
+#ifdef HAVE_HW_VIDEO_DISPLAY
+target/arm/s5l8702/ipod6g/clcd-6g.c
+#endif
 #endif
 #if (CONFIG_RTC == RTC_NANO2G)
 target/arm/s5l8702/ipod6g/rtc-6g.c

@@ -36,7 +36,6 @@ int video_frame_acquire(const struct hw_video_decoder_api *api,
     return 0;
 }
 
-#ifndef HAVE_HW_VIDEO_DISPLAY
 /* Every other byte of a row: from words, four out a store, when both
  * ends are word aligned (a decoder's planes and the output's are) */
 static void video_row_half(uint8_t *dst, const uint8_t *src, int n)
@@ -183,4 +182,3 @@ int video_frame_scale(const struct hw_video_frame *f, uint8_t *out,
     }
     return 0;
 }
-#endif
