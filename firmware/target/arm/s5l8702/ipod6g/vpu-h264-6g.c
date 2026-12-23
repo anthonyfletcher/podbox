@@ -25,6 +25,7 @@
 #include "s5l87xx.h"
 #include "vpu-h264-6g.h"
 #include "vpu-6g.h"
+#include "mpeg4-6g.h"
 
 #include <string.h>
 
@@ -1086,5 +1087,9 @@ static const struct hw_video_decoder_api vpu_h264_api = {
 
 const struct hw_video_decoder_api *target_get_hw_decoder(int codec)
 {
+#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+    if (codec == VIDEO_MPEG4)
+        return &vpu_mpeg4_api;
+#endif
     return codec == VIDEO_H264 ? &vpu_h264_api : NULL;
 }
