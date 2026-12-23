@@ -1,0 +1,143 @@
+#-----------------------------------------------#
+#scrim138
+#by Anthony Fletcher for PodBox
+#CC BY-SA 3.0
+#-----------------------------------------------#
+#
+# The radio's tuner, as Scrim's is on the 4G, in its four greys. No cover, so a station
+# starts without waiting for one.
+#
+#--- Fonts ---#
+#
+%Fl(2,12-Galmuri9.fnt)
+%Fl(3,10-Galmuri7.fnt)
+%Fl(4,12x12-icons.fnt)
+#
+#--- Images ---#
+#
+# The needle: one bit, so it takes its viewport's colour
+%xl(needle,dial_needle.bmp,0,0)
+#
+#--- Background layer ---#
+#
+%V(0,0,-,-,-)%VB%Vb(ffffff)%Vf(000000)
+%?tt<%?mp<%dr(120,7,2,2,!aaaaaa)%dr(123,6,2,3,!aaaaaa)%dr(126,5,2,4,!aaaaaa)%dr(129,4,2,5,!aaaaaa)%dr(132,3,2,6,!aaaaaa)|%dr(120,7,2,2,!aaaaaa)%dr(123,6,2,3,!aaaaaa)%dr(126,5,2,4,!aaaaaa)%dr(129,4,2,5,!aaaaaa)%dr(132,3,2,6,!aaaaaa)|%dr(123,3,3,6,!000000)%dr(128,3,3,6,!000000)|%dr(120,7,2,2,!aaaaaa)%dr(123,6,2,3,!aaaaaa)%dr(126,5,2,4,!aaaaaa)%dr(129,4,2,5,!aaaaaa)%dr(132,3,2,6,!aaaaaa)|%dr(120,7,2,2,!aaaaaa)%dr(123,6,2,3,!aaaaaa)%dr(126,5,2,4,!aaaaaa)%dr(129,4,2,5,!aaaaaa)%dr(132,3,2,6,!aaaaaa)>|%dr(120,7,2,2,!aaaaaa)%dr(123,6,2,3,!aaaaaa)%dr(126,5,2,4,!aaaaaa)%dr(129,4,2,5,!aaaaaa)%dr(132,3,2,6,!aaaaaa)>
+# The progress bar's track, while a station plays or the volume shows
+%?tt<%dr(28,93,82,3,!aaaaaa)|%?mv(3)<%dr(28,93,82,3,!aaaaaa)|>>
+%dr(3,15,132,43,!000000,-,15,6)
+#
+# The ticks, a viewport each over the panel: drawn beside it they would be
+# tinted with it
+%V(16,32,1,15,-)%VB%Vb(!ffffff)
+%dr(0,0,1,15,!ffffff)
+%V(23,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(25,37,1,11,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,11,!aaaaaa)
+%V(31,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(36,32,1,15,-)%VB%Vb(!ffffff)
+%dr(0,0,1,15,!ffffff)
+%V(42,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(47,37,1,11,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,11,!aaaaaa)
+%V(53,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(59,32,1,15,-)%VB%Vb(!ffffff)
+%dr(0,0,1,15,!ffffff)
+%V(65,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(70,37,1,11,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,11,!aaaaaa)
+%V(76,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(81,32,1,15,-)%VB%Vb(!ffffff)
+%dr(0,0,1,15,!ffffff)
+%V(87,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(92,37,1,11,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,11,!aaaaaa)
+%V(98,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(103,32,1,15,-)%VB%Vb(!ffffff)
+%dr(0,0,1,15,!ffffff)
+%V(109,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(115,37,1,11,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,11,!aaaaaa)
+%V(118,43,1,5,-)%VB%Vb(!aaaaaa)
+%dr(0,0,1,5,!aaaaaa)
+%V(124,32,1,15,-)%VB%Vb(!ffffff)
+%dr(0,0,1,15,!ffffff)
+#
+#--- Foreground layer ---#
+#
+%V(0,0,-,-,-)
+#
+# Disable the status bar
+%wd
+#
+# What shows, from a viewport of one pixel, as a change clears its line:
+# what a station plays while one is tuned in; under it the volume while the
+# wheel turns it, else the track's progress; and the signal's bars lit by
+# how near a station the needle is
+%V(137,109,1,1,-)
+%?tt<%Vd(On)|>%?mv(3)<%Vd(Vol)|%?tt<%Vd(Bar)|>>%?tt<%?mp<%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>|%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>||%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>|%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>>|%?if(%tr,>,20)<%Vd(S1)|>%?if(%tr,>,29)<%Vd(S2)|>%?if(%tr,>,38)<%Vd(S3)|>%?if(%tr,>,47)<%Vd(S4)|>%?if(%tr,>,56)<%Vd(S5)|>>
+#
+# The signal's bars, a viewport each, over their faint ones
+%Vl(S1,120,7,2,2,-)%Vf(!000000)
+%dr(0,0,2,2,!000000)
+%Vl(S2,123,6,2,3,-)%Vf(!000000)
+%dr(0,0,2,3,!000000)
+%Vl(S3,126,5,2,4,-)%Vf(!000000)
+%dr(0,0,2,4,!000000)
+%Vl(S4,129,4,2,5,-)%Vf(!000000)
+%dr(0,0,2,5,!000000)
+%Vl(S5,132,3,2,6,-)%Vf(!000000)
+%dr(0,0,2,6,!000000)
+#
+# The station and the frequency, centred, or the frequency alone between
+# stations
+%V(17,0,104,12,2)%Vf(!000000)
+%s%ac%?tt<%ty  %tf|%tf>
+#
+# The band's numbers, over their ticks
+%V(4,17,24,11,3)%Vf(!ffffff)
+%ac88
+%V(26,17,21,11,3)%Vf(!ffffff)
+%ac92
+%V(48,17,21,11,3)%Vf(!ffffff)
+%ac96
+%V(71,17,20,11,3)%Vf(!ffffff)
+%ac100
+%V(93,17,21,11,3)%Vf(!ffffff)
+%ac104
+%V(112,17,24,11,3)%Vf(!ffffff)
+%ac108
+#
+# The needle and a mark at each station. One left, so the three-pixel
+# needle's middle sits on its frequency
+%V(10,28,118,25,-)%Vf(!ffffff)
+%pb(0,0,115,25,nobar,noborder,slider,needle)%tP(1,27,134,2)
+#
+# What the station plays, centred, the title over the artist, and its
+# progress as on Now Playing
+%Vl(On,3,63,132,13,2)%Vf(!000000)
+%s%ac%it
+%Vl(On,3,75,132,11,3)%Vf(!555555)
+%s%ac%ia
+%Vl(Bar,2,89,24,11,3)%Vf(!000000)
+%ar%pc
+%Vl(Bar,28,93,82,3,-)%Vf(!000000)
+%pb(0,0,-,-,noborder,track)
+%Vl(Bar,112,89,24,11,3)%Vf(!000000)
+%al%pr
+#
+# The volume, on the same track, as Now Playing shows it
+%Vl(Vol,17,89,12,12,4)%Vf(!000000)
+%?pv<M|N|N>
+%Vl(Vol,109,89,12,12,4)%Vf(!000000)
+O
+%Vl(Vol,28,93,82,3,-)%Vf(!000000)
+%pv(0,0,-,-,noborder)

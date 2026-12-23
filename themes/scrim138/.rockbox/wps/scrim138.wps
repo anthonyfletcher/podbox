@@ -1,0 +1,70 @@
+#-----------------------------------------------#
+#scrim138
+#by Anthony Fletcher for PodBox
+#CC BY-SA 3.0
+#-----------------------------------------------#
+# Scrim's Now Playing for the iPod 4G: a strip down the left, the cover
+# beside it, and the title and artist in a box across the strip and over
+# the cover, the width of the cover, with the progress along its lower
+# edge and the track number above its left end.
+#
+#--- Fonts ---#
+#
+%Fl(2,12x12-icons.fnt)
+%Fl(3,10-Galmuri7.fnt)
+#
+#--- Images ---#
+#
+%xl(vbg,volband.bmp,0,0)
+%xl(vwf,volfill.bmp,0,0)
+#
+#--- Background layer ---#
+#
+# The cover, centred down the screen with white above and below, the box
+# over it and the progress track along the box's lower edge. The box and
+# track are in the cover's viewport because opacity only composites over
+# what that viewport has drawn; the track's 14 is the most that still
+# lands above the cover.
+%V(0,0,-,-,-)%VB%Vf(000000)%Vb(ffffff)%Cl(34,4,104,103,c,c,-,-,original)%Cd(original)
+%dr(0,41,104,28,ffffff,-,10)
+%dr(0,69,104,3,aaaaaa,-,14)
+#
+#--- Foreground layer ---#
+#
+%V(0,0,-,-,-)
+#
+# Disable the status bar
+%wd
+#
+# The box, and the volume overlay while the volume changes
+%Vd(Panel)%?mv(3)<%Vd(Volume)|%Vd(Strip)>
+#
+# Track number, two digits at least, on the strip above the box
+%Vl(Panel,3,31,14,11,3)%Vf(000000)
+%?if(%pp,<,10)<0>%pp
+#
+# Title and artist
+%Vl(Panel,3,43,98,13,-)%Vf(000000)
+%s%it
+%Vl(Panel,3,55,98,11,3)%Vf(000000)
+%s%?ia<%ia|%id>
+#
+# Progress
+%Vl(Panel,0,69,104,3,-)%Vf(000000)%pb(0,0,-,-,noborder)
+#
+# The strip: transport, shuffle and repeat along the top, the spectrum at
+# the foot, under the box
+%Vl(Strip,2,4,31,12,2)%Vf(000000)
+%?mp<C|A|B|G|F>%?ps<H>%?mm<|J|J|J|J>
+%Vl(Strip,0,79,34,28,-)
+%Sb(8,-,-,0)
+#
+# Volume overlay, along the top
+%Vl(Volume,0,0,138,14,-)
+%dr(0,0,138,12,ffffff)%dr(0,12,138,1,aaaaaa)
+%Vl(Volume,3,0,12,12,2)%Vf(000000)
+%?pv<M|N|N>
+%Vl(Volume,123,0,12,12,2)%Vf(000000)
+O
+%Vl(Volume,17,5,104,3,-)%Vf(000000)
+%pv(0,0,104,3,image,vwf,backdrop,vbg)
