@@ -17,6 +17,9 @@
 #endif
 #include "system/app_util.h"
 #include "fixedpoint.h"
+#ifdef HAVE_TAGCACHE
+#include "audio/radio_static.h"
+#endif
 
 /** Beep generation, CPU optimized **/
 #include "asm/beep.c"
@@ -58,6 +61,11 @@ beep_get_more(const void **start, size_t *size)
 void beep_play(unsigned int frequency, unsigned int duration,
                unsigned int amplitude)
 {
+#ifdef HAVE_TAGCACHE
+    /* The radio's static holds the channel: the beep goes into it */
+    if (radio_static_beep(frequency, duration, amplitude))
+        return;
+#endif
     mixer_channel_stop(PCM_MIXER_CHAN_BEEP);
 
     if (frequency == 0 || duration == 0 || amplitude == 0)

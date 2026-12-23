@@ -479,10 +479,13 @@ bool iv_decode_row(int done, int rows)
 
 /* After a decode stopped: USB is let in, with the buffer gone first as in
  * scroll_bmp(), and the press of Menu that stopped it is let go of before
- * anything reads its release. PLUGIN_USB_CONNECTED, PLUGIN_ABORT, or for an
- * insertion iv_after_drop()'s answer. */
+ * anything reads its release. The keys queued meanwhile are dropped, but a
+ * system event among them goes to the handler. PLUGIN_USB_CONNECTED,
+ * PLUGIN_ABORT, or for an insertion iv_after_drop()'s answer. */
 static int iv_decode_stopped(void)
 {
+    long button;
+
     if (iv_decode_stop == PLUGIN_USB_CONNECTED)
     {
         iv_release_buffer();
@@ -496,7 +499,17 @@ static int iv_decode_stopped(void)
     }
     while (button_status() & PAD_BACK)
         sleep(HZ/50);
-    button_clear_queue();
+    while ((button = button_get(false)) != BUTTON_NONE)
+    {
+        if (button == SYS_USB_CONNECTED)
+        {
+            iv_release_buffer();
+            default_event_handler(button);
+            return PLUGIN_USB_CONNECTED;
+        }
+        if (button & SYS_EVENT)
+            default_event_handler(button);
+    }
     return PLUGIN_ABORT;
 }
 
@@ -759,8 +772,12 @@ static int scroll_bmp(struct image_info *info)
             menu = show_menu();
             iv_buf_idle = false;
 
-            if (iv_usb_dropped || menu == MENU_ATTACHED_USB)
+            if (menu == MENU_ATTACHED_USB)
                 return PLUGIN_USB_CONNECTED;
+            /* Gone for an insertion the menu did not see through: a
+             * charger keeps the viewer, as in the wait above */
+            if (iv_usb_dropped)
+                return iv_after_drop();
             if (menu == IV_MENU_ZOOM)
                 return ZOOM_CHOOSE;
 
@@ -971,8 +988,11 @@ static int load_and_show(char *filename, struct image_info *info,
     if (button & SYS_EVENT)
         default_event_handler(button);
 
-    if (button == IMGVIEW_MENU)
+    if (button == PAD_BACK)
+    {
+        iv_decode_stop = PLUGIN_ABORT;
         status = PLUGIN_ABORT;
+    }
     else
         status = imgdec->load_image(filename, info, buf, &remaining, offset, filesize);
 
@@ -989,7 +1009,13 @@ static int load_and_show(char *filename, struct image_info *info,
         file_pt[curfile] = NULL;
         return change_filename(direction);
     }
-    else if (status == PLUGIN_ABORT) {
+    /* A GIF or PPM decodes here, and stops as get_image()'s decodes do */
+    else if (status == PLUGIN_ABORT || status == PLUGIN_USB_CONNECTED
+             || status == IV_RELOAD)
+    {
+        status = iv_decode_stopped();
+        if (status != PLUGIN_ABORT)
+            return status;
         splash(HZ, "Cancelled");
         return PLUGIN_OK;
     }
@@ -1111,11 +1137,13 @@ static int load_and_show(char *filename, struct image_info *info,
                 iv_buf_idle = true;
                 target = choose_zoom(info, remaining);
                 iv_buf_idle = false;
-                if (iv_usb_dropped || target == ZOOM_USB)
+                if (target == ZOOM_USB)
                 {
                     status = PLUGIN_USB_CONNECTED;
                     break;
                 }
+                if (iv_usb_dropped)
+                    return iv_after_drop();     /* as from the menu */
                 if (target != ds)
                 {
                     /* From or to the whole picture the middle is the place to

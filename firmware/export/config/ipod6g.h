@@ -58,9 +58,14 @@
 /* define this to enable JPEG decoding */
 #define HAVE_JPEG
 
-/* S5L8702 VPU-B hardware H.264 decoder. */
+/* S5L8702 hardware decoders: H.264 on VPU-B, MPEG-4 Part 2 on the block
+ * at 0x39600000; the display compositor at 0x38900000 scales, converts and
+ * shows their pictures. The simulator decodes both on the CPU. */
 #ifndef SIMULATOR
-#define HAVE_HW_VIDEO_DECODER (VIDEO_H264)
+#define HAVE_HW_VIDEO_DECODER (VIDEO_H264 | VIDEO_MPEG4)
+#define HAVE_HW_VIDEO_DISPLAY
+#else
+#define HAVE_SW_VIDEO_DECODER (VIDEO_H264 | VIDEO_MPEG4)
 #endif
 
 /* define this if you can invert the colours on your LCD */

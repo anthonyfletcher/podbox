@@ -20,7 +20,8 @@
 
 /* The panel shows white while the chip starts or stops its program, so
  * the backlight's LED is off from just before until the first picture is
- * up, or two seconds on, and from just before the end */
+ * up, or two seconds on, and from just before the end. Asleep it stays
+ * off: the backlight thread has put it out and would not again. */
 static bool led_dark;
 static long led_dark_until;
 
@@ -32,7 +33,11 @@ static void video_bcm_dark(bool dark)
     led_dark_until = current_tick + 2 * HZ;
     if (dark)
         _backlight_led_off();
+#ifdef HAVE_IDLE_SLEEP
+    else if (!idle_sleep_asleep())
+#else
     else
+#endif
         _backlight_led_on();
 }
 
@@ -58,8 +63,9 @@ static int video_bcm_sample(void *ctx, uint32_t i, uint32_t *offset,
     if (i >= d->num_samples ||
         mp4v_get_sample_cached(d, &c->cursor, i, offset, size) < 0)
         return -1;
-    /* in order nearly always: a step, else a walk from the start */
-    if (i == c->at + 1)
+    /* in order nearly always: a step, else a walk from the start. at is
+     * UINT32_MAX before the first sample, whose time is no step. */
+    if (c->at != UINT32_MAX && i == c->at + 1)
         video_timing_advance(d, &c->timing);
     else if (i != c->at)
         video_timing_for_sample(d, i, &c->timing);
@@ -139,7 +145,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         buffer_size == 0)
         return -1;
 
-    video_log_begin(filepath);
+    buffer_size -= video_log_begin(filepath, buffer, buffer_size);
     cpu_boost(true);
     cpu_boosted = true;
     backlight_ignore_timeout();

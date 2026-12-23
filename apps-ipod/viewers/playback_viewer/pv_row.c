@@ -48,6 +48,7 @@
 #include "playlist/catalog.h"   /* the playlist folder, for Top 100 */
 #include "pv_row.h"
 #include "speech/talk.h"
+#include "speech/speech.h"      /* speech_enabled */
 
 #ifdef HAVE_ALBUMART
 #include "metadata/art_cache.h"
@@ -819,31 +820,6 @@ static void repaint(int year)
 
 /* --------------------------------------------------------------- the loop */
 
-/* Pick a year, or all time. Returns the choice, or 'cur' if nothing was
- * picked; PV_YEAR_ALL is the last row.
- *
- * A list rather than a cycle. Six years of history makes a hold-to-cycle six
- * presses deep with nothing on screen saying how far round it has got, and a
- * cycle has no good place for "All time" -- which is not a year and does not
- * belong in a sequence of them. All time has to be reachable at all, because
- * Spun opens on the clock's year and that is what the badges are scored
- * against.
- *
- * The theme comes back for the list and the screen is handed to our own
- * drawing again after, the way the deck's own menu does it. */
-/* MENU dismisses this list; it does not leave for the root menu.
- *
- * simplelist_show_list() reads MENU as "out to the root", which is right for
- * a browser and wrong for a menu opened by HOLDING Menu inside a screen: the
- * gesture that opened it is the one that should close it. Turning it into a
- * cancel is how a caller says so, and it is what every other viewer here
- * amounts to -- they call do_menu(), which also returns GO_TO_ROOT for a
- * MENU press, and act on MENU_ATTACHED_USB alone.
- *
- * The cancel path is reached because the widget only treats a callback's
- * ACTION_STD_CANCEL as "the callback asked us to exit" when the action it was
- * given was ACTION_STD_OK; anything else falls through to its own handling,
- * which for CANCEL leaves without the root-menu return. */
 /* Save Top 100 as Playlist: the year shown, named for it, in the playlist
  * folder */
 static void save_top(int year)
@@ -869,12 +845,37 @@ static void save_top(int year)
         splash(HZ * 2, ID2P(LANG_FAILED));
 }
 
+/* MENU dismisses this list; it does not leave for the root menu.
+ *
+ * simplelist_show_list() reads MENU as "out to the root", which is right for
+ * a browser and wrong for a menu opened by HOLDING Menu inside a screen: the
+ * gesture that opened it is the one that should close it. Turning it into a
+ * cancel is how a caller says so, and it is what every other viewer here
+ * amounts to -- they call do_menu(), which also returns GO_TO_ROOT for a
+ * MENU press, and act on MENU_ATTACHED_USB alone.
+ *
+ * The cancel path is reached because the widget only treats a callback's
+ * ACTION_STD_CANCEL as "the callback asked us to exit" when the action it was
+ * given was ACTION_STD_OK; anything else falls through to its own handling,
+ * which for CANCEL leaves without the root-menu return. */
 static int year_menu_action(int action, struct gui_synclist *lists)
 {
     (void)lists;
     return action == ACTION_STD_MENU ? ACTION_STD_CANCEL : action;
 }
 
+/* Pick a year, or all time. Returns the choice, or 'cur' if nothing was
+ * picked; PV_YEAR_ALL is the last row.
+ *
+ * A list rather than a cycle. Six years of history makes a hold-to-cycle six
+ * presses deep with nothing on screen saying how far round it has got, and a
+ * cycle has no good place for "All time" -- which is not a year and does not
+ * belong in a sequence of them. All time has to be reachable at all, because
+ * Spun opens on the clock's year and that is what the badges are scored
+ * against.
+ *
+ * The theme comes back for the list and the screen is handed to our own
+ * drawing again after, the way the deck's own menu does it. */
 static int year_menu(int cur, bool *to_root, bool *reload)
 {
     struct simplelist_info info;
@@ -967,7 +968,8 @@ static enum pv_build_result build_model(void *buf, size_t bufsz, bool art_on,
 }
 
 /* The card in focus, as one phrase per part: its section first when that
- * has just changed. */
+ * has just changed. Without the synthesiser, only the section and the title:
+ * the whole card spelled holds the screen until a press. */
 static void speak_card(int sec, int idx, bool with_section)
 {
     struct card_content c;
@@ -976,6 +978,18 @@ static void speak_card(int sec, int idx, bool with_section)
 
     if (!global_settings.talk_menu)
         return;
+    if (!speech_enabled())
+    {
+        int id = pv_tiles_section_id(sec);
+
+        if (with_section && id >= 0)
+            talk_id(id, false);
+        card_paint_clear(&c);
+        pv_tiles_content(idx, &c);
+        if (c.title)
+            talk_name(c.title, with_section && id >= 0);
+        return;
+    }
     text[0] = '\0';
     if (with_section)
         n += snprintf(text + n, sizeof(text) - n, "%s. ",
@@ -991,7 +1005,17 @@ static void speak_card(int sec, int idx, bool with_section)
     for (int i = 0; i < c.n_table && n < sizeof(text); i++)
         n += snprintf(text + n, sizeof(text) - n, "%s, %s. ",
                       c.table[i].label, c.table[i].value);
-    talk_name(text, false);
+    /* A cut part-way through a character drops all of it */
+    if (n >= sizeof(text))
+    {
+        n = sizeof(text) - 1;
+        while (n > 0 && (text[n - 1] & 0xc0) == 0x80)
+            n--;
+        if (n > 0 && (text[n - 1] & 0x80))
+            n--;
+        text[n] = '\0';
+    }
+    talk_text(text, false);
 }
 
 /* One visit. Sets *again when a setting has changed that divides the working

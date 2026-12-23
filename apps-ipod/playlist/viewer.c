@@ -1306,18 +1306,22 @@ static void update_gui(struct gui_synclist * playlist_lists, bool init)
  * offer to delete, and one that could not be written is read back from its
  * file. One whose file holds what a save drops -- tracks past Max Files in
  * Playlist, or '#' lines such as #EXTINF -- stays marked, for leaving to ask
- * about. Static:
+ * about. So does the file the current playlist came from: its resume reads
+ * that file through the control file's offsets. Static:
  * playlist_save() takes the name it writes to while the playlist's own copy
  * of it may change under it. */
 static void write_back(void)
 {
-    static char path[MAX_PATH];
+    static char path[MAX_PATH], current[MAX_PATH];
 
     if (!viewer.playlist || playlist_amount_ex(viewer.playlist) <= 0
         || viewer.playlist->load_cut_short
         || viewer.playlist->load_had_comments)
         return;
     strlcpy(path, viewer.playlist->filename, sizeof(path));
+    if (playlist_get_name(NULL, current, sizeof(current))
+        && !strcasecmp(current, path))
+        return;
     if (playlist_save(viewer.playlist, path) == 0)
         playlist_set_modified(viewer.playlist, false);
 }

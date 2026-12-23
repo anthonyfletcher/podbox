@@ -410,7 +410,7 @@ static bool read_tracks(struct context *c, const struct element *tracks)
             return false;
         if (entry.id == MKV_TRACKENTRY)
         {
-            struct track t;
+            static struct track t;      /* off the UI stack */
 
             memset(&t, 0, sizeof(t));
             t.enabled = t.preferred = true;

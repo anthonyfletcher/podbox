@@ -365,7 +365,11 @@ static void room_process(struct dsp_proc_entry *this,
     struct dsp_buffer *buf = *buf_p;
     int32_t *l = buf->p32[0], *r = buf->p32[1];
     int count = buf->remcount;
+    int fs = dsp_frac_shift(&buf->format);
 
+    run.shift = 13 + fs;
+    run.wet_shift = MAX(2 - fs, 1);
+    tail.shift = MAX(fs + 1 + TAIL_SEND, 0);
     while (count > 0)
     {
         steer();

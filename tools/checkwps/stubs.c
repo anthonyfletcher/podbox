@@ -502,6 +502,7 @@ void set_battery_capacity(int capacity) { (void)capacity; }
 void set_keypress_restarts_sleep_timer(bool enable) { (void)enable; }
 void set_poweroff_timeout(int timeout) { (void)timeout; }
 void idle_sleep_set_poweroff(int choice) { (void)choice; }
+void idle_sleep_set_poweroff_used(int percent) { (void)percent; }
 int  sound_max(int setting) { (void)setting; return 0; }
 void sound_set_channels(int value) { (void)value; }
 void tag_trim_init(void) { }

@@ -368,8 +368,17 @@ static bool card_select(int i)
 
     if (i != C_RUNTIME)
         return false;
-    if (gui_syncyesno_run(&message, NULL, NULL) == YESNO_YES)
+    switch (gui_syncyesno_run(&message, NULL, NULL))
+    {
+    case YESNO_YES:
         global_status.runtime = 0;
+        break;
+    case YESNO_USB:
+        screen.to_root = true;
+        break;
+    default:
+        break;
+    }
     return true;
 }
 

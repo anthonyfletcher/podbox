@@ -51,6 +51,7 @@
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
+#include "general.h"
 #include "file.h"
 #include "lang.h"
 #include "audio.h"
@@ -193,16 +194,44 @@ static unsigned long now_secs(void)
 /* The stations file is owed a save the background task will make */
 static bool held_dirty;
 
+/* The file's writes: taken after st_mutex or alone, never before it. Each
+ * save is numbered under st_mutex, and one older than the file is dropped,
+ * so a copy written late never replaces a newer band. */
+static struct mutex sv_mutex;
+static unsigned int save_serial, saved_serial;
+
+/* Written whole beside the file and renamed over it: until the rename the
+ * old file stands. False when the file is left older than this save. */
+static bool write_band(const void *data, unsigned int serial)
+{
+    static const char tmp[] = STATIONS_FILE ".new";
+    bool ok = true;
+    int fd;
+
+    mutex_lock(&sv_mutex);
+    if ((int)(serial - saved_serial) > 0)
+    {
+        fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+        ok = fd >= 0
+             && write(fd, data, sizeof(band)) == (ssize_t)sizeof(band);
+        if (fd >= 0 && close(fd) < 0)
+            ok = false;
+        ok = ok && rename(tmp, STATIONS_FILE) == 0;
+        if (ok)
+            saved_serial = serial;
+        else if (fd >= 0)
+            remove(tmp);
+    }
+    mutex_unlock(&sv_mutex);
+    return ok;
+}
+
+/* st_mutex held */
 static void save_held(void)
 {
-    int fd = open(STATIONS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-
-    if (fd < 0)
-        return;
     band.magic = STATIONS_MAGIC;
     band.version = STATIONS_VERSION;
-    write(fd, &band, sizeof(band));
-    close(fd);
+    held_dirty = !write_band(&band, ++save_serial);
 }
 
 /* The save owed, made from a copy taken under the lock and written outside
@@ -210,7 +239,7 @@ static void save_held(void)
 static void save_owed(void)
 {
     static unsigned char copy[sizeof(band)];
-    int fd;
+    unsigned int serial;
 
     mutex_lock(&st_mutex);
     if (!held_dirty)
@@ -222,12 +251,15 @@ static void save_owed(void)
     band.magic = STATIONS_MAGIC;
     band.version = STATIONS_VERSION;
     memcpy(copy, &band, sizeof(band));
+    serial = ++save_serial;
     mutex_unlock(&st_mutex);
-    fd = open(STATIONS_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
-    if (fd < 0)
-        return;
-    write(fd, copy, sizeof(copy));
-    close(fd);
+    /* Owed again, for the next save to make */
+    if (!write_band(copy, serial))
+    {
+        mutex_lock(&st_mutex);
+        held_dirty = true;
+        mutex_unlock(&st_mutex);
+    }
 }
 
 /* Whether a preset read from the file is safe to use: each count within its
@@ -671,6 +703,7 @@ static void init_once(void)
         return;
     mutex_init(&st_mutex);
     mutex_init(&pl_mutex);
+    mutex_init(&sv_mutex);
     add_event(PLAYBACK_EVENT_TRACK_CHANGE, track_changed);
     add_event(PLAYBACK_EVENT_TRACK_SKIP, track_skipped);
     station_silence_init();
@@ -1112,7 +1145,8 @@ static struct bg_task stations_task;
 /* The playlist's change count after the station's own last edit. Any other
  * edit -- Play Next, a row removed or moved in the viewer -- moves it and
  * puts the mirror out of step, which ends the station. While q_editing, the
- * station's own edit is under way, under st_mutex. */
+ * station's own edit is under way, under st_mutex, and counts each change it
+ * makes here: one made by another thread while it yields is not adopted. */
 static unsigned int q_changes;
 static bool q_editing;
 
@@ -1167,6 +1201,7 @@ static void remember(const struct mp3entry *id3)
         l->len[l->n] = tune_len[i];
     }
     l->began = (uint32_t)((long)now_secs() - ms / 1000);
+    held_dirty = true;
 }
 
 void stations_save(void)
@@ -1253,6 +1288,7 @@ static int append(const uint64_t *keys, const int32_t *len, int n,
             if (jingle_gap <= 0 && j < n_jingles && q_n < QUEUE_MAX - 1
                 && playlist_insert_context_add(&context, jingles[j++]) >= 0)
             {
+                q_changes++;
                 q_key[q_n] = JINGLE_KEY;
                 q_len[q_n++] = 0;
                 next_gap();
@@ -1260,6 +1296,7 @@ static int append(const uint64_t *keys, const int32_t *len, int n,
             if (!key_path(keys[i], &held_tcs, &open, held_path)
                 || playlist_insert_context_add(&context, held_path) < 0)
                 continue;
+            q_changes++;
             q_key[q_n] = keys[i];
             q_len[q_n++] = len[i];
             added++;
@@ -1377,6 +1414,7 @@ static bool tune_held(int n)
     timeout_cancel(&settle_tmo);
     active = n;
     active_tick = playlist_get_current()->created_tick;
+    q_changes = playlist_get_current()->changes;
     q_n = 0;
     rest_from = rest_to = 0;
     next_gap();
@@ -1394,7 +1432,6 @@ static bool tune_held(int n)
     /* Set before the start, whose track change asks what is to come */
     rest_from = first;
     rest_to = count;
-    q_changes = playlist_get_current()->changes;
     pcmbuf_quick_start();
     playlist_start(0, into, 0);
     /* What it has coming: what is added so far and the rest to come */
@@ -1500,7 +1537,7 @@ bool stations_tune(int n)
     /* Where the one playing was, for when it is tuned back to */
     if (owned() && active != n)
         remember(audio_current_track());
-    srand((unsigned)current_tick);
+    srand(prng_newseed());
     playlist_defer_sync(true);
     q_editing = true;
     ok = tune_held(n);
@@ -1553,11 +1590,11 @@ static void extend(void)
         {
             if (playlist_delete(NULL, 0) < 0)
                 break;
+            q_changes++;
             memmove(&q_key[0], &q_key[1], (q_n - 1) * sizeof(q_key[0]));
             memmove(&q_len[0], &q_len[1], (q_n - 1) * sizeof(q_len[0]));
             q_n--;
         }
-        q_changes = playlist_get_current()->changes;
         q_editing = false;
         held_dirty = true;
     }
@@ -1594,7 +1631,6 @@ static void add_rest(void)
         append(tune_keys + rest_from, tune_len + rest_from,
                rest_to - rest_from, n_jingles);
         rest_from = rest_to = 0;
-        q_changes = playlist_get_current()->changes;
         q_editing = false;
     }
     playlist_defer_sync(false);

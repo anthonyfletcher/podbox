@@ -25,7 +25,6 @@
 #include "power.h"
 #include "button.h"
 #include "lcd.h"
-#include "rtc.h"
 #include "timer.h"
 #include "pcm.h"
 #include "pcm-internal.h"
@@ -38,10 +37,10 @@
 
 /* The frame around sleep32-as-6g.S, as sleep32-ipod.c is the PP502x's:
    what must be so before it, the wakes armed, the PMU's alarm set and put
-   off again, the PMU's events read and served, the wheel's receiver set up
-   again, the RTC's seconds. The codec is already in PDN_CODEC, put there by
-   its standby (cs42l55-standby.c) while MCLK ran. From RockWheel
-   (ssarkisy/RockWheel), commit 9f7f74d13. */
+   off again (its registers from sleep32.c), the PMU's events read and
+   served, the wheel's receiver set up again. The codec is already in
+   PDN_CODEC, put there by its standby (cs42l55-standby.c) while MCLK ran.
+   From RockWheel (ssarkisy/RockWheel), commit 9f7f74d13. */
 
 struct sleep32_io
 {
@@ -96,12 +95,6 @@ static bool sleep32_failed;
 extern int rec_hw_ver;
 #define GPIO_HIGH(n) ((PDAT((n) >> 3) & (1 << ((n) & 7))) != 0)
 
-/* the PCF50635's alarm (rtc-6g.c): the weekday's register at this value
-   isn't compared, as Linux's pcf50633 driver has it; the year 2099 in its
-   register never comes, the alarm off */
-#define PMU_WEEKDAY_ANY  0x07
-#define PMU_YEAR_NEVER   0x99
-
 /* the wheel's receiver's clock, off with Hold on (button-clickwheel.c) */
 #define CWHEEL_GATED() \
     ((PWRCON(CLOCKGATE_CWHEEL >> 5) & (1 << (CLOCKGATE_CWHEEL & 31))) != 0)
@@ -142,39 +135,14 @@ static int sleep32_why(bool hold)
     return SLEEP32_WHY_NONE;
 }
 
-/* The RTC's seconds; false for a date the clock never counts to, as an
-   unset one's day 0, which the alarm's, from gmtime_r(), would never
-   match */
-static bool rtc_seconds(time_t *t)
-{
-    struct tm tm, back;
-    if (rtc_read_datetime(&tm) != 0)
-        return false;
-    *t = mktime(&tm);
-    gmtime_r(t, &back);
-    return back.tm_sec == tm.tm_sec && back.tm_min == tm.tm_min
-           && back.tm_hour == tm.tm_hour && back.tm_mday == tm.tm_mday
-           && back.tm_mon == tm.tm_mon && back.tm_year == tm.tm_year;
-}
-
-/* The PMU's alarm at t: second, minute, hour, day, month and year, the
-   weekday not compared, the year written last (a transfer writes in order),
-   so that until then the year there keeps it off; read back. False with it
-   not set, which pmu_alarm_off() then makes sure of */
+/* The PCF50635's alarm (rtc-6g.c) at t, the year written last (a transfer
+   writes in order), so that until then the year there keeps it off; read
+   back. False with it not set, which pmu_alarm_off() then makes sure of */
 static bool pmu_alarm_set(time_t t)
 {
-    struct tm tm;
-    gmtime_r(&t, &tm);
-    /* 2000 to 2098: 2099 is the year that marks it off */
-    if (tm.tm_year < 100 || tm.tm_year >= 199)
+    unsigned char at[SLEEP32_ALARM_REGS], back[SLEEP32_ALARM_REGS];
+    if (!sleep32_alarm_regs(t, at))
         return false;
-    unsigned char at[7] =
-    {
-        DEC2BCD(tm.tm_sec), DEC2BCD(tm.tm_min), DEC2BCD(tm.tm_hour),
-        PMU_WEEKDAY_ANY, DEC2BCD(tm.tm_mday), DEC2BCD(tm.tm_mon + 1),
-        DEC2BCD(tm.tm_year - 100),
-    };
-    unsigned char back[7];
     return pmu_write_multiple(PCF5063X_REG_RTCSCA, sizeof(at), at) == 0
            && pmu_read_multiple(PCF5063X_REG_RTCSCA, sizeof(back), back) == 0
            && memcmp(at, back, sizeof(at)) == 0;
@@ -190,9 +158,9 @@ static void pmu_alarm_off(void)
     for (int i = 0; i < 3; i++)
     {
         unsigned char year = 0;
-        if (pmu_write(PCF5063X_REG_RTCYRA, PMU_YEAR_NEVER) == 0
+        if (pmu_write(PCF5063X_REG_RTCYRA, SLEEP32_ALARM_YEAR_OFF) == 0
             && pmu_read_multiple(PCF5063X_REG_RTCYRA, 1, &year) == 0
-            && year == PMU_YEAR_NEVER)
+            && year == SLEEP32_ALARM_YEAR_OFF)
             return;
     }
 }
@@ -237,9 +205,7 @@ static void eic_arm(int n, bool high, unsigned long *mask)
 }
 
 /* ...and a group as it was: ours off and cleared first, as no handler of
-   them may come. The PMU's own, if its thread has it on (pmu_eint), comes
-   once interrupts are on if its line is low again, which only an event
-   after the sleep's reading leaves it */
+   them may come */
 static void eic_restore(int g, const struct eic_saved *was,
                         unsigned long mask)
 {
@@ -287,7 +253,7 @@ int sleep32_sleep(struct sleep32 *s)
        power-off's standby wait for it. Its transfers poll, with no yield
        (i2c-s5l8702.c), so they may be made with interrupts off */
     i2c_lock(0);
-    const bool rtc_before = rtc_seconds(&s->rtc_before);
+    const bool rtc_before = sleep32_rtc_seconds(&s->rtc_before);
     /* The PMU's line let go: INT1, INT2 and INT6 read, which clears them,
        so what was read is served even after a failed transfer. An event
        for the PMU's thread gives up the try: an input changed */
@@ -361,35 +327,53 @@ int sleep32_sleep(struct sleep32 *s)
     memset(&io, 0, sizeof(io));
     const int rc = sleep32_iram(&io);
 
-    /* which of ours fired, while their levels still say; then the PMU's
-       events read, which lets its line go again, before its thread's
-       interrupt may come: what woke it, and the alarm's, which nothing
-       else would clear. Then the interrupts as they were */
+    /* which of ours fired, while their levels still say; then the
+       interrupts as they were, but for the PMU's line, whose event waits
+       unread */
     const unsigned long pmu_int = EIC_INTSTAT(pmu_g) & pmu_mask;
     const unsigned long jack_int = EIC_INTSTAT(jack_g) & jack_mask;
-    const bool pmu_read = pmu_sleep_read(ints);
+    const unsigned long pmu_bit = 1ul << EIC_INDEX(GPIO_EINT_PMU);
+    const unsigned long pmu_irq = 1ul << (IRQ_EXT0 + (GPIO_EINT_PMU >> 5));
+    const unsigned long pmu_eint_on = pmu_was.en & pmu_bit;
+    pmu_was.en &= ~pmu_bit;
     eic_restore(pmu_g, &pmu_was, pmu_mask);
     eic_restore(jack_g, &jack_was, jack_mask);
     VIC0INTENCLEAR = ~0ul;
     VICINTENCLEAR(1) = ~0ul;
-    VIC0INTENABLE = vic0_was;
+    VIC0INTENABLE = vic0_was & ~pmu_irq;
     VICINTENABLE(1) = vic1_was;
     const bool slept = rc == 0 || rc == 3;
-    /* a button's event is the wheel's wake only with all three read and
-       Hold off and unchanged, as switching Hold may give one */
-    const bool by_wheel =
-        slept && pmu_read && (ints[1] & PMU_SLEEP_BUTTONS)
-        && !(ints[5] & PCF50635_INT6_GPIO2) && !hold && !CWHEEL_GATED();
-    /* The wheel's receiver set up again, as it had no clock, with Hold off
-       as its clock says, which only the tick changes: that asks the
+    /* Hold off as the wheel's receiver's clock says, which only the tick
+       changes */
+    const bool wheel_on = !CWHEEL_GATED();
+    /* The wheel's receiver set up again, as it had no clock: that asks the
        controller which buttons are held, and the answer, at the wheel's
        interrupt, takes them as pressed */
-    if (rc != 1 && !CWHEEL_GATED())
+    if (rc != 1 && wheel_on)
         button_wheel_woke();
 
     /* what woke it served now: USB's, a charger's or Hold's event once its
        thread has it (below), the headphones by the tick */
     restore_interrupt(oldlevel);
+
+    /* The PMU's events read with interrupts on, as the bus's waits have no
+       bound: what woke it, and the alarm's, which nothing else would clear.
+       That lets its line go; then its thread's interrupt as it was, which
+       comes if an event since leaves the line low */
+    const bool pmu_read = pmu_sleep_read(ints);
+    const int irq = disable_irq_save();
+    if (pmu_eint_on)
+    {
+        EIC_INTSTAT(pmu_g) = pmu_bit;
+        EIC_INTEN(pmu_g) |= pmu_bit;
+    }
+    VIC0INTENABLE = vic0_was & pmu_irq;
+    restore_irq(irq);
+    /* a button's event is the wheel's wake only with all three read and
+       Hold off and unchanged, as switching Hold may give one */
+    const bool by_wheel =
+        slept && pmu_read && (ints[1] & PMU_SLEEP_BUTTONS)
+        && !(ints[5] & PCF50635_INT6_GPIO2) && !hold && wheel_on;
 
     pmu_masks_awake();
     pmu_alarm_off();
@@ -428,7 +412,7 @@ int sleep32_sleep(struct sleep32 *s)
               : rc == 1 ? SLEEP32_NOT_24MHZ : SLEEP32_NO_REFRESH;
     if (rc >= 2)
         sleep32_failed = true;
-    s->rtc_read = rtc_seconds(&s->rtc_after);
+    s->rtc_read = sleep32_rtc_seconds(&s->rtc_after);
     i2c_unlock(0);
     s->mv_after = adc_read_battery_voltage();
     return s->status;

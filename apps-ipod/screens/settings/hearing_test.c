@@ -338,7 +338,8 @@ static void disc16(int cx, int cy, int r16, unsigned colour)
         {
             int dx = x * 16 + 8 - cx;
             int e = r16 * r16 - dx * dx - dy * dy;
-            int cov = e <= 0 ? 0 : (e * LCD_BLEND_OPAQUE + 16 * r16) / (32 * r16);
+            int cov = e <= 0 ? 0
+                    : (e * LCD_BLEND_OPAQUE + 16 * r16) / (32 * r16);
             lcd_blendrect(x, y, 1, 1, MIN(cov, LCD_BLEND_OPAQUE));
         }
     }
@@ -465,7 +466,8 @@ static void draw_testing(void)
     {
         int w = MAX(1, r / 12);
         ring(LCD_WIDTH / 2, cy, r, w, color_blend(t.bg, t.accent, 80));
-        ring(LCD_WIDTH / 2, cy, r * 7 / 12, w, color_blend(t.bg, t.accent, 160));
+        ring(LCD_WIDTH / 2, cy, r * 7 / 12, w,
+             color_blend(t.bg, t.accent, 160));
         dot(LCD_WIDTH / 2, cy, MAX(2, r / 5), t.accent);
     }
 

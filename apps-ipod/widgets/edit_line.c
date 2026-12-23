@@ -345,7 +345,8 @@ static void speak_char(ucschar_t ch)
 
 void edit_line_speak(const struct edit_line *s)
 {
-    char text[EDIT_LINE_MAX * 3];
+    /* Static: 1.5 KB, UI thread only, under every text dialog. */
+    static char text[EDIT_LINE_MAX * 3];
 
     if (!global_settings.talk_menu)
         return;

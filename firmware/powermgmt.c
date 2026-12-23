@@ -104,23 +104,11 @@ unsigned int power_thread_inputs;
 /* Charging state (mode) as seen by the power thread */
 enum charge_state_type charge_state = DISCHARGING;
 
-/* Charging has finished, with the charger still plugged in.
- *
- * Separate from charge_state, which answers a different question.
- * charge_state follows the *debounced charger presence*: it selects the
- * voltage-to-percentage curve, and driven from the raw !CHRG pin the reading
- * jumps between the charge and discharge curves every time the pin
- * oscillates -- which it does on weak USB supplies near a full battery.
- *
- * The 99% cap below needs the other question, "is charge still going in?".
- * charge_state says CHARGING from the moment the cable goes in until it comes
- * out, so a cap taken from it holds a full battery at 99% on the charger.
- *
- * Debounced over the same number of samples as the charger detection, then
- * held until the charger is removed -- so a flickering pin cannot flicker the
- * last percent with it. A pause part way up (a hot battery, say) can set this
- * early, and costs nothing: the charge curve still governs the number, and it
- * only reaches 100 when the voltage is genuinely at the top. */
+/* Charging has finished, with the charger still plugged in: what the 99%
+ * cap asks, as charge_state (which picks the voltage curve) says CHARGING for
+ * as long as the cable is in. Debounced as the charger detection is, then
+ * held until unplug, so a !CHRG pin flickering near full cannot flicker the
+ * last percent. */
 #define CHARGE_DONE_SAMPLES 8   /* x POWER_THREAD_STEP_TICKS = ~4s */
 static bool charge_finished;
 static int  charge_done_count;

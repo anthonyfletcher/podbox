@@ -131,16 +131,50 @@ static bool parse_ihdr(const uint8_t *d, struct png_hdr *h)
     return 1 + h->rowbytes <= PNG_MAX_ROW_BYTES;
 }
 
-bool png_usable(int fd)
+/* The header of the PNG at pos in fd */
+static bool header_at(int fd, off_t pos, struct png_hdr *h)
 {
     uint8_t b[29];
-    struct png_hdr h;
 
-    return lseek(fd, 0, SEEK_SET) == 0
+    return lseek(fd, pos, SEEK_SET) == pos
            && read(fd, b, sizeof b) == (ssize_t)sizeof b
            && !memcmp(b, png_sig, 8)
            && get32(b + 8) == 13 && !memcmp(b + 12, "IHDR", 4)
-           && parse_ihdr(b + 16, &h);
+           && parse_ihdr(b + 16, h);
+}
+
+bool png_usable(int fd)
+{
+    struct png_hdr h;
+
+    return header_at(fd, 0, &h);
+}
+
+/* The Adam7 step an interlaced image is read at for a width x height
+ * target: the fewest passes whose reduced image is at least the target.
+ * 8 is pass 1 alone. */
+static int adam7_step(const struct png_hdr *h, int width, int height)
+{
+    int step = 1;
+
+    while (step < 8 && (h->width + 2 * step - 1) / (2 * step) >= width
+           && (h->height + 2 * step - 1) / (2 * step) >= height)
+        step *= 2;
+    return step;
+}
+
+size_t png_adam7_grid(int fd, off_t pos, int width, int height)
+{
+    struct png_hdr h;
+    int step;
+
+    if (!header_at(fd, pos, &h) || !h.interlaced)
+        return 0;
+    step = adam7_step(&h, width, height);
+    if (step == 8)
+        return 0;
+    return (size_t)((h.width + step - 1) / step)
+           * ((h.height + step - 1) / step) * 3 + sizeof(uint32_t);
 }
 
 /* ---- IDAT stage ------------------------------------------------------ */
@@ -704,7 +738,8 @@ int read_png_stream(bs_stream *in, bs_arena *a, struct bitmap *bm,
          * then fewer while that does not fit in the grid's room: the larger
          * of what follows the scaler's lines and the arena's unused tail.
          * Pass 1 alone needs no room: its rows stream. */
-        int passes = 7, step = 1, pw, ph;
+        int step = adam7_step(&p->h, bm->width, bm->height), pw, ph;
+        int passes = step == 1 ? 7 : step == 2 ? 5 : step == 4 ? 3 : 1;
         size_t grid_bytes;
         unsigned char *grid = free_start + lines;
         size_t room = free_len - lines;
@@ -716,13 +751,6 @@ int read_png_stream(bs_stream *in, bs_arena *a, struct bitmap *bm,
             room = a->size - at;
         }
 
-        while (step < 8 && (p->h.width + 2 * step - 1) / (2 * step)
-                               >= bm->width
-               && (p->h.height + 2 * step - 1) / (2 * step) >= bm->height)
-        {
-            step *= 2;
-            passes -= 2;
-        }
         for (;;)
         {
             src_dim.width = (p->h.width + step - 1) / step;

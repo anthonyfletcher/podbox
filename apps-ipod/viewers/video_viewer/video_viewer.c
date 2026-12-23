@@ -43,6 +43,10 @@
 #include "video_osd.h"
 #include "system/bg_task.h"
 #include "usb.h"
+#ifdef USB_ENABLE_AUDIO
+#include "usbstack/usb_audio.h"
+#endif
+#include "idle_sleep.h"
 #include "misc.h"
 
 /* Left free beside the pinned buffer for whatever allocates meanwhile */
@@ -52,8 +56,15 @@
 
 static volatile bool vv_usb_pending;
 static long vv_usb_tick;
-/* SYS_USB_CONNECTED taken and owed its answer; a session already run */
-static bool vv_usb_owed, vv_usb_ran;
+/* SYS_USB_CONNECTED taken and owed its answer, with its number */
+static bool vv_usb_owed;
+static intptr_t vv_usb_seq;
+/* SYS_POWEROFF or SYS_REBOOT taken, handed on once the video has left */
+static long vv_owed_event;
+#ifdef HAVE_HW_VIDEO_DISPLAY
+/* a USB session the player's menu already ran */
+static bool vv_usb_ran;
+#endif
 
 void backlight_ignore_timeout(void)
 {
@@ -97,37 +108,55 @@ bool video_viewer_usb_pending(void)
     return vv_usb_pending || vv_usb_owed;
 }
 
-void video_viewer_usb_connected(void)
+void video_viewer_usb_connected(intptr_t seq)
 {
     vv_usb_owed = true;
+    vv_usb_seq = seq;
 }
 
+void video_viewer_owe_event(long event)
+{
+    vv_owed_event = event;
+}
+
+#ifdef HAVE_HW_VIDEO_DISPLAY
 void video_viewer_usb_done(void)
 {
     vv_usb_ran = true;
 }
+#endif
 
 void video_viewer_clear_buttons(void)
 {
     long button;
 
-    while ((button = button_get(false)) != BUTTON_NONE)
+    /* a posted BUTTON_NONE is not the end of the queue */
+    while (!button_queue_empty())
     {
+        button = button_get(false);
         if (button == SYS_USB_CONNECTED)
-            vv_usb_owed = true;
+            video_viewer_usb_connected(button_get_data());
+        else if (button == SYS_POWEROFF || button == SYS_REBOOT)
+            video_viewer_owe_event(button);
+        else if (IS_SYSEVENT(button))
+            default_event_handler(button);
     }
 }
 
-/* After the buffer went for an insertion: whether a host spoke within
- * VV_HOST_WAIT, else it was a charger or the cable is gone again */
+/* After the buffer went for an insertion: whether a host that may take the
+ * disk spoke within VV_HOST_WAIT. Else it was a charger, a host that wants
+ * no storage (a dock, a car, Charge Only) or the cable is gone again. A
+ * host counts as wanting the disk until it settles, which it has the same
+ * time to do. */
 static bool vv_host_spoke(void)
 {
     long until = vv_usb_tick + VV_HOST_WAIT;
 
-    while (usb_inserted() && !usb_host_is_present()
+    while (usb_inserted() &&
+           (!usb_host_is_present() || usb_host_wants_storage())
            && TIME_BEFORE(current_tick, until))
         sleep(HZ/20);
-    return usb_inserted() && usb_host_is_present();
+    return usb_inserted() && usb_host_wants_storage();
 }
 
 /* An MP4 with no video, such as AAC music, plays as audio */
@@ -154,6 +183,19 @@ static int vv_play(const char *file, bool *again)
     size_t size;
     int handle, result;
 
+#ifdef USB_ENABLE_AUDIO
+    /* The mixer is the video's until it has put the rate back; a stream
+     * the computer has already started keeps it */
+    usb_audio_set_local_owner(true);
+    if (usb_audio_get_active() && usb_audio_get_playing())
+    {
+        usb_audio_set_local_owner(false);
+        splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
+                "The computer is playing through the Sound Card");
+        return GO_TO_PREVIOUS;
+    }
+#endif
+
     /* Over the screen it was chosen from, before the activity and the
      * theme change, which leave an empty page to be drawn over; it stays
      * until the video's first picture replaces it */
@@ -174,6 +216,9 @@ static int vv_play(const char *file, bool *again)
             core_free(handle);
         video_osd_close();
         track_decode_hold_slot(false);
+#ifdef USB_ENABLE_AUDIO
+        usb_audio_set_local_owner(false);
+#endif
         splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR), "Not enough memory");
         return GO_TO_PREVIOUS;
     }
@@ -181,15 +226,30 @@ static int vv_play(const char *file, bool *again)
     core_shrink(handle, core_get_data(handle), size);
 
     vv_usb_pending = false;
-    vv_usb_owed = vv_usb_ran = false;
+    vv_usb_owed = false;
+    vv_owed_event = 0;
+#ifdef HAVE_HW_VIDEO_DISPLAY
+    vv_usb_ran = false;
+#endif
     add_event(SYS_EVENT_USB_INSERTED, vv_usb_inserted);
     push_current_activity(ACTIVITY_PLUGIN);
     viewportmanager_theme_enable(SCREEN_MAIN, false, &vp);
 
     /* The library's background passes wait: they take the disk and the
-     * processor in turns long enough to make a picture late */
+     * processor in turns long enough to make a picture late. The Sleep
+     * Timer's end sleeps rather than powering off: the video pauses, and
+     * leaves at its resume point. */
     bg_task_halt(0);
+#ifdef HAVE_IDLE_SLEEP
+    idle_sleep_set_quiet_sound(true);
+#endif
     result = video_h264_play(file, core_get_data(handle), size);
+#ifdef HAVE_IDLE_SLEEP
+    idle_sleep_set_quiet_sound(false);
+#endif
+#ifdef USB_ENABLE_AUDIO
+    usb_audio_set_local_owner(false);
+#endif
     bg_task_resume();
 
     remove_event(SYS_EVENT_USB_INSERTED, vv_usb_inserted);
@@ -200,14 +260,28 @@ static int vv_play(const char *file, bool *again)
     viewportmanager_theme_undo(SCREEN_MAIN, false);
     pop_current_activity();
 
+    /* default_event_handler() answers with the number of the last event
+     * taken, so the connect goes back in the queue with its own */
     if (vv_usb_owed)
     {
-        default_event_handler(SYS_USB_CONNECTED);
+        button_queue_post(SYS_USB_CONNECTED, vv_usb_seq);
+        if (vv_owed_event)
+            button_queue_post(vv_owed_event, 0);
         return GO_TO_ROOT;
+    }
+    /* back here only if the shutdown was cancelled */
+    if (vv_owed_event)
+    {
+        default_event_handler(vv_owed_event);
+        return GO_TO_PREVIOUS;
     }
     if (result == 2)
     {
-        if (!vv_usb_ran && !vv_host_spoke())
+#ifdef HAVE_HW_VIDEO_DISPLAY
+        if (vv_usb_ran)
+            return GO_TO_ROOT;
+#endif
+        if (!vv_host_spoke())
             *again = true;
         return GO_TO_ROOT;
     }

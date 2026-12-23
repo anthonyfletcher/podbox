@@ -433,7 +433,8 @@ static void apply_shuffle(bool shuffle, bool save) {
     if(save) {
         settings_save();
     }
-    if(audio_status() & AUDIO_STATUS_PLAY) {
+    if((audio_status() & AUDIO_STATUS_PLAY)
+       && !iap_library_queue_is_station()) {
         if(shuffle) {
             playlist_randomise(NULL, current_tick, true);
         } else {

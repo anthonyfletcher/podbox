@@ -788,12 +788,12 @@ static bool aa_check_abort(void);
  * Each coverflow thumbnail's palette, worked out from the bitmap as the
  * thumbnail is written, so a screen's colours are a lookup rather than a
  * read of the thumbnail at the moment it is wanted. Resident, open-addressed
- * by key, and saved whole after a pass, an offer or a check; a completed
- * pass keeps only the folders it reached, as the stamps do. Complete when
- * every thumbnail there is has its palette here: a pass that finds it not --
- * no file, another extractor's, or thumbnails made before palettes were kept
- * -- reads each coverflow thumbnail lacking one. A record with key 0 holds
- * that flag in the file. */
+ * by key, and saved whole, if changed, after a pass, an offer or a check; a
+ * completed pass keeps only the folders it reached, as the stamps do.
+ * Complete when every thumbnail there is has its palette here: a pass that
+ * finds it not -- no file, another extractor's, or thumbnails made before
+ * palettes were kept -- reads each coverflow thumbnail lacking one. A record
+ * with key 0 holds that flag in the file. */
 #define AA_PALETTE_FILE    THUMBCACHE_DIR "/palettes.dat"
 #define AA_PALETTE_MAGIC   0x50414c54   /* "PALT" */
 #define AA_PALETTE_VERSION 1            /* the extractor's: a change refills */
@@ -929,6 +929,18 @@ static void aa_palettes_load(void)
     close(fd);
 }
 
+/* Whether keeping only the folders a pass reached would drop a palette */
+static bool aa_palettes_unreached(void)
+{
+    int i;
+
+    for (i = 0; i < AA_PALETTE_SLOTS; i++)
+        if ((aa_palettes[i].flags & AA_PALETTE_HAS)
+            && !aa_was_visited(aa_palettes[i].key))
+            return true;
+    return false;
+}
+
 /* 'reached' keeps only the folders a completed pass reached */
 static void aa_palettes_save(bool reached)
 {
@@ -936,7 +948,7 @@ static void aa_palettes_save(bool reached)
     bool ok;
     int i, n = 0;
 
-    if (!aa_palettes_dirty && !reached)
+    if (!aa_palettes_dirty && !(reached && aa_palettes_unreached()))
         return;
     if (!libfile_begin(&w, AA_PALETTE_FILE, AA_PALETTE_MAGIC,
                        AA_PALETTE_VERSION, sizeof(struct aa_palette), NULL))

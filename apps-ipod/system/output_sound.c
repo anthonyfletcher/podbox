@@ -300,6 +300,15 @@ void output_sound_save(void)
         leave(live);
 }
 
+void output_sound_reset(void)
+{
+    if (live < 0)
+        return;
+    leave(live);
+    put(&headphones);
+    live = -1;
+}
+
 void output_sound_choice_set(int choice)
 {
     (void)choice;

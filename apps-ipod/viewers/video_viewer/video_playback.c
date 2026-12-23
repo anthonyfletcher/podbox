@@ -20,12 +20,12 @@
  ****************************************************************************/
 
 /*
- * S5L8702 hardware H.264 player.
- *
- * This is deliberately a narrow production contract: non-fragmented MP4/M4V,
- * the measured iTunes 9.2.1 Constrained Baseline syntax (Level 1.3 or 3.0,
- * one or two advertised reference pictures and ordered slices),
- * <= 640x480, <= 30 fps, with optional AAC-LC audio.
+ * The video player: an MP4 or Matroska file's tables, its sound
+ * (video_audio.c), the controls, the bar and the resume point, and the
+ * 6G's loop, which decodes each sample on the S5L8702's H.264 decoder and
+ * shows it when the audio clock gets there. The 5G's loop is
+ * video_play_bcm.c, #included at the end. What plays is decided once, for
+ * both, by video_format.c.
  *
  * Copyright (C) 2025-2026 David Cormier
  */
@@ -43,6 +43,8 @@
 #include "misc.h"
 #include "mp4_demux.h"
 #include "audio/pcmbuf.h"
+#include "pcm.h"
+#include "pcm_sink.h"
 #include "rbpaths.h"
 #include "settings.h"
 #include "sound.h"
@@ -53,8 +55,17 @@
 #include "video_playback.h"
 #include "video_viewer.h"
 #include "video_frame.h"
+#include "video_codecs.h"
+#ifdef HAVE_VIDEO_DECODER
+#include "video_sw.h"
+#endif
 #ifdef HAVE_HW_VIDEO_DISPLAY
-#include "lib/configfile.h"
+#include "hw_video_display.h"
+static const struct hw_video_display_api *const hw_video_display =
+    &target_hw_video_display_api;
+#ifdef HAVE_COMPOSITE_VIDEO_OUT
+#include "videoout.h"
+#endif
 #endif
 #include "mkv_demux.h"
 #include "video_format.h"
@@ -67,6 +78,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+
+/* the simulator has no cache line */
+#ifndef CACHEALIGN_SIZE
+#define CACHEALIGN_SIZE 32
+#endif
 
 /* Samples decoded ahead of the picture output (B-frame reordering) */
 #define VIDEO_PTS_RING           32
@@ -104,7 +120,6 @@ enum video_input_action
     VIDEO_INPUT_NONE = 0,
     VIDEO_INPUT_EXIT,
     VIDEO_INPUT_USB,
-    VIDEO_INPUT_MENU,
     VIDEO_INPUT_SEEK_BACK,
     VIDEO_INPUT_SEEK_FORWARD,
 };
@@ -140,16 +155,9 @@ struct video_read_cache
     uint32_t capacity, file_size, offset, count, used;
 };
 
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 /* The display shape of pictures with non-square samples, or 0 */
 static int video_aspect_w, video_aspect_h;
-#endif
-#ifdef HAVE_HW_VIDEO_DISPLAY
-static int video_flip; /* hardware picture turned by 180 degrees */
-static struct configdata video_config[] = {
-    { TYPE_INT, 0, 1, { .int_p = &video_flip }, "flip hardware video", NULL },
-};
-#define VIDEO_CONFIG "h264-player.cfg"
 #endif
 
 static const uint8_t *video_read_packet(struct video_read_cache *cache,
@@ -195,7 +203,7 @@ static const uint8_t *video_read_packet(struct video_read_cache *cache,
 /* While the player waits, read up to step bytes more in front of the last
  * packet when less than half the buffer is left unread. Packets returned
  * before are no longer valid. Returns the bytes read. */
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 static uint32_t video_read_ahead(struct video_read_cache *cache, int fd,
                                  uint32_t step)
 {
@@ -557,6 +565,28 @@ static void video_volume_change(int delta)
         sound_set(SOUND_VOLUME, volume);
 }
 
+#ifdef HAVE_HW_VIDEO_DISPLAY
+static bool video_hw_shown(void);
+#endif
+
+/* The video's hold on the CPU clock, chosen once per video: the middle
+ * clock while the display controller shows the hardware decoder's
+ * pictures, which leaves the CPU little but the sound, else a boost */
+static bool video_boost_mid;
+
+static void video_cpu_boost(bool on)
+{
+    (void)on;                       /* where neither does anything */
+    if (video_boost_mid)
+    {
+        cpu_boost_mid(on);
+    }
+    else
+    {
+        cpu_boost(on);
+    }
+}
+
 static void video_set_paused(bool pause, bool *paused, long *start_tick,
                              long *pause_started, bool have_audio,
                              bool *cpu_boosted)
@@ -574,7 +604,7 @@ static void video_set_paused(bool pause, bool *paused, long *start_tick,
         }
         if (*cpu_boosted)
         {
-            cpu_boost(false);
+            video_cpu_boost(false);
             *cpu_boosted = false;
         }
     }
@@ -582,7 +612,7 @@ static void video_set_paused(bool pause, bool *paused, long *start_tick,
     {
         if (!*cpu_boosted)
         {
-            cpu_boost(true);
+            video_cpu_boost(true);
             *cpu_boosted = true;
         }
         *paused = false;
@@ -613,8 +643,8 @@ struct video_osd_shown
     uint32_t second;
 };
 
-#ifdef HAVE_HW_VIDEO_DECODER
-/* The 6G's panel's, forgotten when the menu draws over it */
+#ifdef HAVE_VIDEO_DECODER
+/* The panel's, where the CPU draws the picture */
 static struct video_osd_shown osd_panel;
 #endif
 
@@ -638,6 +668,14 @@ static bool video_osd_stale(struct video_osd_shown *k, uint32_t position_ms)
 /* When playing last told power management it is not idle */
 static long watched_tick;
 
+#ifdef HAVE_IDLE_SLEEP
+/* Asleep this long, the video leaves at its resume point, so that its
+ * decoder powers down and the sleep can go deeper */
+#define VIDEO_ASLEEP_LEAVE (30 * HZ)
+static bool video_asleep;
+static long video_asleep_tick;
+#endif
+
 static enum video_input_action video_input(bool *paused, long *start_tick,
                                            long *pause_started,
                                            bool have_audio,
@@ -651,8 +689,18 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
     if (video_viewer_usb_pending())
         return VIDEO_INPUT_USB;
 #ifdef HAVE_IDLE_SLEEP
-    /* asleep, by a held Play or the Sleep Timer: the video waits for Play */
-    if (idle_sleep_asleep() && !*paused)
+    /* asleep, by a held Play or the Sleep Timer: the video waits for Play,
+     * then leaves after VIDEO_ASLEEP_LEAVE */
+    if (!idle_sleep_asleep())
+        video_asleep = false;
+    else if (!video_asleep)
+    {
+        video_asleep = true;
+        video_asleep_tick = current_tick;
+    }
+    else if (TIME_AFTER(current_tick, video_asleep_tick + VIDEO_ASLEEP_LEAVE))
+        return VIDEO_INPUT_EXIT;
+    if (video_asleep && !*paused)
     {
         video_set_paused(true, paused, start_tick, pause_started,
                          have_audio, cpu_boosted);
@@ -666,22 +714,32 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
         reset_poweroff_timer();
     }
     action = get_action(CONTEXT_WPS, TIMEOUT_NOBLOCK);
-    /* the buffer must be gone before the USB screen runs */
+    /* the buffer must be gone before the USB screen runs, and the resume
+     * point written before a power-off: both are answered after */
     if (action == SYS_USB_CONNECTED)
     {
-        video_viewer_usb_connected();
+        video_viewer_usb_connected(button_get_data());
         return VIDEO_INPUT_USB;
+    }
+    if (action == SYS_POWEROFF || action == SYS_REBOOT)
+    {
+        video_viewer_owe_event(action);
+        return VIDEO_INPUT_EXIT;
     }
     if (action == ACTION_NONE)
         return VIDEO_INPUT_NONE;
-    /* Menu leaves the video, at its resume point; a hardware display's
-     * player has a menu, for its one setting */
+    /* the headphones out pause the video as they pause playback */
+    if (action == SYS_PHONE_UNPLUGGED && global_settings.unplug_mode &&
+        pcm_current_sink() == PCM_SINK_BUILTIN)
+    {
+        video_set_paused(true, paused, start_tick, pause_started,
+                         have_audio, cpu_boosted);
+        *overlay_until = current_tick + VIDEO_OSD_SHOW_TICKS;
+        *redraw = true;
+    }
+    /* Menu leaves the video, at its resume point */
     if (action == ACTION_WPS_MENU)
-#ifdef HAVE_HW_VIDEO_DISPLAY
-        return VIDEO_INPUT_MENU;
-#else
         return VIDEO_INPUT_EXIT;
-#endif
     if (action == ACTION_WPS_STOP)
         return VIDEO_INPUT_EXIT;
     if (action == ACTION_WPS_VOLUP)
@@ -717,87 +775,9 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
     return VIDEO_INPUT_NONE;
 }
 
-#ifdef HAVE_HW_VIDEO_DISPLAY
-enum video_menu_item
-{
-    VIDEO_MENU_RESUME = 0,
-    VIDEO_MENU_QUIT,
-#ifdef HAVE_HW_VIDEO_DISPLAY
-    VIDEO_MENU_FLIP,
-#endif
-};
-
-#ifdef HAVE_HW_VIDEO_DISPLAY
-/* Pass the saved orientation to a display that can turn its picture. */
-static void video_apply_flip(void)
-{
-    if (hw_video_display->set_flip)
-        hw_video_display->set_flip(video_flip);
-}
-#endif
-
-static enum video_input_action video_show_menu(
-    bool *paused, long *start_tick, long *pause_started, bool have_audio,
-    bool *cpu_boosted, long *overlay_until, bool *redraw)
-{
-    bool resume_after = !*paused;
-    int selection;
-
-    MENUITEM_STRINGLIST(menu, "H.264 Player", NULL,
-                        ID2P(LANG_RESUME_PLAYBACK),
-                        ID2P(LANG_MENU_QUIT)
-#ifdef HAVE_HW_VIDEO_DISPLAY
-                        , ID2P(LANG_H264_HARDWARE_VIDEO_SIDE)
-#endif
-                        );
-
-    video_set_paused(true, paused, start_tick, pause_started, have_audio,
-                     cpu_boosted);
-    video_viewer_clear_buttons();
-    if (video_viewer_usb_pending())
-        return VIDEO_INPUT_USB;
-    osd_panel.shown = false;
-    selection = do_menu(&menu, NULL, NULL, false);
-    video_viewer_clear_buttons();
-    if (selection == MENU_ATTACHED_USB)
-    {
-        video_viewer_usb_done();
-        return VIDEO_INPUT_USB;
-    }
-    if (video_viewer_usb_pending())
-        return VIDEO_INPUT_USB;
-    if (selection == VIDEO_MENU_QUIT)
-        return VIDEO_INPUT_EXIT;
-#ifdef HAVE_HW_VIDEO_DISPLAY
-    if (selection == VIDEO_MENU_FLIP)
-    {
-        static const struct opt_items flip_options[] = {
-            { STR(LANG_LEFT) },
-            { STR(LANG_RIGHT) }
-        };
-        bool usb = set_option(str(LANG_H264_HARDWARE_VIDEO_SIDE),
-                                  &video_flip, RB_INT, flip_options, 2,
-                                  NULL);
-        configfile_save(VIDEO_CONFIG, video_config, ARRAYLEN(video_config), 1);
-        video_apply_flip();
-        if (usb)
-        {
-            video_viewer_usb_done();
-            return VIDEO_INPUT_USB;
-        }
-    }
-#endif
-    if (resume_after)
-        video_set_paused(false, paused, start_tick, pause_started,
-                         have_audio, cpu_boosted);
-    *overlay_until = current_tick + VIDEO_OSD_SHOW_TICKS;
-    *redraw = true;
-    return VIDEO_INPUT_NONE;
-}
-#endif /* HAVE_HW_VIDEO_DISPLAY */
 
 
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
 static fb_data osd_strip[SCREEN_W * VIDEO_OSD_MAX_ROWS]
     __attribute__((aligned(32)));
 
@@ -811,17 +791,28 @@ static const fb_data *video_osd_strip(uint32_t position_ms,
 }
 #endif
 
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 /* The hardware decoder and the codec of the video track: H.264 or
  * MPEG-4 Part 2 */
 static const struct hw_video_decoder_api *vdec;
-#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if (VIDEO_CODECS & VIDEO_MPEG4)
 static int vcodec;
 #else
 #define vcodec VIDEO_H264
 #endif
 
 #ifdef HAVE_HW_VIDEO_DISPLAY
+/* Whether the picture goes through the display controller. TV out copies
+ * what the LCD driver draws, so while it shows a picture the CPU draws. */
+static bool video_hw_shown(void)
+{
+#ifdef HAVE_COMPOSITE_VIDEO_OUT
+    return !videoout_active();
+#else
+    return true;
+#endif
+}
+
 /* Fit the frame to the screen and start its transfer, once the previous
  * transfer has finished. The transfer runs on while the next picture is
  * decoded; a decoder keeps its last output picture until the next one. */
@@ -874,8 +865,12 @@ static void video_display_finish(void)
 static void video_osd_panel(uint32_t position_ms, uint32_t duration_ms)
 {
 #ifdef HAVE_HW_VIDEO_DISPLAY
-    video_hw_overlay(position_ms, duration_ms, true);
-#else
+    if (video_hw_shown())
+    {
+        video_hw_overlay(position_ms, duration_ms, true);
+        return;
+    }
+#endif
     int top = SCREEN_H - video_osd_rows();
 
     if (!video_osd_stale(&osd_panel, position_ms))
@@ -883,7 +878,6 @@ static void video_osd_panel(uint32_t position_ms, uint32_t duration_ms)
     lcd_bitmap(video_osd_strip(position_ms, duration_ms), 0, top, SCREEN_W,
                video_osd_rows());
     lcd_update_rect(0, top, SCREEN_W, video_osd_rows());
-#endif
 }
 
 static void video_draw_frame(const struct hw_video_frame *frame,
@@ -892,11 +886,18 @@ static void video_draw_frame(const struct hw_video_frame *frame,
 {
 #ifdef HAVE_HW_VIDEO_DISPLAY
     /* The bar goes over the hardware video as an overlay strip where the
-     * display has one. A frame the display refuses is not shown. */
-    (void)scaled;
-    video_hw_overlay(position_ms, duration_ms, overlay_visible);
-    video_display_hardware(frame);
-#else
+     * display has one, redrawn once the last transfer, which reads it, has
+     * ended. A frame the display refuses is not shown. */
+    if (video_hw_shown())
+    {
+        if (hw_video_display->finish() < 0)
+            return;
+        video_hw_overlay(position_ms, duration_ms, overlay_visible);
+        video_display_hardware(frame);
+        osd_panel.shown = false;
+        return;
+    }
+#endif
     /* The picture above the bar, then the bar if it changed: a second
      * transfer each picture would take most of a picture's time */
     int rows = overlay_visible ? SCREEN_H - video_osd_rows() : SCREEN_H;
@@ -924,11 +925,15 @@ static void video_draw_frame(const struct hw_video_frame *frame,
         planes[2] = planes[1] + SCREEN_W * SCREEN_H / 4;
         lcd_blit_yuv(planes, 0, 0, SCREEN_W, 0, 0, SCREEN_W, rows);
     }
+#ifndef HAVE_HW_VIDEO_DECODER
+    /* the generic lcd_blit_yuv() draws into the frame buffer only; the
+     * hardware decoders' players send the picture to the panel */
+    lcd_update_rect(0, 0, SCREEN_W, rows);
+#endif
     if (!overlay_visible)
         osd_panel.shown = false;
     else
         video_osd_panel(position_ms, duration_ms);
-#endif
 }
 
 static void video_redraw_frame(struct hw_video_decoder *decoder,
@@ -943,7 +948,7 @@ static void video_redraw_frame(struct hw_video_decoder *decoder,
                      overlay_visible);
 }
 
-#endif /* HAVE_HW_VIDEO_DECODER */
+#endif /* HAVE_VIDEO_DECODER */
 
 #if defined(HAVE_LCD_ENABLE) || defined(HAVE_LCD_SLEEP)
 /* The backlight thread wakes the LCD asynchronously. Pictures drawn before
@@ -957,7 +962,7 @@ static bool video_display_wake(void)
 }
 #endif
 
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
 {
     static struct mp4v_demux_res demux;
@@ -1006,18 +1011,16 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     enum video_input_action action = VIDEO_INPUT_NONE;
     const char *why;
     int result = -1;
-    video_log_begin(filepath);
 
     if (filepath == NULL || filepath[0] == '\0' || buffer == NULL ||
         buffer_size == 0)
         return -1;
+    buffer_size -= video_log_begin(filepath, buffer, buffer_size);
 
 #ifdef HAVE_HW_VIDEO_DISPLAY
-    video_flip = 0;
-    configfile_load(VIDEO_CONFIG, video_config, ARRAYLEN(video_config), 1);
-    video_apply_flip();
+    video_boost_mid = video_hw_shown();
 #endif
-    cpu_boost(true);
+    video_cpu_boost(true);
     cpu_boosted = true;
     /* Keep the screen on while the movie loads and plays */
     backlight_ignore_timeout();
@@ -1055,19 +1058,19 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                           (unsigned long)demux.fail_pos);
         goto cleanup;
     }
-#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if (VIDEO_CODECS & VIDEO_MPEG4)
     vcodec = VIDEO_H264;
     if (demux.format == MAKEFOURCC('m', 'p', '4', 'v'))
         vcodec = VIDEO_MPEG4;
 #endif
     /* What plays is decided once, for every player */
-    if (vcodec == VIDEO_H264 && !video_format_supported(&demux, &why))
+    if (!video_format_supported(&demux, &why))
     {
         splashf(HZ * 3, ID2P(LANG_ERROR_FORMATSTR), why);
         result = 0;
         goto cleanup;
     }
-    vdec = target_get_hw_decoder(vcodec);
+    vdec = video_decoder(vcodec);
     if (vdec == NULL || demux.width == 0 || demux.height == 0)
     {
         splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
@@ -1275,12 +1278,6 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
             action = video_input(&paused, &start_tick,
                                  &pause_started, have_audio, &cpu_boosted,
                                  &overlay_until, &redraw_requested);
-#ifdef HAVE_HW_VIDEO_DISPLAY
-            if (action == VIDEO_INPUT_MENU)
-                action = video_show_menu(
-                    &paused, &start_tick, &pause_started, have_audio,
-                    &cpu_boosted, &overlay_until, &redraw_requested);
-#endif
             /* After a decode ahead the decoder's picture is not shown yet */
             if (redraw_requested && have_frame && !sample_decoded)
             {
@@ -1532,10 +1529,12 @@ cleanup:
     lcd_update();
     lcd_set_background(background);
     if (cpu_boosted)
-        cpu_boost(false);
+    {
+        video_cpu_boost(false);     /* empty where it does nothing */
+    }
     return result;
 }
-#endif /* HAVE_HW_VIDEO_DECODER */
+#endif /* HAVE_VIDEO_DECODER */
 
 #ifdef HAVE_BCMFW_VIDEO
 #include "video_play_bcm.c"

@@ -363,6 +363,9 @@ static unsigned int dsp_claims;
 /* The host has selected alternate 1 and local playback still holds the DSP:
  * the stream starts once usb_audio_local_stopped() reports it let go. */
 static bool stream_waiting;
+/* The app layer plays through the mixer without the audio thread (a video):
+ * a stream waits for usb_audio_set_local_owner(false) as for a stop */
+static volatile bool local_owner;
 
 /* notify_event() data */
 #define NOTIFY_PREBUFFERED   0
@@ -407,11 +410,11 @@ static uint8_t sendFf[4] USB_DEVBSS_ATTR;
 static bool sent_fb_this_frame = false;
 int fb_startframe = 0;
 bool send_fb = false;
-/* A feedback packet the host has not collected yet. Priming the next one
-   waits for the controller with interrupts off, for up to 1 ms on the 5G,
-   and every OUT packet in that time is lost, so the next is skipped. After
-   FB_PATIENCE skips one is sent anyway: the 6G's controller stops offering
-   a packet the host leaves untaken, and only a new one starts it again. */
+/* A feedback packet the host has not collected yet stays armed, and the
+   next is skipped: sent over it, the 5G's driver flushes it and primes
+   again with interrupts off. After FB_PATIENCE skips one is sent anyway:
+   the 6G's controller stops offering a packet the host leaves untaken, and
+   only a new one starts it again. */
 #define FB_PATIENCE 8
 static bool fb_pending;
 static int fb_skipped;
@@ -841,14 +844,15 @@ static void usb_audio_request_playback(void)
 {
     /* From here audio_start_playback() refuses to start local playback */
     usb_audio_playing = true;
-    if (audio_status() == 0)
+    if (audio_status() == 0 && !local_owner)
     {
         usb_audio_start_playback();
         return;
     }
     stream_waiting = true;
     usb_log(USB_LOG_AUDIO, USB_LOG_AUDIO_WAIT_LOCAL, 0, 0, 0);
-    audio_stop_for_usb_audio();
+    if (audio_status() != 0)
+        audio_stop_for_usb_audio();
 }
 
 /* From the audio thread, each time local playback stops */
@@ -856,6 +860,16 @@ void usb_audio_local_stopped(void)
 {
     if (stream_waiting)
         usb_signal_class_notify(USB_DRIVER_AUDIO, NOTIFY_LOCAL_STOPPED);
+}
+
+/* From the app layer. A stream that waited starts at the release, as at
+ * usb_audio_local_stopped(); taking it under a running stream stops
+ * nothing, which is why the owner checks usb_audio_get_playing() after. */
+void usb_audio_set_local_owner(bool busy)
+{
+    local_owner = busy;
+    if (!busy)
+        usb_audio_local_stopped();
 }
 
 static void usb_audio_stop_playback(void)
@@ -1481,12 +1495,14 @@ static void start_mixer(void)
 }
 
 /* On the USB thread: the stream starts here once local playback has
- * stopped, and the mixer once the transfer interrupt has prebuffered enough */
+ * stopped, and the mixer once the transfer interrupt has prebuffered enough.
+ * Either local owner may let go first, so both are checked. */
 static void usb_audio_notify_event(intptr_t data)
 {
     if (data == NOTIFY_LOCAL_STOPPED)
     {
-        if (stream_waiting && usb_as_playback_intf_alt == 1)
+        if (stream_waiting && usb_as_playback_intf_alt == 1 &&
+            !local_owner && audio_status() == 0)
             usb_audio_start_playback();
         return;
     }

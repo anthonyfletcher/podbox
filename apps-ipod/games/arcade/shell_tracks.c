@@ -693,8 +693,8 @@ const struct arcade_tracks shell_tracks = {
 
 static char ticked_path[MAX_PATH];
 
-/* the cart's own music, paused by the pause */
-static bool held;
+/* the cart's own music, paused by the pause; and playing at the last tick */
+static bool held, ticked_playing;
 
 void shell_tracks_start(void)
 {
@@ -704,7 +704,7 @@ void shell_tracks_start(void)
     playing_id = -1;
     duck_now = duck_to = MIX_AMP_UNITY;
     owned = false;
-    held = false;
+    held = ticked_playing = false;
     seek_ms = -1;
 }
 
@@ -718,6 +718,9 @@ int shell_tracks_tick(void)
     if (seek_ms >= 0 && (audio_status() & AUDIO_STATUS_PLAY))
         audio_ff_rewind(seek_ms);
     seek_ms = -1;
+    ticked_playing = owned && (audio_status() & (AUDIO_STATUS_PLAY |
+                                                 AUDIO_STATUS_PAUSE))
+                              == AUDIO_STATUS_PLAY;
     duck_tick();
     return changed;
 }
@@ -725,6 +728,12 @@ int shell_tracks_tick(void)
 bool shell_tracks_held(void)
 {
     return held;
+}
+
+void shell_tracks_slept(void)
+{
+    if (ticked_playing && !held && (audio_status() & AUDIO_STATUS_PAUSE))
+        held = true;
 }
 
 void shell_tracks_hold(bool hold)

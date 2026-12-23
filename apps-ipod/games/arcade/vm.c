@@ -1460,7 +1460,9 @@ static int intrinsic(struct vm *vm, int id, struct value *a, int argc,
 
 /* A native's work beyond its own instruction, counted toward the next
  * yield; budget never reaches 0 here, which only the dispatch loop
- * handles. */
+ * handles. Trap: it must not test the ceiling. A ui.* dialog charges each
+ * frame it draws and puts the units back only once closed, so a long
+ * dialog would stop the cart; long work pays with vm_spend() instead. */
 void vm_charge(struct vm *vm, uint32_t units)
 {
     while (units >= vm->budget) {

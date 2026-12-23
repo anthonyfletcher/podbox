@@ -156,6 +156,8 @@ struct pv_totals
     long seconds;       /* listened, summed */
     long night;         /* plays between midnight and 05:00 */
     long unset_clock;   /* entries logged before the clock was set */
+    long prev_plays;    /* the year before, as Year vs Year counts it */
+    long prev_seconds;
 
     unsigned long ts_min, ts_max;
 

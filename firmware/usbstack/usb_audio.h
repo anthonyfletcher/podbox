@@ -178,6 +178,15 @@ unsigned int usb_audio_get_dsp_claims(void);
 void audio_stop_for_usb_audio(void);
 void usb_audio_local_stopped(void);
 
+/*
+ * Playback that bypasses the audio thread (a video) holds the mixer between
+ * usb_audio_set_local_owner(true) and (false). A stream the host starts
+ * meanwhile waits for the release, and starts at it. The owner sets it
+ * before checking usb_audio_get_playing(), and on true releases it and does
+ * not start; it releases only once it has put the mixer back.
+ */
+void usb_audio_set_local_owner(bool busy);
+
 extern struct usb_class_driver usb_cdrv_audio;
 
 #endif

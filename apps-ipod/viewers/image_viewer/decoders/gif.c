@@ -77,12 +77,16 @@ static int load_image(char *filename, struct image_info *info,
     if (!p_decoder->error)
     {
         /* the actual decoding */
+        iv_decode_begin();
         cpu_boost(true);
-        gif_decode(p_decoder, cb_progress);
+        gif_decode(p_decoder, iv_decode_row);
         cpu_boost(false);
     }
 
     gif_decoder_destroy_memory_pool(p_decoder);
+
+    if (p_decoder->error == GIF_DECODE_STOPPED)
+        return iv_decode_stop;
 
     if (p_decoder->error)
     {

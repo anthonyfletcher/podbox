@@ -795,6 +795,12 @@ stage_release() {
         $*"
 }
 
+# tag_sha NAME: the commit GitHub's tag NAME names, empty if there is none
+tag_sha() {
+    ssh "$SERVER" "gh api 'repos/$SLUG/git/ref/tags/$1' \
+        --jq '.object.sha // empty' 2>/dev/null" || true
+}
+
 # swap_release NAME LATEST: NAME replaced by its draft; LATEST is --latest or
 # --latest=false
 swap_release() {
@@ -804,8 +810,17 @@ swap_release() {
         --cleanup-tag || true"
     ssh "$SERVER" "gh api --method DELETE --silent \
         'repos/$SLUG/git/refs/tags/$name' 2>/dev/null || true"
+    # gh release edit reuses a tag that survived the deletes, so the draft
+    # would publish against that tag's old commit.
+    left=$(tag_sha "$name")
+    [ -z "$left" ] || [ "$left" = "$SHA" ] ||
+        die "the $name tag survived its deletion and names $left; delete it
+  (git push origin --delete $name) and publish $name-next by hand"
     ssh "$SERVER" "gh release edit '$name-next' --repo '$SLUG' \
         --tag '$name' --draft=false $latest"
+    [ "$(tag_sha "$name")" = "$SHA" ] ||
+        die "$name is published but its tag does not name $SHA; check it at
+  https://github.com/$SLUG/releases/tag/$name"
     say "Published $COMMIT as $name"
     echo "  https://github.com/$SLUG/releases/tag/$name"
 }

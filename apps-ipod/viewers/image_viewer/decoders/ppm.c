@@ -81,6 +81,7 @@ static int load_image(char *filename, struct image_info *info,
     ppm.buf_size = memory_size;
 
     /* the actual decoding */
+    iv_decode_begin();
     cpu_boost(true);
     rc = read_ppm(fd, &ppm);
     cpu_boost(false);

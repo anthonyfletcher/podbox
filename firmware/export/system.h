@@ -232,6 +232,15 @@ static inline void cpu_boost_unlock(void)
 #endif /* CPU_BOOST_LOCK */
 #endif /* HAVE_ADJUSTABLE_CPU_FREQ */
 
+/* cpu_boost_mid(): held, the unboosted clock is the target's middle one,
+ * CPUFREQ_MID, which keeps its buses at boost's speed for less power;
+ * a full boost where a target has none */
+#if defined(HAVE_ADJUSTABLE_CPU_FREQ) && defined(CPUFREQ_MID)
+void cpu_boost_mid(bool on_off);
+#else
+#define cpu_boost_mid(on_off) cpu_boost(on_off)
+#endif
+
 #ifndef BIT_N
 #define BIT_N(n) (1U << (n))
 #endif

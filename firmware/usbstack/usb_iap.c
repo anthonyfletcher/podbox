@@ -333,7 +333,9 @@ void _iap_release_ctx() {
 }
 
 /* The lock libiap's handlers run under on the USB thread, where the library
- * they call allocates nothing (iap_library_lock_held()) */
+ * they call allocates nothing (iap_library_lock_held()). That records one
+ * thread, not a depth, so these pairs must never nest: an inner unlock would
+ * clear it while the lock is still held. */
 static struct IAPContext* lock_handlers(void) {
     struct IAPContext* ctx = _iap_acquire_ctx(true);
     iap_library_lock_held(true);

@@ -2121,8 +2121,6 @@ static void clear_wps_screen(struct screen *display, unsigned ground_bg)
  * that drew last pass is cleared where it stood and all of them draw in full,
  * so the clears land before any member's new pixels. */
 
-#define STACK_MAX 32
-
 static bool stack_shown(const struct skin_viewport *vp)
 {
     return !(vp->hidden_flags & (VP_DRAW_HIDDEN | VP_NEVER_VISIBLE));
@@ -2131,12 +2129,12 @@ static bool stack_shown(const struct skin_viewport *vp)
 static void stack_layout(struct screen *display, struct skin_element *from)
 {
     struct skin_viewport *first = SKINOFFSETTOPTR(skin_buffer, from->data);
-    struct skin_viewport *m[STACK_MAX];
-    int off[STACK_MAX];
+    struct skin_viewport *m[SKIN_STACK_MAX];
+    int off[SKIN_STACK_MAX];
     int n = 0, i, j, total = 0;
     struct skin_element *el;
 
-    for (el = from; el && n < STACK_MAX;
+    for (el = from; el && n < SKIN_STACK_MAX;
          el = SKINOFFSETTOPTR(skin_buffer, el->next))
     {
         struct skin_viewport *vp = SKINOFFSETTOPTR(skin_buffer, el->data);
@@ -2427,7 +2425,9 @@ void skin_render(struct gui_wps *gwps, unsigned refresh_mode)
         bool full = (vp_refresh_mode&SKIN_REFRESH_ALL) == SKIN_REFRESH_ALL;
         if (skin_viewport->output_to_backdrop_buffer && full)
         {
-            struct vb_walk w;
+            /* Static, as vb_screen is: about 400 B, off a frame that
+             * skin_render_viewport()'s recursion sits under */
+            static struct vb_walk w;
             uint32_t key = vb_key(gwps, viewport, skin_viewport,
                                   vp_refresh_mode, &w);
 

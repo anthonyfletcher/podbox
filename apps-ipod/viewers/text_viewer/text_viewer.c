@@ -2929,6 +2929,15 @@ static enum tv_key tv_side_button(long b)
     if (b & SYS_EVENT)
         return default_event_handler_ex(b, tv_event_save, NULL)
                == SYS_USB_CONNECTED ? TV_KEY_USB : TV_KEY_NONE;
+#ifdef HAVE_MULTIMEDIA_KEYS
+    /* a dock's, a car's or the inline remote's keys, which the handler
+     * plays, skips and turns the volume with */
+    if (b & BUTTON_MULTIMEDIA)
+    {
+        default_event_handler_ex(b, tv_event_save, NULL);
+        return TV_KEY_NONE;
+    }
+#endif
 
     if (base == BUTTON_SCROLL_FWD || base == BUTTON_SCROLL_BACK)
     {

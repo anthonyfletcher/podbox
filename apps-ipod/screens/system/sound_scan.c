@@ -410,7 +410,8 @@ static bool ss_measure(const char *path, uint32_t mtime, uint32_t genre_key,
  * The second is a pause, not an abandonment; the run has lost nothing but the
  * track it was in the middle of.
  *
- * False if the user stopped instead of plugging in. */
+ * False if the user stopped instead of plugging in, or on an event ss_abort()
+ * holds back, left in ss_event. */
 static bool ss_wait_for_charger(void)
 {
     if (!power_input_present() && global_settings.talk_menu)
@@ -431,11 +432,16 @@ static bool ss_wait_for_charger(void)
             return false;
         }
 
-        if (default_event_handler(button) == SYS_USB_CONNECTED)
+        /* As in ss_abort(): the database search and the index are open */
+        if (button == SYS_USB_CONNECTED || button == SYS_POWEROFF ||
+            button == SYS_REBOOT)
         {
+            ss_event = button;
             ss_stop = true;
             return false;
         }
+
+        default_event_handler(button);
     }
 
     ss_unplugged = false;
@@ -638,6 +644,8 @@ static void ss_run(bool fresh)
         sound_index_close();
         core_free(ss_handle);
         usb_set_mode(global_settings.usb_mode);
+        if (ss_event)
+            default_event_handler(ss_event);
         return;
     }
 

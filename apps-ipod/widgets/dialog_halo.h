@@ -38,6 +38,7 @@ struct dialog_halo
     unsigned sum;               /* of the band, as last drawn */
     bool session;               /* held by an open dialog */
     bool valid;
+    bool sent;                  /* the panel shows what is under the box */
 };
 
 /* The life of a dialog_run() box: open before its first draw, close after

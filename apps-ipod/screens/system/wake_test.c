@@ -12,6 +12,11 @@
  * `Off` is how long each cycle leaves the disk unpowered. Turning the wheel
  * on `Run` starts. A wake that fails is tried again, up to three times; one
  * that never comes back stops the run, and the disk then needs a reboot.
+ *
+ * Parts, in order:
+ *   - the tally and the page
+ *   - one cycle, and a run of them
+ *   - the screen
  ****************************************************************************/
 
 #include <stdio.h>
@@ -173,13 +178,14 @@ static bool run_cycle(void)
     return false;
 }
 
-static void run(int focus)
+/* True when a USB connection ended the run and the screen must leave to root */
+static bool run(int focus)
 {
     r = (typeof(r)){ 0 };
     if (audio_status() & AUDIO_STATUS_PLAY)
     {
         draw(focus, "Stop the music first");
-        return;
+        return false;
     }
     while (r.done < cycles)
     {
@@ -187,12 +193,16 @@ static void run(int focus)
         if (!run_cycle())
         {
             draw(focus, "Dead: reboot the player");
-            return;
+            return false;
         }
-        if (get_action(CONTEXT_STD, TIMEOUT_NOBLOCK) == ACTION_STD_CANCEL)
+        int button = get_action(CONTEXT_STD, TIMEOUT_NOBLOCK);
+        if (button == ACTION_STD_CANCEL)
             break;
+        if (default_event_handler(button) == SYS_USB_CONNECTED)
+            return true;
     }
     draw(focus, r.done < cycles ? "Stopped" : "Finished");
+    return false;
 }
 
 bool wake_test_screen(void)
@@ -263,7 +273,11 @@ bool wake_test_screen(void)
                     cycles = 500;
                 break;
             case WT_RUN:
-                run(focus);
+                if (run(focus))
+                {
+                    to_root = true;
+                    goto out;
+                }
                 continue;
         }
         draw(focus, NULL);

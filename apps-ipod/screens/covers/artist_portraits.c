@@ -355,7 +355,7 @@ static int artist_on_context(int index)
 
 static void artist_speak(int index)
 {
-    char name[TAGCACHE_BUFSZ];
+    static char name[TAGCACHE_BUFSZ];   /* UI thread only, off its stack */
     talk_name(artist_name(index, name, sizeof(name)), false);
 }
 

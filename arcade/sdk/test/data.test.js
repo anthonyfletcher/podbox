@@ -135,6 +135,25 @@ test('store\'s limits: names, what JSON can hold, size and count', () => {
                  /store broken: the text ends early at byte 11/);
 });
 
+test('store.write keeps lists 64 deep, and no deeper or inside themselves', () => {
+    const dir = fs.mkdtempSync(path.join(tmp, 'deep-'));
+    const nest = (n) => `function init() {
+    var top = [], d = top;
+    for (var i = 0; i < ${n}; i++) { d.push([]); d = d[0]; }
+    printh(store.write("deep", top));
+}`;
+    const r = run(nest(64), {}, ['--store', dir]);
+    assert.equal(r.status, 0, r.err);
+    assert.equal(r.out, '1\n');
+    assert.equal(fs.readFileSync(path.join(dir, 'deep.json'), 'utf8'),
+                 '['.repeat(65) + ']'.repeat(65));
+    assert.match(run(nest(65), {}, ['--store', dir]).err,
+                 /store\.write\(deep\): more than 64 lists inside one another/);
+    assert.match(run('function init() { var a = [1]; a.push(a); store.write("s", a); }',
+                     {}, ['--store', dir]).err,
+                 /store\.write\(s\): more than 64 lists inside one another, or a list inside itself/);
+});
+
 test('random nested JSON reads in and writes back the same', () => {
     let seed = 12345;
     const rand = (k) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed % k; };

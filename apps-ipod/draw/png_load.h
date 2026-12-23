@@ -7,6 +7,7 @@
 #define _PNG_LOAD_H_
 
 #include <stdbool.h>
+#include <sys/types.h>
 #include "resize.h"
 #include "files/byte_stream.h"
 
@@ -31,5 +32,10 @@ int read_png_stream(bs_stream *in, bs_arena *a, struct bitmap *bm,
 /* Whether fd holds, from its start, a PNG that read_png_stream() decodes.
  * Reads the signature and the header only. */
 bool png_usable(int fd);
+
+/* The room an interlaced PNG at pos in fd takes, past the scaler's lines,
+ * to be read for a width x height target at the step it needs: 0 for any
+ * other image, or one read from pass 1 alone. */
+size_t png_adam7_grid(int fd, off_t pos, int width, int height);
 
 #endif /* _PNG_LOAD_H_ */

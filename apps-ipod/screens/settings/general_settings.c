@@ -733,7 +733,7 @@ MENUITEM_SETTING(debug_log_battery, &global_settings.debug_log_battery, NULL);
 MENUITEM_SETTING(debug_log_playback, &global_settings.debug_log_playback,
                  NULL);
 MENUITEM_SETTING(debug_log_skin, &global_settings.debug_log_skin, NULL);
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
 MENUITEM_SETTING(debug_log_video, &global_settings.debug_log_video, NULL);
 #endif
 MENUITEM_SETTING(debug_log_tasks, &global_settings.debug_log_tasks, NULL);
@@ -818,7 +818,7 @@ MAKE_MENU(debug_logs_menu, ID2P(LANG_DEBUG_LOG), debug_logs_menu_callback,
             &debug_log_playback,
             &debug_log_skin,
             &debug_log_tasks,
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
             &debug_log_video,
 #endif
             &debug_log_expiry,

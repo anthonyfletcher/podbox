@@ -41,6 +41,8 @@ void catalog_seen_count_from_zero(void);
 void catalog_seen_begin(int fd, const char *playlist, bool new_playlist);
 bool catalog_seen_new(const char *path);
 void catalog_seen_end(int fd);
+/* After a write that failed: the tracks counted as written are not */
+void catalog_seen_failed(void);
 void catalog_seen_report(void);
 
 /*

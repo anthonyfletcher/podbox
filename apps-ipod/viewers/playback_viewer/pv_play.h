@@ -29,7 +29,8 @@ int pv_play_target(const struct pv_target *t);
 /* The 100 most played songs of the year shown, by the ranking in force, as
  * the playlist file 'playlist', replacing any file of that name. Songs the
  * database no longer holds are left out. Returns the songs written, -1 when
- * the file or the database could not be used. */
+ * the file or the database could not be used or the file not written whole,
+ * which leaves no file. */
 int pv_play_save_top(const char *playlist);
 
 #endif /* _PV_PLAY_H */

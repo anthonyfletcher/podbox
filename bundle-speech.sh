@@ -22,7 +22,9 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILDDIR="$(cd "${1:-.}" && pwd)"
 ZIP="$BUILDDIR/rockbox.zip"
 CMUDICT_DIR="${CMUDICT_DIR:-$HOME/.cache/podbox-speech}"
-CMU_URL=https://raw.githubusercontent.com/cmusphinx/cmudict/master
+# Pinned, so every build server writes the same cmudict.bin. A cached copy
+# from another commit is used as it is: delete $CMUDICT_DIR to refetch.
+CMU_URL=https://raw.githubusercontent.com/cmusphinx/cmudict/0f8072f814306c5ee4fbf992ed853601b12c01f9
 
 if [ ! -f "$ZIP" ]; then
     echo "bundle-speech.sh: no rockbox.zip in $BUILDDIR -- run 'make zip' first" >&2

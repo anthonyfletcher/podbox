@@ -631,14 +631,14 @@ def read_tags(path: Path) -> TrackTags:
                 return []
             return [str(x) for x in v] if isinstance(v, list) else [str(v)]
 
-        def get(*keys: str) -> str:
+        def get(*keys: str, trim=str.strip) -> str:
             for k in keys:
                 try:
                     v = first_value(tags.get(k))
                 except (KeyError, ValueError):
                     v = ""
                 if v:
-                    return v.strip()
+                    return trim(v)
             return ""
         length = float(getattr(audio.info, "length", 0.0) or 0.0)
         # The easy ID3 and MP4 tags have no media type to offer; every other
@@ -649,7 +649,13 @@ def read_tags(path: Path) -> TrackTags:
         else:
             media = _first_media_kind(
                 v for k in _MEDIA_KEYS for v in get_all(k))
-        genre = fold_media_kind(get("genre"), kind_of_media_type(media))
+        # The genre as the player stores it: an ID3 frame loses its trailing
+        # C whitespace (id3tags.c), every other format's is kept as written
+        if easy_name == "EasyID3":
+            genre = get("genre", trim=lambda v: v.rstrip(" \t\n\v\f\r"))
+        else:
+            genre = get("genre", trim=lambda v: v)
+        genre = fold_media_kind(genre, kind_of_media_type(media))
         return TrackTags(path, get("artist"),
                          get("albumartist", "album artist", "performer"),
                          get("album"), get("title"), genre, length)

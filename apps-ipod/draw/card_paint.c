@@ -864,7 +864,12 @@ void card_paint_grid(int x, int y, int w, int h,
             int g = card_level(mix(base, ink, 30 + lv * (226 / CARD_GRID_MAX)));
 
             if (g == gb)
+            {
                 g += card_level(ink) > gb ? 1 : -1;
+                /* An ink on the card's own grey steps away from either end */
+                if (g < 0 || g > 3)
+                    g = 2 * gb - g;
+            }
             lcd_set_foreground(GREY(g));
         }
 #else

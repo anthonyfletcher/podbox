@@ -29,8 +29,10 @@ enum pv_sec
     PV_SEC_COUNT
 };
 
-/* The section's own heading, for the title band. */
+/* The section's own heading, for the title band, and its lang id (-1 for
+ * none) for a voice file to say. */
 const char *pv_tiles_section_name(enum pv_sec sec);
+int pv_tiles_section_id(enum pv_sec sec);
 
 /* Whether a section has anything to show.
  *

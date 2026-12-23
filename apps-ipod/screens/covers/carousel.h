@@ -74,12 +74,14 @@ enum pf_scroll_line_type {
     PF_MAX_SCROLL_LINES
 };
 
-/* on_menu() return values. Non-negative values are GO_TO_* screen codes the
+/* on_menu() return values. Any other value is a GO_TO_* screen code the
  * engine loop returns (exits the carousel); these two sentinels mean "handled,
- * stay in the carousel". They are negative so they never collide with a
- * (non-negative) GO_TO_* enum value. */
-#define CAROUSEL_MENU_STAY     (-1)  /* menu closed; just resume drawing */
-#define CAROUSEL_MENU_RELOADED (-2)  /* index was rebuilt; engine resets its display */
+ * stay in the carousel". GO_TO_ROOT and GO_TO_PREVIOUS are negative, so these
+ * sit below every GO_TO_* and MENU_* value in root_menu.h, as
+ * CAROUSEL_PLAY_ALBUM does. */
+#define CAROUSEL_MENU_STAY     (-22) /* menu closed; just resume drawing */
+/* index was rebuilt; engine resets its display */
+#define CAROUSEL_MENU_RELOADED (-23)
 
 /* enter() may return this instead of a GO_TO_* to mean "exit, and play the
  * album I recorded with db_summary_play_album_on_exit()". The play cannot

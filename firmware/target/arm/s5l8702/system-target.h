@@ -30,6 +30,8 @@
 #define CPUFREQ_MAX     216000000
 #define CPUFREQ_DEFAULT 54000000
 #define CPUFREQ_NORMAL  54000000
+/* cpu_boost_mid(): the CPU at 108 MHz with the buses at boost's 108 */
+#define CPUFREQ_MID     108000000
 #if defined(HAVE_IDLE_SLEEP) && !defined(BOOTLOADER)
 /* Unboosted while asleep on battery (clock-asleep-6g.c): 27 MHz from PLL2.
    12 MHz, from the crystal with PLL2 stopped, leaves the wheel dead. */

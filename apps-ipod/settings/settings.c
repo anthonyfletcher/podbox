@@ -204,7 +204,10 @@ static bool settings_crc_changed(void)
     for(int i=0; i<nb_settings; i++)
     {
         const struct settings_list *setting = &settings[i];
-        if (!(setting->flags & F_CUSTOM_SETTING))
+        /* A colour word's value names only its slot, so its text counts */
+        bool word = (setting->flags & F_RGB)
+                    && (*(unsigned *)setting->setting & COLOR_WORD);
+        if (!(setting->flags & F_CUSTOM_SETTING) && !word)
             continue;
         cfg_to_string(setting, value, SETTINGS_MAX_LINE);
         custom_crc = crc_32(value, strlen(value), custom_crc);
@@ -1598,6 +1601,12 @@ void settings_apply(bool read_disk)
     if (!(audio_status() & AUDIO_STATUS_PLAY))
         codec_supply_set(global_settings.codec_supply_full);
 #endif
+#ifdef HAVE_WM8758
+    wm8758_set_vmid_normal(global_settings.codec_reference == 1);
+#endif
+#ifdef HAVE_CS42L55
+    cs42l55_set_hp_supply_full(global_settings.hp_amp_supply == 1);
+#endif
     /* Setting the rate restarts the serial line's rate detection, so it is
      * set only when it changes, not on every theme load with a dock talking */
 #ifdef IPOD_ACCESSORY_PROTOCOL
@@ -1707,6 +1716,9 @@ void settings_apply(bool read_disk)
     audio_set_playback_frequency(global_settings.play_frequency);
     audio_set_crossfade(global_settings.crossfade);
     settings_apply_dsp();
+    /* Dock, USB DAC and Bluetooth Sound, which a reset or a .cfg may have
+     * changed */
+    output_sound_changed();
 
     set_backlight_filter_keypress(global_settings.bl_filter_first_keypress);
     set_selective_backlight_actions(global_settings.bl_selective_actions,

@@ -212,4 +212,7 @@ int mp4v_get_sample_cached(const struct mp4v_demux_res *res,
 bool mp4v_is_keyframe(const struct mp4v_demux_res *res,
                       uint32_t sample_index);
 
+/* Whether the target plays this sample rate, up to 48 kHz */
+bool mp4v_audio_rate_plays(uint32_t rate);
+
 #endif /* MP4_DEMUX_H */

@@ -32,8 +32,8 @@ bool iap_library_tracks_are_queue(void);
 /* Whether a chosen song list is still being made into the Queue; it plays
  * when that finishes, so there is nothing to press Play on meanwhile. */
 bool iap_library_building(void);
-/* Whether selecting this record reads a saved playlist from the disk before
- * it answers, which can take seconds. */
+/* Whether selecting this record loads a saved playlist, which can take
+ * seconds; the worker loads it, building until it has. */
 bool iap_library_loads_playlist(int type, uint32_t index);
 /* Plays the Queue from its track at index, a playlist index, on the
  * library's worker: playlist_start() waits on the playlist's lock and the
@@ -43,6 +43,9 @@ bool iap_library_start(int index);
 /* Whether the Music Quiz has the Queue, which an accessory must then neither
  * replace nor reorder. */
 bool iap_library_queue_lent(void);
+/* Whether the Queue is a radio station's, which a shuffle change leaves in
+ * its order. */
+bool iap_library_queue_is_station(void);
 /* The dock's serial line and USB share the lists. Each claims them while its
  * accessory is there, and close lets go of that claim; the lists are freed
  * once neither holds one. */
@@ -51,10 +54,11 @@ void iap_library_claim(int transport);
 void iap_library_close(int transport);
 /* USB iAP1 calls the entry points under a lock the playback threads also
  * take, and allocating the lists can wait on them. So open allocates them,
- * once a connection, before that lock is taken, and lock_held marks the
- * thread holding it (true after taking it, false before letting it go): on
- * that thread nothing is allocated, and an entry point that needs the lists
- * finds none. */
+ * at every accessory's first report, audio-only docks included, before that
+ * lock is taken, and starts the worker counting the playlist catalogue.
+ * lock_held marks the thread holding it (true after taking it, false before
+ * letting it go): on that thread nothing is allocated, and an entry point
+ * that needs the lists finds none. */
 void iap_library_open(void);
 void iap_library_lock_held(bool held);
 

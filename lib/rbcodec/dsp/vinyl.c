@@ -27,8 +27,10 @@
  *   steer()    the 20 ms fades: on, off, and out and back in for a new
  *              noise level
  *
- * Samples are s3.28. The music path's gain never passes 0 dB at any
- * frequency; the noise rides on top and can clip on a full-scale master.
+ * Samples are in the buffer's own frac_bits. The noise levels and the
+ * second harmonic are worked out in s3.28 and shifted by fshift. The music
+ * path's gain never passes 0 dB at any frequency; the noise rides on top
+ * and can clip on a full-scale master.
  * The settings write only the want_ values; everything else belongs to the
  * codec thread.
  *
@@ -83,6 +85,9 @@ static const struct noise_level
 /** Filters **/
 
 static unsigned int fout = 44100;
+
+/* the buffer's frac_bits less 28, for the run being processed */
+static int fshift;
 
 /* The cookbook's low- or high-pass at fout, q x 10, as filter_process()
    takes it: s2.29, a1 and a2 negated, shift 3. The design runs in s3.28. */
@@ -178,7 +183,7 @@ static void res_flush(struct res *rs)
 
 static inline void res_kick(struct res *rs, int ch, int32_t amp)
 {
-    int32_t a = (int32_t)(((int64_t)amp * rs->norm) >> 28);
+    int32_t a = (int32_t)(((int64_t)amp * rs->norm) >> (28 - fshift));
     rs->in[ch] += a;
     rs->next[ch] -= a;
     rs->ring = rs->ring_len;
@@ -358,17 +363,20 @@ static void flush(void)
 
 /** Frames **/
 
-/* The second harmonic, one channel */
+/* The second harmonic, one channel. lp's square is held to 32 bits, as a
+ * deeper format holds more headroom than s3.28 does. */
 static void distort(int32_t *x, int n, int ch)
 {
     const int32_t a = a_dist, b = a_dc;
+    const int sq_shift = 28 + fshift;
     int32_t lp = dist_lp[ch], dc = dist_dc[ch];
 
     for (int i = 0; i < n; i++)
     {
         int32_t v = x[i];
         lp += FRACMUL(a, v - lp);
-        int32_t d = FRACMUL(DIST_A, (int32_t)(((int64_t)lp * lp) >> 28));
+        int64_t sq = ((int64_t)lp * lp) >> sq_shift;
+        int32_t d = FRACMUL(DIST_A, sq > INT32_MAX ? INT32_MAX : (int32_t)sq);
         dc += FRACMUL(b, d - dc);
         x[i] = v + d - dc;
     }
@@ -380,6 +388,7 @@ static void distort(int32_t *x, int n, int ch)
 static void hiss(int32_t *x, int n, int ch)
 {
     const int32_t a = a_hiss_hp, b = a_hiss_lp, g = hiss_gain;
+    const int out = 28 - fshift;
     uint32_t r = rnd;
     int32_t hp = hiss_hp[ch], lp = hiss_lp[ch];
 
@@ -389,7 +398,7 @@ static void hiss(int32_t *x, int n, int ch)
         int32_t w = (int32_t)r >> 3;
         hp += FRACMUL(a, w - hp);
         lp += FRACMUL(b, (w - hp) - lp);
-        x[i] += (int32_t)(((int64_t)lp * g) >> 28);
+        x[i] += (int32_t)(((int64_t)lp * g) >> out);
     }
     rnd = r;
     hiss_hp[ch] = hp;
@@ -714,6 +723,7 @@ static void vinyl_process(struct dsp_proc_entry *this,
     int32_t *l = buf->p32[0], *r = buf->p32[1];
     int count = buf->remcount;
 
+    fshift = dsp_frac_shift(&buf->format);
     while (count > 0)
     {
         steer();

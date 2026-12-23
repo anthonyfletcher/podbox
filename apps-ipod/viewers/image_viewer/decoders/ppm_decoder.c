@@ -234,7 +234,8 @@ int read_ppm(int fd, struct ppm_info *ppm)
         if(ret != PLUGIN_OK) {
             return ret;
         }
-        cb_progress(row, ppm->y);
+        if (!iv_decode_row(row, ppm->y))
+            return iv_decode_stop;
     }
     return PLUGIN_OK;
 }

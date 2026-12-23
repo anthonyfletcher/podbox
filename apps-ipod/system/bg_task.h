@@ -15,8 +15,9 @@
  * Every task but the tag database runs on the one thread this owns, in rank
  * order, sharing its stack and queue: thread slots are few enough that a
  * screen starting its own thread can fail to get one. Each task keeps its
- * pass, its events and its abort check in its own file. What lives here is the thread and the policy:
- * when a task may run, and which task gives way to which.
+ * pass, its events and its abort check in its own file. What lives here is
+ * the thread and the policy: when a task may run, and which task gives way
+ * to which.
  ****************************************************************************/
 
 #ifndef _BG_TASK_H_
@@ -154,7 +155,8 @@ void bg_task_start(void);
 #define BG_EVENT_PROMPT_LAST 0x1ff
 
 /* Queue an event for the task's handle_event(), to run on the thread. One
- * that arrives during a USB session is thrown away unhandled. */
+ * that arrives during a USB session is thrown away unhandled; one that
+ * arrives while halted waits for bg_task_resume(). */
 void bg_task_post(struct bg_task *task, long id);
 /* Whether the task's event id is waiting on the queue. Exact only for an id
  * no other task posts. */
@@ -180,7 +182,8 @@ bool bg_task_should_stop(const struct bg_task *task);
  * under way to close its files; true if it did. Call before anything that
  * ends this run without the threads' say -- a firmware reload, a power-off --
  * since a write cut off there leaves a file the filesystem cannot account
- * for. Nothing starts again until bg_task_resume(). */
+ * for. Halts are counted: nothing starts again until each has had its
+ * bg_task_resume(), whatever the halt returned. */
 bool bg_task_halt(long timeout);
 void bg_task_resume(void);
 

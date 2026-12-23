@@ -42,6 +42,9 @@ void eq_play_exact(void);
 void eq_owner_mute(bool mute);
 /* Sends one band to the DSP; flat if it does not fit either output rate. */
 void eq_apply_band(int band);
+/* A filter of a type the DSP has, within the editor's ranges, that fits
+ * the DSP at both output rates: the test for a band read back from a file. */
+bool eq_band_valid(const struct eq_band_setting *s);
 /* The DSP's output rate, which the filters are designed at. */
 unsigned int eq_dsp_frequency(void);
 /* Asks for a name and saves the bands to EQS_DIR, leaving the path written

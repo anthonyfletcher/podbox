@@ -854,7 +854,8 @@ static const char* eval_select_param(struct gui_wps *gwps, char *skinbuffer,
         case CODE:
         {
             /* Each value tag holds a MAX_PATH buffer on the stack while its
-             * argument is evaluated, and the UI stack is 8 KiB, so nesting
+             * argument is evaluated, and the UI stack is 10 KB on the 5G and
+             * 4G and 12 KB on the 6G, so nesting
              * past SELECT_MAX_DEPTH evaluates to nothing. */
             static int depth;
             const char *out;

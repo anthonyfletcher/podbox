@@ -171,7 +171,9 @@ MENUITEM_FUNCTION(album_covers_custom_color_item, MENU_FUNC_CHECK_RETVAL,
 MENUITEM_SETTING(album_covers_background,
                  &global_settings.album_covers_background, NULL);
 #endif
+#ifndef HAVE_LCD_SHADOW_GREY
 MENUITEM_SETTING(album_covers_statusbar, &global_settings.album_covers_statusbar, NULL);
+#endif
 
 /* Rebuilding and updating the cache are not here any more: they sit with every
  * other rebuild and update under Library > Maintenance, where the difference
@@ -244,10 +246,14 @@ MAKE_MENU(album_covers_filter_menu, ID2P(LANG_ARTWORK_FILTER),
             &album_covers_filter_2,
             &album_covers_filter_3);
 
+/* A greyscale player's screen is too short to share: its carousel has no
+ * status bar */
 #ifdef HAVE_LCD_SHADOW_GREY
 #define CAROUSEL_CUSTOM_COLOUR_ITEM
+#define CAROUSEL_STATUSBAR_ITEM
 #else
 #define CAROUSEL_CUSTOM_COLOUR_ITEM &album_covers_custom_color_item,
+#define CAROUSEL_STATUSBAR_ITEM &album_covers_statusbar,
 #endif
 
 /* How the carousel looks: one list under two names, Appearance > Carousel and
@@ -257,7 +263,7 @@ MAKE_MENU(album_covers_filter_menu, ID2P(LANG_ARTWORK_FILTER),
             &album_covers_show_year,                                    \
             &album_covers_background,                                   \
             CAROUSEL_CUSTOM_COLOUR_ITEM                                 \
-            &album_covers_statusbar,                                    \
+            CAROUSEL_STATUSBAR_ITEM                                     \
             &album_covers_reflection,                                   \
             &album_covers_view_mode,                                    \
             /* Whichever mode is selected, its own settings follow it. */ \

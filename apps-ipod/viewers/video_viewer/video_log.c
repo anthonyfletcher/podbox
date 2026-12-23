@@ -1,9 +1,10 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * The Video debug log (video_log.h). The lines of one video are held here
- * and written when it ends, so the log costs the player no disk access
- * while it plays.
+ * The Video debug log (video_log.h). The lines of one video are held at
+ * the end of the video's own buffer and written when it ends, so the log
+ * costs the player no disk access while it plays, and no memory while it
+ * is off.
  *
  * Parts: the held lines, the public calls.
  ****************************************************************************/
@@ -27,9 +28,9 @@ struct video_log_line
     int16_t shown, dropped;
 };
 
-static struct video_log_line lines[VIDEO_LOG_SECONDS];
+static struct video_log_line *lines;
 static struct video_log_line cur;
-static int nlines;
+static int nlines, maxlines;
 static bool on;
 static char path[MAX_PATH];
 static int width, height;
@@ -37,24 +38,39 @@ static uint32_t t_begin, t_first, t_audio;
 
 static void line_close(void)
 {
-    if (nlines < VIDEO_LOG_SECONDS)
+    if (nlines < maxlines)
         lines[nlines++] = cur;
 }
 
 /* ---- The public calls -------------------------------------------------- */
 
-void video_log_begin(const char *file)
+size_t video_log_begin(const char *file, void *buf, size_t size)
 {
+    size_t want = VIDEO_LOG_SECONDS * sizeof(*lines);
+    uintptr_t start;
+
     on = debug_log_enabled(DEBUG_LOG_VIDEO);
     if (!on)
-        return;
+        return 0;
     strlcpy(path, file, sizeof(path));
     width = height = 0;
     nlines = 0;
+    /* a buffer too small for the lines leaves the summary only */
+    maxlines = 0;
+    if (buf != NULL && size >= 2 * want)
+    {
+        start = ALIGN_DOWN((uintptr_t)buf + size - want, 4);
+        lines = (struct video_log_line *)start;
+        maxlines = VIDEO_LOG_SECONDS;
+        size = (uintptr_t)buf + size - start;
+    }
+    else
+        size = 0;
     memset(&cur, 0, sizeof(cur));
     cur.sec = -1;
     t_begin = USEC_TIMER;
     t_first = t_audio = 0;
+    return size;
 }
 
 void video_log_size(int w, int h)

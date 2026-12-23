@@ -135,7 +135,7 @@ static const struct debug_log_info {
                               &global_settings.debug_log_bluetooth,
                               NULL, NULL, NULL },
 #endif
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
     /* Written by the player as each video ends (video_log.c) */
     [DEBUG_LOG_VIDEO]    = { LIB_VIDEO_LOG, "video", "==",
                              &global_settings.debug_log_video,

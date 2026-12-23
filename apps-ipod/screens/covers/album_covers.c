@@ -89,6 +89,7 @@
 #include "skin/statusbar_skinned.h" /* sb_set_persistent_title */
 #include "album_covers.h"
 #include "speech/talk.h"
+#include "speech/speech.h"      /* speech_enabled */
 #include "carousel.h"     /* the shared engine: carousel_idx, the model */
 #include "draw/line.h"              /* TEXT_FIT_BUF */
 
@@ -177,15 +178,22 @@ static char* get_album_artist(const int slide_index, char *buf, size_t size)
 }
 
 
-/* The album, then its artist */
+/* The album, then its artist; spelled, the album alone */
 static void album_speak(int index)
 {
-    char album[TAGCACHE_BUFSZ], artist[TAGCACHE_BUFSZ];
-    char text[2 * TAGCACHE_BUFSZ + 2];
-    snprintf(text, sizeof(text), "%s, %s",
-             get_album_name(index, album, sizeof(album)),
+    /* UI thread only, and off its stack */
+    static char album[TAGCACHE_BUFSZ], artist[TAGCACHE_BUFSZ];
+    static char text[2 * TAGCACHE_BUFSZ + 2];
+    const char *name = get_album_name(index, album, sizeof(album));
+
+    if (!speech_enabled())
+    {
+        talk_name(name, false);
+        return;
+    }
+    snprintf(text, sizeof(text), "%s, %s", name,
              get_album_artist(index, artist, sizeof(artist)));
-    talk_name(text, false);
+    talk_text(text, false);
 }
 
 int carousel_album_order(void)

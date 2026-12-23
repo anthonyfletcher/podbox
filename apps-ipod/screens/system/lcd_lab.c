@@ -14,6 +14,11 @@
  * `Every` milliseconds, as a list's long title does; three rows with a
  * selection bar stepping between them, in the colour `Bar` names; and the
  * four greys down the right.
+ *
+ * Parts, in order:
+ *   - the controls, their ranges and the values the panel runs with
+ *   - drawing: the controls, the scrolling line and the rows
+ *   - the screen
  ****************************************************************************/
 
 #include <stdio.h>

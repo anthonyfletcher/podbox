@@ -25,7 +25,6 @@
 #include "power.h"
 #include "button.h"
 #include "lcd.h"
-#include "rtc.h"
 #include "i2c-pp.h"
 #include "pcf50605.h"
 #include "pcf5060x.h"
@@ -37,10 +36,11 @@
 #include "sleep32.h"
 
 /* The frame around sleep32-as-pp.S, on the Video (PP5022), the 4G, the
-   photo and the mini 1G (PP5020): what must be so before it, the wakes armed, the PMU's
-   alarm set and put off again, the timers stopped and started again, the
-   RTC's seconds. From RockWheel (ssarkisy/RockWheel), commit c76574400,
-   which is the Video's; the 4G's and photo's differ in the pins below. */
+   photo and the mini 1G (PP5020): what must be so before it, the wakes
+   armed, the PMU's alarm set and put off again (its registers from
+   sleep32.c), the timers stopped and started again. From RockWheel
+   (ssarkisy/RockWheel), commit c76574400, which is the Video's; the 4G's,
+   photo's and mini's differ in the pins below. */
 
 struct sleep32_io
 {
@@ -117,12 +117,9 @@ int sleep32_iram(struct sleep32_io *io);
 #endif
 
 /* the PCF50605's alarm (rtc_pcf50605.c): INT1's bit, the second's beside
-   it, which must stay masked; the weekday's register at this value isn't
-   compared; the year 2099 in its register never comes, the alarm off */
+   it, which must stay masked */
 #define PMU_INT1_ALARM   0x80
 #define PMU_INT1_SECOND  0x40
-#define PMU_WEEKDAY_ANY  0x07
-#define PMU_YEAR_NEVER   0x99
 
 /* The first unmet condition, of those that make a DMA transfer, an I2C or
    I2S transfer, a clock that someone waits on or a timer impossible
@@ -166,21 +163,6 @@ static int sleep32_why(bool hold)
     return SLEEP32_WHY_NONE;
 }
 
-/* The RTC's seconds; false for a date the clock never counts to, as an
-   unset one's day 0, which the alarm's, from gmtime_r(), would never
-   match */
-static bool rtc_seconds(time_t *t)
-{
-    struct tm tm, back;
-    if (rtc_read_datetime(&tm) != 0)
-        return false;
-    *t = mktime(&tm);
-    gmtime_r(t, &back);
-    return back.tm_sec == tm.tm_sec && back.tm_min == tm.tm_min
-           && back.tm_hour == tm.tm_hour && back.tm_mday == tm.tm_mday
-           && back.tm_mon == tm.tm_mon && back.tm_year == tm.tm_year;
-}
-
 /* the battery, read at once: the ADC's reading kept from before the sleep
    is the tick's, which didn't count it (adc-ipod-pcf.c); scaled as
    powermgmt-ipod-pcf.c's _battery_voltage() */
@@ -189,24 +171,14 @@ static int battery_mv_now(void)
     return (adc_scan(ADC_UNREG_POWER) * 6000) >> 10;
 }
 
-/* The PMU's alarm at t: second, minute, hour, day, month and year, the
-   weekday not compared, the year written last (pcf50605_write_multiple()
+/* The PMU's alarm at t, the year written last (pcf50605_write_multiple()
    writes in order), so that until then the year there keeps it off; read
    back. False with it not set, which pmu_alarm_off() then makes sure of */
 static bool pmu_alarm_set(time_t t)
 {
-    struct tm tm;
-    gmtime_r(&t, &tm);
-    /* 2000 to 2098: 2099 is the year that marks it off */
-    if (tm.tm_year < 100 || tm.tm_year >= 199)
+    unsigned char at[SLEEP32_ALARM_REGS], back[SLEEP32_ALARM_REGS];
+    if (!sleep32_alarm_regs(t, at))
         return false;
-    const unsigned char at[7] =
-    {
-        DEC2BCD(tm.tm_sec), DEC2BCD(tm.tm_min), DEC2BCD(tm.tm_hour),
-        PMU_WEEKDAY_ANY, DEC2BCD(tm.tm_mday), DEC2BCD(tm.tm_mon + 1),
-        DEC2BCD(tm.tm_year - 100),
-    };
-    unsigned char back[7];
     pcf50605_write_multiple(PCF5060X_RTCSCA, at, sizeof(at));
     return pcf50605_read_multiple(PCF5060X_RTCSCA, back, sizeof(back)) == 0
            && memcmp(at, back, sizeof(at)) == 0;
@@ -222,9 +194,9 @@ static void pmu_alarm_off(void)
     for (int i = 0; i < 3; i++)
     {
         unsigned char year;
-        pcf50605_write(PCF5060X_RTCYRA, PMU_YEAR_NEVER);
+        pcf50605_write(PCF5060X_RTCYRA, SLEEP32_ALARM_YEAR_OFF);
         if (pcf50605_read_multiple(PCF5060X_RTCYRA, &year, 1) == 0
-            && year == PMU_YEAR_NEVER)
+            && year == SLEEP32_ALARM_YEAR_OFF)
             return;
     }
 }
@@ -284,7 +256,7 @@ int sleep32_sleep(struct sleep32 *s)
        yield (i2c-pp.c), so none with interrupts off */
     i2c_lock();
     s->mv_before = battery_mv_now();
-    const bool rtc_before = rtc_seconds(&s->rtc_before);
+    const bool rtc_before = sleep32_rtc_seconds(&s->rtc_before);
     /* The PMU's line let go: INT1-INT3 read, which clears them; then its
        alarm. The masks stay as Apple's firmware left them, the alarm
        unmasked and the second's tick masked; other events it left unmasked
@@ -454,7 +426,7 @@ int sleep32_sleep(struct sleep32 *s)
 
     s->status = rc == 0 ? SLEEP32_WOKE
               : rc == 1 ? SLEEP32_NOT_24MHZ : SLEEP32_NO_REFRESH;
-    s->rtc_read = rtc_seconds(&s->rtc_after);
+    s->rtc_read = sleep32_rtc_seconds(&s->rtc_after);
     s->mv_after = battery_mv_now();
     i2c_unlock();
     return s->status;

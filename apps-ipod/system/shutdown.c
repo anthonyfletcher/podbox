@@ -157,8 +157,8 @@ static bool clean_shutdown(enum shutdown_type sd_type,
             screens[i].update();
         }
 
-        /* The passes first, as restart_firmware() does: one holds a database
-         * search open, and the database waits for every search to close */
+        /* The passes stop writing before anything is saved, as for
+         * restart_firmware() */
         bool halted = bg_task_halt(BG_HALT_TIMEOUT);
 
         if (batt_safe)
@@ -358,13 +358,13 @@ void car_adapter_mode_init(void)
 #ifdef BOOTFILE
 /* Starts the firmware on disk again, once every background pass and the
  * database's scan or commit have stopped, since a write cut off by the reload
- * leaves clusters the filesystem cannot account for. The passes go first: an
- * art pass holds a database search open, and the database waits for every
- * search to close. The disk stays mounted, as the load reads through it; the
- * bus is let go before it, because a sound card host still talking after an
- * eject reports a controller that stops answering as a malfunction. False,
- * with nothing done, when they would not stop in time; true once the load was
- * tried, and a load that fails returns with the passes and the bus back. */
+ * leaves clusters the filesystem cannot account for. An open database search
+ * only reads and is not waited for: the caller can be holding one. The disk
+ * stays mounted, as the load reads through it; the bus is let go before it,
+ * because a sound card host still talking after an eject reports a
+ * controller that stops answering as a malfunction. False, with nothing
+ * done, when they would not stop in time; true once the load was tried, and
+ * a load that fails returns with the passes and the bus back. */
 static bool restart_firmware(void)
 {
     long until = current_tick + BG_HALT_TIMEOUT;
@@ -374,7 +374,8 @@ static bool restart_firmware(void)
         bg_task_resume();
         return false;
     }
-    while (!tagcache_prepare_shutdown() || tagcache_is_busy())
+    tagcache_stop_scan();
+    while (!tagcache_shutdown_ready())
     {
         if (TIME_AFTER(current_tick, until))
         {

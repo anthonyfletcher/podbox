@@ -20,6 +20,9 @@
  * variable for find_setting() -- so entries can be reordered freely. What
  * order does affect is the order settings are written into config.cfg.
  *
+ * A setting whose callback reaches the hardware is applied in
+ * settings_apply() too: Reset Settings and a .cfg load run no callback.
+ *
  * Parts, in order:
  *   - the value-wrapper and *_SETTING macros that build each entry
  *   - table data shared by several settings (choice strings, ranges)
@@ -2395,7 +2398,7 @@ const struct settings_list settings[] = {
     TEXT_SETTING(F_THEMESETTING|F_NEEDAPPLY,sbs_file, "sbs",
                      DEFAULT_SBSNAME, SBS_DIR "/", ".sbs"),
     TEXT_SETTING(F_THEMESETTING|F_NEEDAPPLY,fms_file, "fms",
-                     "-", WPS_DIR "/", ".fms"),
+                     "", WPS_DIR "/", ".fms"),
     /* Deliberately neither F_THEMESETTING nor F_THEMERESET: this records
      * *which* theme is loaded, so a theme .cfg must not be able to set it and
      * loading one must not clear it before it can be written. */
@@ -2536,7 +2539,7 @@ const struct settings_list settings[] = {
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_tasks, LANG_DEBUG_LOG_TASKS, false,
                   "debug log tasks", debug_log_callback),
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_video, LANG_DEBUG_LOG_VIDEO, false,
                   "debug log video", debug_log_callback),
@@ -2834,9 +2837,13 @@ const struct settings_list settings[] = {
     /* Set by the Custom Colour row in album_covers_settings.c. */
     {F_T_INT|F_RGB|F_THEMESETTING, &global_settings.album_covers_custom_color,
         -1, INT(0), "album covers background color", UNUSED},
+    /* Not on a greyscale player, whose screen is too short to share: left
+     * at false, its carousel always has the whole screen */
+#ifndef HAVE_LCD_SHADOW_GREY
     OFFON_SETTING(F_THEMESETTING|F_THEMERESET, album_covers_statusbar,
                   LANG_STATUS_BAR,
                   false, "album covers statusbar", NULL),
+#endif
     /* A theme sets these, and Appearance > Interface Elements shows them.
      * They make rows grow to the tall height to fit a cover, so a theme whose
      * list config doesn't draw the %La cover gets tall rows with nothing in

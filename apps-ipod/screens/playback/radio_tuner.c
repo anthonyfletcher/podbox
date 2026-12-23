@@ -573,8 +573,9 @@ static void tune_ahead(int near, int off)
         || stations_playing() == near || rested
         || !TIME_AFTER(current_tick, t.moved + AHEAD_TICKS))
         return;
+    /* Stopped, a modified playlist is still the listener's to keep */
     if (!t.asked && stations_playing() < 0
-        && (audio_status() & AUDIO_STATUS_PLAY))
+        && ((audio_status() & AUDIO_STATUS_PLAY) || pl_erase_asks()))
         return;
     if (stations_tune(near))
         t.ahead = near;

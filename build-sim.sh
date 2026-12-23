@@ -73,20 +73,24 @@ done
 
 BUILDDIR="build-sim-${TARGET}${SUFFIX}"
 
-# Rescue simdisk/ before the clean, put it back after.
-KEEP=
+# Rescue simdisk/ before the clean, put it back after. It waits beside the
+# build directory, so a run stopped in between leaves it there and the next
+# run puts it back.
+KEEP="$BUILDDIR.simdisk"
 if [ -d "$BUILDDIR/simdisk" ]; then
-    KEEP=$(mktemp -d)
-    mv "$BUILDDIR/simdisk" "$KEEP/simdisk"
-    echo "keeping existing $BUILDDIR/simdisk"
+    if [ -d "$KEEP" ]; then
+        echo "$0: both $BUILDDIR/simdisk and $KEEP exist; remove one" >&2
+        exit 1
+    fi
+    mv "$BUILDDIR/simdisk" "$KEEP"
+    echo "keeping existing $BUILDDIR/simdisk in $KEEP during the clean"
 fi
 
 rm -rf "$BUILDDIR"
 mkdir "$BUILDDIR"
 
-if [ -n "$KEEP" ]; then
-    mv "$KEEP/simdisk" "$BUILDDIR/simdisk"
-    rmdir "$KEEP"
+if [ -d "$KEEP" ]; then
+    mv "$KEEP" "$BUILDDIR/simdisk"
 fi
 
 cd "$BUILDDIR"

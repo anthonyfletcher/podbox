@@ -1106,7 +1106,7 @@ int book_shelf_playing_marks(void)
  * ------------------------------------------------------------------ */
 
 /* The menu's order is enum book_shelf's. */
-bool book_shelf_mark_menu(const char *book, int current)
+bool book_shelf_mark_menu(const char *book, int current, bool *to_root)
 {
     static const enum book_left marks[] = {
         [BOOK_SHELF_IN_PROGRESS] = BOOK_LEFT_PARTWAY,
@@ -1148,6 +1148,7 @@ bool book_shelf_mark_menu(const char *book, int current)
     if (get_current_activity() == ACTIVITY_CONTEXTMENU)
         pop_current_activity();
 
+    *to_root = choice == MENU_ATTACHED_USB;
     if (choice < 0 || choice >= (int)ARRAYLEN(marks)
         || (choice == current && !guessed))
         return false;
@@ -1297,8 +1298,10 @@ static int menu_show_in_files(void)
 
 static int menu_mark(void)
 {
-    menu_marked = book_shelf_mark_menu(menu_book, shelf_kind);
-    return ONPLAY_OK;
+    bool to_root;
+
+    menu_marked = book_shelf_mark_menu(menu_book, shelf_kind, &to_root);
+    return to_root ? ONPLAY_MAINMENU : ONPLAY_OK;
 }
 
 static int menu_bookmarks(void)

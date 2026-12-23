@@ -33,8 +33,9 @@ int book_shelf_run(void);
 
 /* The context menu of a book: mark it In progress, Not started or Finished.
  * 'current' is the enum book_shelf it is listed under, or -1 to work it out
- * from its saved position. True if a mark was made. */
-bool book_shelf_mark_menu(const char *book, int current);
+ * from its saved position. True if a mark was made. *to_root is set when USB
+ * took the menu, for the main menu. */
+bool book_shelf_mark_menu(const char *book, int current, bool *to_root);
 
 /* The bookmarks of book id 'book', listed to choose from or delete. True if
  * one was chosen: book_shelf_play_mark() then plays the book from it, which

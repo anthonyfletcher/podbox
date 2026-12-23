@@ -93,6 +93,9 @@ static unsigned long year_lo, year_hi;
  * shown still running, up to the end of today's date in it. Both 0 with
  * every year shown, which leaves no entry in it. */
 static unsigned long prev_lo, prev_hi;
+/* Its plays and seconds, from the last build's totals: the day table loses
+ * days when memory is short, and these never do */
+static long prev_plays, prev_seconds;
 
 /* The whole log's figures, whatever year is being shown. The badge engine is
  * scored against these and the year switch offers from them. */
@@ -794,6 +797,11 @@ static void entry_cb(const struct pv_entry *e, void *ctx)
             if (night)
                 t->night++;
         }
+        if (prev)
+        {
+            t->prev_plays++;
+            t->prev_seconds += elapsed;
+        }
 
         if (ar)
         {
@@ -1466,6 +1474,7 @@ static enum pv_build_result build_body(void *buf, size_t bufsz,
     memset(out, 0, sizeof(*out));
     overflowed = false;
     day_n = 0;
+    prev_plays = prev_seconds = 0;
 
     /* Plays still in the audio thread's buffer count too */
     playback_log_flush();
@@ -1711,6 +1720,8 @@ static enum pv_build_result build_body(void *buf, size_t bufsz,
 
     out->ms_post = (current_tick - t_post) * 1000 / HZ;
     out->overflowed = overflowed;
+    prev_plays = out->prev_plays;
+    prev_seconds = out->prev_seconds;
 
     /* Scored against the whole log, never the year: a badge earned in one
      * year does not stop being earned in the next. */
@@ -1771,17 +1782,8 @@ bool pv_stats_prev_year(struct pv_prev_year *out)
     if (cur_year == PV_YEAR_ALL)
         return false;
 
-    /* Minutes and plays from the day array, which is the whole log */
-    for (int i = 0; i < day_n; i++)
-    {
-        unsigned long ts = (unsigned long)days[i].day * 86400UL;
-
-        if (ts >= prev_lo && ts < prev_hi)
-        {
-            out->seconds += days[i].secs;
-            out->plays   += days[i].count;
-        }
-    }
+    out->seconds = prev_seconds;
+    out->plays   = prev_plays;
     if (out->plays <= 0)
         return false;
 

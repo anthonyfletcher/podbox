@@ -9,6 +9,7 @@
 #ifndef _VIDEO_LOG_H_
 #define _VIDEO_LOG_H_
 
+#include <stddef.h>
 #include <stdint.h>
 
 /* A second's longest, in milliseconds */
@@ -24,7 +25,10 @@ enum video_log_field
     VIDEO_LOG_FIELDS
 };
 
-void video_log_begin(const char *path);
+/* With the log on, its lines take the end of the video's buffer, buf and
+ * size, until video_log_end(): the bytes taken, which the caller leaves
+ * alone, or 0 */
+size_t video_log_begin(const char *path, void *buf, size_t size);
 void video_log_size(int width, int height);
 void video_log_first_picture(void);
 void video_log_audio_ready(void);

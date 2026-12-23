@@ -347,21 +347,28 @@ static const char *shown(const char *name)
 
 /* --------------------------------------------------------- the sections */
 
-const char *pv_tiles_section_name(enum pv_sec sec)
+int pv_tiles_section_id(enum pv_sec sec)
 {
     switch (sec)
     {
-    case PV_SEC_NEW:     return str(LANG_PV_SEC_NEW);
-    case PV_SEC_NUMBERS: return str(LANG_PV_SEC_NUMBERS);
-    case PV_SEC_YEARS:   return str(LANG_PV_SEC_YEARS);
-    case PV_SEC_WEEKS:   return str(LANG_PV_SEC_WEEKS);
-    case PV_SEC_ARTISTS: return str(LANG_PV_SEC_ARTISTS);
-    case PV_SEC_SONGS:   return str(LANG_PV_SEC_SONGS);
-    case PV_SEC_ALBUMS:  return str(LANG_PV_SEC_ALBUMS);
-    case PV_SEC_SKIPS:   return str(LANG_PV_SEC_SKIPS);
-    case PV_SEC_ACH:     return str(LANG_PV_SEC_ACH);
-    default:             return "";
+    case PV_SEC_NEW:     return LANG_PV_SEC_NEW;
+    case PV_SEC_NUMBERS: return LANG_PV_SEC_NUMBERS;
+    case PV_SEC_YEARS:   return LANG_PV_SEC_YEARS;
+    case PV_SEC_WEEKS:   return LANG_PV_SEC_WEEKS;
+    case PV_SEC_ARTISTS: return LANG_PV_SEC_ARTISTS;
+    case PV_SEC_SONGS:   return LANG_PV_SEC_SONGS;
+    case PV_SEC_ALBUMS:  return LANG_PV_SEC_ALBUMS;
+    case PV_SEC_SKIPS:   return LANG_PV_SEC_SKIPS;
+    case PV_SEC_ACH:     return LANG_PV_SEC_ACH;
+    default:             return -1;
     }
+}
+
+const char *pv_tiles_section_name(enum pv_sec sec)
+{
+    int id = pv_tiles_section_id(sec);
+
+    return id >= 0 ? (const char *)str(id) : "";
 }
 
 /* Week by week, the year grid and the peak hour all need dated entries. A

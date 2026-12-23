@@ -18,6 +18,7 @@
 
 #include "config.h"
 #include <stdio.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <string.h>
@@ -31,6 +32,7 @@
 #include "system/bg_task.h"
 #include "system/volume.h"
 #include "eq_curve.h"
+#include "eq_settings.h"
 #include "hearing.h"
 #include "hearing_fit.h"
 #include "hearing_correction.h"
@@ -44,6 +46,12 @@
 /* Rates the filters are made for; they hold within the DSP's limits at
  * both, as eq_fit() keeps them */
 #define FIT_FS 44100
+
+#define PRECUT_MAX  240     /* the Precut setting's range, tenths of a dB */
+/* A level read from the file, tenths of a dB, is held within this of 0:
+ * well past any the test plays, and short enough that the result's graph
+ * finds its scale at once */
+#define LEVEL_LIMIT 2000
 
 struct fitted
 {
@@ -87,12 +95,15 @@ static int numbers(const char *p, int *out, int max)
     return n;
 }
 
-/* "fit S: nl [type hz q gain]... nr [...] precut" */
+/* "fit S: nl [type hz q gain]... nr [...] precut". A line with a filter
+ * the DSP cannot play as itself is passed over, and the strength fitted
+ * again. UI thread, not re-entered. */
 static void read_fit(const char *line)
 {
-    int v[3 + 2 * 4 * HEARING_MAX_FILTERS], k = 0, got;
+    static int v[3 + 2 * 4 * HEARING_MAX_FILTERS];
+    static struct fitted f;
+    int k = 0, got;
     int s = atoi(line + 4);
-    struct fitted f;
 
     if (s < HEARING_LIGHT || s > HEARING_STRONG)
         return;
@@ -111,11 +122,13 @@ static void read_fit(const char *line)
             f.f[e][i].cutoff = v[k + 1];
             f.f[e][i].q = v[k + 2];
             f.f[e][i].gain = v[k + 3];
+            if (!eq_band_valid(&f.f[e][i]))
+                return;
         }
     }
     if (k >= got)
         return;
-    f.precut = v[k];
+    f.precut = MAX(0, MIN(v[k], PRECUT_MAX));
     f.valid = true;
     fits[s] = f;
 }
@@ -162,47 +175,75 @@ static void read_file(void)
             read_fit(line);
     }
     close(fd);
+    for (int e = 0; e < HEARING_EARS; e++)
+    {
+        for (int k = 0; k < HEARING_TONES; k++)
+            result.thr[e][k] = MAX(-LEVEL_LIMIT,
+                                   MIN(result.thr[e][k], LEVEL_LIMIT));
+        result.retest[e] = MAX(-LEVEL_LIMIT,
+                               MIN(result.retest[e], LEVEL_LIMIT));
+    }
     n = ears == 3;
     have_result = n;
     if (!have_result)
         memset(fits, 0, sizeof fits);
 }
 
-/* Background thread */
+/* Part of a line, written whole or the file is given up. Background
+ * thread. */
+static bool put(int fd, const char *fmt, ...)
+{
+    static char buf[80];
+    va_list ap;
+    int len;
+
+    va_start(ap, fmt);
+    len = vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    return len >= 0 && len < (int)sizeof buf
+        && write(fd, buf, len) == len;
+}
+
+/* Written to a .part file renamed into place, so a failed write leaves the
+ * test kept before. Background thread. */
 static void write_file(const struct hearing_result *r)
 {
-    int fd = open(HEARING_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    int fd = open(HEARING_FILE ".part", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    bool ok;
 
     if (fd < 0)
         return;
-    fdprintf(fd, "# A hearing test: what each ear needed at 250 Hz to 8 kHz,"
-                 " tenths of a dB\n");
-    fdprintf(fd, "date: %d %d %d\n", r->year, r->month, r->day);
-    fdprintf(fd, "correction: %s\n", r->correction);
-    for (int e = 0; e < HEARING_EARS; e++)
+    ok = put(fd, "# A hearing test: what each ear needed at 250 Hz to 8 kHz,"
+                 " tenths of a dB\n")
+        && put(fd, "date: %d %d %d\n", r->year, r->month, r->day)
+        && put(fd, "correction: %s\n", r->correction);
+    for (int e = 0; ok && e < HEARING_EARS; e++)
     {
-        fdprintf(fd, "%s:", e == HEARING_LEFT ? "left" : "right");
-        for (int k = 0; k < HEARING_TONES; k++)
-            fdprintf(fd, " %d", r->thr[e][k]);
-        fdprintf(fd, "\n");
+        ok = put(fd, "%s:", e == HEARING_LEFT ? "left" : "right");
+        for (int k = 0; ok && k < HEARING_TONES; k++)
+            ok = put(fd, " %d", r->thr[e][k]);
+        ok = ok && put(fd, "\n");
     }
-    fdprintf(fd, "retest: %d %d\n", r->retest[0], r->retest[1]);
-    for (int s = HEARING_LIGHT; s <= HEARING_STRONG; s++)
+    ok = ok && put(fd, "retest: %d %d\n", r->retest[0], r->retest[1]);
+    for (int s = HEARING_LIGHT; ok && s <= HEARING_STRONG; s++)
     {
         const struct fitted *f = &fits[s];
         if (!f->valid)
             continue;
-        fdprintf(fd, "fit %d:", s);
-        for (int e = 0; e < HEARING_EARS; e++)
+        ok = put(fd, "fit %d:", s);
+        for (int e = 0; ok && e < HEARING_EARS; e++)
         {
-            fdprintf(fd, " %d", f->n[e]);
-            for (int i = 0; i < f->n[e]; i++)
-                fdprintf(fd, " %d %d %d %d", f->f[e][i].type,
+            ok = put(fd, " %d", f->n[e]);
+            for (int i = 0; ok && i < f->n[e]; i++)
+                ok = put(fd, " %d %d %d %d", f->f[e][i].type,
                          f->f[e][i].cutoff, f->f[e][i].q, f->f[e][i].gain);
         }
-        fdprintf(fd, " %d\n", f->precut);
+        ok = ok && put(fd, " %d\n", f->precut);
     }
-    close(fd);
+    if (close(fd) < 0)
+        ok = false;
+    if (!ok || rename(HEARING_FILE ".part", HEARING_FILE) < 0)
+        remove(HEARING_FILE ".part");
 }
 
 /** making the filters, on the background thread **/
@@ -217,7 +258,8 @@ static bool started;
 static unsigned int fitting_gen;
 
 static int playing_precut;
-static const struct fitted *live;   /* the filters playing, if any */
+static const struct fitted *live;   /* the filters playing, if any: play()'s
+                                       copy */
 static bool resting;                /* they play inside the EQ's fit */
 
 /* The stage's own filters, or none while they rest: never yields */
@@ -235,9 +277,17 @@ static void post(void)
  * or not, the precut is the same */
 static void play(int strength)
 {
+    /* A copy: a new test clears fits[] while these play on until its own
+     * land, and the precut the volume makes up stays theirs */
+    static struct fitted playing_set;
     const struct fitted *f = &fits[strength];
 
-    live = strength != HEARING_OFF && have_result && f->valid ? f : NULL;
+    live = NULL;
+    if (strength != HEARING_OFF && have_result && f->valid)
+    {
+        playing_set = *f;
+        live = &playing_set;
+    }
     playing_precut = live ? live->precut : 0;
     post();
     loudness_update();

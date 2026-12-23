@@ -31,6 +31,7 @@
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
+#include "general.h"
 #include "file.h"
 #include "lang.h"
 #include "audio.h"
@@ -347,6 +348,25 @@ struct dg_pick
 static struct dg_pick pool[DG_POOL];
 static uint8_t taken[DG_POOL];
 
+/* The draw's own sequence, under dg_mutex. Not rand(): the walk yields, and
+ * another thread's rand() would take from a sequence seeded to repeat. */
+static uint32_t draw_state;
+
+static void draw_seed(unsigned int seed)
+{
+    draw_state = (seed * 0x9e3779b9u) ^ 0x85a308d3u;
+    if (draw_state == 0)
+        draw_state = 1;     /* xorshift stays at zero */
+}
+
+static int draw_rand(void)
+{
+    draw_state ^= draw_state << 13;
+    draw_state ^= draw_state >> 17;
+    draw_state ^= draw_state << 5;
+    return (int)(draw_state >> 1);
+}
+
 /* Whether pool[i] keeps the artist rule after the 'n' already in 'order':
  * nobody within DG_ARTIST_GAP of their last track, and nobody past 'cap' in
  * all */
@@ -458,7 +478,7 @@ static int draw(int kind, int which, uint64_t *keys, uint32_t *who,
         if (!belongs(kind, which, idx_id, g) || refused(rules, key, idx_id))
             continue;
 
-        i = seen_n < DG_POOL ? seen_n : rand() % (seen_n + 1);
+        i = seen_n < DG_POOL ? seen_n : draw_rand() % (seen_n + 1);
         seen_n++;
         if (i >= DG_POOL)
             continue;
@@ -477,7 +497,7 @@ static int draw(int kind, int which, uint64_t *keys, uint32_t *who,
      * displaced, so it is shuffled before it is read in order */
     for (i = held - 1; i > 0; i--)
     {
-        int j = rand() % (i + 1);
+        int j = draw_rand() % (i + 1);
         struct dg_pick t = pool[i];
 
         pool[i] = pool[j];
@@ -515,7 +535,7 @@ static int draw(int kind, int which, uint64_t *keys, uint32_t *who,
 /* Seed the draw so that Decades and Genres repeat as their setting says.
  * Predictable and Weekly mix in which list and which row, or every decade
  * would draw from the same sequence. Weekly changes on the day the Weekly
- * moods do -- see mix_vary_begin() in database/sound_mix.c. */
+ * moods do -- see mix_vary_begin() in database/sound_mix.c. dg_mutex held. */
 static void seed(int kind, int which)
 {
     unsigned int row = (unsigned int)(kind * DG_GENRE_SLOTS + which + 1);
@@ -524,18 +544,19 @@ static void seed(int kind, int which)
     switch (global_settings.decade_genre_playlist)
     {
     case MIX_VARY_PREDICTABLE:
-        srand(row);
+        draw_seed(row);
         break;
 
     case MIX_VARY_WEEKLY:
         tm = get_time();
-        srand(row * 7919u + (valid_time(tm)
-                             ? (unsigned)(tm->tm_year * 53 + tm->tm_yday / 7)
-                             : 1u));
+        draw_seed(row * 7919u + (valid_time(tm)
+                                 ? (unsigned)(tm->tm_year * 53
+                                              + tm->tm_yday / 7)
+                                 : 1u));
         break;
 
     default:
-        srand((unsigned)current_tick);
+        draw_seed(prng_newseed());
         break;
     }
 }
@@ -602,8 +623,8 @@ static int build(int kind, int which, uint64_t *keys)
                    SOUND_MIX_MAX);
     int n;
 
-    seed(kind, which);
     dg_lock();
+    seed(kind, which);
     n = draw(kind, which, keys, who, NULL, want, NULL);
     mutex_unlock(&dg_mutex);
 
@@ -850,6 +871,7 @@ int decade_genre_station(int kind, int which, int want,
     int n;
 
     dg_lock();
+    draw_seed(prng_newseed());
     n = survey_held() ? draw(kind, which, out->keys, out->who, out->len_ms,
                              MIN(want, SOUND_MIX_MAX), out)
                       : 0;

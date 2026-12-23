@@ -261,13 +261,15 @@ static char* get_skin_filename(char *buf, size_t buf_size,
     }
 
     buf[0] = '\0'; /* force it to reload the default */
-    if (strcmp(setting, FAILSAFENAME) && strcmp(setting, "-"))
+    if (setting[0] && strcmp(setting, FAILSAFENAME) && strcmp(setting, "-"))
     {
         snprintf(buf, buf_size, WPS_DIR "/%s.%s", setting, ext);
     }
-    /* No .fms named: the one beside the theme's .wps, so a theme that
-     * gained one has it without being loaded again */
-    else if (skin == FM_SCREEN && strcmp(global_settings.wps_file, "-")
+    /* No fms: line (the setting empty): the .fms beside the theme's .wps,
+     * so a theme that gained one has it without being loaded again.
+     * `fms: -` is the built-in tuner. */
+    else if (skin == FM_SCREEN && !setting[0]
+             && strcmp(global_settings.wps_file, "-")
              && strcmp(global_settings.wps_file, FAILSAFENAME))
     {
         snprintf(buf, buf_size, WPS_DIR "/%s.fms", global_settings.wps_file);

@@ -135,7 +135,8 @@ static bool tv_on;
 static bool tv_starting;
 /* True once the BCM has been put in TV mode, until the next boot. Taking it
  * out again hangs the player, whether by the LCD sleep path or by cutting
- * its power and booting it, so the LCD does not sleep after. */
+ * its power and booting it, so the LCD does not sleep after, nor does a
+ * video take the BCM (bcm_video_after_tv()). */
 static bool tv_bcm_mode;
 static void tv_mark_dirty(int y, int height);
 #endif

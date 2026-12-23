@@ -111,7 +111,7 @@ static void set_canvas_background(pixel_t *out, GifFileType *GifFile)
 
 /* var names adhere to giflib coding style */
 void gif_decode(struct gif_decoder *d,
-                void (*pf_progress)(int current, int total))
+                bool (*pf_progress)(int current, int total))
 {
     int i, j;
 
@@ -187,8 +187,11 @@ void gif_decode(struct gif_decoder *d,
     bm.height = GifFile->SHeight;
     d->native_img_size = NATIVE_SZ;
 
-    if (pf_progress != NULL)
-        pf_progress(0, 100);
+    if (pf_progress != NULL && !pf_progress(0, 100))
+    {
+        d->error = GIF_DECODE_STOPPED;
+        goto free_and_return;
+    }
 
     /* Scan the content of the GIF file and load the image(s) in: */
     do
@@ -268,8 +271,12 @@ void gif_decode(struct gif_decoder *d,
                                        j, Col, Width);
                         }
 
-                        if (pf_progress != NULL)
-                            pf_progress(25*(i+1), 100);
+                        if (pf_progress != NULL
+                            && !pf_progress(25*(i+1), 100))
+                        {
+                            d->error = GIF_DECODE_STOPPED;
+                            goto free_and_return;
+                        }
                     }
                 }
                 else
@@ -286,8 +293,12 @@ void gif_decode(struct gif_decoder *d,
                         gif2pixels(Line, pixels_buffer[buf_idx],
                                    Row + i, Col, Width);
 
-                        if (pf_progress != NULL)
-                            pf_progress((i+1), Height);
+                        if (pf_progress != NULL
+                            && !pf_progress((i+1), Height))
+                        {
+                            d->error = GIF_DECODE_STOPPED;
+                            goto free_and_return;
+                        }
                     }
                 }
 
