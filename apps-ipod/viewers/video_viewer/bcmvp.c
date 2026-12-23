@@ -368,7 +368,8 @@ int bvp_hello(struct bvp *v)
     uint32_t a = HP_MAJOR << 8 | HP_MINOR, r[3], n;
     int st = bvp_call(v, HP_OP_HELLO, &a, 1, r, 3, &n, T_SHORT);
 
-    if (st == HP_OK && (n < 2 || !(r[1] & HP_CAP_H264_BP)))
+    if (st == HP_OK &&
+        (n < 2 || !(r[1] & (HP_CAP_H264_BP | HP_CAP_MPEG4_SP))))
         return HP_E_UNSUPPORTED;
     return st;
 }
@@ -389,7 +390,7 @@ int bvp_open(struct bvp *v, uint32_t w, uint32_t h, uint32_t mode_flags)
     uint32_t a[5], r[6], n;
     int st;
 
-    a[0] = HP_CODEC_H264;
+    a[0] = v->codec ? v->codec : HP_CODEC_H264;
     a[1] = w | h << 16;
     a[2] = mode_flags;
     a[3] = 0;

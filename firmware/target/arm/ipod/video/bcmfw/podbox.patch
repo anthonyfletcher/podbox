@@ -1,3 +1,53 @@
+diff --git a/bcmfw/build.py b/bcmfw/build.py
+index e3cb25e..7beacc8 100755
+--- a/bcmfw/build.py
++++ b/bcmfw/build.py
+@@ -198,6 +198,11 @@ VIDEO_CFLAGS = ['-I' + os.path.join(HERE, 'h264'), '-I' + os.path.join(HERE, 'vi
+                 '-DH264_VPU_REF=1', '-DH264_VPU_RUNTIME=1',
+                 '-DH264_PROG_WORD=0x1C4']   # video.h VIDEO_MB_PROG
+ LIB_SOURCES = ['lib/string.c']
++# BCMFW_MPEG4: PodBox's MPEG-4 Part 2 Simple Profile decoder (lib/mp4v)
++MP4V_SOURCES = ['mp4v/mp4v.c', 'mp4v/mp4v_idct.c', 'mp4v/mp4v_idct4.c',
++                'mp4v/mp4v_tables.c']
++MP4V_CFLAGS = ['-I' + os.path.join(HERE, 'mp4v'),
++               '-I' + os.path.join(HERE, 'mp4v', 'inc')]
+ CFLAGS = ['-std=gnu99', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
+           # never turn a copy/clear loop into a call to memcpy/memset
+           '-fno-tree-loop-distribute-patterns']
+@@ -309,8 +314,16 @@ def build(out=DEFAULT_OUT, defines=(), listing=True, conservative=True):
+     entry = config_value('BCMFW_ENTRY', defines)
+     sources = list(SOURCES)
+     if config_value('BCMFW_VIDEO', defines):
+-        sources += VIDEO_SOURCES
+-        extra += VIDEO_CFLAGS
++        if config_value('BCMFW_MPEG4', defines):
++            # the MPEG-4 image: lib/mp4v in the H.264 decoder's place, and
++            # no vector self-test (its kernels are the H.264 decoder's)
++            sources += [s for s in VIDEO_SOURCES
++                        if not s.startswith('h264/') and
++                        s != 'video/selftest.c'] + MP4V_SOURCES
++            extra += VIDEO_CFLAGS + MP4V_CFLAGS
++        else:
++            sources += VIDEO_SOURCES
++            extra += VIDEO_CFLAGS
+     if config_value('BCMFW_DRIFT', defines):
+         sources += DRIFT_SOURCES
+         extra += ['-I' + os.path.join(HERE, 'video')]
+diff --git a/bcmfw/config.h b/bcmfw/config.h
+index 5990135..5f964e1 100644
+--- a/bcmfw/config.h
++++ b/bcmfw/config.h
+@@ -400,6 +400,10 @@
+ #ifndef BCMFW_VIDEO
+ #define BCMFW_VIDEO          0
+ #endif
++/* PodBox: the MPEG-4 image, lib/mp4v in the H.264 decoder's place */
++#ifndef BCMFW_MPEG4
++#define BCMFW_MPEG4          0
++#endif
+ #if BCMFW_VIDEO
+ #undef BCMFW_HOSTPROTO
+ #define BCMFW_HOSTPROTO      1
 diff --git a/bcmfw/h264/h264.c b/bcmfw/h264/h264.c
 index 6f482ad..dee883f 100644
 --- a/bcmfw/h264/h264.c
@@ -510,9 +560,63 @@ index 5b7093f..58137c5 100644
          n = conceal(d);
      h264_deblock_picture(d);
 diff --git a/bcmfw/hostproto.c b/bcmfw/hostproto.c
-index d440f9c..5c5e4d5 100644
+index d440f9c..b635f90 100644
 --- a/bcmfw/hostproto.c
 +++ b/bcmfw/hostproto.c
+@@ -71,7 +71,7 @@
+ #else
+ #define CAP_FLUSH   0
+ #endif
+-#define CAPS        (HP_CAP_NULL | HP_CAP_H264_BP | HP_CAP_SCALE | HP_CAP_LCD_DMA | \
++#define CAPS        (HP_CAP_NULL | VIDEO_CAP_CODEC | HP_CAP_SCALE | HP_CAP_LCD_DMA | \
+                      HP_CAP_OVERLAY | HP_CAP_OVERLAY_SLIDE | HP_CAP_AUDIO | \
+                      CAP_AAC | CAP_JOBS | HP_CAP_PARK | CAP_VCLK | CAP_FLUSH)
+ #else
+@@ -230,7 +230,7 @@ static void cmd_open(uint32_t tag, const uint32_t *a, uint32_t n)
+         return;
+     }
+ #if BCMFW_VIDEO
+-    if (a[0] == HP_CODEC_H264)
++    if (a[0] == VIDEO_CODEC)
+     {
+         uint32_t e;
+ 
+@@ -269,7 +269,7 @@ static void cmd_open(uint32_t tag, const uint32_t *a, uint32_t n)
+     r[3] = VIDEO_QUEUE_DEPTH;           /* minor 1 */
+     r[4] = video_sdram_diag()[0];       /* minor 2: how SDRAM came up */
+     r[5] = video_sdram_diag()[4];       /* minor 3: the memory test */
+-    reply(HP_OP_OPEN, tag, HP_OK, r, codec == HP_CODEC_H264 ? 6 : 4);
++    reply(HP_OP_OPEN, tag, HP_OK, r, codec == VIDEO_CODEC ? 6 : 4);
+ #else
+     reply(HP_OP_OPEN, tag, HP_OK, r, 3);
+ #endif
+@@ -296,7 +296,7 @@ static void end_session(void)
+     aac_live = 0;
+ #endif
+ #if BCMFW_VIDEO
+-    if (codec == HP_CODEC_H264)
++    if (codec == VIDEO_CODEC)
+         video_close();
+ #endif
+     session = 0;
+@@ -333,7 +333,7 @@ static void cmd_close(uint32_t tag, const uint32_t *a, uint32_t n)
+     r[0] = stat_packets;
+     r[1] = stat_bytes;
+ #if BCMFW_VIDEO
+-    if (codec == HP_CODEC_H264)
++    if (codec == VIDEO_CODEC)
+     {
+         const struct video_stats *v = video_get_stats();
+ 
+@@ -640,7 +640,7 @@ static void cmd_feed(uint32_t tag, const uint32_t *a, uint32_t n)
+         return;
+     }
+ #if BCMFW_VIDEO
+-    if (codec == HP_CODEC_H264)
++    if (codec == VIDEO_CODEC)
+     {
+         /* decoded by hp_work(), which then advances FIFO_RD */
+         uint32_t e = video_queue(off, len, a[3], a[4], flags);
 @@ -674,7 +674,7 @@ static void cmd_feed(uint32_t tag, const uint32_t *a, uint32_t n)
  
  static void cmd_status(uint32_t tag, const uint32_t *a, uint32_t n)
@@ -522,6 +626,15 @@ index d440f9c..5c5e4d5 100644
  
      r[0] = state;
      r[1] = session;
+@@ -683,7 +683,7 @@ static void cmd_status(uint32_t tag, const uint32_t *a, uint32_t n)
+     r[4] = stat_errors;
+     r[5] = stat_events_lost;
+ #if BCMFW_VIDEO
+-    if (session && codec == HP_CODEC_H264)
++    if (session && codec == VIDEO_CODEC)
+     {
+         const struct video_stats *v = video_get_stats();
+ 
 @@ -697,7 +697,9 @@ static void cmd_status(uint32_t tag, const uint32_t *a, uint32_t n)
          r[13] = v->work_us;             /* minor 1, words 13-15 (p14-player) */
          r[14] = v->work_max_us;
@@ -533,11 +646,29 @@ index d440f9c..5c5e4d5 100644
          return;
      }
  #endif
+@@ -2768,7 +2770,7 @@ static void cmd_aac(uint32_t tag, const uint32_t *a, uint32_t n)
+     }
+     if (!check_session(HP_OP_AAC, tag, a, n))
+         return;
+-    if (codec != HP_CODEC_H264)
++    if (codec != VIDEO_CODEC)
+     {
+         reply(HP_OP_AAC, tag, HP_E_STATE, 0, 0);
+         return;
+@@ -3214,7 +3216,7 @@ int hp_work(void)
+ {
+     uint32_t units;
+ 
+-    if (!session || codec != HP_CODEC_H264)
++    if (!session || codec != VIDEO_CODEC)
+         return 0;
+     units = video_work();
+     if (!units)
 diff --git a/bcmfw/hostproto.h b/bcmfw/hostproto.h
-index 002ddf8..d57ca54 100644
+index 002ddf8..1beac15 100644
 --- a/bcmfw/hostproto.h
 +++ b/bcmfw/hostproto.h
-@@ -765,6 +765,15 @@
+@@ -765,6 +765,16 @@
  #define HP_OPEN_DUMP         0x40000 /* H.264, diagnostic (dev18): the
                                         first picture's planes copied to
                                         SDRAM (video.h VIDEO_DUMP_PIC) */
@@ -550,10 +681,11 @@ index 002ddf8..d57ca54 100644
 +                                       (h264_set_refwin) */
 +#define HP_OPEN_STAGE        0x400000 /* H.264: each packet copied from the
 +                                       FIFO into SRAM before decoding */
++#define HP_OPEN_HALF         0x800000 /* MPEG-4: decode at half size */
  #define HP_OPEN_SELFTEST     0x20000 /* H.264, diagnostic (dev14): the
                                         vector kernels against their C
                                         versions at OPEN (video.h VIDEO_ST_*,
-@@ -779,6 +788,9 @@
+@@ -779,6 +789,9 @@
  #define HP_FEED_ACK          0x8    /* reply even on success */
  #define HP_FEED_HIDE         0x10   /* decode, don't show (a seek's
                                         catch-up from its key) */
@@ -563,11 +695,205 @@ index 002ddf8..d57ca54 100644
  
  /* ---- Where the rings live (memory map: hostproto.md) ------------------- */
  #define HP_CMD_RING          0xD0000
+diff --git a/bcmfw/mkmp4v.py b/bcmfw/mkmp4v.py
+new file mode 100755
+index 0000000..466240a
+--- /dev/null
++++ b/bcmfw/mkmp4v.py
+@@ -0,0 +1,26 @@
++#!/usr/bin/env python3
++"""PodBox: the MPEG-4 image, bcmfw/video/bcmvideo-mp4v.bin: the merged
++image (mkvideo.py's JOBS_DEFS) with lib/mp4v in the H.264 decoder's place
++(BCMFW_MPEG4).  Usage: bcmfw/mkmp4v.py"""
++import os, sys
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import build as B
++import mkvideo as M
++
++def fnv(d):
++    h = 0x811c9dc5
++    for b in d:
++        h = ((h ^ b) * 0x01000193) & 0xffffffff
++    return h
++
++out = os.path.join(B.ROOT, 'build', 'mp4v-image')
++prog, rep = B.build(out, M.JOBS_DEFS + ['BCMFW_MPEG4=1'], listing=True)
++img = prog.load_image()
++img += b'\0' * (-len(img) % 4)
++dst = os.path.join(HERE, 'video', 'bcmvideo-mp4v.bin')
++open(dst, 'wb').write(img)
++e = prog.ends
++print('bcmvideo-mp4v.bin: %d bytes, FNV-1a %08x; text %d rodata %d data %d bss end 0x%x'
++      % (len(img), fnv(img), e['text'] - prog.base, e['rodata'] - e['text'],
++         e['data'] - e['rodata'], e['bss']))
+diff --git a/bcmfw/mp4v/inc/string.h b/bcmfw/mp4v/inc/string.h
+new file mode 100644
+index 0000000..29fbc08
+--- /dev/null
++++ b/bcmfw/mp4v/inc/string.h
+@@ -0,0 +1,3 @@
++#include <stddef.h>
++void *memcpy(void *, const void *, size_t);
++void *memset(void *, int, size_t);
+diff --git a/bcmfw/tests/m4_e2e.py b/bcmfw/tests/m4_e2e.py
+new file mode 100644
+index 0000000..a217543
+--- /dev/null
++++ b/bcmfw/tests/m4_e2e.py
+@@ -0,0 +1,115 @@
++#!/usr/bin/env python3
++"""PodBox: the MPEG-4 image end to end in vc2sim: HELLO, OPEN codec 2,
++FEED each sample (the VOL header with the first), EOS, CLOSE; then every
++picture on the panel against FFmpeg's yuv through the display reference.
++Usage: m4_e2e.py ES.cmp REF.yuv W H [frames]"""
++import os, sys
++HERE = os.path.dirname(os.path.abspath(__file__))
++sys.path.insert(0, HERE)
++import video_test as V
++import hello_test as T
++K = V.K
++R = V.R
++
++class A:
++    verbose = False; seed = 2722; png = "/tmp/m4-png"; vmcs = T.DEFAULT_VMCS; json = None
++    only = ''; frames = 0; max_frames = 0; fuzz = 0; clips = ''; defines = []
++
++class Row:
++    def __init__(self):
++        self.fails = []
++    def check(self, ok, msg):
++        if not ok:
++            self.fails.append(msg)
++            print('FAIL', msg, flush=True)
++
++def samples(data):
++    out, start, n = [], 0, len(data)
++    while start < n:
++        vop, end, i = -1, n, start
++        while True:
++            j = data.find(b'\x00\x00\x01', i)
++            if j < 0 or j + 3 >= n:
++                break
++            c = data[j + 3]
++            if vop < 0 and c == 0xb6:
++                vop = j
++            elif vop >= 0 and (c == 0xb6 or c <= 0x2f or c in (0xb0, 0xb3)):
++                end = j
++                break
++            i = j + 3
++        if vop < 0:
++            break
++        out.append(data[start:end])
++        start = end
++    return out
++
++es, refp, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
++nmax = int(sys.argv[5]) if len(sys.argv) > 5 else 0
++half = int(sys.argv[6]) if len(sys.argv) > 6 else 0
++V.DEFS = tuple(['BCMFW_VIDEO=1', 'BCMFW_IDLE_SLEEP=1', 'BCMFW_IDLE_GATED=1',
++                'BCMFW_IDLE_DOORBELL=1', 'BCMFW_JOBS=1', 'BCMFW_MPEG4=1'])
++suite = V.Suite(A())
++aus = samples(open(es, 'rb').read())
++if nmax:
++    aus = aus[:nmax]
++ref = open(refp, 'rb').read()
++row = Row()
++b, hst, vp, prog = suite.setup()
++op, st, p = vp.call(K['HP_OP_HELLO'], [K['HP_MAJOR'] << 8 | K['HP_MINOR']])
++row.check(st == K['HP_OK'] and p[1] & K['HP_CAP_MPEG4_SP'] and not p[1] & K['HP_CAP_H264_BP'],
++          'HELLO caps %s' % (p,))
++mode = K['HP_MODE_FIT']
++flags = K['HP_OPEN_OWN_DISPLAY'] | K['HP_OPEN_STAGE'] | K['HP_OPEN_SRAM_WORK'] | K['HP_OPEN_REFWIN']
++if half:
++    flags |= K['HP_OPEN_HALF']
++op, st, p = vp.call(K['HP_OP_OPEN'], [K['HP_CODEC_MPEG4'], w | h << 16, mode | flags, 0, 320 | 240 << 16],
++                    timeout_us=200_000)
++row.check(st == K['HP_OK'], 'OPEN %d %s' % (st, p))
++vp.session, fifo, vp.fsize, vp.depth = p[0], p[1], p[2], p[3]
++vp.fifo_off = fifo - V.SDRAM_HOST
++vp.wr_bytes = 0; vp.rd_units = 0; vp.in_flight = []
++b.captures.clear()
++k = 0
++steps0 = b.sim.steps
++deadline = b.sim.steps + 60_000_000 * (len(aus) + 2)
++while k < len(aus):
++    fl = (K['HP_FEED_KEY'] if k == 0 else 0) | (K['HP_FEED_EOS'] if k == len(aus) - 1 else 0)
++    if vp.feed(aus[k], k * V.FRAME_US, fl):
++        k += 1
++        continue
++    b.run(20_000); vp.drain()
++    assert b.sim.steps < deadline, 'no progress at %d' % k
++while not any(e[0] == K['HP_EV_EOS'] for e in vp.events):
++    b.run(20_000); vp.drain()
++    assert b.sim.steps < deadline, 'no EOS'
++_, st, sp = vp.call(K['HP_OP_STATUS'], [vp.session])
++_, cst, cp = vp.call(K['HP_OP_CLOSE'], [vp.session], timeout_us=100_000)
++row.check(cst == K['HP_OK'], 'CLOSE %d' % cst)
++errors = [e for e in vp.events if e[0] == K['HP_EV_ERROR']]
++row.check(not errors, 'EV_ERROR %s' % errors[:2])
++# the pictures come out at half size with HP_OPEN_HALF: the reference is
++# FFmpeg's at lowres 1
++if half:
++    w, h = (w + 1) // 2, (h + 1) // 2
++fsize = w * h * 3 // 2
++black = [0] * (T.W * T.H)
++_, _, _, ow0, oh0 = R.display(ref[:fsize], w, h)
++frames = b.captures[1:] if (ow0 < T.W or oh0 < T.H) else b.captures
++n = len(aus)
++row.check(len(frames) == n and sp[6] == n and sp[7] == n,
++          '%d frames pushed, STATUS decoded %d shown %d, want %d' % (len(frames), sp[6], sp[7], n))
++bad = 0
++for i, (win, fb) in enumerate(frames[:n]):
++    pix, ox, oy, ow, oh = R.display(ref[i * fsize:(i + 1) * fsize], w, h)
++    want = list(black)
++    for y in range(oh):
++        want[(oy + y) * T.W + ox:(oy + y) * T.W + ox + ow] = pix[y * ow:(y + 1) * ow]
++    if fb != want:
++        bad += 1
++        d = next(j for j in range(T.W * T.H) if fb[j] != want[j])
++        print('frame %d differs at (%d,%d)' % (i, d % T.W, d // T.W))
++row.check(bad == 0, '%d of %d frames differ' % (bad, n))
++print('STATUS work last %d us, max %d us, MHz %d; steps %.1f M' % (sp[13], sp[14], sp[15],
++      (b.sim.steps - steps0) / 1e6))
++print('M4 E2E %s: %d pictures on the panel' % ('PASSED' if not row.fails else 'FAILED', len(frames)))
 diff --git a/bcmfw/video/video.c b/bcmfw/video/video.c
-index 83ce37b..3cd7aa2 100644
+index 83ce37b..423c30f 100644
 --- a/bcmfw/video/video.c
 +++ b/bcmfw/video/video.c
-@@ -65,6 +65,73 @@ static uint32_t mode;
+@@ -29,9 +29,15 @@
+ #include "hw.h"
+ #include "hostproto.h"
+ #include "video.h"
++#if BCMFW_MPEG4
++#include "mp4v.h"
++#else
+ #include "h264.h"
++#endif
+ #include "disp.h"
++#if !BCMFW_MPEG4
+ #include "h264_dsp.h"
++#endif
+ #include "clock.h"
+ #include "aac/aac_image.h"
+ #if BCMFW_JOBS
+@@ -58,13 +64,91 @@ struct packet
+ 
+ static struct packet queue[VIDEO_QUEUE_DEPTH];
+ static uint32_t q_rd, q_wr;                 /* free-running counts */
++#if BCMFW_MPEG4
++/* the MPEG-4 image: lib/mp4v in the H.264 decoder's place */
++static struct mp4v *dec;
++#define DEC_E_UNSUPPORTED   MP4V_E_UNSUPPORTED
++#define DEC_E_NOMEM         MP4V_E_SIZE
++#else
+ static struct h264_dec *dec;
++#define DEC_E_UNSUPPORTED   H264_E_UNSUPPORTED
++#define DEC_E_NOMEM         H264_E_NOMEM
++#endif
+ static struct video_stats st;
+ static int sdram_ready;
+ static uint32_t mode;
  static uint32_t pic_pts_lo, pic_pts_hi;     /* PTS of the picture in progress */
  static int pic_open;
  static uint32_t pic_flags;               /* its packet's FEED flags */
@@ -584,6 +910,7 @@ index 83ce37b..3cd7aa2 100644
 +
 +/* The reference window's copies, on the same channel between pictures'
 + * copies (the decoder drains it first) */
++#if !BCMFW_MPEG4
 +static uint32_t rw_cb[8] __attribute__((aligned(32)));
 +
 +static void rw_start(void *dst, const void *src, size_t n)
@@ -603,6 +930,7 @@ index 83ce37b..3cd7aa2 100644
 +{
 +    return !(REG(WORK_DMA + 0x04) & 0x4000);
 +}
++#endif
 +
 +static void work_copy(void *dst, const void *src, size_t n)
 +{
@@ -641,8 +969,32 @@ index 83ce37b..3cd7aa2 100644
  static uint32_t ovl_x, ovl_y, ovl_w, ovl_h;     /* HP_OP_OVERLAY; ovl_w 0: none */
  /* the band's slide (HP_OVL_SLIDE_*): ovl_shift rows lowered, so panel rows
   * ovl_y + ovl_shift on show the rectangle's top ovl_h - ovl_shift rows;
-@@ -371,6 +438,14 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -369,8 +453,38 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+     /* the frames in SRAM after the context when they fit (dev11: the
+      * vector unit's SDRAM access is session 10's suspect), in SDRAM
       * when they don't, or always for a diagnostic OPEN */
++#if BCMFW_MPEG4
++    {
++        /* the context in SRAM; the frames after it when they fit (320x240,
++         * or 640x480 at half size), else in SDRAM */
++        int half = !!(flags & HP_OPEN_HALF);
++        uint32_t cs = mp4v_ctx_size(w, h), fs = mp4v_frames_size(w, h, half);
++        int in_sram = cs + fs <= VIDEO_ARENA_SIZE &&
++                      !(flags & HP_OPEN_SDRAM_DPB);
++
++        dec = mp4v_open_split((void *)VIDEO_ARENA, cs,
++                              in_sram ? (void *)(VIDEO_ARENA + cs)
++                                      : (void *)(VIDEO_SDRAM + VIDEO_DPB_OFF),
++                              in_sram ? VIDEO_ARENA_SIZE - cs : VIDEO_DPB_SIZE,
++                              w, h, half);
++        if (!dec)
++        {
++            sd_diag[0] = (sd_diag[0] & ~0xF000u) | VIDEO_SD_CTX << 12;
++            video_clock(0);
++            return HP_E_NOMEM;
++        }
++    }
++#else
      dec = h264_open((void *)VIDEO_ARENA, VIDEO_ARENA_SIZE);
      h264_frames_arena_first(dec, !(flags & HP_OPEN_SDRAM_DPB));
 +    /* the region above the RGB picture is free in video mode once the
@@ -656,24 +1008,98 @@ index 83ce37b..3cd7aa2 100644
      if (!dec || h264_set_frames(dec, (void *)(VIDEO_SDRAM + VIDEO_DPB_OFF),
                                  VIDEO_DPB_SIZE))
      {
-@@ -383,6 +458,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -380,16 +494,23 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+         video_clock(0);
+         return HP_E_NOMEM;
+     }
++#endif
      memset(&st, 0, sizeof(st));
      q_rd = q_wr = 0;
      mode = m;
 +    stage_on = !!(flags & HP_OPEN_STAGE);
      /* the kernels: vectors, or scalar C per family (dev14's A/B) */
++#if !BCMFW_MPEG4
      h264_vpu_off = (flags & HP_OPEN_C_MASK & ~HP_OPEN_C_DISP)
                   >> HP_OPEN_C_SHIFT;
-@@ -439,6 +515,8 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
++#endif
+     disp_use_c = !!(flags & HP_OPEN_C_DISP);
+     dump_pic = !!(flags & HP_OPEN_DUMP);
++#if !BCMFW_MPEG4
+     video_st_dumped = 0;
++#endif
+     guard_open(flags);
++#if !BCMFW_MPEG4
+     if ((flags & HP_OPEN_SELFTEST) && !selftest_done)
+     {
+         selftest_done = 1;
+@@ -426,6 +547,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+         GUARD(16) = VIDEO_ST_MAGIC | fail;
+         guard_check(VIDEO_GC_SELFTEST);
+     }
++#endif
+     gw = gh = 0;
+     ovl_w = 0;
+     ovl_shift = 0;
+@@ -439,6 +561,10 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
  void video_close(void)
  {
      lcd_blit_wait();
++#if !BCMFW_MPEG4
 +    if (dec)
 +        h264_refwin_drain(dec);
++#endif
      dec = 0;
      q_rd = q_wr = 0;
      video_clock(0);
-@@ -809,6 +887,7 @@ static void present(void)
+@@ -499,9 +625,9 @@ static void decode_error(int r, const struct packet *p)
+     st.errors++;
+     ev[0] = p->pts_lo;
+     ev[1] = p->pts_hi;
+-    if ((r == H264_E_UNSUPPORTED || r == H264_E_NOMEM) && !st.decoded)
++    if ((r == DEC_E_UNSUPPORTED || r == DEC_E_NOMEM) && !st.decoded)
+     {
+-        st.fatal = r == H264_E_NOMEM ? HP_E_NOMEM : HP_E_UNSUPPORTED;
++        st.fatal = r == DEC_E_NOMEM ? HP_E_NOMEM : HP_E_UNSUPPORTED;
+         hp_event(HP_EV_ERROR, st.fatal, ev, 2);
+         return;
+     }
+@@ -731,15 +857,34 @@ void video_anim(void)
+ 
+ static void present(void)
+ {
++#if BCMFW_MPEG4
++    struct
++    {
++        const uint8_t *y, *u, *v;
++        int stride_y, stride_c, width, height, concealed;
++    } m4pic, *pic = &m4pic;
++#else
+     const struct h264_picture *pic = h264_frame(dec);
++#endif
+     uint16_t *fb = (uint16_t *)VIDEO_FB;
+-    uint32_t ys = pic->stride_y;
++    uint32_t ys;
++
++#if BCMFW_MPEG4
++    mp4v_frame(dec, &m4pic.y, &m4pic.u, &m4pic.v, &m4pic.width,
++               &m4pic.height, &m4pic.stride_y, &m4pic.stride_c);
++    m4pic.concealed = 0;
++#endif
++    ys = pic->stride_y;
+ 
+     st.decoded++;
+     st.concealed += pic->concealed;
+     if (pic->width != (int)gw || pic->height != (int)gh)
+         geometry(pic->width, pic->height);
++#if BCMFW_MPEG4
++    MB(VIDEO_MB_DPB) = (uint32_t)pic->y;
++#else
+     MB(VIDEO_MB_DPB) = (uint32_t)h264_frame_base(dec);
++#endif
+     if (st.decoded == 1 && dump_pic && !(first_done & 1))
+     {
+         first_done |= 1;
+@@ -809,6 +954,7 @@ static void present(void)
      picture_blit(fb);
      guard_check(VIDEO_GC_BLIT);
      st.shown++;
@@ -681,7 +1107,36 @@ index 83ce37b..3cd7aa2 100644
      PROG(VIDEO_PH_SHOWN, st.shown);
      st.pts_lo = pic_pts_lo;
      st.pts_hi = pic_pts_hi;
-@@ -869,7 +948,24 @@ static void decode_packet(const struct packet *p)
+@@ -846,8 +992,12 @@ static void refusal(const uint8_t *buf, int nal, int nal_len,
+                     const struct packet *p)
+ {
+     if ((GUARD(48) & 0xFFFF0000u) != VIDEO_RF_MAGIC)
++#if BCMFW_MPEG4
++        record(buf, nal, nal_len, p, VIDEO_RF_MAGIC, 0, DEC_E_UNSUPPORTED);
++#else
+         record(buf, nal, nal_len, p, VIDEO_RF_MAGIC, h264_refused_at,
+                H264_E_UNSUPPORTED);
++#endif
+ }
+ 
+ static void first_error(const uint8_t *buf, int nal, int nal_len,
+@@ -855,11 +1005,15 @@ static void first_error(const uint8_t *buf, int nal, int nal_len,
+ {
+     if (!GUARD(48))
+     {
++#if BCMFW_MPEG4
++        record(buf, nal, nal_len, p, VIDEO_ER_MAGIC, 0, r);
++#else
+         uint32_t sps;
+ 
+         GUARD(57) = h264_ps_valid(dec, &sps);
+         GUARD(58) = sps;
+         record(buf, nal, nal_len, p, VIDEO_ER_MAGIC, h264_error_at, r);
++#endif
+     }
+ }
+ 
+@@ -869,7 +1023,26 @@ static void decode_packet(const struct packet *p)
      uint8_t *buf = (uint8_t *)(VIDEO_SDRAM + VIDEO_FIFO_OFF) + p->off;
      int len = p->len, pos = 0, nal, nal_len, next, r;
  
@@ -695,7 +1150,9 @@ index 83ce37b..3cd7aa2 100644
 +                         VIDEO_FIFO_SIZE - p->off : (uint32_t)p->len;
 +        uint8_t *stage = (uint8_t *)VIDEO_STAGE;
 +
++#if !BCMFW_MPEG4
 +        h264_refwin_drain(dec);         /* channel 7 is the window's too */
++#endif
 +        work_copy(stage, buf, (first + 31) & ~31u);
 +        if (first < (uint32_t)p->len)
 +            work_copy(stage + first,
@@ -707,7 +1164,61 @@ index 83ce37b..3cd7aa2 100644
      {
          /* the packet wraps the FIFO's end: decode a linear copy */
          uint32_t first = VIDEO_FIFO_SIZE - p->off;
-@@ -947,7 +1043,7 @@ uint32_t video_work(void)
+@@ -877,7 +1050,11 @@ static void decode_packet(const struct packet *p)
+ 
+         if (p->len > VIDEO_WRAP_SIZE)
+         {
++#if BCMFW_MPEG4
++            decode_error(MP4V_E_SYNTAX, p);
++#else
+             decode_error(H264_E_BITSTREAM, p);
++#endif
+             return;
+         }
+         PROG(VIDEO_PH_WRAP, p->len);
+@@ -886,6 +1063,33 @@ static void decode_packet(const struct packet *p)
+                p->len - first);
+         buf = lin;
+     }
++#if BCMFW_MPEG4
++    /* one sample: a VOP, the VOL header ahead of it after an OPEN */
++    (void)pos;
++    (void)next;
++    nal = 0;
++    nal_len = len;
++    pic_pts_lo = p->pts_lo;
++    pic_pts_hi = p->pts_hi;
++    pic_flags = p->flags;
++    pic_open = 1;
++    r = mp4v_decode(dec, buf, len);
++    guard_check(VIDEO_GC_NAL);
++    if (r == 1)
++        present();
++    else if (r < 0)
++    {
++        decode_error(r, p);
++        if (!st.fatal)
++            first_error(buf, nal, nal_len, p, r);
++    }
++    pic_open = 0;
++    if (st.fatal)
++    {
++        refusal(buf, nal, nal_len, p);
++        return;
++    }
++#else
+     while (h264_annexb_next(buf, len, pos, &nal, &nal_len, &next))
+     {
+         int type;
+@@ -935,6 +1139,7 @@ static void decode_packet(const struct packet *p)
+             }
+         } while (r == H264_FRAME_AGAIN);
+     }
++#endif
+     if ((GUARD(59) & 0xFFFF) != 0xFFFF)
+         GUARD(59)++;                /* [59]: packets decoded */
+ }
+@@ -947,7 +1152,7 @@ uint32_t video_work(void)
      if (q_rd == q_wr)
          return 0;
      p = &queue[q_rd % VIDEO_QUEUE_DEPTH];
@@ -716,11 +1227,40 @@ index 83ce37b..3cd7aa2 100644
      {
          /* the packet's whole cost on the chip, for STATUS (stage 6) */
          uint32_t t0 = REG(TIMER_CLO);
+@@ -962,8 +1167,10 @@ uint32_t video_work(void)
+     }
+     if (p->flags & HP_FEED_EOS)
+     {
++#if !BCMFW_MPEG4
+         if (dec && !st.fatal && h264_flush(dec) == H264_FRAME)
+             present();
++#endif
+         /* EV_EOS goes out before hp_work advances FIFO_RD past this
+          * packet (same pass): the host may see EOS one packet short.  The
+          * protocol promises no order; the PP doesn't rely on one
 diff --git a/bcmfw/video/video.h b/bcmfw/video/video.h
-index a454496..8ff7b02 100644
+index a454496..0e31693 100644
 --- a/bcmfw/video/video.h
 +++ b/bcmfw/video/video.h
-@@ -44,6 +44,12 @@
+@@ -29,6 +29,17 @@
+ 
+ /* ---- Memory map (hostproto.md §7) -------------------------------------- */
+ /* SDRAM, 4 MB: the BCM's view and the host port's view of the same RAM */
++/* The codec this image decodes: H.264, or MPEG-4 Part 2 in the MPEG-4
++ * image (BCMFW_MPEG4), which is the same image with lib/mp4v in the H.264
++ * decoder's place */
++#if BCMFW_MPEG4
++#define VIDEO_CODEC          HP_CODEC_MPEG4
++#define VIDEO_CAP_CODEC      HP_CAP_MPEG4_SP
++#else
++#define VIDEO_CODEC          HP_CODEC_H264
++#define VIDEO_CAP_CODEC      HP_CAP_H264_BP
++#endif
++
+ #define VIDEO_SDRAM          0xFE000000
+ #define VIDEO_SDRAM_HOST     0xC0000000
+ #define VIDEO_FIFO_OFF       0x000000   /* bitstream FIFO, written by the PP */
+@@ -44,6 +55,12 @@
   * + 5 x 113 KB); larger streams put their frames in SDRAM at VIDEO_DPB */
  #define VIDEO_ARENA          BCMFW_VIDEO_ARENA
  #define VIDEO_ARENA_SIZE     (0x0CC000 - VIDEO_ARENA)   /* to the stack */
@@ -733,7 +1273,7 @@ index a454496..8ff7b02 100644
  #define VIDEO_STRIP          0x0DC000   /* the scaler's strip (7,680 B) */
  #define VIDEO_FB             0x105800   /* the RGB565 picture, 320 x 240,
                                             rows 640 bytes apart */
-@@ -65,6 +71,7 @@ struct video_stats
+@@ -65,6 +82,7 @@ struct video_stats
      uint32_t work_max_us;   /* the longest since OPEN */
      uint32_t mhz;           /* the core clock now: 27-150 */
      uint32_t hidden;        /* decoded under HP_FEED_HIDE, not shown */

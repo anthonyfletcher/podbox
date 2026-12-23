@@ -1818,6 +1818,9 @@ target/arm/s5l8702/ipod6g/clock-asleep-6g.c
 #if defined(HAVE_HW_VIDEO_DECODER) && !defined(BOOTLOADER)
 target/arm/s5l8702/ipod6g/vpu-6g.c
 target/arm/s5l8702/ipod6g/vpu-h264-6g.c
+#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+target/arm/s5l8702/ipod6g/mpeg4-6g.c
+#endif
 #endif
 #if (CONFIG_RTC == RTC_NANO2G)
 target/arm/s5l8702/ipod6g/rtc-6g.c

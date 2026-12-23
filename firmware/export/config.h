@@ -450,7 +450,8 @@ Lyre prototype 1 */
 #define BINFMT_ROCK                 0 /* Rockbox ".rock" format */
 #define BINFMT_DLOPEN               1 /* dlopen-based */
 
-/* HAVE_HW_VIDEO_DECODER: the codecs of a target's hardware video decoders
+/* HAVE_HW_VIDEO_DECODER: the codecs of a target's hardware video decoders;
+ * HAVE_SW_VIDEO_DECODER: those decoded on the CPU, lib/h264bp and lib/mp4v
  * (combineable bit-flags; a new codec takes the next bit) */
 #define VIDEO_H264  (1 << 0)
 #define VIDEO_MPEG4 (1 << 1)
@@ -1643,6 +1644,16 @@ Lyre prototype 1 */
 
 #if defined(PCM_NATIVE_BITDEPTH) && (PCM_NATIVE_BITDEPTH > 16)
 #define WANT_SWVOL_32
+#endif
+
+/* HAVE_VIDEO_DECODER: the codecs decoded to pictures the CPU shows, by the
+ * hardware or on the CPU */
+#if defined(HAVE_HW_VIDEO_DECODER) && defined(HAVE_SW_VIDEO_DECODER)
+#define HAVE_VIDEO_DECODER (HAVE_HW_VIDEO_DECODER | HAVE_SW_VIDEO_DECODER)
+#elif defined(HAVE_HW_VIDEO_DECODER)
+#define HAVE_VIDEO_DECODER HAVE_HW_VIDEO_DECODER
+#elif defined(HAVE_SW_VIDEO_DECODER)
+#define HAVE_VIDEO_DECODER HAVE_SW_VIDEO_DECODER
 #endif
 
 #endif /* __CONFIG_H__ */

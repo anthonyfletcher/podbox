@@ -55,6 +55,10 @@
 #include "video_playback.h"
 #include "video_viewer.h"
 #include "video_frame.h"
+#include "video_codecs.h"
+#ifdef HAVE_VIDEO_DECODER
+#include "video_sw.h"
+#endif
 #ifdef HAVE_HW_VIDEO_DISPLAY
 #include "lib/configfile.h"
 #endif
@@ -69,6 +73,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+
+/* the simulator has no cache line */
+#ifndef CACHEALIGN_SIZE
+#define CACHEALIGN_SIZE 32
+#endif
 
 /* Samples decoded ahead of the picture output (B-frame reordering) */
 #define VIDEO_PTS_RING           32
@@ -142,7 +151,7 @@ struct video_read_cache
     uint32_t capacity, file_size, offset, count, used;
 };
 
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 /* The display shape of pictures with non-square samples, or 0 */
 static int video_aspect_w, video_aspect_h;
 #endif
@@ -197,7 +206,7 @@ static const uint8_t *video_read_packet(struct video_read_cache *cache,
 /* While the player waits, read up to step bytes more in front of the last
  * packet when less than half the buffer is left unread. Packets returned
  * before are no longer valid. Returns the bytes read. */
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 static uint32_t video_read_ahead(struct video_read_cache *cache, int fd,
                                  uint32_t step)
 {
@@ -615,7 +624,7 @@ struct video_osd_shown
     uint32_t second;
 };
 
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 /* The 6G's panel's, forgotten when the menu draws over it */
 static struct video_osd_shown osd_panel;
 #endif
@@ -832,7 +841,7 @@ static enum video_input_action video_show_menu(
 #endif /* HAVE_HW_VIDEO_DISPLAY */
 
 
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
 static fb_data osd_strip[SCREEN_W * VIDEO_OSD_MAX_ROWS]
     __attribute__((aligned(32)));
 
@@ -846,11 +855,11 @@ static const fb_data *video_osd_strip(uint32_t position_ms,
 }
 #endif
 
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 /* The hardware decoder and the codec of the video track: H.264 or
  * MPEG-4 Part 2 */
 static const struct hw_video_decoder_api *vdec;
-#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if (VIDEO_CODECS & VIDEO_MPEG4)
 static int vcodec;
 #else
 #define vcodec VIDEO_H264
@@ -959,6 +968,11 @@ static void video_draw_frame(const struct hw_video_frame *frame,
         planes[2] = planes[1] + SCREEN_W * SCREEN_H / 4;
         lcd_blit_yuv(planes, 0, 0, SCREEN_W, 0, 0, SCREEN_W, rows);
     }
+#ifndef HAVE_HW_VIDEO_DECODER
+    /* the generic lcd_blit_yuv() draws into the frame buffer only; the
+     * hardware decoders' players send the picture to the panel */
+    lcd_update_rect(0, 0, SCREEN_W, rows);
+#endif
     if (!overlay_visible)
         osd_panel.shown = false;
     else
@@ -978,7 +992,7 @@ static void video_redraw_frame(struct hw_video_decoder *decoder,
                      overlay_visible);
 }
 
-#endif /* HAVE_HW_VIDEO_DECODER */
+#endif /* HAVE_VIDEO_DECODER */
 
 #if defined(HAVE_LCD_ENABLE) || defined(HAVE_LCD_SLEEP)
 /* The backlight thread wakes the LCD asynchronously. Pictures drawn before
@@ -992,7 +1006,7 @@ static bool video_display_wake(void)
 }
 #endif
 
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
 {
     static struct mp4v_demux_res demux;
@@ -1090,19 +1104,19 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
                           (unsigned long)demux.fail_pos);
         goto cleanup;
     }
-#if (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if (VIDEO_CODECS & VIDEO_MPEG4)
     vcodec = VIDEO_H264;
     if (demux.format == MAKEFOURCC('m', 'p', '4', 'v'))
         vcodec = VIDEO_MPEG4;
 #endif
     /* What plays is decided once, for every player */
-    if (vcodec == VIDEO_H264 && !video_format_supported(&demux, &why))
+    if (!video_format_supported(&demux, &why))
     {
         splashf(HZ * 3, ID2P(LANG_ERROR_FORMATSTR), why);
         result = 0;
         goto cleanup;
     }
-    vdec = target_get_hw_decoder(vcodec);
+    vdec = video_decoder(vcodec);
     if (vdec == NULL || demux.width == 0 || demux.height == 0)
     {
         splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR),
@@ -1567,10 +1581,12 @@ cleanup:
     lcd_update();
     lcd_set_background(background);
     if (cpu_boosted)
-        cpu_boost(false);
+    {
+        cpu_boost(false);           /* empty where it does nothing */
+    }
     return result;
 }
-#endif /* HAVE_HW_VIDEO_DECODER */
+#endif /* HAVE_VIDEO_DECODER */
 
 #ifdef HAVE_BCMFW_VIDEO
 #include "video_play_bcm.c"

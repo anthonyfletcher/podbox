@@ -17,12 +17,21 @@
 #include "config.h"
 #include "system.h"
 #include "video_format.h"
+#include "mp4v.h"
 
 /* Apple's own limit on both players */
 #define VF_MAX_WIDTH    640
 #define VF_MAX_HEIGHT   480
 #define VF_MAX_LEVEL    30      /* level 3.0 */
 #define VF_MAX_REFS     2
+
+/* MPEG-4 Part 2, the same sizes on both players: the 6G's hardware decodes
+ * every picture whole, and lib/mp4v (the 5G's BCM2722, the simulator)
+ * decodes one larger than the screen at half size (video_mpeg4_half()) */
+#define VF_MPEG4_MAX_WIDTH  640
+#define VF_MPEG4_MAX_HEIGHT 480
+#define VF_MPEG4_FULL_WIDTH  320
+#define VF_MPEG4_FULL_HEIGHT 240
 
 /* An exp-Golomb reader over a NAL unit's payload that drops the
  * emulation prevention bytes (00 00 03) as it goes */
@@ -173,6 +182,23 @@ static const char *vf_pps(const uint8_t *nal, uint32_t len)
     return NULL;
 }
 
+/* MPEG-4 Part 2: the VOL header in the esds, as the decoder reads it */
+static bool vf_mpeg4(const struct mp4v_demux_res *demux, const char **why)
+{
+    int w, h;
+
+    *why = "Need MPEG-4 Simple Profile";
+    if (mp4v_probe(demux->codecdata, demux->codecdata_len, &w, &h) != 0)
+        return false;
+    *why = "MPEG-4 video larger than 640x480";
+    return w <= VF_MPEG4_MAX_WIDTH && h <= VF_MPEG4_MAX_HEIGHT;
+}
+
+bool video_mpeg4_half(int width, int height)
+{
+    return width > VF_MPEG4_FULL_WIDTH || height > VF_MPEG4_FULL_HEIGHT;
+}
+
 bool video_format_supported(const struct mp4v_demux_res *demux,
                             const char **why)
 {
@@ -180,6 +206,8 @@ bool video_format_supported(const struct mp4v_demux_res *demux,
     uint32_t n = demux->codecdata_len, pos, len;
     const char *fault;
 
+    if (demux->format == MAKEFOURCC('m', 'p', '4', 'v'))
+        return vf_mpeg4(demux, why);
     *why = "Need H.264 Baseline";
     if (demux->format != MAKEFOURCC('a', 'v', 'c', '1') || n < 8 ||
         (c[5] & 0x1f) == 0)

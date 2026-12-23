@@ -1818,14 +1818,16 @@ Information for them was gathered solely by reverse-engineering Apple's firmware
 
 /* Video engine select: bit 0 set for H.264 */
 #define VDEC_SELECT         (*((REG32_PTR_T)(0x3e000004)))
+#endif
 
-/* MPEG-4 Part 2 VOP decoder - S5L8720
+/* MPEG-4 Part 2 VOP decoder - S5L8720, and S5L8702 (clock gate 18)
  *
  * Software parses the VOL and VOP headers; the hardware fetches the
  * macroblock data of one VOP by DMA, decodes it into the current frame
  * store (luma plane, interleaved chroma plane) with motion compensation
  * from the reference store, and raises IRQ_MPEG4 when the VOP is done.
  * The status registers are write-1-to-clear. */
+#if CONFIG_CPU == S5L8720 || CONFIG_CPU == S5L8702
 #define MP4D_BASE           0x39600000
 #define MP4D_REG(off)       (*((REG32_PTR_T)(MP4D_BASE + (off))))
 
@@ -2291,8 +2293,10 @@ Information for them was gathered solely by reverse-engineering Apple's firmware
 #define IRQ_ATA         29
 #if CONFIG_CPU == S5L8720
 #define IRQ_H264        35
-#define IRQ_MPEG4       45
 #define IRQ_SCALER2D    37
+#endif
+#if CONFIG_CPU == S5L8720 || CONFIG_CPU == S5L8702
+#define IRQ_MPEG4       45
 #endif
 #define IRQ_SECBOOT     36
 #define IRQ_AES         39

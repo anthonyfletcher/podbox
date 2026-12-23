@@ -33,8 +33,11 @@
 #include "hostproto.h"
 #include "video_bcm.h"
 #include "video_log.h"
+#include "video_format.h"
 
 #define VB_IMAGE        ROCKBOX_DIR "/bcmvideo.bin"
+/* the same image with an MPEG-4 Part 2 decoder in the H.264 one's place */
+#define VB_IMAGE_MP4V   ROCKBOX_DIR "/bcmvideo-mp4v.bin"
 #define VB_IMAGE_MAX    0x80000     /* the image region ends at 0x7FFFF */
 #define VB_PIECE        2048        /* bytes per write into the FIFO */
 #define VB_LEAD_US      35000       /* record to screen at 320x240 */
@@ -59,7 +62,10 @@ static struct
     uint32_t nkeys, nsamples, width, height;
     uint8_t *image;
     uint32_t image_size;
-    uint8_t params[VB_PARAMS_MAX];  /* SPS and PPS as Annex B */
+    uint8_t params[VB_PARAMS_MAX];  /* SPS and PPS as Annex B, or the
+                                       MPEG-4 VOL header as it is */
+    bool mpeg4;                     /* MPEG-4 Part 2: samples go as they
+                                       are, start codes and all */
     uint32_t params_len;
     uint8_t stage[VB_PIECE + 4] __attribute__((aligned(4)));
     uint32_t stage_n;
@@ -109,7 +115,7 @@ static const struct bvp_port vb_port =
 
 static int vb_load_image(uint8_t *buf, size_t size)
 {
-    int fd = open(VB_IMAGE, O_RDONLY);
+    int fd = open(vb.mpeg4 ? VB_IMAGE_MP4V : VB_IMAGE, O_RDONLY);
     off_t n;
 
     if (fd < 0)
@@ -134,6 +140,15 @@ static void vb_params(const struct mp4v_demux_res *demux)
     uint32_t n = demux->codecdata_len, pos = 5, sets, len;
 
     vb.params_len = 0;
+    if (vb.mpeg4)
+    {
+        if (n <= VB_PARAMS_MAX)
+        {
+            memcpy(vb.params, c, n);
+            vb.params_len = n;
+        }
+        return;
+    }
     for (int kind = 0; kind < 2 && pos < n; kind++)
     {
         sets = c[pos++] & (kind ? 0xff : 0x1f);
@@ -187,6 +202,8 @@ static int vb_put_sample(const uint8_t *p, uint32_t size)
 {
     uint32_t pos = 0, nal;
 
+    if (vb.mpeg4)
+        return vb_put(p, size);
     while (pos + 4 <= size)
     {
         nal = (uint32_t)p[pos] << 24 | p[pos + 1] << 16 | p[pos + 2] << 8 |
@@ -266,8 +283,12 @@ static int vb_open_session(void)
      * packet staged in SRAM: what makes 640x480 keep up */
     uint32_t mode = HP_MODE_FIT | HP_OPEN_OWN_DISPLAY | HP_OPEN_FAST_CLOCK |
                     HP_OPEN_SRAM_WORK | HP_OPEN_REFWIN | HP_OPEN_STAGE;
-    int rc = bvp_open(&vb.bvp, vb.width, vb.height, mode);
+    int rc;
 
+    vb.bvp.codec = vb.mpeg4 ? HP_CODEC_MPEG4 : HP_CODEC_H264;
+    if (vb.mpeg4 && video_mpeg4_half(vb.width, vb.height))
+        mode |= HP_OPEN_HALF;
+    rc = bvp_open(&vb.bvp, vb.width, vb.height, mode);
     /* the chip's SDRAM would not come up at 150 MHz: at 27 */
     if (rc == HP_E_NOMEM)
         rc = bvp_open(&vb.bvp, vb.width, vb.height,
@@ -448,6 +469,7 @@ int video_bcm_open(const struct video_bcm_source *src,
     vb.nsamples = nsamples;
     vb.width = demux->width;
     vb.height = demux->height;
+    vb.mpeg4 = demux->format == MAKEFOURCC('m', 'p', '4', 'v');
     vb_params(demux);
 
     /* the key table: vplay seeks by it */
@@ -478,7 +500,9 @@ int video_bcm_open(const struct video_bcm_source *src,
     *why = "Video decoder did not start";
     if (bcm_video_boot(vb.image, vb.image_size) < 0 ||
         bvp_attach(&vb.bvp, &vb_port) != 0 ||
-        bvp_hello(&vb.bvp) != HP_OK || vb_open_session() != HP_OK)
+        bvp_hello(&vb.bvp) != HP_OK ||
+        (vb.mpeg4 && !(vb.bvp.caps & HP_CAP_MPEG4_SP)) ||
+        vb_open_session() != HP_OK)
     {
         video_bcm_close();
         return -1;

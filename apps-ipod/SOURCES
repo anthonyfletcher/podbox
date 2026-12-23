@@ -407,7 +407,7 @@ viewers/image_viewer/decoders/ppm.c
 viewers/image_viewer/decoders/ppm_decoder.c
 #endif
 /* The Videos shelf: on a player that plays video, and in its simulator */
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO) \
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO) \
     || (defined(SIMULATOR) && (defined(IPOD_VIDEO) || defined(IPOD_6G)))
 files/video_class.c
 files/video_index.c
@@ -416,7 +416,7 @@ screens/browse/video_shelf.c
 #endif
 /* The video viewer, ported from the h264_player plugin: on the 6G with
  * its hardware H.264 decoder, on the 5G with ProkBox5g's BCM2722 image */
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
 viewers/video_viewer/mkv_demux.c
 viewers/video_viewer/mp4_demux.c
 viewers/video_viewer/video_audio.c
@@ -427,8 +427,9 @@ viewers/video_viewer/video_pcm.c
 viewers/video_viewer/video_playback.c
 viewers/video_viewer/video_viewer.c
 #endif
-#ifdef HAVE_HW_VIDEO_DECODER
+#ifdef HAVE_VIDEO_DECODER
 viewers/video_viewer/video_frame.c
+viewers/video_viewer/video_sw.c
 #endif
 #ifdef HAVE_BCMFW_VIDEO
 viewers/video_viewer/bcmvp.c

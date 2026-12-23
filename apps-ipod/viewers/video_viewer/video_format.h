@@ -13,6 +13,10 @@
 
 /* Whether the video track plays on every player. When it does not, *why
  * names the first limit it breaks, for the splash. */
+/* Whether an MPEG-4 Part 2 picture of this size is decoded at half size:
+ * the same answer on both players */
+bool video_mpeg4_half(int width, int height);
+
 bool video_format_supported(const struct mp4v_demux_res *demux,
                             const char **why);
 

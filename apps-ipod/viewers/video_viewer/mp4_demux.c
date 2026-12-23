@@ -51,6 +51,7 @@
 #include "crc32.h"
 #include <stdlib.h>
 #include "mp4_demux.h"
+#include "video_codecs.h"
 #include "mkv_demux.h"
 
 #include <string.h>
@@ -374,7 +375,7 @@ static bool read_chunk_avcc(struct mp4_parse_ctx *ctx, size_t chunk_len)
     return true;
 }
 
-#if defined(HAVE_HW_VIDEO_DECODER) && (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if defined(VIDEO_CODECS) && (VIDEO_CODECS & VIDEO_MPEG4)
 static bool read_chunk_esds(struct mp4_parse_ctx *ctx, size_t chunk_len,
                             uint8_t *dst, uint32_t *dst_len, size_t cap);
 #endif
@@ -454,7 +455,7 @@ static bool read_chunk_stsd_video(struct mp4_parse_ctx *ctx, size_t chunk_len)
                     if (!read_chunk_avcc(ctx, sub_len))
                         return false;
                 }
-#if defined(HAVE_HW_VIDEO_DECODER) && (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if defined(VIDEO_CODECS) && (VIDEO_CODECS & VIDEO_MPEG4)
                 else if (sub_id == MAKEFOURCC('e','s','d','s') &&
                          format == MAKEFOURCC('m','p','4','v'))
                 {
@@ -515,7 +516,7 @@ static uint32_t read_mp4_descr_length(struct mp4_stream *s)
 /* Parse esds box - extract the DecoderSpecificInfo: the AudioSpecificConfig
  * for the AAC decoder, or the VOL header of MPEG-4 Part 2 video.
  * Ported from libm4a/demux.c:95-154. */
-#if defined(HAVE_HW_VIDEO_DECODER) && (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if defined(VIDEO_CODECS) && (VIDEO_CODECS & VIDEO_MPEG4)
 static bool read_chunk_esds(struct mp4_parse_ctx *ctx, size_t chunk_len,
                             uint8_t *dst, uint32_t *dst_len, size_t cap)
 #else
@@ -575,7 +576,7 @@ static bool read_chunk_esds(struct mp4_parse_ctx *ctx, size_t chunk_len)
 
     if (tag == 0x05 && descr_len > 0)
     {
-#if defined(HAVE_HW_VIDEO_DECODER) && (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if defined(VIDEO_CODECS) && (VIDEO_CODECS & VIDEO_MPEG4)
         if (descr_len > cap)
             descr_len = cap;
 
@@ -861,7 +862,7 @@ static bool read_chunk_stsd_audio(struct mp4_parse_ctx *ctx, size_t chunk_len)
 
                 if (sub_id == MAKEFOURCC('e','s','d','s'))
                 {
-#if defined(HAVE_HW_VIDEO_DECODER) && (HAVE_HW_VIDEO_DECODER & VIDEO_MPEG4)
+#if defined(VIDEO_CODECS) && (VIDEO_CODECS & VIDEO_MPEG4)
                     if (!read_chunk_esds(ctx, sub_len,
                                          ctx->res->audio_codecdata,
                                          &ctx->res->audio_codecdata_len,
