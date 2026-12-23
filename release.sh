@@ -180,11 +180,12 @@ games_want() {
     esac
 }
 
-# What bundle-video.sh adds: the iPod Video's VideoCore image, without which
-# no video plays there and nothing else says so
+# What bundle-video.sh adds: the iPod Video's VideoCore images, H.264's and
+# MPEG-4's, without which that video plays not at all there and nothing
+# else says so
 video_want() {
     case "$1" in
-        ipodvideo) echo .rockbox/bcmvideo.bin ;;
+        ipodvideo) echo .rockbox/bcmvideo.bin .rockbox/bcmvideo-mp4v.bin ;;
     esac
 }
 

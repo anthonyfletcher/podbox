@@ -858,7 +858,7 @@ index 0000000..a217543
 +      (b.sim.steps - steps0) / 1e6))
 +print('M4 E2E %s: %d pictures on the panel' % ('PASSED' if not row.fails else 'FAILED', len(frames)))
 diff --git a/bcmfw/video/video.c b/bcmfw/video/video.c
-index 83ce37b..423c30f 100644
+index 83ce37b..1ea6039 100644
 --- a/bcmfw/video/video.c
 +++ b/bcmfw/video/video.c
 @@ -29,9 +29,15 @@
@@ -969,7 +969,7 @@ index 83ce37b..423c30f 100644
  static uint32_t ovl_x, ovl_y, ovl_w, ovl_h;     /* HP_OP_OVERLAY; ovl_w 0: none */
  /* the band's slide (HP_OVL_SLIDE_*): ovl_shift rows lowered, so panel rows
   * ovl_y + ovl_shift on show the rectangle's top ovl_h - ovl_shift rows;
-@@ -369,8 +453,38 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -369,8 +453,45 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
      /* the frames in SRAM after the context when they fit (dev11: the
       * vector unit's SDRAM access is session 10's suspect), in SDRAM
       * when they don't, or always for a diagnostic OPEN */
@@ -982,6 +982,13 @@ index 83ce37b..423c30f 100644
 +        int in_sram = cs + fs <= VIDEO_ARENA_SIZE &&
 +                      !(flags & HP_OPEN_SDRAM_DPB);
 +
++        /* the context is always in the arena: a size whose context
++         * would run past it into the stack is refused */
++        if (cs > VIDEO_ARENA_SIZE)
++        {
++            video_clock(0);
++            return HP_E_NOMEM;
++        }
 +        dec = mp4v_open_split((void *)VIDEO_ARENA, cs,
 +                              in_sram ? (void *)(VIDEO_ARENA + cs)
 +                                      : (void *)(VIDEO_SDRAM + VIDEO_DPB_OFF),
@@ -1008,7 +1015,7 @@ index 83ce37b..423c30f 100644
      if (!dec || h264_set_frames(dec, (void *)(VIDEO_SDRAM + VIDEO_DPB_OFF),
                                  VIDEO_DPB_SIZE))
      {
-@@ -380,16 +494,23 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -380,16 +501,23 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
          video_clock(0);
          return HP_E_NOMEM;
      }
@@ -1032,7 +1039,7 @@ index 83ce37b..423c30f 100644
      if ((flags & HP_OPEN_SELFTEST) && !selftest_done)
      {
          selftest_done = 1;
-@@ -426,6 +547,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -426,6 +554,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
          GUARD(16) = VIDEO_ST_MAGIC | fail;
          guard_check(VIDEO_GC_SELFTEST);
      }
@@ -1040,7 +1047,7 @@ index 83ce37b..423c30f 100644
      gw = gh = 0;
      ovl_w = 0;
      ovl_shift = 0;
-@@ -439,6 +561,10 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -439,6 +568,10 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
  void video_close(void)
  {
      lcd_blit_wait();
@@ -1051,7 +1058,7 @@ index 83ce37b..423c30f 100644
      dec = 0;
      q_rd = q_wr = 0;
      video_clock(0);
-@@ -499,9 +625,9 @@ static void decode_error(int r, const struct packet *p)
+@@ -499,9 +632,9 @@ static void decode_error(int r, const struct packet *p)
      st.errors++;
      ev[0] = p->pts_lo;
      ev[1] = p->pts_hi;
@@ -1063,7 +1070,7 @@ index 83ce37b..423c30f 100644
          hp_event(HP_EV_ERROR, st.fatal, ev, 2);
          return;
      }
-@@ -731,15 +857,34 @@ void video_anim(void)
+@@ -731,15 +864,34 @@ void video_anim(void)
  
  static void present(void)
  {
@@ -1099,7 +1106,7 @@ index 83ce37b..423c30f 100644
      if (st.decoded == 1 && dump_pic && !(first_done & 1))
      {
          first_done |= 1;
-@@ -809,6 +954,7 @@ static void present(void)
+@@ -809,6 +961,7 @@ static void present(void)
      picture_blit(fb);
      guard_check(VIDEO_GC_BLIT);
      st.shown++;
@@ -1107,7 +1114,7 @@ index 83ce37b..423c30f 100644
      PROG(VIDEO_PH_SHOWN, st.shown);
      st.pts_lo = pic_pts_lo;
      st.pts_hi = pic_pts_hi;
-@@ -846,8 +992,12 @@ static void refusal(const uint8_t *buf, int nal, int nal_len,
+@@ -846,8 +999,12 @@ static void refusal(const uint8_t *buf, int nal, int nal_len,
                      const struct packet *p)
  {
      if ((GUARD(48) & 0xFFFF0000u) != VIDEO_RF_MAGIC)
@@ -1120,7 +1127,7 @@ index 83ce37b..423c30f 100644
  }
  
  static void first_error(const uint8_t *buf, int nal, int nal_len,
-@@ -855,11 +1005,15 @@ static void first_error(const uint8_t *buf, int nal, int nal_len,
+@@ -855,11 +1012,15 @@ static void first_error(const uint8_t *buf, int nal, int nal_len,
  {
      if (!GUARD(48))
      {
@@ -1136,7 +1143,7 @@ index 83ce37b..423c30f 100644
      }
  }
  
-@@ -869,7 +1023,26 @@ static void decode_packet(const struct packet *p)
+@@ -869,7 +1030,26 @@ static void decode_packet(const struct packet *p)
      uint8_t *buf = (uint8_t *)(VIDEO_SDRAM + VIDEO_FIFO_OFF) + p->off;
      int len = p->len, pos = 0, nal, nal_len, next, r;
  
@@ -1164,7 +1171,7 @@ index 83ce37b..423c30f 100644
      {
          /* the packet wraps the FIFO's end: decode a linear copy */
          uint32_t first = VIDEO_FIFO_SIZE - p->off;
-@@ -877,7 +1050,11 @@ static void decode_packet(const struct packet *p)
+@@ -877,7 +1057,11 @@ static void decode_packet(const struct packet *p)
  
          if (p->len > VIDEO_WRAP_SIZE)
          {
@@ -1176,7 +1183,7 @@ index 83ce37b..423c30f 100644
              return;
          }
          PROG(VIDEO_PH_WRAP, p->len);
-@@ -886,6 +1063,33 @@ static void decode_packet(const struct packet *p)
+@@ -886,6 +1070,33 @@ static void decode_packet(const struct packet *p)
                 p->len - first);
          buf = lin;
      }
@@ -1210,7 +1217,7 @@ index 83ce37b..423c30f 100644
      while (h264_annexb_next(buf, len, pos, &nal, &nal_len, &next))
      {
          int type;
-@@ -935,6 +1139,7 @@ static void decode_packet(const struct packet *p)
+@@ -935,6 +1146,7 @@ static void decode_packet(const struct packet *p)
              }
          } while (r == H264_FRAME_AGAIN);
      }
@@ -1218,7 +1225,7 @@ index 83ce37b..423c30f 100644
      if ((GUARD(59) & 0xFFFF) != 0xFFFF)
          GUARD(59)++;                /* [59]: packets decoded */
  }
-@@ -947,7 +1152,7 @@ uint32_t video_work(void)
+@@ -947,7 +1159,7 @@ uint32_t video_work(void)
      if (q_rd == q_wr)
          return 0;
      p = &queue[q_rd % VIDEO_QUEUE_DEPTH];
@@ -1227,7 +1234,7 @@ index 83ce37b..423c30f 100644
      {
          /* the packet's whole cost on the chip, for STATUS (stage 6) */
          uint32_t t0 = REG(TIMER_CLO);
-@@ -962,8 +1167,10 @@ uint32_t video_work(void)
+@@ -962,8 +1174,10 @@ uint32_t video_work(void)
      }
      if (p->flags & HP_FEED_EOS)
      {

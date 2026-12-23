@@ -19,8 +19,8 @@ prokopto-dev; its source is ProkBox5g's `bcmfw/` directory at that commit,
 patch.
 
 `bcmvideo-mp4v.bin` is the same image with PodBox's MPEG-4 Part 2 decoder,
-`lib/mp4v`, in the H.264 decoder's place: 173,160 bytes, FNV-1a
-`c717692e`. The player loads it for an MPEG-4 video, and asks it with
+`lib/mp4v`, in the H.264 decoder's place: 173,208 bytes, FNV-1a
+`9d9f6270`. The player loads it for an MPEG-4 video, and asks it with
 `HP_OPEN_HALF` to decode a picture larger than the screen at half size,
 which fits the SRAM and keeps up at 640x480.
 
