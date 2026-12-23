@@ -584,3 +584,51 @@ Except as contained in this notice, the name of a copyright holder shall
 not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
+
+*************************************************************************
+In: lib/mp4v/mp4v_idct.c, lib/mp4v/mp4v_tables.c
+From: FFmpeg's libavcodec (simple_idct_template.c, h263data.c,
+      mpeg4data.h, mpegvideodata.c, mathtables.c), https://ffmpeg.org
+*************************************************************************
+Copyright (c) 2000, 2001 Fabrice Bellard
+Copyright (c) 2001-2004 Michael Niedermayer <michaelni@gmx.at>
+
+FFmpeg is free software; you can redistribute it and/or modify it under
+the terms of the GNU Lesser General Public License as published by the
+Free Software Foundation; either version 2.1 of the License, or (at your
+option) any later version, whose text is at
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+FFmpeg is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE.  See the GNU Lesser General Public License for
+more details.
+
+*************************************************************************
+In: lib/mp4v/mp4v_idct4.c
+From: FFmpeg's libavcodec/jrevdct.c, from the Independent JPEG Group's
+      software
+*************************************************************************
+This software is based in part on the work of the Independent JPEG Group.
+
+This software is copyright (C) 1991, 1992, Thomas G. Lane.
+All Rights Reserved except as specified below.
+
+The authors make NO WARRANTY or representation, either express or implied,
+with respect to this software, its quality, accuracy, merchantability, or
+fitness for a particular purpose.  This software is provided "AS IS", and
+you, its user, assume the entire risk as to its quality and accuracy.
+
+Permission is hereby granted to use, copy, modify, and distribute this
+software (or portions thereof) for any purpose, without fee, subject to
+these conditions:
+(1) If any part of the source code for this software is distributed, then
+this README file must be included, with this copyright and no-warranty
+notice unaltered; and any additions, deletions, or changes to the original
+files must be clearly indicated in accompanying documentation.
+(2) If only executable code is distributed, then the accompanying
+documentation must state that "this software is based in part on the work
+of the Independent JPEG Group".
+(3) Permission for use of this software is granted only if the user accepts
+full responsibility for any undesirable consequences; the authors accept
+NO LIABILITY for damages of any kind.

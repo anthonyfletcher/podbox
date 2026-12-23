@@ -113,6 +113,11 @@ ifeq (,$(findstring checkwps,$(APP_TYPE)))
   include $(ROOTDIR)/lib/fixedpoint/fixedpoint.make
 endif
 
+ifeq (,$(findstring checkwps,$(APP_TYPE))$(findstring database,$(APP_TYPE))$(findstring bootloader,$(APPSDIR)))
+  include $(ROOTDIR)/lib/mp4v/mp4v.make
+  include $(ROOTDIR)/lib/h264bp/h264bp.make
+endif
+
 ifneq (,$(findstring bootloader,$(APPSDIR)))
   ifneq (,$(findstring sonynwz,$(APP_TYPE)))
     include $(ROOTDIR)/firmware/target/hosted/sonynwz/sonynwz.make
