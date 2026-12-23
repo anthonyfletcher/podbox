@@ -90,10 +90,10 @@
 #ifdef HAVE_LCD_COLOUR_MODE
 #include "lcd-colour.h"
 #include "system/screen_colour.h"
+#endif
 #include "files/videos.h"             /* HAVE_VIDEO_SHELF */
 #ifdef HAVE_VIDEO_SHELF
 #include "screens/browse/video_shelf.h"     /* videos layout */
-#endif
 #endif
 #ifdef HAVE_BLUETOOTH
 #include "bluetooth/bt.h"           /* bt_power_setting_changed */
