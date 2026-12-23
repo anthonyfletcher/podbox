@@ -458,8 +458,13 @@ void set_cpu_frequency(long frequency)
             return;
 #endif
         /* boost's voltage: 108 MHz is qualified as a step between the
-         * two, not as a level at the low voltage */
+         * two, not as a level at the low voltage. Recorded before the
+         * voltage write, which can yield: a clock set by another thread
+         * meanwhile changes the record, and stands */
+        cpu_frequency = frequency;
         pmu_set_cpu_voltage(true);
+        if (cpu_frequency != frequency)
+            return;
         set_clocking_level(CLK_MID);
     }
 #endif

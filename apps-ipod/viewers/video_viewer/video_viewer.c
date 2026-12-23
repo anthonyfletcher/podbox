@@ -61,10 +61,6 @@ static bool vv_usb_owed;
 static intptr_t vv_usb_seq;
 /* SYS_POWEROFF or SYS_REBOOT taken, handed on once the video has left */
 static long vv_owed_event;
-#ifdef HAVE_HW_VIDEO_DISPLAY
-/* a USB session the player's menu already ran */
-static bool vv_usb_ran;
-#endif
 
 void backlight_ignore_timeout(void)
 {
@@ -119,12 +115,10 @@ void video_viewer_owe_event(long event)
     vv_owed_event = event;
 }
 
-#ifdef HAVE_HW_VIDEO_DISPLAY
-void video_viewer_usb_done(void)
+bool video_viewer_event_owed(void)
 {
-    vv_usb_ran = true;
+    return vv_owed_event != 0;
 }
-#endif
 
 void video_viewer_clear_buttons(void)
 {
@@ -228,9 +222,6 @@ static int vv_play(const char *file, bool *again)
     vv_usb_pending = false;
     vv_usb_owed = false;
     vv_owed_event = 0;
-#ifdef HAVE_HW_VIDEO_DISPLAY
-    vv_usb_ran = false;
-#endif
     add_event(SYS_EVENT_USB_INSERTED, vv_usb_inserted);
     push_current_activity(ACTIVITY_PLUGIN);
     viewportmanager_theme_enable(SCREEN_MAIN, false, &vp);
@@ -277,10 +268,6 @@ static int vv_play(const char *file, bool *again)
     }
     if (result == 2)
     {
-#ifdef HAVE_HW_VIDEO_DISPLAY
-        if (vv_usb_ran)
-            return GO_TO_ROOT;
-#endif
         if (!vv_host_spoke())
             *again = true;
         return GO_TO_ROOT;

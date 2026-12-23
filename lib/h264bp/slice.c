@@ -41,10 +41,10 @@ static H264_NOINLINE int parse_header(struct h264_dec *d, struct h264_bits *b,
 {
     const struct h264_pps *pps;
     const struct h264_sps *sps;
-    uint32_t v;
+    uint32_t v, first_mb;
     int32_t sv;
 
-    sh->first_mb = bs_ue(b);
+    first_mb = bs_ue(b);
     v = bs_ue(b);
     if (v > 9)
         return H264_ERR(3, H264_E_BITSTREAM);
@@ -60,8 +60,9 @@ static H264_NOINLINE int parse_header(struct h264_dec *d, struct h264_bits *b,
     sps = &d->sps[pps->sps_id];
     if (!sps->valid)
         return H264_ERR(3, H264_E_STATE);
-    if (sh->first_mb >= sps->mb_w * sps->mb_h)
+    if (first_mb >= (uint32_t)(sps->mb_w * sps->mb_h))
         return H264_ERR(3, H264_E_BITSTREAM);
+    sh->first_mb = first_mb;
     sh->frame_num = bs_get(b, sps->log2_max_frame_num);
     if (sh->idr)
     {
@@ -265,14 +266,17 @@ static H264_NOINLINE int start_picture(struct h264_dec *d)
         r = h264_layout(d, sps);
         if (r)
             return r;
-        d->active_sps = sps;
+        d->sps_act = *sps;
+        d->active_sps = &d->sps_act;
+        d->active_sps_id = pps->sps_id;
         for (k = 0; k < d->nframes; k++)
             d->frames[k].ref = REF_NONE;
         d->prev_ref_frame_num = 0;
     }
     else
     {
-        if (!d->active_sps || sps != d->active_sps || !d->nframes ||
+        if (!d->active_sps || pps->sps_id != d->active_sps_id ||
+            !d->nframes ||
             sps->mb_w != d->mb_w || sps->mb_h != d->mb_h ||
             sps->num_ref_frames != d->layout_refs)
             return H264_ERR(3, H264_E_STATE);         /* no IDR yet, or an SPS change */
@@ -280,7 +284,7 @@ static H264_NOINLINE int start_picture(struct h264_dec *d)
             d->sh.frame_num != (d->prev_ref_frame_num + 1) % d->max_frame_num)
             return H264_REFUSE(3);   /* gaps in frame_num */
     }
-    d->max_frame_num = 1 << sps->log2_max_frame_num;
+    d->max_frame_num = 1 << d->active_sps->log2_max_frame_num;
     d->cur = NULL;
     for (k = 0; k < d->nframes; k++)
         if (d->frames[k].ref == REF_NONE)
@@ -507,7 +511,7 @@ int h264_decode_slice(struct h264_dec *d, struct h264_bits *b, int nal_type,
     else if (++d->slice_num >= 0xffff)
         return H264_ERR(3, H264_E_BITSTREAM);
     d->pps_cur = &d->pps[sh.pps_id];
-    if (d->pps_cur->sps_id != (int)(d->active_sps - d->sps))
+    if (d->pps_cur->sps_id != d->active_sps_id)
         return H264_ERR(3, H264_E_STATE);
     if (sh.type == 0)
     {

@@ -237,6 +237,9 @@ static inline void cpu_boost_unlock(void)
  * a full boost where a target has none */
 #if defined(HAVE_ADJUSTABLE_CPU_FREQ) && defined(CPUFREQ_MID)
 void cpu_boost_mid(bool on_off);
+/* Unboosted, sets again the clock the requests held ask for: for a
+ * change in how set_cpu_frequency() maps that clock */
+void cpu_unboosted_again(void);
 #else
 #define cpu_boost_mid(on_off) cpu_boost(on_off)
 #endif

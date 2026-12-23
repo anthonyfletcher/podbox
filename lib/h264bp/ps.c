@@ -102,8 +102,10 @@ H264_COLD int h264_parse_sps(struct h264_dec *d, struct h264_bits *b)
     if (bs_get1(b))                      /* frame_cropping_flag */
     {
         uint32_t l = bs_ue(b), r = bs_ue(b), t = bs_ue(b), bo = bs_ue(b);
-        /* 4:2:0 frame: CropUnitX = CropUnitY = 2 */
-        if ((l + r) * 2 >= w * 16 || (t + bo) * 2 >= h * 16)
+        /* 4:2:0 frame: CropUnitX = CropUnitY = 2.  Each term is bounded
+         * on its own first, so the sums cannot wrap. */
+        if (l >= w * 8 || r >= w * 8 || t >= h * 8 || bo >= h * 8 ||
+            l + r >= w * 8 || t + bo >= h * 8)
             return H264_ERR(2, H264_E_BITSTREAM);
         s.crop_l = l * 2;
         s.crop_r = r * 2;
@@ -115,7 +117,7 @@ H264_COLD int h264_parse_sps(struct h264_dec *d, struct h264_bits *b)
         return H264_ERR(2, H264_E_BITSTREAM);
     s.valid = 1;
     /* An SPS in use may only change at an IDR picture: the new one is
-     * kept and activated there (slice.c). */
+     * kept and copied into sps_act there (slice.c). */
     d->sps[id] = s;
     return H264_OK;
 }

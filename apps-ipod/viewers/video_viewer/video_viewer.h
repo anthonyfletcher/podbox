@@ -23,10 +23,8 @@ void video_viewer_usb_connected(intptr_t seq);
 /* A SYS_POWEROFF or SYS_REBOOT the player took: it leaves, writing its
  * resume point, and video_viewer() passes the event on */
 void video_viewer_owe_event(long event);
-#ifdef HAVE_HW_VIDEO_DISPLAY
-/* A USB session a menu of the player's already ran */
-void video_viewer_usb_done(void);
-#endif
+/* Whether one is owed: the player leaves as it would on taking it */
+bool video_viewer_event_owed(void);
 /* Drops the queued presses, keeping the events above among them and
  * handing the other system events to default_event_handler() */
 void video_viewer_clear_buttons(void);

@@ -769,7 +769,8 @@ int h264_decode_slice_data(struct h264_dec *d, struct h264_bits *b)
 
     for (;;)
     {
-        if (addr >= d->mbs || d->mbi[addr].slice != 0xffff)
+        if ((unsigned)addr >= (unsigned)d->mbs ||
+            d->mbi[addr].slice != 0xffff)
             return H264_ERR(4, H264_E_BITSTREAM);
         h264_refwin_mb(d, addr, first);
         first = 0;

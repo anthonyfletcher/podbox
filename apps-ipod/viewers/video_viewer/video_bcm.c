@@ -501,7 +501,7 @@ int video_bcm_open(const struct video_bcm_source *src,
     if (bcm_video_boot(vb.image, vb.image_size) < 0 ||
         bvp_attach(&vb.bvp, &vb_port) != 0 ||
         bvp_hello(&vb.bvp) != HP_OK ||
-        (vb.mpeg4 && !(vb.bvp.caps & HP_CAP_MPEG4_SP)) ||
+        !(vb.bvp.caps & (vb.mpeg4 ? HP_CAP_MPEG4_SP : HP_CAP_H264_BP)) ||
         vb_open_session() != HP_OK)
     {
         video_bcm_close();

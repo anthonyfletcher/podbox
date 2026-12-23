@@ -71,8 +71,9 @@ struct room_run
     int32_t shift;                  /* the buffer's frac_bits less 15: a
                                        sample to the lines' 16 bits */
     int32_t wet_shift;              /* 30 less frac_bits, at least 1 (so
-                                       31 plays the room 12 dB low): the
-                                       taps' s0.30 sums to the buffer's */
+                                       30 plays the room 6 dB low and 31
+                                       12 dB): the taps' s0.30 sums to
+                                       the buffer's */
 };
 
 /* n frames of l and r in place: each frame is written to the lines at p,

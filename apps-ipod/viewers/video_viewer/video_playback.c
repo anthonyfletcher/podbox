@@ -63,6 +63,9 @@
 #include "hw_video_display.h"
 static const struct hw_video_display_api *const hw_video_display =
     &target_hw_video_display_api;
+#ifdef IPOD_6G
+#include "clcd-6g.h"
+#endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 #include "videoout.h"
 #endif
@@ -565,10 +568,6 @@ static void video_volume_change(int delta)
         sound_set(SOUND_VOLUME, volume);
 }
 
-#ifdef HAVE_HW_VIDEO_DISPLAY
-static bool video_hw_shown(void);
-#endif
-
 /* The video's hold on the CPU clock, chosen once per video: the middle
  * clock while the display controller shows the hardware decoder's
  * pictures, which leaves the CPU little but the sound, else a boost */
@@ -688,6 +687,9 @@ static enum video_input_action video_input(bool *paused, long *start_tick,
     *redraw = false;
     if (video_viewer_usb_pending())
         return VIDEO_INPUT_USB;
+    /* a power-off taken while the video loaded */
+    if (video_viewer_event_owed())
+        return VIDEO_INPUT_EXIT;
 #ifdef HAVE_IDLE_SLEEP
     /* asleep, by a held Play or the Sleep Timer: the video waits for Play,
      * then leaves after VIDEO_ASLEEP_LEAVE */
@@ -811,6 +813,30 @@ static bool video_hw_shown(void)
 #else
     return true;
 #endif
+}
+
+/* TV out turned on or off mid-video moves the hold to the clock the
+ * pictures' route now needs, the new hold taken before the old is let go */
+static void video_boost_follow(bool boosted)
+{
+    bool mid = video_hw_shown();
+
+    if (mid == video_boost_mid)
+        return;
+    if (boosted)
+    {
+        if (mid)
+        {
+            cpu_boost_mid(true);
+            cpu_boost(false);
+        }
+        else
+        {
+            cpu_boost(true);
+            cpu_boost_mid(false);
+        }
+    }
+    video_boost_mid = mid;
 }
 
 /* Fit the frame to the screen and start its transfer, once the previous
@@ -1262,6 +1288,9 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         uint32_t show_ms;
         uint32_t end_ms;
 
+#ifdef HAVE_HW_VIDEO_DISPLAY
+        video_boost_follow(cpu_boosted);
+#endif
         pts_ring[sample % VIDEO_PTS_RING] = pts_ms;
         show_ms = end_of_video ? displayed_end_ms :
             pts_ring[(sample - lead) % VIDEO_PTS_RING];
@@ -1519,6 +1548,9 @@ cleanup:
     video_display_finish();
     if (hw_video_display->set_overlay)
         hw_video_display->set_overlay(NULL, 0, 0);
+#ifdef IPOD_6G
+    clcd_video_off();
+#endif
 #endif
     if (decoder != NULL)
         (vdec->close)(decoder);
@@ -1529,9 +1561,7 @@ cleanup:
     lcd_update();
     lcd_set_background(background);
     if (cpu_boosted)
-    {
-        video_cpu_boost(false);     /* empty where it does nothing */
-    }
+        video_cpu_boost(false);
     return result;
 }
 #endif /* HAVE_VIDEO_DECODER */

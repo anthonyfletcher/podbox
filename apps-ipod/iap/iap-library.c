@@ -1182,7 +1182,9 @@ static bool playlist_record_select(uint32_t index)
     }
 
     uint32_t nth = index - PLAYLIST_QUEUE - folders - repeat;
-    if ((catalog_counted && nth > catalog_count) || !open_block(false))
+    uint32_t catalog = catalog_counted ? catalog_count
+                                       : find_catalog_playlist(0, NULL, 0);
+    if (nth > catalog || !open_block(false))
         return false;
     start_work(EV_CATALOG, nth);
     return true;

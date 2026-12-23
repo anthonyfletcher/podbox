@@ -190,8 +190,13 @@ static bool vf_mpeg4(const struct mp4v_demux_res *demux, const char **why)
     *why = "Need MPEG-4 Simple Profile";
     if (mp4v_probe(demux->codecdata, demux->codecdata_len, &w, &h) != 0)
         return false;
+    /* the track's own size sizes every decoder, so it is held to the cap
+     * as well, and the picture to it */
     *why = "MPEG-4 video larger than 640x480";
-    return w <= VF_MPEG4_MAX_WIDTH && h <= VF_MPEG4_MAX_HEIGHT;
+    return demux->width > 0 && demux->height > 0 &&
+           demux->width <= VF_MPEG4_MAX_WIDTH &&
+           demux->height <= VF_MPEG4_MAX_HEIGHT &&
+           w <= demux->width && h <= demux->height;
 }
 
 bool video_mpeg4_half(int width, int height)

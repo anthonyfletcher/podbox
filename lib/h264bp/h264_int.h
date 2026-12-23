@@ -454,7 +454,11 @@ struct h264_dec {
     int rw_active;               /* rw_q[rw_qr] is running */
     struct h264_sps sps[H264_MAX_SPS];
     struct h264_pps pps[H264_MAX_PPS];
-    const struct h264_sps *active_sps;
+    /* the SPS as its IDR found it: one that arrives later with the same
+     * id is stored in sps[] and takes over only at the next IDR */
+    const struct h264_sps *active_sps;       /* &sps_act, NULL before */
+    struct h264_sps sps_act;
+    int active_sps_id;
     int layout_mb_w, layout_mb_h, layout_refs;   /* buffers laid out for */
 
     struct h264_frame frames[H264_MAX_FRAMES];

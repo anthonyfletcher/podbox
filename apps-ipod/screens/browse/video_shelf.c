@@ -633,9 +633,9 @@ static int search_scan(const char *query, void *ctx)
     (void)ctx;
 
     row_ct = 0;
-    if ((int)strlen(query) < db_search_min_letters())
+    if (!query[0] || (int)strlen(query) < db_search_min_letters())
         return 0;
-    for (int i = 0; query[0] && i < vid_ct; i++)
+    for (int i = 0; i < vid_ct; i++)
     {
         if (!has_show(&vids[i]) || !text_match(names + vids[i].show, query))
             continue;
@@ -652,7 +652,7 @@ static int search_scan(const char *query, void *ctx)
     }
     qsort(rows, row_ct, sizeof(*rows), compare_search);
     shows = row_ct;
-    for (int i = 0; query[0] && i < vid_ct && row_ct < VIDEOS_MAX; i++)
+    for (int i = 0; i < vid_ct && row_ct < VIDEOS_MAX; i++)
         if (text_match(names + vids[i].title, query)
             || (vids[i].kind == VIDEO_KIND_MUSIC
                 && text_match(names + vids[i].artist, query)))
@@ -761,6 +761,18 @@ static enum view parent(enum view view)
     }
 }
 
+/* The player takes the whole screen and the buffer back */
+static int play_video(const char *path)
+{
+#ifdef HAVE_VIDEO_PLAYER
+    return video_viewer(path);
+#else
+    (void)path;
+    splash(HZ * 2, "No video player here");
+    return GO_TO_PREVIOUS;
+#endif
+}
+
 int video_shelf_run(void)
 {
     static char path[MAX_PATH];
@@ -783,13 +795,7 @@ int video_shelf_run(void)
 
         if (path[0])
         {
-            /* the player takes the whole screen and the buffer back */
-#ifdef HAVE_VIDEO_PLAYER
-            ret = video_viewer(path);
-#else
-            splash(HZ * 2, "No video player here");
-            ret = GO_TO_PREVIOUS;
-#endif
+            ret = play_video(path);
             if (ret == GO_TO_ROOT || ret == GO_TO_WPS)
                 break;
             continue;
@@ -809,11 +815,7 @@ int video_shelf_run(void)
             while ((ret = search_videos(path, sizeof(path), &next))
                        != GO_TO_ROOT && path[0])
             {
-#ifdef HAVE_VIDEO_PLAYER
-                ret = video_viewer(path);
-#else
-                splash(HZ * 2, "No video player here");
-#endif
+                ret = play_video(path);
                 if (ret == GO_TO_ROOT || ret == GO_TO_WPS)
                     break;
             }

@@ -38,7 +38,10 @@
 
 #ifdef HAVE_SW_VIDEO_DECODER
 
-#define ALIGN32(x)      (((uintptr_t)(x) + 31) & ~(uintptr_t)31)
+static void sw_close(struct hw_video_decoder *dec)
+{
+    (void)dec;
+}
 
 /* ------------------------------------------------------------------ *
  * H.264                                                              *
@@ -60,19 +63,19 @@ struct sw_h264
 
 static size_t h264_api_buf_size(int max_w, int max_h)
 {
-    return 32 + ALIGN32(sizeof(struct sw_h264)) + H264_NAL_MAX +
+    return 32 + ALIGN_UP(sizeof(struct sw_h264), 32) + H264_NAL_MAX +
            h264_arena_size((max_w + 15) >> 4, (max_h + 15) >> 4, H264_REFS);
 }
 
 static struct hw_video_decoder *h264_api_open(void *buf, size_t size,
                                               int max_w, int max_h)
 {
-    uint8_t *p = (uint8_t *)ALIGN32(buf);
+    uint8_t *p = (uint8_t *)ALIGN_UP((uintptr_t)buf, 32);
     struct sw_h264 *s = (struct sw_h264 *)p;
 
     if (size < h264_api_buf_size(max_w, max_h))
         return NULL;
-    p += ALIGN32(sizeof(*s));
+    p += ALIGN_UP(sizeof(*s), 32);
     s->nal = p;
     p += H264_NAL_MAX;
     s->d = h264_open(p, (uint8_t *)buf + size - p);
@@ -87,9 +90,11 @@ static int h264_api_nal(struct sw_h264 *s, const uint8_t *nal, uint32_t len)
 
     if (len == 0 || len > H264_NAL_MAX)
         return 0;
+    /* once: a resubmit after H264_FRAME_AGAIN must see the NAL the
+     * decoder unescaped in place */
+    memcpy(s->nal, nal, len);
     do
     {
-        memcpy(s->nal, nal, len);
         r = h264_decode_nal(s->d, s->nal, len);
         if (r == H264_FRAME || r == H264_FRAME_AGAIN)
             pictures = 1;
@@ -169,11 +174,6 @@ static int h264_api_drain(struct hw_video_decoder *dec)
     return h264_flush(((struct sw_h264 *)dec)->d) == H264_FRAME;
 }
 
-static void sw_close(struct hw_video_decoder *dec)
-{
-    (void)dec;
-}
-
 static const struct hw_video_decoder_api sw_h264_api =
 {
     .buf_size = h264_api_buf_size,
@@ -239,11 +239,6 @@ static void mp4v_api_get_frame(const struct hw_video_decoder *dec,
                &stride_c);
 }
 
-static void mp4v_api_close(struct hw_video_decoder *dec)
-{
-    (void)dec;
-}
-
 static const struct hw_video_decoder_api sw_mp4v_api =
 {
     .buf_size = mp4v_api_buf_size,
@@ -251,7 +246,7 @@ static const struct hw_video_decoder_api sw_mp4v_api =
     .configure = mp4v_api_configure,
     .decode_sample = mp4v_api_decode,
     .get_frame = mp4v_api_get_frame,
-    .close = mp4v_api_close,
+    .close = sw_close,
 };
 #endif /* VIDEO_MPEG4 */
 

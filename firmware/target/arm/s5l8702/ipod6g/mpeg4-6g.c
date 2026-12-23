@@ -48,8 +48,8 @@
  * 1 KiB aligned, with the macroblock-aligned width as stride.
  * get_native_frame() returns these planes as they are; get_frame() first
  * splits the chroma plane for callers that want planar 4:2:0.
- * open() turns the decoder clock on and, as in Apple's firmware, nothing
- * turns it off again; every register is programmed again for each VOP.
+ * open() turns the decoder clock on and close() resets the engine and
+ * turns it off; every register is programmed again for each VOP.
  */
 
 #include "config.h"
@@ -314,14 +314,9 @@ static int parse_vop(const struct vpu_mpeg4 *v, const uint8_t *p, int len,
 
 /* ---- Hardware ---- */
 
-static void program_vop(struct vpu_mpeg4 *v, const uint8_t *data, int len,
-                        const struct vop *vop)
+/* Clears the previous VOP's state, and stops a VOP that hung */
+static void reset_engine(void)
 {
-    const uint8_t *ref_y = v->have_ref ? v->y[!v->cur] : NULL;
-    const uint8_t *ref_c = v->have_ref ? v->c[!v->cur] : NULL;
-    uint32_t start = PHYS(data) + vop->bitpos / 8;
-
-    /* clear the previous VOP's state */
     MP4D_WR(MP4D_CTRL_2C, 2);
     MP4D_WR(MP4D_CTRL_1C, 0xffffffff);
     MP4D_WR(MP4D_CTRL, 0);
@@ -331,6 +326,16 @@ static void program_vop(struct vpu_mpeg4 *v, const uint8_t *data, int len,
     MP4D_WR(MP4D_BLK_STATUS, 0xffffffff);
     MP4D_WR(MP4D_DMA_STATUS, 0xffffffff);
     MP4D_WR(MP4D_DMA_STATUS, 0xffffffff);
+}
+
+static void program_vop(struct vpu_mpeg4 *v, const uint8_t *data, int len,
+                        const struct vop *vop)
+{
+    const uint8_t *ref_y = v->have_ref ? v->y[!v->cur] : NULL;
+    const uint8_t *ref_c = v->have_ref ? v->c[!v->cur] : NULL;
+    uint32_t start = PHYS(data) + vop->bitpos / 8;
+
+    reset_engine();
 
     /* bitstream, interrupt masks, quantiser matrices */
     MP4D_WR(MP4D_BS_START, PHYS(data));
@@ -414,6 +419,7 @@ static int run_vop(void)
         }
     } while (TIME_BEFORE(current_tick, end));
     VIC1INTENCLEAR = MP4D_IRQ_BIT;
+    reset_engine();
     return -1;
 }
 
@@ -502,9 +508,9 @@ static struct hw_video_decoder *mpeg4_open(void *buf, size_t size,
     semaphore_init(&vop_done, 1, 0);
     VIC1INTENCLEAR = MP4D_IRQ_BIT;
     VIC1EDGEENABLE |= MP4D_IRQ_BIT;
-    /* The decoder clock stays on, as in Apple's firmware, including for
-     * its trailing bus activity after a completion IRQ and the next VOP's
-     * setup. */
+    /* The decoder clock stays on until close, as in Apple's firmware,
+     * including for its trailing bus activity after a completion IRQ and
+     * the next VOP's setup. */
     clockgate_enable(MP4D_CLOCK_GATE, true);
     VPU_MODE &= ~1;
     return (struct hw_video_decoder *)v;
@@ -516,11 +522,15 @@ static int mpeg4_configure(struct hw_video_decoder *h,
 {
     struct vpu_mpeg4 *v = dec(h);
 
-    if (!v || !cfg || cfg_len <= 0 || parse_vol(v, cfg, cfg_len) < 0)
+    if (!v)
+        return -1;
+    v->configured = false;
+    if (!cfg || cfg_len <= 0 || parse_vol(v, cfg, cfg_len) < 0)
         return -1;
     v->mbw = (v->w + 15) / 16;
     v->mbh = (v->h + 15) / 16;
-    if (v->mbw * 16 > v->max_w || v->mbh * 16 > v->max_h)
+    if (!size_ok(v->mbw * 16, v->mbh * 16) ||
+        v->mbw * 16 > v->max_w || v->mbh * 16 > v->max_h)
         return -1;
     v->mb_bits = bit_length(v->mbw * v->mbh);
     v->cur = 0;
@@ -632,6 +642,8 @@ static void mpeg4_close(struct hw_video_decoder *h)
     if (!h)
         return;
     VIC1INTENCLEAR = MP4D_IRQ_BIT;
+    reset_engine();
+    clockgate_enable(MP4D_CLOCK_GATE, false);
 }
 
 const struct hw_video_decoder_api vpu_mpeg4_api =

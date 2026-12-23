@@ -198,5 +198,16 @@ void cpu_boost_mid(bool on_off)
 
     cpu_boost_unlock();
 }
+
+void cpu_unboosted_again(void)
+{
+    if (!cpu_boost_lock())
+        return;
+
+    if (boost_counter == 0)
+        set_cpu_frequency(cpu_idle ? CPUFREQ_DEFAULT : UNBOOSTED_FREQ);
+
+    cpu_boost_unlock();
+}
 #endif
 #endif /* HAVE_ADJUSTABLE_CPU_FREQ */

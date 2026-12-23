@@ -20,9 +20,8 @@ void cpu_asleep_clock(bool on)
     if (on == asleep)
         return;
     asleep = on;
-    /* boosted, the unboost takes it */
-    if (get_cpu_boost_counter() == 0)
-        set_cpu_frequency(CPUFREQ_NORMAL);
+    /* boosted, the unboost takes it; held at the middle clock, it stays */
+    cpu_unboosted_again();
 }
 
 /* CPUFREQ_DEFAULT is CPUFREQ_NORMAL here, so USB's idle mode maps too */

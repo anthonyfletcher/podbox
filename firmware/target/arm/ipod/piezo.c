@@ -134,10 +134,12 @@ static void piezo_thread(void)
                     click_timer = true;
                     break;
                 }
-                /* The timer is taken: wait the click out here. */
+                /* The timer is taken, as the mini's dimmed backlight holds
+                 * it: wait the click out here, yielding, so the other
+                 * threads run through it. */
                 piezo_usec_off = USEC_TIMER + duration;
                 while (TIME_BEFORE(USEC_TIMER, piezo_usec_off))
-                    if (duration >= 5000) yield();
+                    yield();
                 if (beeping)
                     piezo_hw_stop();
                 beeping = false;

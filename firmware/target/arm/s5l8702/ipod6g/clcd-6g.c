@@ -34,7 +34,8 @@
  * The overlay strip is RGB window 0, read straight from the caller's
  * RGB565 strip, opaque, above the picture.
  *
- * The compositor is brought up once and stays enabled. For each frame the
+ * The compositor is brought up by the first frame and stays enabled until
+ * clcd_video_off(), which a video's end calls. For each frame the
  * LCD interface is taken from the LCD driver, switched to the compositor
  * (+0x70), the panel window is set and the transfer kicked (+0x80); the
  * LCD driver gets the interface back once the transfer has ended.
@@ -47,6 +48,7 @@
 #include "clocking-s5l8702.h"
 #include "lcd-s5l8702.h"
 #include "hw_video_display.h"
+#include "clcd-6g.h"
 
 #define CLCD(off)           (*(volatile uint32_t *)(0x38900000u + (off)))
 #define LCDIF(off)          (*(volatile uint32_t *)(0x38300000u + (off)))
@@ -348,6 +350,16 @@ static int clcd_set_overlay(const uint16_t *strip, int y, int h)
     clcd.overlay_y = y;
     clcd.overlay_h = h;
     return HW_VIDEO_DISPLAY_OK;
+}
+
+void clcd_video_off(void)
+{
+    if (PWRCON(0) & (1u << CLCD_CLOCK_GATE))
+        return;
+    CLCD(0x008) &= ~WIN_ENABLE_MASK;
+    CLCD(0x000) = 0;
+    clockgate_enable(CLCD_CLOCK_GATE, false);
+    clcd.enabled = false;
 }
 
 const struct hw_video_display_api target_hw_video_display_api =
