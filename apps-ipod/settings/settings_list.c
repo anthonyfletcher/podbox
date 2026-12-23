@@ -2835,9 +2835,13 @@ const struct settings_list settings[] = {
     /* Set by the Custom Colour row in album_covers_settings.c. */
     {F_T_INT|F_RGB|F_THEMESETTING, &global_settings.album_covers_custom_color,
         -1, INT(0), "album covers background color", UNUSED},
+    /* Not on a greyscale player, whose screen is too short to share: left
+     * at false, its carousel always has the whole screen */
+#ifndef HAVE_LCD_SHADOW_GREY
     OFFON_SETTING(F_THEMESETTING|F_THEMERESET, album_covers_statusbar,
                   LANG_STATUS_BAR,
                   false, "album covers statusbar", NULL),
+#endif
     /* A theme sets these, and Appearance > Interface Elements shows them.
      * They make rows grow to the tall height to fit a cover, so a theme whose
      * list config doesn't draw the %La cover gets tall rows with nothing in
