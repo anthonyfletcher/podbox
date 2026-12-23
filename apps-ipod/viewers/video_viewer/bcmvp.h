@@ -114,6 +114,7 @@ struct bvp
     struct bvp_wire *wire;      /* NULL: whole blocks, no readback; kept
                                    by bvp_attach() */
     uint32_t version, caps;
+    uint32_t codec;             /* OPEN's HP_CODEC_*: 0 for H.264 */
     uint32_t cmd_base, cmd_size, evt_base, evt_size;
     uint32_t fifo_host, fifo_size;      /* from the header */
     uint32_t cmd_wr, evt_rd;    /* the indices we own, 16-bit */

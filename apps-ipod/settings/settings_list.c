@@ -2534,7 +2534,7 @@ const struct settings_list settings[] = {
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_tasks, LANG_DEBUG_LOG_TASKS, false,
                   "debug log tasks", debug_log_callback),
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_video, LANG_DEBUG_LOG_VIDEO, false,
                   "debug log video", debug_log_callback),

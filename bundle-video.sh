@@ -1,7 +1,8 @@
 #!/bin/sh
-# Put the iPod Video's VideoCore image into a rockbox.zip produced by
-# `make zip`: .rockbox/bcmvideo.bin, the program the BCM2722 runs while a
-# video plays (firmware/target/arm/ipod/video/bcmfw/README.md).
+# Put the iPod Video's VideoCore images into a rockbox.zip produced by
+# `make zip`: .rockbox/bcmvideo.bin and .rockbox/bcmvideo-mp4v.bin, the
+# programs the BCM2722 runs while an H.264 or an MPEG-4 video plays
+# (firmware/target/arm/ipod/video/bcmfw/README.md).
 #
 # The iPod Video only; on any other player this adds nothing. Without it a
 # video on the iPod Video does not play ("Video decoder missing"); nothing
@@ -14,6 +15,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 BUILDDIR="$(cd "${1:-.}" && pwd)"
 ZIP="$BUILDDIR/rockbox.zip"
 IMAGE="$ROOT/firmware/target/arm/ipod/video/bcmfw/bcmvideo.bin"
+IMAGE_MP4V="$ROOT/firmware/target/arm/ipod/video/bcmfw/bcmvideo-mp4v.bin"
 
 if [ ! -f "$ZIP" ]; then
     echo "bundle-video.sh: no rockbox.zip in $BUILDDIR -- run 'make zip' first" >&2
@@ -28,6 +30,7 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/.rockbox"
 cp "$IMAGE" "$STAGE/.rockbox/bcmvideo.bin"
+cp "$IMAGE_MP4V" "$STAGE/.rockbox/bcmvideo-mp4v.bin"
 (cd "$STAGE" && zip -qr "$ZIP" .rockbox)
 
-echo "bundled the VideoCore image into $ZIP"
+echo "bundled the VideoCore images into $ZIP"

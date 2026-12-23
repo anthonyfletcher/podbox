@@ -10,7 +10,7 @@
 
 #include "config.h"
 
-#if defined(HAVE_HW_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
+#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
 #define HAVE_VIDEO_PLAYER
 #endif
 

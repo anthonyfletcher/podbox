@@ -775,6 +775,7 @@
                                        (h264_set_refwin) */
 #define HP_OPEN_STAGE        0x400000 /* H.264: each packet copied from the
                                        FIFO into SRAM before decoding */
+#define HP_OPEN_HALF         0x800000 /* MPEG-4: decode at half size */
 #define HP_OPEN_SELFTEST     0x20000 /* H.264, diagnostic (dev14): the
                                        vector kernels against their C
                                        versions at OPEN (video.h VIDEO_ST_*,
