@@ -784,7 +784,8 @@ stage_release() {
     name=$1 title=$2 notes=$3
     shift 3
     say "Uploading $name as the draft $name-next"
-    ssh "$SERVER" "gh release delete '$name-next' --repo '$SLUG' --yes || true"
+    ssh "$SERVER" "gh release delete '$name-next' --repo '$SLUG' --yes \
+        2>/dev/null || true"
     scp -q "$notes" "$SERVER:$REMOTE_DIR/$name-notes.md"
     ssh "$SERVER" "cd '$REMOTE_DIR' && \
         gh release create '$name-next' \
@@ -796,10 +797,11 @@ stage_release() {
         $*"
 }
 
-# tag_sha NAME: the commit GitHub's tag NAME names, empty if there is none
+# tag_sha NAME: the commit GitHub's tag NAME names, empty if there is none.
+# gh api prints a 404's error body on stdout, so only a success is echoed.
 tag_sha() {
-    ssh "$SERVER" "gh api 'repos/$SLUG/git/ref/tags/$1' \
-        --jq '.object.sha // empty' 2>/dev/null" || true
+    ssh "$SERVER" "sha=\$(gh api 'repos/$SLUG/git/ref/tags/$1' \
+        --jq '.object.sha // empty' 2>/dev/null) && echo \"\$sha\"" || true
 }
 
 # swap_release NAME LATEST: NAME replaced by its draft; LATEST is --latest or
