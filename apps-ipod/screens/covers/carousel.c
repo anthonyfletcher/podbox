@@ -530,9 +530,12 @@ static bool pf_flat_handover;
 /* Random pick (held PLAY): how many recent picks it avoids, and how far short
  * of the pick the scroll starts, by Random Spin Length -- the spin is a cut to
  * there and a scroll the rest of the way, so it takes the same time in a
- * library of any size. */
+ * library of any size. Long is the stock motion's click lead, STOCK_LEAD_MAX:
+ * a longer scroll outruns the eye and shows nothing but blur. */
 #define PF_RANDOM_HISTORY 8
-static const int pf_random_spin[] = { 6, 12, 24 };
+static const int pf_random_spin[] = { 2, 4, 8 };
+/* A jump (Left/Right) is a spin this long */
+#define PF_JUMP_SPIN 2
 /* The recent picks as slide indices, newest first. An index means nothing once
  * the order changes, so they are forgotten on a re-sort, a rebuild and a
  * switch to the other carousel. */
@@ -543,6 +546,14 @@ static const struct carousel_model *pf_random_model;
  * clicks, as the wheel would.
  * Any other move of the carousel ends it. */
 static bool pf_random_spinning;
+/* A spin waiting for its covers: the loader reads the passage from `from` to
+ * `pick` while the screen stays where it is, and the cut and scroll start
+ * once every cover the spin shows is read, or PF_SPIN_WAIT has gone. -1 when
+ * none is waiting. */
+#define PF_SPIN_WAIT (HZ * 3 / 2)
+static volatile int pf_spin_pick = -1;
+static volatile int pf_spin_from;
+static long pf_spin_due;
 
 static struct pf_slide_cache pf_sldcache;
 
@@ -1425,6 +1436,10 @@ static inline void free_slide(int i)
 /* The album the loader keeps its window around */
 static int load_center(void)
 {
+    int pick = pf_spin_pick;
+
+    if (pick >= 0)
+        return (pf_spin_from + pick) / 2;
 #if PF_STOCK_MOTION
     return fbound(0, center_index + pf_load_ahead, number_of_slides - 1);
 #else
@@ -2035,14 +2050,14 @@ static bool slide_cached(int slide_index)
 }
 #endif
 
-/* Whether every cover on screen at rest is in the cache: the centre and the
- * three a side that show, not the fourth kept for the scroll. */
-static bool visible_slides_loaded(void)
+/* Whether every slide from lo to hi is in the cache, the two widened by the
+ * three a side that show at rest, not the fourth kept for the scroll */
+static bool slides_loaded(int lo, int hi)
 {
-    int lo = MAX(center_index - (ALBUM_COVERS_NUM_SLIDES - 1), 0);
-    int hi = MIN(center_index + (ALBUM_COVERS_NUM_SLIDES - 1),
-                 number_of_slides - 1);
     int found = 0, i, j = 0;
+
+    lo = MAX(lo - (ALBUM_COVERS_NUM_SLIDES - 1), 0);
+    hi = MIN(hi + (ALBUM_COVERS_NUM_SLIDES - 1), number_of_slides - 1);
 
     buf_ctx_lock();
     if ((i = pf_sldcache.used) != -1)
@@ -2057,6 +2072,12 @@ static bool visible_slides_loaded(void)
     }
     buf_ctx_unlock();
     return found > hi - lo;
+}
+
+/* Whether every cover on screen at rest is in the cache */
+static bool visible_slides_loaded(void)
+{
+    return slides_loaded(center_index, center_index);
 }
 
 static bool flat_view(void)
@@ -3202,6 +3223,7 @@ void set_current_slide(const int slide_index)
     int old_center_index = center_index;
     step = 0;
     pf_random_spinning = false;
+    pf_spin_pick = -1;
     center_index = fbound(0, slide_index, number_of_slides - 1);
     if (old_center_index != center_index)
     {
@@ -3220,6 +3242,7 @@ void set_current_slide(const int slide_index)
 
 static void return_to_idle_state(void)
 {
+    pf_spin_pick = -1;
     if (pf_state == pf_scrolling)
         set_current_slide(target);
     pf_state = pf_idle;
@@ -3260,6 +3283,7 @@ void carousel_settle(void)
 void carousel_reload(int (*compare)(const void *, const void *))
 {
     end_pf_thread(); /* stop loading of covers */
+    pf_spin_pick = -1;
 
     if (compare)
     {
@@ -3310,6 +3334,7 @@ static bool stock_click(int dir);
 
 static void show_previous_slide(void)
 {
+    pf_spin_pick = -1;  /* the wheel moves from what is on screen */
 #if PF_STOCK_MOTION
     if (stock_click(-1))
         return;
@@ -3333,6 +3358,7 @@ static void show_previous_slide(void)
 
 static void show_next_slide(void)
 {
+    pf_spin_pick = -1;
 #if PF_STOCK_MOTION
     if (stock_click(1))
         return;
@@ -3354,15 +3380,30 @@ static void show_next_slide(void)
     }
 }
 
-/* Spin to slide 'pick', as a random pick does: a cut to a few covers short
- * of it, by Random Spin Length, and a fast scroll the rest. */
-static void spin_to(int pick)
+/* Spin to slide 'pick': a cut to 'spin' covers short of it and a fast scroll
+ * the rest. It waits first, with the screen where it is, for the loader to
+ * read every cover the spin will show; spin_poll() starts it. */
+static void spin_to(int pick, int spin)
 {
-    int spin = pf_random_spin[global_settings.album_covers_random_spin
-                              % ARRAYLEN(pf_random_spin)];
-    int from = (pick > center_index) ? MAX(center_index, pick - spin)
-                                     : MIN(center_index, pick + spin);
+    pf_spin_from = (pick > center_index) ? MAX(center_index, pick - spin)
+                                         : MIN(center_index, pick + spin);
+    pf_spin_pick = pick;
+    pf_spin_due = current_tick + PF_SPIN_WAIT;
+    queue_remove_from_head(&thread_q, EV_WAKEUP);
+    queue_post(&thread_q, EV_WAKEUP, 0);
+}
 
+/* Start the waiting spin once its covers are read or its wait is up */
+static void spin_poll(void)
+{
+    int pick = pf_spin_pick, from = pf_spin_from;
+
+    if (pick < 0)
+        return;
+    if (TIME_BEFORE(current_tick, pf_spin_due)
+        && !slides_loaded(MIN(from, pick), MAX(from, pick)))
+        return;
+    pf_spin_pick = -1;
     if (from != center_index)
         set_current_slide(from);
     target = pick;
@@ -3412,7 +3453,8 @@ static void show_random_slide(void)
     if (pf_random_count < PF_RANDOM_HISTORY)
         pf_random_count++;
 
-    spin_to(pick);
+    spin_to(pick, pf_random_spin[global_settings.album_covers_random_spin
+                                 % ARRAYLEN(pf_random_spin)]);
 }
 
 /* A flat pile hides everything but its top card, so only four covers are ever
@@ -4868,9 +4910,9 @@ static int album_covers_loop(void)
         else
             timeout = (quiescent || dark) ? HZ/2 : HZ/16;
 
-        /* A cover arriving while the slide in waits for it is seen by
-         * looking, not by an event */
-        if (slide_in_owed && timeout > PF_FRAME_TICKS)
+        /* A cover arriving while the slide in or a spin waits for it is seen
+         * by looking, not by an event */
+        if ((slide_in_owed || pf_spin_pick >= 0) && timeout > PF_FRAME_TICKS)
             timeout = PF_FRAME_TICKS;
 
         if (speak_due)
@@ -4991,6 +5033,7 @@ static int album_covers_loop(void)
         if (update_scroll_lines())
             caption_owed = true;
 
+        spin_poll();
         if (pf_state == pf_scrolling)
             art_owed = true;
 
@@ -5036,7 +5079,7 @@ static int album_covers_loop(void)
          * time; an idle screen gives the boost back. */
         dark = !lcd_active();
         if (!dark && (pf_state == pf_scrolling || art_owed || caption_owed
-                      || caption_scrolling))
+                      || caption_scrolling || pf_spin_pick >= 0))
             boost_until = current_tick + HZ;
         if (TIME_BEFORE(current_tick, boost_until) != pf_boosted)
         {
@@ -5255,21 +5298,21 @@ static int album_covers_loop(void)
         {
             int new_idx;
 
-            /* A cut, not a spin: the covers a spin passes are not loaded, so
-             * it would show placeholders. A held jump counts on from where
-             * the last one lands. */
+            /* A held jump counts on from where the last one lands, cut
+             * there if its spin has not started */
+            if (pf_spin_pick >= 0)
+                set_current_slide(pf_spin_pick);
             return_to_idle_state();
             new_idx = button == PF_JMP ? model->jump_next()
                                        : model->jump_prev();
             if (new_idx != center_index)
-                set_current_slide(new_idx);
+                spin_to(new_idx, PF_JUMP_SPIN);
             break;
         }
         case ACTION_STD_CONTEXT:
             if (!model->on_context)
                 break;
-            if (pf_state == pf_scrolling)
-                set_current_slide(target);
+            return_to_idle_state();
             action_wait_for_release();
             return model->on_context(center_index);
 
@@ -5277,8 +5320,7 @@ static int album_covers_loop(void)
         {
             /* Settle the animation onto the slide the user is looking at, so
              * center_index is the one they picked, then let the model drill in. */
-            if (pf_state == pf_scrolling)
-                set_current_slide(target);
+            return_to_idle_state();
             return model->enter(center_index);
         }
         default:
