@@ -21,6 +21,10 @@
 # Album art
 %V(0,0,-,-,-)%VB%Vf(000000)%Cl(0,-40,320,320,c,c,blur12+scrim:ffffff+dither,-,blurred)%Cd(blurred)%Cl(88,10,145,145,c,c,-,8,original)%Cd(original)
 #
+# No cover: the album's colours falling from a lit top to near-black,
+# or slate with no colours at all
+%?C<|%dr(0,0,320,240,dominant<30~vivid12:2c3342,dominant<8:15181f)>
+#
 # Paused: fade the cover, under the pause bars below
 %?mp<||%dr(88,10,145,145,!000000,-,8,8)||>
 #

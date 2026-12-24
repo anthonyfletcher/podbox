@@ -20,6 +20,10 @@
 # is white in every Dynamic Colors Background mode, so the scrim is for white.
 %V(0,0,-,-,-)%VB%Vf(000000)%Vb(dominant<15:000000)%Cl(0,-40,320,320,c,c,blur12+scrim:ffffff+dither,-,blurred)%Cd(blurred)
 #
+# No cover: the album's colours falling from a lit top to near-black,
+# fainter than Now Playing's for the grey rows, or slate with no colours
+%?C<|%dr(0,0,320,240,dominant<30~vivid7:2c3342,dominant<8:15181f)>
+#
 # Background panels: a light wash of the album's background colour. The scrim
 # on the art is what makes the white and tinted rows read.
 %dr(0,0,320,35,ffffff,-,12)

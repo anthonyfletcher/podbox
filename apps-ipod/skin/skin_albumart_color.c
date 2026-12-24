@@ -295,6 +295,9 @@ static int palette_size_idx = -2;      /* -2 not looked up, -1 no such size */
  * render pass while the timeout below runs down; with it, once per track. */
 static unsigned int palette_miss;
 
+/* The track's palette has been looked for in memory while its cover loads */
+static bool palette_early_tried;
+
 /* The cache key of a track's artist's portrait: the name the database files
  * it under, its album artist or else its artist */
 static unsigned int id3_artist_key(const struct mp3entry *id3)
@@ -509,19 +512,24 @@ static bool palette_from_cache(void)
     return false;
 }
 
-bool dynamic_colors_show_next(const char *path)
+/* The palette the art cache holds in memory for a track, applied: no disk,
+ * so it can arrive in the redraw that brings the track's name. The palette
+ * already in use is not applied again, since that redraws the screen. */
+static bool palette_from_memory(const char *path, unsigned int artist)
 {
     struct found_palette p;
     unsigned int cand[2];
     bool known;
     int n, i;
 
-    if (!global_settings.dynamic_colors)
-        return false;
-    n = palette_candidates(path, 0, cand);
+    n = palette_candidates(path, artist, cand);
     for (i = 0; i < n; i++)
     {
-        if (cand[i] != 0 && art_cache_palette(cand[i], &p, &known))
+        if (cand[i] == 0)
+            continue;
+        if (cache.valid && cand[i] == global_status.resume_art_hash)
+            return true;
+        if (art_cache_palette(cand[i], &p, &known))
         {
             apply_found(&p);
             global_status.resume_art_hash = cand[i];
@@ -529,6 +537,13 @@ bool dynamic_colors_show_next(const char *path)
         }
     }
     return false;
+}
+
+bool dynamic_colors_show_next(const char *path)
+{
+    if (!global_settings.dynamic_colors)
+        return false;
+    return palette_from_memory(path, 0);
 }
 
 /* ---------------------------------------------------------------------- *
@@ -959,6 +974,7 @@ static void track_change_cb(unsigned short id, void *param)
     /* Nothing is said to the filter here. A track change is not an art change:
      * skin_albumart_art_opened() is, and it is the load that calls it. */
     palette_miss = 0;
+    palette_early_tried = false;
     if (id == PLAYBACK_EVENT_TRACK_CHANGE)
     {
         cache.track_change_tick = current_tick;
@@ -1077,10 +1093,25 @@ void dynamic_colors_check_extraction(int aa_slot)
         needs_extraction = false;
         return;
     }
-    /* The colours arrive with the cover: the redraw that brings the cover
-     * asks again */
+    /* While the cover loads, its colours from memory if the art cache has
+     * them, so they change with the track's name and not a moment later with
+     * the cover. Otherwise they arrive with the cover: its redraw asks again. */
     if (playback_art_pending())
+    {
+        if (!palette_early_tried)
+        {
+            static char path[MAX_PATH];
+            struct mp3entry *id3 = audio_current_track();
+
+            palette_early_tried = true;
+            if (id3 && id3->path[0])
+            {
+                strmemccpy(path, id3->path, sizeof(path));
+                palette_from_memory(path, id3_artist_key(id3));
+            }
+        }
         return;
+    }
     /* The cache first. It needs no album-art slot, so this works on a theme
      * that declares no %Cl -- which is why there is no "give up without a
      * slot" test here any more. */

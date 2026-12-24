@@ -21,6 +21,10 @@
 # Album art
 %V(0,0,-,-,-)%VB%Vf(000000)%Cl(80,0,240,240,c,c,-,-,original)%Cd(original)
 #
+# No cover: in its square, the album's colours falling from a lit top to
+# near-black, or slate with no colours at all
+%?C<|%dr(80,0,240,240,dominant<30~vivid12:2c3342,dominant<8:15181f)>
+#
 # Album panel and progress tints, while the panel shows (see Auto-hide below)
 %?and(%or(%if(%ft(themes/scrim.preferences,auto-hide:),!=,5),%Tl(5)),%or(%if(%ft(themes/scrim.preferences,auto-hide:),!=,10),%Tl(10)),%or(%if(%ft(themes/scrim.preferences,auto-hide:),!=,30),%Tl(30)))<%?if(%tw(%it,2),>,230)<%dr(0,50,240,90,dominant<30:000000,-,10)|%dr(0,77,240,63,dominant<30:000000,-,10)>%dr(0,140,240,5,!ffffff,-,6)%dr(0,145,240,1,dominant<30:000000,-,10)|>
 #

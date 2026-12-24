@@ -5402,7 +5402,9 @@ int playback_current_aa_hid(int slot)
      * the %C conditional and flickers the art frame/glyphs even when the art
      * itself is unchanged. Only held while a track is present but its art
      * hasn't settled; a track that genuinely has no art (ERR_UNSUPPORTED_TYPE)
-     * clears it so the no-cover fallback still shows. */
+     * clears it so the no-cover fallback still shows. Trap: a skip to another
+     * album frees the old cover with its track, so the held handle must
+     * still be open -- a closed one draws nothing while %C says it is there. */
     static int last_good[MAX_MULTIPLE_AA] =
         { [0 ... MAX_MULTIPLE_AA - 1] = ERR_HANDLE_NOT_FOUND };
 
@@ -5431,7 +5433,7 @@ int playback_current_aa_hid(int slot)
                 last_good[slot] = hid;
             else if (hid == ERR_UNSUPPORTED_TYPE)
                 last_good[slot] = ERR_HANDLE_NOT_FOUND;
-            else if (last_good[slot] >= 0)
+            else if (last_good[slot] >= 0 && buf_is_handle(last_good[slot]))
                 return last_good[slot];   /* art still settling -- hold it */
             return hid;
         }
@@ -5439,7 +5441,8 @@ int playback_current_aa_hid(int slot)
         /* Track lookup momentarily unavailable mid-skip: keep the last cover
          * while still playing so the frame doesn't flicker. A real stop
          * (PLAY_STOPPED) falls through to "none" so no art is shown. */
-        if (play_status != PLAY_STOPPED && last_good[slot] >= 0)
+        if (play_status != PLAY_STOPPED && last_good[slot] >= 0 &&
+            buf_is_handle(last_good[slot]))
             return last_good[slot];
     }
 

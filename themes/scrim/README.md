@@ -9,6 +9,12 @@ With `Settings > Appearance > Interface Elements > Scroll Bar` on, a list too lo
 right edge with a marker in the selection's colour, as long as the share of
 the list on screen. Loading Scrim switches it off.
 
+## Without a cover
+
+When no cover is drawn, the menus, and Now Playing in the cover's square,
+show a gradient instead of black: the album's colours, falling from a lit
+top to near-black, or slate when there are no colours to take.
+
 ## Radio
 
 `Playlists > Radio` has Scrim's own tuner. It shows no cover, so a station
