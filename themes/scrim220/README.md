@@ -21,6 +21,10 @@ Scrim 220 P is the other playing screen: the cover centred near the top, the
 title and sub-line under it, and the progress along the foot with the times
 either side, over a blurred copy of the cover.
 
+When no cover is drawn, the menus, and the playing screens where the cover
+would be, show a gradient instead of black: the album's colours, falling from
+a lit top to near-black, or slate when there are no colours to take.
+
 `Playlists > Radio` has Scrim's own tuner, the same for both: the album's
 colours as a dark gradient with a soft glow behind a dial on a frosted panel,
 the station and its frequency above it, the title and artist below with the

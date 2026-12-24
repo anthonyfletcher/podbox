@@ -21,6 +21,10 @@
 #
 # Album art, and a black bar across the top and foot of the screen
 %V(0,0,-,-,-)%VB%Vf(000000)%Cl(56,6,164,164,c,c,-,-,original)%Cd(original)
+#
+# No cover: in its square, the album's colours falling from a lit top to
+# near-black, or slate with no colours at all
+%?C<|%dr(56,6,164,164,dominant<30~vivid12:2c3342,dominant<8:15181f)>
 %dr(0,0,220,6,!000000)%dr(0,170,220,6,!000000)
 #
 # Album panel and progress tints, while the panel shows (see Auto-hide below)
