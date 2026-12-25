@@ -290,6 +290,14 @@
 
 #define USB_READ_BUFFER_SIZE (1024*24)
 
+#ifndef BOOTLOADER
+/* USB stopped as Apple's firmware for the iPod classic (2.0.5) stops it, from
+   RockWheel (ssarkisy/RockWheel), commit 9263764a6: the controller reset off
+   the bus before its clocks go off (usb-designware.c), and the PHY powered
+   down whole with its clock running (usb-s5l8702.c) */
+#define USB_DW_RESET_AT_EXIT
+#endif
+
 /* Serial */
 #ifdef BOOTLOADER
 #if 0 /* Enable/disable LOGF_SERIAL for bootloader */

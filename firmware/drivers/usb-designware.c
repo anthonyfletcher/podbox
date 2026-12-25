@@ -1542,11 +1542,51 @@ static void usb_dw_init(void)
     DWC_DCTL &= ~SDIS;
 }
 
+#ifdef USB_DW_RESET_AT_EXIT
+/* D+ and D- high, read in device mode too */
+#define HPRT_LINES (3<<10)
+#define EXIT_WAIT_US 1000
+
+/* Each with a limit: what doesn't come is gone on from */
+static void exit_wait(uint32_t reg_mask, bool want_set, volatile uint32_t *reg)
+{
+    const unsigned long start = USEC_TIMER;
+    while (((*reg & reg_mask) != 0) != want_set
+           && USEC_TIMER - start < EXIT_WAIT_US)
+        ;
+}
+
+/* The core reset off the bus, both lines low once the pull-up is off */
+static void usb_dw_reset_at_exit(void)
+{
+    DWC_DCTL = SDIS;
+    exit_wait(HPRT_LINES, false, &DWC_HPRT);
+    exit_wait(AHBIDL, true, &DWC_GRSTCTL);
+    DWC_GRSTCTL = CSRST;
+    exit_wait(CSRST, false, &DWC_GRSTCTL);
+    exit_wait(AHBIDL, true, &DWC_GRSTCTL);
+    DWC_DCTL = SDIS; /* the reset may have cleared it */
+    udelay(1000);
+}
+#endif
+
 static void usb_dw_exit(void)
 {
+#ifdef USB_DW_RESET_AT_EXIT
+    usb_dw_target_disable_irq();
+    DWC_PCGCCTL = 0; /* the boot may have left it stopped */
+    udelay(800);
+#endif
+
     /* Soft disconnect */
     DWC_DCTL = SDIS;
     udelay(10);
+
+#ifdef USB_DW_RESET_AT_EXIT
+    DWC_GINTMSK = 0;
+    DWC_GAHBCFG &= ~GINT;
+    usb_dw_reset_at_exit();
+#endif
 
     DWC_PCGCCTL = 1; /* Stop Phy clock */
 

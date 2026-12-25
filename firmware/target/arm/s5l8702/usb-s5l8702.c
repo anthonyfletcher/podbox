@@ -156,7 +156,18 @@ void usb_dw_target_disable_clocks()
     usb_clocks_on = false;
     charger_ma = 0;
 #endif
-#if (CONFIG_CPU == S5L8702)
+#if (CONFIG_CPU == S5L8702) && defined(USB_DW_RESET_AT_EXIT)
+    /* Apple's order: the PHY powered down whole with its clock running,
+       then the clock stopped */
+    DWC_PCGCCTL = 0;
+    udelay(800);
+    OPHYPWR = 0x1f;  /* PHY: Power down */
+    udelay(10);
+    ORSTCON = 1;  /* PHY: Assert Software Reset */
+    udelay(10);
+    DWC_PCGCCTL = 1;
+    udelay(10);
+#elif (CONFIG_CPU == S5L8702)
     OPHYPWR = 0xf;  /* PHY: Power down */
     udelay(10);
     ORSTCON = 7;  /* PHY: Assert Software Reset */

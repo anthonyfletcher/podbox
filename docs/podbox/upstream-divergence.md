@@ -329,6 +329,7 @@ no VBUS.
 | `drivers/usb-designware.c` (6G) | EP0 OUT always receives into the driver's own `ep0_buffer`, with `STUPCNT(1)`, and copies to the caller's buffer on completion | The status stage started EP0 OUT with a NULL buffer, so a SETUP arriving then (a host retrying a control transfer) was written to address 0, over the vector page. From gfhdhytghd/AstraPod (`a307e996f3`). Upstream bug. |
 | `export/usb-designware.h` | `FHMOD` bit | Forces host mode. |
 | `target/arm/pp/usb-fw-pp502x.c`, `target/arm/s5l8702/usb-s5l8702.c` | New `usb_host_probe_enable()`: clocks the controller and starts host mode, or stops it (and on PP502x resets the controller) | The host probe's hand-off. Insertions while the probe owns the port are ignored by `usb.c` (`usb_host_probe_on`), not here. |
+| `drivers/usb-designware.c`, `target/arm/s5l8702/usb-s5l8702.c`, `export/config/ipod6g.h` | Under new `USB_DW_RESET_AT_EXIT`, on the 6G outside its bootloader: `usb_dw_exit()` masks the controller's interrupts, takes it off the bus, waits for both lines low and resets it, each wait at most 1 ms, before its clocks go off; the PHY is powered down whole (`OPHYPWR` 0x1f) with its clock running, and the clock stopped after | Upstream's stop left the PHY partly powered with its clock already stopped, and the sleep at 32 kHz after a USB connection did not wake: the player stayed dark until a reset. From RockWheel (`9263764a6`), its stop only. |
 
 ## firmware/ — iPod Classic 6G (S5L8702)
 

@@ -1607,6 +1607,7 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - Playback, decoding, Opus, HE-AAC, equalizer, carousel, database, memory, damaged-file,
     file system, USB, car iAP and volume fixes
   - Idle sleep, and the sleep at 32 kHz on the iPod Video and Classic
+  - The iPod Classic's USB controller and PHY stopped as Apple's firmware stops them
   - MP3's decoding thread on the iPod Video's second processor, and AAC's spectral
     decoding in ARM assembly
   - The iPod photo's screen written column by column at the pace of its refresh, and
