@@ -110,6 +110,7 @@ static struct
     long moved;                 /* tick the needle last moved */
     bool asked;                 /* the erase warning has been answered */
     bool open;
+    bool had_station;           /* a station has played under the tuner */
     struct gui_wps *skin;       /* the theme's .fms, or NULL */
 
     int font_ui, font_bold, ui_h;
@@ -819,6 +820,18 @@ static bool run_action(int act, struct viewport *vp, int *go_to)
     return out;
 }
 
+/* Whether another playlist plays where a station did, one a car or dock
+ * started: it and the buttons the accessory sends are Now Playing's */
+static bool replaced(void)
+{
+    if (stations_playing() >= 0)
+        t.had_station = true;
+    else if (t.had_station && (audio_status() & AUDIO_STATUS_PLAY)
+             && !(audio_status() & AUDIO_STATUS_PAUSE))
+        return true;
+    return false;
+}
+
 int radio_tuner(void)
 {
     struct viewport vp;
@@ -875,6 +888,11 @@ int radio_tuner(void)
     {
         int action;
 
+        if (replaced())
+        {
+            ret = GO_TO_WPS;
+            goto leave;
+        }
         follow_needle();
         mix();
         if (t.skin != NULL)
