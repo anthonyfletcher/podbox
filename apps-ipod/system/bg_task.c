@@ -38,6 +38,11 @@
  * compacts the whole pool and asks the audio buffer to shrink on the way. */
 #define BG_RETRY_DELAY (HZ * 15)
 
+/* Each further unfinished pass against the same library doubles the delay, up
+ * to this. Trap: a pass that can never finish, retried every BG_RETRY_DELAY,
+ * reaches the disk each time and so holds off the idle sleep for good. */
+#define BG_RETRY_MAX (HZ * 30 * 60)
+
 /* How many times a stale task may hold off one it outranks before giving way.
  * Without a limit, a task whose pass can never succeed -- not enough memory
  * for it, ever -- would starve everything below it for the whole session. */
@@ -129,6 +134,7 @@ void bg_task_forget(struct bg_task *task)
     bg_marks_none(&task->prev_marks);
     task->retry_at = 0;
     task->fails = 0;
+    task->stops = 0;
     task->gave_way = false;
     task->failed = false;
     task->verified = false;
@@ -325,6 +331,16 @@ static bool bg_task_stale(struct bg_task *task)
 {
     struct bg_marks now;
 
+    /* a library moved since cuts a doubled delay short */
+    if (task->retry_at != 0 && task->stops > 0)
+    {
+        bg_marks_now(task, &now);
+        if (!bg_marks_equal(&now, &task->stopped_marks))
+        {
+            task->stops = 0;
+            task->retry_at = 0;
+        }
+    }
     if (task->retry_at != 0)
     {
         if (!TIME_AFTER(current_tick, task->retry_at))
@@ -438,6 +454,7 @@ static void bg_task_tick(struct bg_task *task)
         task->prev_marks = covered;
         task->wants_run = false;
         task->fails = 0;
+        task->stops = 0;
         task->gave_way = false;
         task->failed = false;
         task->write_marks(&covered);
@@ -448,6 +465,7 @@ static void bg_task_tick(struct bg_task *task)
     {
         task->wants_run = false;
         task->fails = 0;
+        task->stops = 0;
         task->failed = true;
         task->failed_marks = covered;
         return;
@@ -471,7 +489,16 @@ static void bg_task_tick(struct bg_task *task)
         task->gave_way = true;
         task->gave_way_marks = covered;
     }
-    task->retry_at = current_tick + BG_RETRY_DELAY;
+    if (task->stops == 0 || !bg_marks_equal(&covered, &task->stopped_marks))
+    {
+        task->stops = 0;
+        task->stopped_marks = covered;
+    }
+    long delay = BG_RETRY_DELAY << MIN(task->stops, 7);
+    if (delay > BG_RETRY_MAX)
+        delay = BG_RETRY_MAX;
+    task->stops++;
+    task->retry_at = current_tick + delay;
 }
 
 /* ---------------------------------------------------------------------------
@@ -517,6 +544,7 @@ static void bg_thread(void)
                     bg_marks_none(&bg_tasks[i]->prev_marks);
                     bg_tasks[i]->verified = false;
                     bg_tasks[i]->failed = false;
+                    bg_tasks[i]->stops = 0;
                 }
                 for (i = 0; i < bg_steps_count; i++)
                     bg_steps[i]->request(false);

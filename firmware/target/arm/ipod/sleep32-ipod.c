@@ -33,6 +33,7 @@
 #include "pcm-internal.h"
 #include "dac_standby.h"
 #include "piezo.h"
+#include "usb.h"
 #include "sleep32.h"
 
 /* The frame around sleep32-as-pp.S, on the Video (PP5022), the 4G, the
@@ -129,7 +130,8 @@ static int sleep32_why(bool hold)
 {
     if (cpu_frequency != CPUFREQ_DEFAULT || get_cpu_boost_counter() != 0)
         return SLEEP32_WHY_CLOCK;
-    if (power_input_status() != POWER_INPUT_NONE)
+    /* until an unplug is handled USB's controller is still on */
+    if (power_input_status() != POWER_INPUT_NONE || usb_inserted())
         return SLEEP32_WHY_POWER;
     if (ide_powered())
         return SLEEP32_WHY_DISK;

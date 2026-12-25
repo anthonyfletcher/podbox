@@ -126,6 +126,10 @@ struct bg_task
     struct bg_marks done_marks;  /* what the last completed pass covered */
     struct bg_marks prev_marks;  /* what last tick saw (stability check) */
     int  fails;         /* consecutive unfinished passes */
+    /* Consecutive unfinished passes against stopped_marks, which double the
+     * retry delay: not cleared by giving way */
+    int  stops;
+    struct bg_marks stopped_marks;
     /* Gave way after BG_MAX_PREEMPT_FAILS: turns no lower pass back until the
      * marks move off gave_way_marks or a trigger arrives */
     bool gave_way;
