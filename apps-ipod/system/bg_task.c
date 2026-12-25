@@ -331,23 +331,6 @@ static bool bg_task_stale(struct bg_task *task)
 {
     struct bg_marks now;
 
-    /* a library moved since cuts a doubled delay short */
-    if (task->retry_at != 0 && task->stops > 0)
-    {
-        bg_marks_now(task, &now);
-        if (!bg_marks_equal(&now, &task->stopped_marks))
-        {
-            task->stops = 0;
-            task->retry_at = 0;
-        }
-    }
-    if (task->retry_at != 0)
-    {
-        if (!TIME_AFTER(current_tick, task->retry_at))
-            return false;
-        task->retry_at = 0;
-    }
-
     /* Never begin anything while a host has hold of us, and ahead of the gates
      * below, which reach the disk to answer.
      *
@@ -362,6 +345,24 @@ static bool bg_task_stale(struct bg_task *task)
     {
         bg_marks_none(&task->prev_marks);
         return false;
+    }
+
+    /* A library moved since cuts a doubled delay short. Below the gates:
+     * the marks walk the RAM index, which is only whole while it is still. */
+    if (task->retry_at != 0 && task->stops > 0)
+    {
+        bg_marks_now(task, &now);
+        if (!bg_marks_equal(&now, &task->stopped_marks))
+        {
+            task->stops = 0;
+            task->retry_at = 0;
+        }
+    }
+    if (task->retry_at != 0)
+    {
+        if (!TIME_AFTER(current_tick, task->retry_at))
+            return false;
+        task->retry_at = 0;
     }
 
     /* Require the marks to be stable across two consecutive ticks, so a scan

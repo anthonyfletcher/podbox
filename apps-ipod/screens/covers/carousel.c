@@ -4646,6 +4646,9 @@ static bool init(void)
         return false;
     }
 
+    /* a spin left waiting by the last visit names that model's slides,
+     * and the loader reads it as soon as it starts */
+    pf_spin_pick = -1;
     if (!create_pf_thread())
     {
         error_wait(str(LANG_CAROUSEL_NO_START));

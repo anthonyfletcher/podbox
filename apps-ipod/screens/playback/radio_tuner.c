@@ -821,12 +821,14 @@ static bool run_action(int act, struct viewport *vp, int *go_to)
 }
 
 /* Whether another playlist plays where a station did, one a car or dock
- * started: it and the buttons the accessory sends are Now Playing's */
+ * started: it and the buttons the accessory sends are Now Playing's. Not a
+ * tune that found nothing to add, which leaves the playlist empty. */
 static bool replaced(void)
 {
     if (stations_playing() >= 0)
         t.had_station = true;
-    else if (t.had_station && (audio_status() & AUDIO_STATUS_PLAY)
+    else if (t.had_station && playlist_amount() > 0
+             && (audio_status() & AUDIO_STATUS_PLAY)
              && !(audio_status() & AUDIO_STATUS_PAUSE))
         return true;
     return false;
