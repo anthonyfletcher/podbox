@@ -1,1 +1,0 @@
-- **Album covers' random pick and Left/Right jumps** now wait for the covers they land on, then slide the last few. Random Spin Length is shorter: Short, Medium and Long pass 2, 4 and 8 covers, down from 6, 12 and 24.
