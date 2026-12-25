@@ -95,6 +95,9 @@ draw/bmp.c
 draw/card_paint.c
 draw/card_row.c
 draw/card_text.c
+#if LCD_DEPTH == 16 && !defined(HAVE_LCD_SHADOW_GREY)
+draw/gradient.c
+#endif
 #ifdef HAVE_LCD_SHADOW_GREY
 draw/grey_art.c
 #endif

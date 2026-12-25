@@ -24,6 +24,7 @@
 #include "line.h"
 #include "skin/backdrop.h"
 #include "viewport.h"
+#include "gradient.h"
 
 /* some helper functions to calculate metrics on the fly */
 static int screen_helper_getcharwidth(void)
@@ -174,8 +175,14 @@ struct screen screens[NB_SCREENS] =
         .blendrect = lcd_blendrect,
         .alpha_bitmap_part = lcd_alpha_bitmap_part,
         .alpha_bitmap_part_img = lcd_alpha_bitmap_part_img,
+#if LCD_DEPTH == 16 && !defined(HAVE_LCD_SHADOW_GREY)
+        .gradient_fillrect = gradient_fillrect,
+        .gradient_fillrect_part = gradient_fillrect_part,
+#else
+        /* The shadow-grey driver dithers each frame to the panel's greys. */
         .gradient_fillrect = lcd_gradient_fillrect,
         .gradient_fillrect_part = lcd_gradient_fillrect_part,
+#endif
         .put_line = screen_helper_put_line,
     },
 };
