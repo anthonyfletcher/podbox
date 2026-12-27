@@ -3716,6 +3716,7 @@ static void audio_finalise_track_change(void)
     struct track_info info;
     bool have_info = track_list_current(0, &info);
     int track_id3_hid = ERR_HANDLE_NOT_FOUND;
+    const bool loaded = have_info && info.audio_hid >= 0;
 
     /* Update the current cuesheet if any and enabled */
     if (have_info)
@@ -3755,8 +3756,12 @@ static void audio_finalise_track_change(void)
 
     audio_playlist_track_change();
 
-    if (filling == STATE_STOPPED)
-        audio_auto_change_frequency(id3_get(PLAYING_ID3), true);
+    /* a track left unloaded for its rate (audio_finish_load_track()) is
+       loaded even if the output has come to that rate meanwhile */
+    if (filling == STATE_STOPPED
+        && !audio_auto_change_frequency(id3_get(PLAYING_ID3), true)
+        && !loaded)
+        audio_queue_post(Q_AUDIO_REMAKE_AUDIO_BUFFER, 0);
 }
 
 /* Actually begin a transition and take care of the codec change - may complete
