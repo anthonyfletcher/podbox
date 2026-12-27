@@ -2522,7 +2522,7 @@ const struct settings_list settings[] = {
     OFFON_SETTING(F_THEMESETTING, album_covers_parallel_slides, LANG_SPACING, true,
                   "album covers parallel slides", NULL),
     CHOICE_SETTING(F_THEMESETTING, album_covers_reflection,
-                   LANG_CAROUSEL_REFLECTION, 1,
+                   LANG_CAROUSEL_REFLECTION, 2,
                    "album covers reflection", "off,short,tall", NULL, 3,
                    ID2P(LANG_OFF), ID2P(LANG_CAROUSEL_REFLECTION_SHORT),
                    ID2P(LANG_CAROUSEL_REFLECTION_TALL)),
