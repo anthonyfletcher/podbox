@@ -1176,6 +1176,30 @@ static int parse_progressbar_tag(struct skin_element* element,
                                  struct wps_token *token,
                                  struct wps_data *wps_data);
 
+/* Settings this build removed because their behaviour is now fixed: %St
+ * reads the value the player always has, so a skin's test of one picks the
+ * branch that matches what the player does */
+static const bool fixed_on = true;
+static const int fixed_quick = 2;
+static const struct settings_list fixed_settings[] = {
+    { .flags = F_T_BOOL|F_HAS_CFGVALS, .setting = (void *)&fixed_on,
+      .lang_id = -1, .cfg_name = "gather runtime data", .cfg_vals = "off,on" },
+    { .flags = F_T_BOOL|F_HAS_CFGVALS, .setting = (void *)&fixed_on,
+      .lang_id = -1, .cfg_name = "tagcache_autocommit", .cfg_vals = "off,on" },
+    { .flags = F_T_INT|F_HAS_CFGVALS, .setting = (void *)&fixed_quick,
+      .lang_id = -1, .cfg_name = "tagcache_ram",
+      .cfg_vals = "off,on,quick" },
+};
+
+static const struct settings_list *find_skin_setting(const char *name)
+{
+    const struct settings_list *setting = find_setting_by_cfgname(name);
+    for (size_t i = 0; !setting && i < ARRAYLEN(fixed_settings); i++)
+        if (!strcmp(name, fixed_settings[i].cfg_name))
+            setting = &fixed_settings[i];
+    return setting;
+}
+
 static int parse_setting_and_lang(struct skin_element *element,
                                   struct wps_token *token,
                                   struct wps_data *wps_data)
@@ -1213,17 +1237,18 @@ static int parse_setting_and_lang(struct skin_element *element,
     }
     else
     {
-        const struct settings_list *setting = find_setting_by_cfgname(temp);
-        /* A tuner chip's setting, which skins made for FM players test: no
-         * such setting here, so always off */
-        if (!setting && !strcmp(temp, "force fm mono"))
+        const struct settings_list *setting = find_skin_setting(temp);
+        /* A setting upstream has and this build does not, such as a tuner's
+         * or a removed one, is always off: one tag must not fail the skin */
+        if (!setting)
         {
+#ifdef CHECKWPS
+            printf("WARNING: Unknown setting, read as off: %s\n", temp);
+#endif
+            debug_log(DEBUG_LOG_SKIN, "setting %s: none here, read as off",
+                      temp);
             token->type = SKIN_TOKEN_UNKNOWN;
             return 0;
-        }
-        if (!setting) {
-            DEBUGF("Invalid setting [%s]\n", temp);
-            return WPS_ERROR_INVALID_PARAM;
         }
         token->value.xdata = (void *)setting;
     }

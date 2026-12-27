@@ -81,6 +81,7 @@ preceding group repeats.
 | [`%cs`](#changed-behaviour-cs-screen-numbers) | changed: screen numbers |
 | [`%QT` … `%Ql`](#changed-behaviour-the-q-tags-take-over-the-quickscreen) | changed: skin the quickscreen |
 | [`%Tl([seconds])`](#changed-behaviour-tl-means-any-recent-input) | changed: any recent input |
+| [`%St(name)`](#changed-behaviour-st-with-a-setting-this-build-lacks) | changed: a missing setting reads as off |
 | [`%ft(file, key)`](#changed-behaviour-ft-key-matching) | changed: key matching |
 | [`%pL(vu)`, `%pR(vu)`](#changed-behaviour-pl-and-pr-a-vu-reading) | changed: the peak level, moving like a VU needle |
 
@@ -1604,6 +1605,24 @@ idle. Use it to clear things away while the player is left alone:
 It takes the seconds only. Upstream's touch-region form has nothing to refer to
 here. The input that brings things back still does its usual job, so on the
 music player a wheel turn changes the volume as it wakes the screen.
+
+---
+
+## Changed behaviour: `%St` with a setting this build lacks
+
+`%St(name)` naming a setting this player does not have reads as off and draws
+nothing, where upstream fails the whole skin. A theme made for upstream that
+tests a tuner, recording or bookmark setting still loads, and takes its
+"off" branch. CheckWPS prints `WARNING: Unknown setting` for each one, so a
+misspelt name still shows up there.
+
+Three settings are gone because the player now always does one thing, and
+they read as that: `gather runtime data` and `tagcache_autocommit` are `on`,
+and `tagcache_ram` is `quick`.
+
+```
+%?St(gather runtime data)<%Vd(Stats)|%Vd(NoStats)>   # always shows Stats
+```
 
 ---
 
