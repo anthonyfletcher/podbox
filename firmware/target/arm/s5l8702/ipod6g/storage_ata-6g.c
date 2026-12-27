@@ -31,6 +31,9 @@
 #include "led.h"
 #include "debug.h"
 #include "panic.h"
+#if defined(HAVE_IDLE_SLEEP) && !defined(BOOTLOADER)
+#include "idle_sleep.h"
+#endif
 #include "fs_defines.h"
 #include "logf.h"
 #include "backlight.h"
@@ -959,7 +962,37 @@ static int ata_rw_chunk(uint64_t sector, uint32_t cnt, void* buffer, bool write)
     return rc;
 }
 
-static int ata_transfer_sectors(uint64_t sector, int count, void* buffer, int write)
+#if defined(CPUFREQ_ASLEEP) && !defined(BOOTLOADER)
+/* The controller's UDMA mode is chosen for CPUFREQ_NORMAL, and asleep the
+   clock may be CPUFREQ_ASLEEP, whose HClk is 27 MHz: there, and from the
+   sleep's start, which lowers the clock within a power thread step, each
+   use of it is boosted. Under ata_mutex */
+static bool ata_boosted;
+
+static void ata_clock_up(void)
+{
+    if (!ata_boosted
+        && (idle_sleep_asleep() || cpu_frequency < CPUFREQ_NORMAL))
+    {
+        cpu_boost(true);
+        ata_boosted = true;
+    }
+}
+
+static void ata_clock_down(void)
+{
+    if (ata_boosted)
+    {
+        cpu_boost(false);
+        ata_boosted = false;
+    }
+}
+#else
+static inline void ata_clock_up(void) {}
+static inline void ata_clock_down(void) {}
+#endif
+
+static int ata_transfer_now(uint64_t sector, int count, void* buffer, int write)
 {
     if (!ata_powered && IS_ERR(ata_power_up()))
     {
@@ -1026,6 +1059,14 @@ static int ata_transfer_sectors(uint64_t sector, int count, void* buffer, int wr
     }
     ata_set_active();
     return 0;
+}
+
+static int ata_transfer_sectors(uint64_t sector, int count, void* buffer, int write)
+{
+    ata_clock_up();
+    int rc = ata_transfer_now(sector, count, buffer, write);
+    ata_clock_down();
+    return rc;
 }
 
 /* API Functions */
@@ -1186,6 +1227,7 @@ void ata_sleepnow(void)
         mutex_unlock(&ata_mutex);
         return;
     }
+    ata_clock_up();
 
     /* Cutting power while the drive still holds unwritten data in its
      * cache corrupts the filesystem. If the flush fails or times out,
@@ -1196,6 +1238,7 @@ void ata_sleepnow(void)
         fat_report(FAT_REPORT_ATA_FLUSH, 0, frc);
         logf("ata FLUSH failed, not powering down");
         ata_set_active();
+        ata_clock_down();
         mutex_unlock(&ata_mutex);
         return;
     }
@@ -1238,6 +1281,7 @@ void ata_sleepnow(void)
         ata_power_down();
     }
 
+    ata_clock_down();
     mutex_unlock(&ata_mutex);
 }
 
@@ -1249,11 +1293,13 @@ void ata_spin(void)
     if (ata_ssd_mode && !ata_powered)
     {
         mutex_lock(&ata_mutex);
+        ata_clock_up();
         if (!ata_powered && IS_ERR(ata_power_up()))
         {
             ata_power_cut();
             ata_needs_full_init = true;
         }
+        ata_clock_down();
         mutex_unlock(&ata_mutex);
     }
     ata_set_active();
