@@ -377,6 +377,12 @@ static volatile bool local_owner;
 static unsigned char *rx_buffer;
 static int rx_armed;
 #define RX_BUFFER(i) (rx_buffer + (i) * REAL_BUF_SIZE)
+/* A receive that could not be primed (ARC's 1 ms isochronous wait, a bus
+ * reset) gets no completion to re-arm it, so a timeout tries again while
+ * the stream runs. */
+#define RX_WATCH_TICKS (HZ/50)
+static struct timeout rx_watch;
+static volatile bool rx_unarmed;
 int rx_buffer_handle;
 /* buffer size */
 static int rx_buf_size[NR_BUFFERS]; // only used for debug screen counter now
@@ -520,8 +526,13 @@ static void encodeFBfixedpt(uint8_t arr[4], int32_t value, bool portspeed)
 
 }
 
+static void usb_audio_start_playback(void);
+static void usb_audio_stop_playback(void);
+
 static void set_playback_sampling_frequency(unsigned long f)
 {
+    const int old_idx = as_playback_freq_idx;
+
     // only values 44.1k and higher (array is in descending order)
     for(int i = 0; i <= HW_FREQ_44; i++)
     {
@@ -536,10 +547,14 @@ static void set_playback_sampling_frequency(unsigned long f)
         hw_freq_sampr[as_playback_freq_idx], f);
     usb_log(USB_LOG_RATE, 0, 0, f, hw_freq_sampr[as_playback_freq_idx]);
 
-    /* Setting the mixer rate stops the PCM, so only a running stream sets
-     * it here; usb_audio_start_playback() applies it otherwise. */
-    if (usb_audio_playing && !stream_waiting)
-        mixer_set_frequency(hw_freq_sampr[as_playback_freq_idx]);
+    /* The mixer's and the DSP's rates are set as a stream starts, so a
+     * running stream starts again at the new rate. */
+    if (as_playback_freq_idx != old_idx && usb_audio_playing
+        && !stream_waiting)
+    {
+        usb_audio_stop_playback();
+        usb_audio_start_playback();
+    }
 }
 
 unsigned long usb_audio_get_playback_sampling_frequency(void)
@@ -772,6 +787,20 @@ static void playback_audio_get_more(const void **start, size_t *size)
     usb_rx_overflow = false;
 }
 
+static void arm_rx(void)
+{
+    rx_unarmed = usb_drv_recv_nonblocking(EP_ISO_OUT, RX_BUFFER(rx_armed),
+                                          BUFFER_SIZE) < 0;
+}
+
+static int watch_rx(struct timeout *tmo)
+{
+    (void)tmo;
+    if (rx_unarmed)
+        arm_rx();
+    return RX_WATCH_TICKS;
+}
+
 /* Takes the playback DSP and the mixer rate. Local playback must be stopped:
  * the codec runs dsp_process() on the same dsp_config, and the transfer
  * interrupt's pass would run inside the codec's. */
@@ -785,7 +814,13 @@ static void usb_audio_start_playback(void)
     }
     dsp = dsp_get_config(CODEC_IDX_AUDIO);
     dsp_claims++;
+    /* The host's rate in and out, as the mixer is set to it below: left to
+     * DSP_RESET, both are local playback's last, and EQ, crossfeed and the
+     * rest are worked out for that rate. */
+    dsp_configure(dsp, DSP_SET_OUT_FREQUENCY,
+                  hw_freq_sampr[as_playback_freq_idx]);
     dsp_configure(dsp, DSP_RESET, 0);
+    dsp_configure(dsp, DSP_SET_FREQUENCY, hw_freq_sampr[as_playback_freq_idx]);
     dsp_configure(dsp, DSP_SET_STEREO_MODE, STEREO_INTERLEAVED);
     dsp_configure(dsp, DSP_SET_SAMPLE_DEPTH, 16);
 #ifdef HAVE_PITCHCONTROL
@@ -834,7 +869,8 @@ static void usb_audio_start_playback(void)
     mixer_channel_set_amplitude(PCM_MIXER_CHAN_USBAUDIO, MIX_AMP_UNITY);
 
     rx_armed = 0;
-    usb_drv_recv_nonblocking(EP_ISO_OUT, RX_BUFFER(rx_armed), BUFFER_SIZE);
+    arm_rx();
+    timeout_register(&rx_watch, watch_rx, RX_WATCH_TICKS, 0);
 }
 
 /* The host's stream stops local playback. The USB thread must not wait on
@@ -888,6 +924,8 @@ static void usb_audio_stop_playback(void)
         stream_boosted = false;
     }
     send_fb = false;
+    timeout_cancel(&rx_watch);
+    rx_unarmed = false;
     /* The transfer queued for the next packet stays primed when the host
      * stops sending, and the next start primes on top of it: drop it. The
      * completion handler re-arms only at alternate 1, so nothing re-queues
@@ -1578,7 +1616,7 @@ static bool usb_audio_fast_transfer_complete(int ep, int dir, int status, int le
          * the interrupts ahead of it outlast the millisecond between them. */
         const unsigned char *packet = RX_BUFFER(rx_armed);
         rx_armed ^= 1;
-        usb_drv_recv_nonblocking(EP_ISO_OUT, RX_BUFFER(rx_armed), BUFFER_SIZE);
+        arm_rx();
 
         /* Nothing to play */
         if (status != 0 || length < 4)
