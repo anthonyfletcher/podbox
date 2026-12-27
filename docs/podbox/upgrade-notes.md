@@ -1,0 +1,1 @@
+- Some MP3s with a long comment showed no album artist, or a garbled one, in the library and on Now Playing. Now Playing reads them correctly at once; for the library, run **Rebuild Database** (**Settings > Library > Maintenance**) once. **Update Database** is not enough: it only reads files that have changed since the last scan.

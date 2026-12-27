@@ -1046,6 +1046,13 @@ retry_with_limit:
         size = initial_size;
         lseek(fd, initial_pos, SEEK_SET);
         memset(buffer, 0, buffersize);
+        /* the texts are read again, to other places in the buffer */
+        for (i = 0; i < TAGLIST_SIZE; i++)
+        {
+            if (taglist[i].offset)
+                *(char **)((char *)entry + taglist[i].offset) = NULL;
+        }
+        global_ff_found = false;
     }
 
     /*
