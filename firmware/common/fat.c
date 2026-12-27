@@ -979,6 +979,15 @@ static unsigned long cluster2sec(struct bpb *fat_bpb, long cluster)
             + fat_bpb->firstdatasector;
 }
 
+/* Whether the chain starting at first goes on at next: a cluster of the
+   volume, or in a FAT16 root a negative one. Elsewhere a negative next is a
+   FAT that couldn't be read, and one outside the volume a damaged link whose
+   sector would be the boot sector's or a FAT's. */
+static bool chain_goes_on(const struct bpb *fat_bpb, long first, long next)
+{
+    return next < 0 ? first < 0 : cluster_in_volume(fat_bpb, next);
+}
+
 #if MEMORYSIZE >= 16 && !defined(BOOTLOADER)
 /* Seek marks: for the last few long files sought far into, the cluster at
    every SEEK_MARK_STEP of their chains, so that a seek walks from the mark
@@ -1575,8 +1584,8 @@ static union raw_dirent * cache_direntry(struct bpb *fat_bpb,
             if (rc == FAT_SEEK_EOF)
             {
                 DEBUGF("%s() - End of dir (entry %u)\n", __func__, entry);
-                fat_seek(filestr, sector);
-                filestr->eof = true;
+                /* fat_extend_dir() adds a cluster where the stream is */
+                filestr->eof = fat_seek(filestr, sector) >= 0;
             }
 
             return NULL;
@@ -1693,6 +1702,12 @@ static int fat_extend_dir(struct bpb *fat_bpb, struct fat_filestr *dirstr)
         /* no more room or something went wrong */
         DEBUGF("Out of space\n");
         FAT_ERROR(FAT_RC_ENOSPC);
+    }
+    else if (!chain_goes_on(fat_bpb, dirstr->fatfilep->firstcluster,
+                            newcluster))
+    {
+        DEBUGF("No cluster: %ld\n", newcluster);
+        FAT_ERROR(-4);
     }
 
     /* we must clear whole clusters */
@@ -3232,6 +3247,13 @@ long fat_readwrite(struct fat_filestr *filestr, unsigned long sectorcount,
             /* out of sectors in this cluster; get the next cluster */
             long newcluster = write ? next_write_cluster(fat_bpb, cluster) :
                                       get_next_cluster(fat_bpb, cluster);
+            if (newcluster &&
+                !chain_goes_on(fat_bpb, file->firstcluster, newcluster))
+            {
+                sectornum--; /* remain in previous position */
+                FAT_ERROR(-4);
+            }
+
             if (newcluster)
             {
                 cluster = newcluster;
@@ -3257,7 +3279,10 @@ long fat_readwrite(struct fat_filestr *filestr, unsigned long sectorcount,
             /* not sequential/over limit */
             rc = transfer(fat_bpb, last - count + 1, count, buf, write);
             if (rc < 0)
+            {
+                sector++; /* the one sectornum already counts */
                 FAT_ERROR(rc * 10 - 2);
+            }
 
             transferred += count;
             buf += count * LOG_SECTOR_SIZE(fat_bpb);
@@ -3312,19 +3337,24 @@ void fat_seek_to_stream(struct fat_filestr *filestr,
     filestr->eof         = filestr_seek_to->eof;
 }
 
-/* The cluster count clusters on from this one, or 0 past the end of the
-   chain. Each FAT sector is looked up once for all the steps that stay in
-   it, and the steps do no division, which ARM does in software. A number on
-   the way that is no cluster of the volume, a damaged link, is given back as
-   it is for the caller to refuse: walked on, its entry would be read from
-   the second FAT or the data. */
+/* The cluster count clusters on from this one, 0 past the end of the chain,
+   or -1 if the FAT can't be read. Each FAT sector is looked up once for all
+   the steps that stay in it, and the steps do no division, which ARM does in
+   software. A number on the way that is no cluster of the volume, a damaged
+   link, is given back as it is for the caller to refuse: walked on, its
+   entry would be read from the second FAT or the data. */
 static long skip_clusters(struct bpb *fat_bpb, long cluster, long count)
 {
 #ifdef HAVE_FAT16SUPPORT
     if (fat_bpb->is_fat16)
     {
         for (; count > 0 && cluster; count--)
-            cluster = get_next_cluster(fat_bpb, cluster);
+        {
+            long next = get_next_cluster(fat_bpb, cluster);
+            if (next < 0 && cluster > 0)
+                return -1;
+            cluster = next;
+        }
         return cluster;
     }
 #endif /* HAVE_FAT16SUPPORT */
@@ -3345,7 +3375,7 @@ static long skip_clusters(struct bpb *fat_bpb, long cluster, long count)
         {
             dc_unlock_cache();
             DEBUGF("%s: Could not cache sector %lu\n", __func__, sector);
-            return 0;
+            return -1;
         }
 
         do
@@ -3365,7 +3395,7 @@ static long skip_clusters(struct bpb *fat_bpb, long cluster, long count)
 }
 
 /* The cluster at number to of the file's chain, from cluster, which is at
-   number from; 0 past the end, or a number that is no cluster (as
+   number from; 0 past the end, or -1 or a number that is no cluster (as
    skip_clusters()) */
 static long seek_chain(struct bpb *fat_bpb, const struct fat_file *file,
                        long cluster, long from, long to)
@@ -3487,14 +3517,9 @@ int fat_seek(struct fat_filestr *filestr, unsigned long seeksector)
             }
         }
 
-        /* a damaged FAT's link to a number that is no cluster of the volume
-           (cluster2sec() lets 0 and 1 through): its sector would be one of
-           the reserved area or the FATs, read as the file's or written over */
-        if (!cluster_in_volume(fat_bpb, cluster)
-#ifdef HAVE_FAT16SUPPORT
-            && !(fat_bpb->is_fat16 && cluster < 0) /* FAT16 root dir */
-#endif
-           )
+        /* cluster2sec() lets 0 and 1 through: their sectors would be the
+           reserved area's or the FATs', read as the file's or written over */
+        if (!chain_goes_on(fat_bpb, file->firstcluster, cluster))
         {
             DEBUGF("Seeking to a cluster outside the volume! "
                    "(sector %lu, cluster %ld)\n", seeksector, cluster);
@@ -3601,6 +3626,9 @@ int fat_readdir(struct fat_filestr *dirstr, struct fat_dirscan_info *scan,
         unsigned long sector = direntry / DIR_ENTRIES_PER_SECTOR;
         if (cachep->sector != sector)
         {
+            /* the stream stands right after the cached sector, or none is
+               cached: an entry's number, by which its file is written and
+               removed, rests on that */
             if (cachep->sector + 1 != sector)
             {
                 /* Nothing cached or sector isn't contiguous */
@@ -3609,6 +3637,7 @@ int fat_readdir(struct fat_filestr *dirstr, struct fat_dirscan_info *scan,
                     FAT_ERROR(rc2 * 10 - 2);
             }
 
+            cachep->sector = INVALID_SECNUM;
             int rc2 = fat_readwrite(dirstr, 1, cachep->buffer, false);
             if (rc2 <= 0)
             {
@@ -3645,7 +3674,6 @@ int fat_readdir(struct fat_filestr *dirstr, struct fat_dirscan_info *scan,
             /* long entries are right before their short one: any before a
                free entry have none, and name nothing after it */
             lnparse.ord_max = 0;
-            scan->entries = 0;
             continue; /* free entry */
         }
 
@@ -3657,8 +3685,6 @@ int fat_readdir(struct fat_filestr *dirstr, struct fat_dirscan_info *scan,
                    direntry);
             FAT_ERROR(FAT_DIR_TOO_LONG);
         }
-
-        ++scan->entries;
 
         if (IS_LDIR_ATTR(ent->ldir_attr))
         {
@@ -3687,15 +3713,31 @@ int fat_readdir(struct fat_filestr *dirstr, struct fat_dirscan_info *scan,
                 }
 
                 dc_unlock_cache();
+                cachep->sector = INVALID_SECNUM; /* the stream moved */
+
+                /* the name's beginning may be where it can't be read; the
+                   next call starts after that */
+                if (!ent)
+                {
+                    scan->entry++;
+                    FAT_ERROR(-7);
+                }
 
                 /* retry it once from the new position */
-                scan->entries = 0;
                 continue;
             }
         }
-        else if (!IS_VOL_ID_ATTR(ent->attr)) /* ignore volume id entry */
+        else if (IS_VOL_ID_ATTR(ent->attr))
+        {
+            lnparse.ord_max = 0; /* ignored, as a free entry */
+        }
+        else
         {
             rc = 1;
+
+            /* the name's own entries only: long ones without their short one
+               may stand before them */
+            scan->entries = lnparse.ord_max + 1;
 
             if (!fatlong_parse_finish(&lnparse, ent, entry))
             {

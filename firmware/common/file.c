@@ -312,7 +312,13 @@ static int fsync_internal(struct filestr_desc *file)
             rc = rc2;
         }
         else if (rc2 < 0)
+        {
+            /* a new sector that failed to write may have no cluster: the
+               size stops before it */
+            if (cachep->flags & FSC_NEW)
+                size = MIN(size, (file_size_t)cachep->sector * sector_size);
             FILE_ERROR(ERRNO, rc2 * 10 - 1);
+        }
     }
 
     /* truncate? */
@@ -557,6 +563,7 @@ static int readwrite_fill_cache(struct filestr_desc *file, unsigned long sector,
     {
         /* only reading or this sector would have been flushed if the cache
            was previously needed for a different sector */
+        cachep->sector = INVALID_SECNUM; /* none until the read succeeds */
         rc = fat_readwrite(&file->stream.fatstr, 1, cachep->buffer, false);
         if (rc < 0)
             FILE_ERROR(rc == FAT_RC_ENOSPC ? ENOSPC : EIO, rc * 10 - 3);
