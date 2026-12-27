@@ -362,6 +362,18 @@ static volatile bool pause_at_chapter_end = false;
  * chapter mark from a seek across one */
 static unsigned long chapter_last_elapsed;
 static bool chapter_last_known;
+/* Where a seek or a restart asked play to land. The decoder lands on a frame
+ * at or before it, perhaps in the chapter before, so positions short of the
+ * asked chapter's start do not count until the next seek or track change. */
+static unsigned long chapter_seek_to;
+static bool chapter_seeking;
+
+static void chapter_seek(unsigned long time)
+{
+    chapter_seek_to = time;
+    chapter_seeking = true;
+    chapter_last_known = false;
+}
 
 /* Pending manual track skip offset */
 static int skip_offset = 0; /* (A, O) */
@@ -3754,6 +3766,7 @@ static void audio_finalise_track_change(void)
 
     id3_mutex_unlock();
 
+    chapter_seeking = false;
     audio_playlist_track_change();
 
     /* a track left unloaded for its rate (audio_finish_load_track()) is
@@ -4074,6 +4087,7 @@ static void audio_start_playback(const struct audio_resume_info *resume_info,
                left off */
             resume.elapsed = id3_get(PLAYING_ID3)->elapsed;
             resume.offset = id3_get(PLAYING_ID3)->offset;
+            chapter_seek(resume.elapsed);
             skip_resume_adjustments = id3_get(PLAYING_ID3)->skip_resume_adjustments;
 
             track_list_clear(TRACK_LIST_CLEAR_ALL);
@@ -4492,6 +4506,7 @@ static void audio_on_ff_rewind(long time)
         }
 
         id3->elapsed = time;
+        chapter_seek(time);
         queue_reply(&audio_queue, 1);
 
         bool haltres = halt_decoding_track(pending == TRACK_SKIP_AUTO);
@@ -5035,6 +5050,9 @@ static void chapter_end_check(const struct mp3entry *id3,
 {
     const struct cuesheet *cue = id3->cuesheet;
 
+    if (chapter_seeking && cue != NULL
+        && elapsed < cue->tracks[chapter_at(cue, chapter_seek_to)].offset)
+        return;
     if (chapter_last_known && cue != NULL && cue->track_count > 1
         && elapsed >= chapter_last_elapsed
         && elapsed - chapter_last_elapsed < 2000
@@ -5190,6 +5208,7 @@ struct mp3entry * audio_next_track(void)
 void audio_pause_at_chapter_end(bool on)
 {
     chapter_last_known = false;
+    chapter_seeking = false;
     pause_at_chapter_end = on;
 }
 
