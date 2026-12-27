@@ -1489,6 +1489,9 @@ layouts and behaviour to support the iAP2 development. Which fact came from wher
     `bcmfw/` with PodBox's patch, and `bcmvideo-mp4v.bin` from the same tree), the H.264
     decoder the H2 plays video with, and the rules that sort videos into movies, TV shows
     and music videos
+  - The base of the VideoCore image the iPod Video draws Cover Flow with
+    (`bcmcfb.bin`, its `bcmfw/` with PodBox's carousel), and the warm start that lets
+    it take the screen over unseen
 - FFmpeg (https://ffmpeg.org)
   - Copyright Fabrice Bellard and Michael Niedermayer
   - Licensed under the GNU Lesser General Public License v2.1 or later — [full text](docs/LICENSES)

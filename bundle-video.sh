@@ -16,6 +16,7 @@ BUILDDIR="$(cd "${1:-.}" && pwd)"
 ZIP="$BUILDDIR/rockbox.zip"
 IMAGE="$ROOT/firmware/target/arm/ipod/video/bcmfw/bcmvideo.bin"
 IMAGE_MP4V="$ROOT/firmware/target/arm/ipod/video/bcmfw/bcmvideo-mp4v.bin"
+IMAGE_CFB="$ROOT/firmware/target/arm/ipod/video/bcmfw/bcmcfb.bin"
 
 if [ ! -f "$ZIP" ]; then
     echo "bundle-video.sh: no rockbox.zip in $BUILDDIR -- run 'make zip' first" >&2
@@ -31,6 +32,7 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/.rockbox"
 cp "$IMAGE" "$STAGE/.rockbox/bcmvideo.bin"
 cp "$IMAGE_MP4V" "$STAGE/.rockbox/bcmvideo-mp4v.bin"
+cp "$IMAGE_CFB" "$STAGE/.rockbox/bcmcfb.bin"
 (cd "$STAGE" && zip -qr "$ZIP" .rockbox)
 
 echo "bundled the VideoCore images into $ZIP"

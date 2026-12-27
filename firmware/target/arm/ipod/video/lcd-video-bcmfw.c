@@ -30,6 +30,10 @@
 #define BV_POWERON_MS   3000
 #define BV_CMD_MS       200
 #define BV_OFF_MS       100     /* off this long before the next power-up */
+#define BV_SETTLE_POLL_US 100000 /* a short settle: the boot ROM polled for */
+/* A takeover's cut and settle: the shortest that start warm on a 5G */
+#define BV_RESIDE_OFF_MS  2
+#define BV_RESIDE_SETTLE_US 1000
 
 #define BVA_INFO        0x1E8
 #define BVA_FRAMES      0x1EC
@@ -38,10 +42,29 @@
 #define BV_ST_FAULT     0xFA170000
 #define BV_ST_BUSY      0xFFFF
 #define BV_INFO_MAGIC   0x5042
+#define BV_INFO_WARM    0x0800
+#define BVA_WARM        0x13C
+#define BV_WARM_GO      0x57474F00      /* "WGO" << 8 */
+#define BV_WARM_PANEL   0x01            /* the panel is on: no power-on */
 
 /* bcm_video_owned, declared in lcd-video.c: lcd_awake()/lcd_sleep() step
  * aside while it is set */
 static bool bcm_video_alive;    /* an image answers: stop in stock order */
+static unsigned bv_off_ms = BV_OFF_MS;
+static unsigned bv_settle_us;       /* after power-up; 0: the stock 50 ms */
+static bool bv_warm;                /* keep the panel awake through the cut */
+static uint32_t bv_info;            /* the last image's info word */
+static unsigned long bv_t[BCM_VIDEO_T_N];  /* the last swap's phases, us */
+static unsigned long bv_t0;
+
+/* The phase since the last mark, into bv_t[k] */
+static void bv_mark(int k)
+{
+    unsigned long now = USEC_TIMER;
+
+    bv_t[k] = now - bv_t0;
+    bv_t0 = now;
+}
 
 /* ---- The port ---------------------------------------------------------- */
 
@@ -50,16 +73,31 @@ static bool bv_powered(void)
     return (GPO32_VAL & 0x4000) != 0;
 }
 
-static bool bv_until(volatile unsigned short *reg, unsigned mask, bool set)
+static bool bv_until_us(volatile unsigned short *reg, unsigned mask, bool set,
+                        unsigned long us)
 {
     unsigned long t0 = USEC_TIMER;
 
     if (!bv_powered())
         return false;
     while (((*reg & mask) != 0) != set)
-        if (USEC_TIMER - t0 > BV_PORT_US)
+        if (USEC_TIMER - t0 > us)
             return false;
     return true;
+}
+
+static bool bv_until(volatile unsigned short *reg, unsigned mask, bool set)
+{
+    return bv_until_us(reg, mask, set, BV_PORT_US);
+}
+
+/* A wait too short for the tick, spun */
+static void bv_spin_us(unsigned long us)
+{
+    unsigned long t0 = USEC_TIMER;
+
+    while (USEC_TIMER - t0 < us)
+        ;
 }
 
 static int bv_rd(uint32_t addr, uint32_t *val)
@@ -143,30 +181,44 @@ static void bv_off(bool alive)
 {
     uint32_t v;
 
-    _backlight_hw_enable(false);
-    if (alive)
+    bv_t0 = USEC_TIMER;
+    if (!bv_warm)
+        _backlight_hw_enable(false);
+    if (alive && !bv_warm)
     {
         if (bv_rd(BVA_REGULATOR, &v) == 0)
             bv_wr(BVA_REGULATOR, v & ~0xF0);
         bv_command(BCMCMD_LCD_SLEEP, BV_CMD_MS);
         bv_command(BCM_CMD(0xC), BV_CMD_MS);
     }
+    bv_mark(BCM_VIDEO_T_STOP);
     GPO32_VAL &= ~0x4000;
-    sleep(HZ * BV_OFF_MS / 1000);
+    if (bv_off_ms < 10)
+        bv_spin_us(bv_off_ms * 1000ul);
+    else
+        sleep(HZ * bv_off_ms / 1000);
+    bv_mark(BCM_VIDEO_T_OFF);
 }
 
 /* bcm_init()'s bootstrap, bounded */
 static int bv_bootstrap(void)
 {
+    unsigned long poll = BV_PORT_US;
     int i;
 
     GPO32_VAL |= 0x4000;
-    sleep(HZ/20);
+    if (bv_settle_us)
+    {
+        bv_spin_us(bv_settle_us);
+        poll = BV_SETTLE_POLL_US;
+    }
+    else
+        sleep(HZ/20);
     STRAP_OPT_A &= ~0xF00;
     outl(0x1313, 0x70000040);
 
-    if (!bv_until(&BCM_ALT_CONTROL, 0x80, false) ||
-        !bv_until(&BCM_ALT_CONTROL, 0x40, true))
+    if (!bv_until_us(&BCM_ALT_CONTROL, 0x80, false, poll) ||
+        !bv_until_us(&BCM_ALT_CONTROL, 0x40, true, poll))
         return -1;
     for (i = 0; i < 8; i++)
         BCM_CONTROL = bcm_bootstrapdata[i];
@@ -209,8 +261,16 @@ static int bv_boot(const void *img, uint32_t bytes)
     unsigned long t0;
     uint32_t st = 0, v;
 
-    if (bv_bootstrap() < 0 ||
-        bv_wr_block(BCMA_SRAM_BASE, img, bytes / 2) < 0 || bv_start() < 0)
+    if (bv_bootstrap() < 0)
+        return -1;
+    bv_mark(BCM_VIDEO_T_BOOTSTRAP);
+    if (bv_wr_block(BCMA_SRAM_BASE, img, bytes / 2) < 0)
+        return -1;
+    /* after the upload, which leaves the word 0: a warm start */
+    if (bv_warm && bv_wr(BVA_WARM, BV_WARM_GO | BV_WARM_PANEL) < 0)
+        return -1;
+    bv_mark(BCM_VIDEO_T_UPLOAD);
+    if (bv_start() < 0)
         return -1;
     t0 = USEC_TIMER;
     while (st == 0)
@@ -223,14 +283,22 @@ static int bv_boot(const void *img, uint32_t bytes)
     if (st != BV_ST_DONE || bv_rd(BVA_INFO, &v) < 0 ||
         (v >> 16) != BV_INFO_MAGIC)
         return -1;
-    /* the panel comes on with the first frame, a black one */
+    bv_info = v;
+    bv_mark(BCM_VIDEO_T_START);
+    /* the panel comes on with the first frame, a black one; started warm,
+     * it is still showing the screen, which is sent again unchanged */
     if (bv_addr(BCMA_CMDPARAM) < 0)
         return -1;
-    for (int i = 0; i < LCD_WIDTH * LCD_HEIGHT / 2; i++)
-        BCM_DATA32 = 0;
+    if (bv_warm)
+        lcd_write_data(FBADDRBUF(lcd_current_viewport->buffer, 0, 0),
+                       LCD_WIDTH * LCD_HEIGHT);
+    else
+        for (int i = 0; i < LCD_WIDTH * LCD_HEIGHT / 2; i++)
+            BCM_DATA32 = 0;
     if (bv_command(BCMCMD_LCD_UPDATE, BV_POWERON_MS) < 0 ||
         bv_rd(BVA_FRAMES, &v) < 0 || v == 0)
         return -1;
+    bv_mark(BCM_VIDEO_T_PANEL);
     _backlight_hw_enable(true);
     return 0;
 }
@@ -258,7 +326,8 @@ int bcm_video_take(void)
         return -1;
     }
     bcm_video_owned = true;
-    bcm_video_alive = true;     /* Apple's vmcs */
+    bcm_video_alive = true;     /* Apple's vmcs, or our image resident */
+    bcm_video_resident = false;
     lcd_state.display_on = false;
     t0 = current_tick;
     while (lcd_state.state != LCD_INITIAL && lcd_state.state != LCD_IDLE &&
@@ -278,6 +347,7 @@ int bcm_video_boot(const void *img, uint32_t bytes)
         ((uintptr_t)img & 3))
         return -1;
     locked = lcd_port_lock();
+    memset(bv_t, 0, sizeof(bv_t));
     bv_off(bcm_video_alive);
     rc = bv_boot(img, bytes);
     bcm_video_alive = rc == 0;
@@ -314,6 +384,35 @@ int bcm_video_wr_block(uint32_t addr, const uint16_t *src, uint32_t n)
     return rc;
 }
 
+int bcm_video_command(uint32_t cmd, unsigned ms, void (*work)(void))
+{
+    long t0 = current_tick;
+    bool locked = lcd_port_lock();
+    uint32_t st;
+    int rc = bcm_video_owned ? bv_wr(BCMA_COMMAND, cmd) : -1;
+
+    if (rc == 0)
+        BCM_CONTROL = 0x31;
+    lcd_port_unlock(locked);
+    while (rc == 0)
+    {
+        if (work)
+            work();
+        else
+            sleep(HZ / 50);
+        locked = lcd_port_lock();
+        rc = bv_rd(BCMA_COMMAND, &st);
+        lcd_port_unlock(locked);
+        if (rc < 0 || st == BV_ST_FAULT)
+            return -1;
+        if (st != cmd && st != BV_ST_BUSY)
+            return 0;
+        if (TIME_AFTER(current_tick, t0 + (long)ms * HZ / 1000))
+            return -1;
+    }
+    return rc;
+}
+
 void bcm_video_release(void)
 {
     bool locked;
@@ -321,6 +420,7 @@ void bcm_video_release(void)
     if (!bcm_video_owned)
         return;
     locked = lcd_port_lock();
+    memset(bv_t, 0, sizeof(bv_t));
     bv_off(bcm_video_alive);
     bcm_video_alive = false;
     /* off long enough already: the stock wake boots the vmcs at once */
@@ -328,5 +428,126 @@ void bcm_video_release(void)
     bcm_video_owned = false;
     lcd_port_unlock(locked);
     lcd_awake();
+    bv_mark(BCM_VIDEO_T_VMCS);
     _backlight_hw_enable(true);
+}
+
+int bcm_video_reside(const void *img, uint32_t bytes)
+{
+    bool locked;
+    int rc;
+
+    if (bcm_video_resident)
+        return 0;
+    if (bcm_video_take() < 0)
+        return -1;
+    bv_off_ms = BV_RESIDE_OFF_MS;
+    bv_settle_us = BV_RESIDE_SETTLE_US;
+    bv_warm = true;
+    rc = bcm_video_boot(img, bytes);
+    bv_off_ms = BV_OFF_MS;
+    bv_settle_us = 0;
+    bv_warm = false;
+    if (rc < 0)
+    {
+        bcm_video_release();
+        return -1;
+    }
+    /* the panel back to the LCD driver, our image answering its updates */
+    locked = lcd_port_lock();
+    bcm_video_owned = false;
+    bcm_video_resident = true;
+    lcd_state.state = LCD_IDLE;
+    lcd_state.display_on = true;
+    tick_add_task(&lcd_tick);
+    lcd_port_unlock(locked);
+    return 0;
+}
+
+bool bcm_video_is_resident(void)
+{
+    return bcm_video_resident;
+}
+
+/* Apple's vmcs booted again in our image's place, cold */
+static void bcm_video_unreside(void)
+{
+    if (bcm_video_resident && bcm_video_take() == 0)
+        bcm_video_release();
+}
+
+/* Calls to the resident image go in a window that holds the port between
+ * the LCD driver's own updates */
+static bool bv_window;
+static bool bv_window_locked;
+
+bool bcm_video_resident_begin(void)
+{
+    long t0 = current_tick;
+
+#ifdef HAVE_LCD_UPDATE_ASYNC
+    lcd_update_finish();
+#endif
+    bv_window_locked = lcd_port_lock();
+    if (!bcm_video_resident || !lcd_state.display_on)
+    {
+        port_unlock(bv_window_locked);
+        return false;
+    }
+    /* the LCD update in flight ends first, and none starts meanwhile */
+    while (lcd_state.state != LCD_INITIAL && lcd_state.state != LCD_IDLE &&
+           TIME_BEFORE(current_tick, t0 + HZ / 5))
+        yield();
+    lcd_block_tick();
+    bv_window = true;
+    return true;
+}
+
+void bcm_video_resident_end(void)
+{
+    if (!bv_window)
+        return;
+    bv_window = false;
+    lcd_unblock_tick();
+    port_unlock(bv_window_locked);
+}
+
+int bcm_video_resident_rd(uint32_t addr, uint32_t *val)
+{
+    return bv_window ? bv_rd(addr, val) : -1;
+}
+
+int bcm_video_resident_wr(uint32_t addr, const uint16_t *src, uint32_t n)
+{
+    return bv_window ? bv_wr_block(addr, src, n) : -1;
+}
+
+int bcm_video_resident_command(uint32_t cmd, unsigned ms)
+{
+    return bv_window ? bv_command(cmd, ms) : -1;
+}
+
+void bcm_video_swap_times(unsigned long t[BCM_VIDEO_T_N])
+{
+    memcpy(t, bv_t, sizeof(bv_t));
+}
+
+void bcm_video_set_off_ms(unsigned ms)
+{
+    bv_off_ms = ms ? ms : BV_OFF_MS;
+}
+
+void bcm_video_set_settle_us(unsigned us)
+{
+    bv_settle_us = us;
+}
+
+void bcm_video_set_warm(bool on)
+{
+    bv_warm = on;
+}
+
+uint32_t bcm_video_info(void)
+{
+    return bv_info;
 }

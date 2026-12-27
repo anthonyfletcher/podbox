@@ -5,14 +5,16 @@
  * the cost of getting it wrong is a stripe of stale framebuffer that no later
  * pass repairs -- on one album shape, at one point in one scroll, on hardware.
  *
- * So the claim is checked rather than argued about. This mirrors the carousel's
- * projection, its cull and its draw order, renders each frame twice -- once
- * with the cull and once without -- and compares which slide ended up on top of
- * every pixel. The two must agree exactly. It also counts the pixels saved,
- * which is the only reason the cull exists.
+ * So the claim is checked rather than argued about. This builds the
+ * carousel's own projection, cull, slide render and motions from
+ * carousel_core.c, the file carousel.c and the 5G's VideoCore image build
+ * from, renders each frame twice -- once with the cull and once without --
+ * and compares which slide ended up on top of every pixel. The two must agree
+ * exactly. It also counts the pixels saved, which is the only reason the
+ * cull exists. Only the pixel loops are its own: they record which slide
+ * wrote each pixel instead of blending.
  *
- * See tools/pfgeom/README.md. Everything below the CAROUSEL MIRROR banner is a
- * copy of carousel.c and has to be updated with it.
+ * See tools/pfgeom/README.md.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,651 +24,178 @@
 #define MAX(a,b) ((a)>(b)?(a):(b))
 #define MIN(a,b) ((a)<(b)?(a):(b))
 
-/* ======================= CAROUSEL MIRROR ==============================
- * Kept identical to apps-ipod/screens/covers/carousel.c.
- * ====================================================================== */
+/* ======================= THE CAROUSEL'S CORE ========================== */
 
-typedef int32_t PFreal;
+typedef uint16_t pix_t;
+struct dim { int width, height; };
 
 #define LCD_WIDTH  320
 #define LCD_HEIGHT 240
-
-#define PFREAL_SHIFT 10
-#define PFREAL_ONE (1 << PFREAL_SHIFT)
-#define PFREAL_HALF (PFREAL_ONE >> 1)
-#define IANGLE_MAX 1024
-#define IANGLE_MASK 1023
-
 #define DISPLAY_HEIGHT (LCD_HEIGHT * 2 / 3)
 #define DISPLAY_WIDTH MAX((LCD_HEIGHT / 2), (LCD_WIDTH * 2 / 5))
-#define CAM_DIST MAX(MIN(LCD_HEIGHT,LCD_WIDTH),120)
-#define CAM_DIST_R (CAM_DIST << PFREAL_SHIFT)
-#define DISPLAY_LEFT_R (PFREAL_HALF - LCD_WIDTH * PFREAL_HALF)
-#define MAXSLIDE_LEFT_R (PFREAL_HALF - DISPLAY_WIDTH * PFREAL_HALF)
-
-#define ALBUM_COVERS_NUM_SLIDES 4
-#define MAX_SLIDES_COUNT 10
-
-#define PF_CULL_MARGIN 1
-#define PF_CULL_MIRROR(v) (LCD_WIDTH - 1 - (v))
-#define PF_ROW_MARGIN 2
-
-/* the settings the geometry reads */
-static int set_center_margin = 0;       /* album covers center margin, 0..80 */
-static int set_slide_tuck    = 32;      /* album covers slide tuck,    0..64 */
-static int set_parallel      = 1;       /* album covers parallel slides       */
-
-/* the viewport split, from init() */
-static int pf_half_height, pf_lower_half;
-
-static int pf_reflect;                  /* rows of reflection, 0 for none */
-static int reflect_rows = 24;           /* PF_REFLECT_TALL, or -r N */
 
 /* A slide carries its own bitmap size here; on the device that comes from
  * surface(), and covers keep their aspect, so it genuinely varies. */
-struct slide_data { int angle; PFreal cx, cy; PFreal distance; int sw, sh; };
-struct dim { int width, height; };
+#define PF_SLIDE_EXTRA int sw, sh;
+/* -x: slide_covers() compares every column rather than sampling three */
+static int exhaustive;
+#define PF_COVERS_EXHAUSTIVE exhaustive
+/* The depth of each column drawn, and how many were */
+static int32_t col_depth[LCD_WIDTH];
+static long cols_drawn;
+#define PF_COLUMN(x, depth) (col_depth[(x)] = (depth), cols_drawn++)
+#define PF_TILE_LOOPS_EXTERN
+#include "../../apps-ipod/screens/covers/carousel_core.c"
 
-static struct slide_data left_slides[MAX_SLIDES_COUNT];
-static struct slide_data right_slides[MAX_SLIDES_COUNT];
-static struct slide_data center_slide;
-static PFreal offsetX, auto_slide_spacing;
-static int itilt;
+#define FBH 256
+static pix_t fb_pix[LCD_WIDTH * FBH];   /* what the core draws into, unread */
+static int fb_mark_id;
+
+/* The slide being drawn marks its pixels by where it stands: 1.. on the
+ * left, 11.. on the right, 21 in the middle. render_slide_clipped() asks for
+ * the surface last before it draws, so that is where the mark is taken. */
+static int mark_of(const struct slide_data *s)
+{
+    if (s == &center_slide)
+        return 21;
+    if (s >= left_slides && s < left_slides + MAX_SLIDES_COUNT)
+        return 1 + (int)(s - left_slides);
+    if (s >= right_slides && s < right_slides + MAX_SLIDES_COUNT)
+        return 11 + (int)(s - right_slides);
+    return 0;
+}
+
+/* A bitmap a mark, as two slides' are compared side by side */
+static struct { struct dim d; pix_t px[DISPLAY_WIDTH * DISPLAY_HEIGHT]; }
+    bmp[22];
+static int cur_sh;      /* the slide being drawn's height */
+
+static inline struct dim *surface(struct slide_data *s)
+{
+    fb_mark_id = mark_of(s);
+    cur_sh = s->sh;
+    bmp[fb_mark_id].d.width = s->sw;
+    bmp[fb_mark_id].d.height = s->sh;
+    return &bmp[fb_mark_id].d;
+}
+
+static const pix_t *colour_column(int slide_index, int sh)
+{
+    (void)slide_index;
+    (void)sh;
+    return NULL;
+}
+
+/* the viewport split, from set_layout() */
+static int reflect_rows = 24;           /* PF_REFLECT_TALL, or -r N */
 static int fade, step;
 
-static inline PFreal fmul(PFreal a, PFreal b) { return (a*b) >> PFREAL_SHIFT; }
-static inline PFreal fmuln(PFreal a, PFreal b, int ps1, int ps2)
-{ return ((a >> ps1) * (b >> ps2)) >> (PFREAL_SHIFT - ps1 - ps2); }
-
-static const char clz_lut[16] = { 4,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0 };
-static inline int clz(uint32_t v)
+static void set_split(int draw_h, int refl)
 {
-    int r = 28;
-    if (v >= 0x10000) { v >>= 16; r -= 16; }
-    if (v & 0xff00)   { v >>= 8;  r -= 8;  }
-    if (v & 0xf0)     { v >>= 4;  r -= 4;  }
-    return r + clz_lut[v];
-}
-static inline int allowed_shift(int32_t val)
-{ uint32_t uval = val ^ (val >> 31); return clz(uval) - 1; }
-static inline PFreal fdiv(PFreal num, PFreal den)
-{
-    int shift = allowed_shift(num);
-    shift = MIN(PFREAL_SHIFT, shift);
-    num <<= shift;
-    den >>= PFREAL_SHIFT - shift;
-    return num / den;
-}
-static inline int div_cam_dist(int n)
-{
-    if (CAM_DIST != 240 || n < 0)
-        return n / CAM_DIST;
-    return (int)(((uint64_t)((unsigned)n >> 4) * 0x88888889u) >> 35);
-}
-static inline int div_by_recip(unsigned int num, unsigned int den,
-                               unsigned int recip)
-{
-    unsigned int q = ((uint64_t)num * recip) >> 32;
-
-    if ((q + 1) * den <= num)
-        q++;
-    return q;
-}
-#define fmin(a,b) (((a) < (b)) ? (a) : (b))
-#define fmax(a,b) (((a) > (b)) ? (a) : (b))
-#define fabsr(a) ((a) < 0 ? -(a) : (a))
-
-static const short sin_tab[] = {
-        0,   100,   200,   297,   392,   483,   569,   650,
-      724,   792,   851,   903,   946,   980,  1004,  1019,
-     1024,  1019,  1004,   980,   946,   903,   851,   792,
-      724,   650,   569,   483,   392,   297,   200,   100,
-        0,  -100,  -200,  -297,  -392,  -483,  -569,  -650,
-     -724,  -792,  -851,  -903,  -946,  -980, -1004, -1019,
-    -1024, -1019, -1004,  -980,  -946,  -903,  -851,  -792,
-     -724,  -650,  -569,  -483,  -392,  -297,  -200,  -100,
-        0
-};
-
-static inline PFreal fsin(int iangle)
-{
-    iangle &= IANGLE_MASK;
-    int i = (iangle >> 4);
-    PFreal p = sin_tab[i], q = sin_tab[i+1], g = (q - p);
-    return p + g * (iangle - i*16)/16;
-}
-static inline PFreal fcos(int iangle) { return fsin(iangle + (IANGLE_MAX >> 2)); }
-
-static struct dim slide_dim;
-static struct dim *surface(struct slide_data *s)
-{
-    slide_dim.width = s->sw;
-    slide_dim.height = s->sh;
-    return &slide_dim;
-}
-
-static void recalc_offsets(void)
-{
-    PFreal xs = PFREAL_HALF - DISPLAY_WIDTH * PFREAL_HALF;
-    PFreal zo;
-    PFreal xp = (DISPLAY_WIDTH * PFREAL_HALF - PFREAL_HALF +
-                set_center_margin * PFREAL_ONE) - set_slide_tuck * PFREAL_ONE;
-    PFreal cosr, sinr;
-
-    itilt = (set_parallel ? 55 : 70) * IANGLE_MAX / 360;
-    cosr = fcos(-itilt);
-    sinr = fsin(-itilt);
-    zo = fmuln(MAXSLIDE_LEFT_R, sinr, PFREAL_SHIFT - 2, 0);
-    offsetX = xp - fmul(xs, cosr) + fmuln(xp,
-        zo + fmuln(xs, sinr, PFREAL_SHIFT - 2, 0), PFREAL_SHIFT - 2, 0) / CAM_DIST;
-    {
-        PFreal cx_last;
-        if (set_parallel) {
-            PFreal edge_r = fdiv(CAM_DIST * fmul(-xs, cosr),
-                CAM_DIST_R + zo + fmul(-xs, sinr));
-            PFreal target = -DISPLAY_LEFT_R - edge_r;
-            cx_last = target + fmuln(target, zo, PFREAL_SHIFT - 2, 0) / CAM_DIST;
-        } else
-            cx_last = (-DISPLAY_LEFT_R) + fmul(xs, cosr);
-        PFreal span = cx_last - offsetX;
-        if (span < PFREAL_ONE) span = PFREAL_ONE;
-        auto_slide_spacing = span / 2;
-    }
-}
-
-static void coverflow_idle(void)
-{
-    int i;
-    center_slide.angle = 0; center_slide.cx = 0; center_slide.cy = 0;
-    center_slide.distance = 0;
-    for (i = 0; i < ALBUM_COVERS_NUM_SLIDES; i++) {
-        left_slides[i].angle = itilt;
-        left_slides[i].cx = -(offsetX + auto_slide_spacing * i);
-        left_slides[i].cy = 0; left_slides[i].distance = 0;
-        right_slides[i].angle = -itilt;
-        right_slides[i].cx = offsetX + auto_slide_spacing * i;
-        right_slides[i].cy = 0; right_slides[i].distance = 0;
-    }
-}
-
-static void coverflow_animate(int s, int tick, int neg, PFreal ftick)
-{
-    int i;
-    center_slide.angle = (s * tick * itilt) >> 16;
-    center_slide.cx = -s * fmul(offsetX, ftick);
-    center_slide.cy = 0;
-    for (i = 0; i < ALBUM_COVERS_NUM_SLIDES; i++) {
-        left_slides[i].angle = itilt;
-        left_slides[i].cx = -(offsetX + auto_slide_spacing * i
-                              + s * fmul(auto_slide_spacing, ftick));
-        left_slides[i].cy = 0;
-        right_slides[i].angle = -itilt;
-        right_slides[i].cx = offsetX + auto_slide_spacing * i
-                              - s * fmul(auto_slide_spacing, ftick);
-        right_slides[i].cy = 0;
-    }
-    PFreal fneg = (neg * PFREAL_ONE) >> 16;
-    if (s > 0) {
-        right_slides[0].angle = -(neg * itilt) >> 16;
-        right_slides[0].cx = fmul(offsetX, fneg);
-    } else {
-        left_slides[0].angle = (neg * itilt) >> 16;
-        left_slides[0].cx = -fmul(offsetX, fneg);
-    }
-}
-
-static int slide_x_range(struct slide_data *slide, int *x0, int *x1)
-{
-    struct dim *bmp = surface(slide);
-    PFreal cosr, sinr, zo, screen_cx, render_cx, xs, xp;
-    int sw, lo, hi;
-
-    if (!bmp || slide->angle > 255 || slide->angle < -255)
-        return 0;
-
-    sw = bmp->width;
-    cosr = fcos(slide->angle);
-    sinr = fsin(slide->angle);
-    zo = PFREAL_ONE * slide->distance
-       - fmuln(MAXSLIDE_LEFT_R, fabsr(sinr), PFREAL_SHIFT - 2, 0);
-    screen_cx = (set_parallel && slide->angle != 0)
-        ? fdiv(CAM_DIST * slide->cx, CAM_DIST_R + zo) : 0;
-    render_cx = (screen_cx != 0) ? 0 : slide->cx;
-
-    xs = -sw * PFREAL_HALF + PFREAL_HALF;
-    xp = fdiv(CAM_DIST * (render_cx + fmul(xs, cosr)),
-              CAM_DIST_R + zo + fmul(xs, sinr)) + screen_cx;
-    lo = (fmax(DISPLAY_LEFT_R, xp) - DISPLAY_LEFT_R + PFREAL_ONE - 1)
-         >> PFREAL_SHIFT;
-
-    xs = sw * PFREAL_HALF;
-    xp = fdiv(CAM_DIST * (render_cx + fmul(xs, cosr)),
-              CAM_DIST_R + zo + fmul(xs, sinr)) + screen_cx;
-    hi = (xp - DISPLAY_LEFT_R + PFREAL_ONE - 1) >> PFREAL_SHIFT;
-
-    if (lo < 0) lo = 0;
-    if (hi > LCD_WIDTH) hi = LCD_WIDTH;
-    *x0 = lo; *x1 = hi;
-    return lo < hi;
-}
-
-static int slide_dy_at(struct slide_data *slide, int x)
-{
-    struct dim *bmp = surface(slide);
-    PFreal cosr, sinr, zo, screen_cx, render_cx, xp_local, xsnum, xsden, xs;
-    PFreal slide_left;
-
-    if (!bmp)
-        return 0;
-
-    cosr = fcos(slide->angle);
-    sinr = fsin(slide->angle);
-    zo = PFREAL_ONE * slide->distance
-       - fmuln(MAXSLIDE_LEFT_R, fabsr(sinr), PFREAL_SHIFT - 2, 0);
-    screen_cx = (set_parallel && slide->angle != 0)
-        ? fdiv(CAM_DIST * slide->cx, CAM_DIST_R + zo) : 0;
-    render_cx = (screen_cx != 0) ? 0 : slide->cx;
-
-    xp_local = (DISPLAY_LEFT_R + x * PFREAL_ONE) - screen_cx;
-    xsnum = CAM_DIST * (render_cx - xp_local)
-          - fmuln(xp_local, zo, PFREAL_SHIFT - 2, 0);
-    xsden = fmuln(xp_local, sinr, PFREAL_SHIFT - 2, 0) - CAM_DIST * cosr;
-    xs = fdiv(xsnum, xsden);
-
-    slide_left = -bmp->width * PFREAL_HALF + PFREAL_HALF;
-    if (xs < slide_left)
-        xs = slide_left;
-
-    return (CAM_DIST_R + zo + fmul(xs, sinr)) / CAM_DIST;
-}
-
-/* the every-column version, which is what the sampled one is checked against */
-static int exhaustive;
-
-static int slide_covers(struct slide_data *near, struct slide_data *far,
-                        int a, int b)
-{
-    struct dim n, f;
-    int mid = a + (b - a) / 2, x;
-
-    n = *surface(near); f = *surface(far);
-
-    if (b < a)
-        return 0;
-    if (n.height != f.height || near->cy != far->cy)
-        return 0;
-    if (near->angle == 0 && near->distance == 0)
-        return 1;
-    if (exhaustive) {
-        for (x = a; x <= b; x++)
-            if (slide_dy_at(near, x) > slide_dy_at(far, x)) return 0;
-        return 1;
-    }
-    return slide_dy_at(near, a)   <= slide_dy_at(far, a)
-        && slide_dy_at(near, mid) <= slide_dy_at(far, mid)
-        && slide_dy_at(near, b)   <= slide_dy_at(far, b);
-}
-
-static void cull_side(struct slide_data *side, int nside, const int *alpha,
-                      int center_alpha, int *edge_out, int right)
-{
-    struct slide_data *cover[MAX_SLIDES_COUNT + 1];
-    int cover_lo[MAX_SLIDES_COUNT + 1];
-    int cover_hi[MAX_SLIDES_COUNT + 1];
-    int n_cover = 0;
-    int i, k, x0, x1, lo, hi;
-    int edge = 0, span = LCD_WIDTH;
-
-    if (center_alpha > 0 && slide_x_range(&center_slide, &x0, &x1))
-    {
-        lo = (right ? x0 : LCD_WIDTH - x1) + PF_CULL_MARGIN;
-        hi = (right ? x1 : LCD_WIDTH - x0) - PF_CULL_MARGIN;
-        if (hi > lo)
-        {
-            cover[0] = &center_slide;
-            cover_lo[0] = lo;
-            cover_hi[0] = hi;
-            n_cover = 1;
-            span = lo;
-            edge = hi;
-        }
-    }
-
-    for (i = 0; i < nside; i++)
-    {
-        edge_out[i] = right ? 0 : LCD_WIDTH;
-
-        if (alpha[i] <= 0)
-            continue;
-        if (!slide_x_range(&side[i], &x0, &x1))
-            continue;
-        lo = right ? x0 : LCD_WIDTH - x1;
-        hi = right ? x1 : LCD_WIDTH - x0;
-
-        if (n_cover && lo - PF_CULL_MARGIN >= span)
-        {
-            int reached = lo - PF_CULL_MARGIN;
-
-            for (k = 0; k < n_cover; k++)
-            {
-                int last;
-
-                if (cover_hi[k] <= reached)
-                    continue;
-                if (cover_lo[k] > reached)
-                    break;
-
-                last = MIN(cover_hi[k], MIN(hi, edge)) - 1;
-                if (last < reached)
-                    break;
-                if (!slide_covers(cover[k], &side[i],
-                                  right ? reached : PF_CULL_MIRROR(last),
-                                  right ? last : PF_CULL_MIRROR(reached)))
-                    break;
-                reached = last + 1;
-            }
-            if (reached > lo)
-                edge_out[i] = right ? reached : LCD_WIDTH - reached;
-        }
-
-        lo += PF_CULL_MARGIN;
-        hi -= PF_CULL_MARGIN;
-        if (hi <= lo)
-            continue;
-
-        if (lo > edge)
-        {
-            n_cover = 0;
-            span = lo;
-            edge = hi;
-        }
-        else if (hi > edge)
-        {
-            edge = hi;
-            span = MIN(span, lo);
-        }
-        else
-            continue;
-
-        cover[n_cover] = &side[i];
-        cover_lo[n_cover] = lo;
-        cover_hi[n_cover] = hi;
-        n_cover++;
-    }
-}
-
-static int slide_voff(int sh, PFreal cy)
-{
-    int voff = ((pf_half_height + pf_lower_half) - pf_reflect - sh) / 2;
-
-    if (cy > 0)
-        voff += cy >> PFREAL_SHIFT;
-    if (voff > pf_half_height)
-        voff = pf_half_height;
-    return voff;
-}
-
-static void slide_rows(struct slide_data *slide, int *y0, int *y1)
-{
-    struct dim *bmp = surface(slide);
-    int voff, sh;
-
-    if (!bmp)
-    {
-        *y0 = pf_half_height + pf_lower_half;
-        *y1 = 0;
-        return;
-    }
-    sh = bmp->height;
-    voff = slide_voff(sh, slide->cy);
-    *y0 = MAX(0, voff - PF_ROW_MARGIN);
-    *y1 = MIN(pf_half_height + pf_lower_half,
-              voff + sh + MIN(pf_reflect, sh) + PF_ROW_MARGIN);
+    pf_reflect = MIN(refl, draw_h / 4);
+    pf_half_height = (draw_h - pf_reflect) / 2;
+    pf_lower_half = draw_h - pf_half_height;
+    pf_height = pf_half_height + pf_lower_half;
+    pf_draw_y_shift = 0;
+    buffer = fb_pix;
 }
 
 /* carousel.c's cover_rows() without the union against the previous frame --
  * what the clear and the flush are sized from. */
 static void cover_rows(int *y0, int *y1)
 {
-    int lo, hi, a, b, i;
-
-    slide_rows(&center_slide, &lo, &hi);
-    for (i = 0; i < ALBUM_COVERS_NUM_SLIDES; i++) {
-        slide_rows(&left_slides[i], &a, &b);
-        lo = MIN(lo, a); hi = MAX(hi, b);
-        slide_rows(&right_slides[i], &a, &b);
-        lo = MIN(lo, a); hi = MAX(hi, b);
-    }
-    *y0 = lo; *y1 = hi;
+    slides_rows(ALBUM_COVERS_NUM_SLIDES, y0, y1);
 }
 
-/* ======================= END CAROUSEL MIRROR =========================== */
+/* ==================== END OF THE CAROUSEL'S CORE ====================== */
 
 /* Stands in for the framebuffer: which slide wrote each pixel last. Two renders
  * of the same frame have to agree on this everywhere -- the topmost writer is
  * what decides the colour, so anything else is a visible artefact. */
-#define FBH 256
 static short fb_top[LCD_WIDTH * FBH];
 static short fb_ref[LCD_WIDTH * FBH];
-static int fb_mark_id;
 
 /* -m only: the nearest writer of each pixel by depth, to compare with which
- * writer the painter's order left on top; and the columns drawn, which is
- * what an anti-aliased top and bottom edge costs. */
+ * writer the painter's order left on top. */
 static int zcheck;
 static short fb_zid[LCD_WIDTH * FBH];
 static PFreal fb_zd[LCD_WIDTH * FBH];
-static long cols_drawn;
 
-static inline void stamp(int y, int x, PFreal d)
+static inline void stamp(const pix_t *at)
 {
-    int i;
+    long i = at - buffer;
+    int x;
 
-    if (y < 0 || y >= FBH)
+    if (i < 0 || i >= LCD_WIDTH * FBH)
         return;
-    i = y * LCD_WIDTH + x;
+    x = (int)(i % LCD_WIDTH);
     fb_top[i] = fb_mark_id;
-    if (zcheck && d < fb_zd[i]) {
-        fb_zd[i] = d;
+    if (zcheck && col_depth[x] < fb_zd[i]) {
+        fb_zd[i] = col_depth[x];
         fb_zid[i] = fb_mark_id;
     }
 }
 
-/* render_slide_clipped()'s column walk, counting and stamping instead of
- * blending. Everything that decides *which* pixels are written is copied; the
- * blend itself is not, because the cull cannot change a colour, only whether a
- * pixel is reached. */
-static long refl_px;            /* of the pixels returned, how many reflection */
+/* The core's tile loops, stamping instead of blending: the cull cannot
+ * change a colour, only whether a pixel is reached. */
+static long drawn_px;           /* every pixel the loops reached */
+static long refl_px;            /* of those, how many reflection */
 static long long refl_culled;   /* refl_px summed over the culled renders */
 static long long refl_bad_reads;    /* reflection rows read outside its source */
 
-static long render_slide_clipped(struct slide_data *slide, int x_from, int x_to)
+int pf_tile_half(struct pf_col *cols, int ncols, int step,
+                 const struct pf_fade *f)
 {
-    struct dim *bmp = surface(slide);
-    long px = 0;
+    int total = 0;
 
-    if (!bmp || slide->angle > 255 || slide->angle < -255)
-        return 0;
-    if (x_from >= x_to)
-        return 0;
+    (void)f;
+    for (int c = 0; c < ncols; c++) {
+        struct pf_col *k = &cols[c];
 
-    const int sw = bmp->width, sh = bmp->height;
-    const PFreal slide_left = -sw * PFREAL_HALF + PFREAL_HALF;
-    const int w = LCD_WIDTH;
-
-    PFreal cosr = fcos(slide->angle);
-    PFreal sinr = fsin(slide->angle);
-    PFreal zo = PFREAL_ONE * slide->distance
-              - fmuln(MAXSLIDE_LEFT_R, fabsr(sinr), PFREAL_SHIFT - 2, 0);
-    PFreal screen_cx = (set_parallel && slide->angle != 0)
-        ? fdiv(CAM_DIST * slide->cx, CAM_DIST_R + zo) : 0;
-    PFreal render_cx = (screen_cx != 0) ? 0 : slide->cx;
-
-    PFreal xs = slide_left, xsnum, xsnumi, xsden, xsdeni;
-    PFreal xp = fdiv(CAM_DIST * (render_cx + fmul(xs, cosr)),
-                     (CAM_DIST_R + zo + fmul(xs, sinr)));
-    xp += screen_cx;
-    int xi = (fmax(DISPLAY_LEFT_R, xp) - DISPLAY_LEFT_R + PFREAL_ONE - 1)
-             >> PFREAL_SHIFT;
-    xp = DISPLAY_LEFT_R + xi * PFREAL_ONE;
-    if (xi >= w)
-        return 0;
-    PFreal xp_local = xp - screen_cx;
-    xsnum = CAM_DIST * (render_cx - xp_local)
-          - fmuln(xp_local, zo, PFREAL_SHIFT - 2, 0);
-    xsden = fmuln(xp_local, sinr, PFREAL_SHIFT - 2, 0) - CAM_DIST * cosr;
-    xs = fdiv(xsnum, xsden);
-    xsnumi = -CAM_DIST_R - zo;
-    xsdeni = sinr;
-
-    int x, dy = PFREAL_ONE;
-    const int half_height = pf_half_height, lower_half = pf_lower_half;
-    const int perspective = (zo != 0 || slide->angle != 0);
-    int voff = slide_voff(sh, slide->cy);
-    const int p_start_upper = (half_height - 1 - voff) * PFREAL_ONE;
-    const int p_start_lower = (half_height - voff) * PFREAL_ONE;
-    const int refl = MIN(pf_reflect, sh);
-    const int rbase = sh - refl;
-
-    for (x = xi; x < x_to; x++) {
-        if (xs < slide_left) xs = slide_left;
-        int column = (unsigned)(xs - slide_left) >> PFREAL_SHIFT;
-        if (column >= sw) break;
-        if (x < x_from) {
-            int k = x_from - x;
-            if (perspective) {
-                xsnum += k * xsnumi; xsden += k * xsdeni;
-                xs = fdiv(xsnum, xsden);
-            } else
-                xs += k * PFREAL_ONE;
-            x = x_from - 1;
-            continue;
-        }
-        if (perspective) dy = div_cam_dist(CAM_DIST_R + zo + fmul(xs, sinr));
-        const PFreal depth = perspective ? CAM_DIST_R + zo + fmul(xs, sinr)
-                                         : CAM_DIST_R;
-        cols_drawn++;
-
-        {
-            int p = p_start_upper;
-            int plim = MAX(0, p - (half_height - 1) * dy);
-            int y = half_height - 1;
-            while (p >= plim) {
-                px++;
-                stamp(y, x, depth);
-                p -= dy; y--;
-            }
-            p = p_start_lower;
-            plim = MIN(sh * PFREAL_ONE, p + lower_half * dy);
-            y = half_height;
-            int n_lo = 0;
-            while (p < plim) {
-                px++;
-                n_lo++;
-                stamp(y, x, depth);
-                p += dy; y++;
-            }
-
-            /* the reflection, counted the way carousel.c counts it */
-            if (refl > 0) {
-                unsigned int recip = 0xffffffffu / dy;
-                int rem = (plim == sh * PFREAL_ONE) ? lower_half - n_lo : 0;
-                int q = 2 * sh * PFREAL_ONE - 1 - (p_start_lower + n_lo * dy);
-                int n = (rem > 0 && q >= rbase * PFREAL_ONE)
-                      ? div_by_recip(q - rbase * PFREAL_ONE, dy, recip) + 1 : 0;
-
-                n = MIN(n, rem);
-                for (int r = 0; r < n; r++) {
-                    int src = (q - r * dy) >> PFREAL_SHIFT;
-                    if (src < rbase || src >= sh)
-                        refl_bad_reads++;
-                    px++;
-                    refl_px++;
-                    stamp(y, x, depth);
-                    y++;
-                }
-            }
-        }
-        if (perspective) { xsnum += xsnumi; xsden += xsdeni; xs = fdiv(xsnum, xsden); }
-        else xs += PFREAL_ONE;
+        for (int n = 0; n < k->n; n++)
+            stamp(k->px + n * step);
+        total += k->n;
+        k->n = 0;
     }
-    return px;
+    drawn_px += total;
+    return total;
 }
 
-/* coverflow_render(), with the cull switchable off. */
+int pf_tile_reflect(struct pf_col *rf, int ncols, const struct pf_fade *t,
+                    int base)
+{
+    int total = 0;
+
+    (void)t;
+    for (int c = 0; c < ncols; c++) {
+        struct pf_col *k = &rf[c];
+        int p = k->p;
+
+        for (int n = 0; n < k->n; n++, p += k->dp) {
+            int row = p >> PFREAL_SHIFT;
+
+            if (row < base || row >= cur_sh)
+                refl_bad_reads++;
+            stamp(k->px + n * BUFFER_WIDTH);
+        }
+        total += k->n;
+    }
+    drawn_px += total;
+    refl_px += total;
+    return total;
+}
+
+/* coverflow_frame(), with the cull switchable off. Returns pixels drawn. */
 static long render_frame(int with_cull)
 {
-    const int n = ALBUM_COVERS_NUM_SLIDES;
-    int left_alpha[MAX_SLIDES_COUNT], right_alpha[MAX_SLIDES_COUNT];
-    int left_to[MAX_SLIDES_COUNT], right_from[MAX_SLIDES_COUNT];
-    int center_alpha = 256;
-    int redraw_left_0 = 0, redraw_right_0 = 0;
-    int alpha, index;
-    long px = 0;
+    struct pf_frame fr;
+    long px0 = drawn_px;
 
-    for (index = 0; index < n; index++)
-        left_alpha[index] = right_alpha[index] = 0;
-
-    if (step == 0) {
-        for (index = n - 2; index >= 0; index--) {
-            alpha = (index < n - 2) ? 256 : 128;
-            if (alpha > 0)
-                left_alpha[index] = right_alpha[index] = alpha;
-        }
-    } else {
-        PFreal cd = fabsr(center_slide.cx);
-
-        if (step > 0) redraw_right_0 = (fabsr(right_slides[0].cx) < cd);
-        else          redraw_left_0  = (fabsr(left_slides[0].cx) < cd);
-
-        alpha = ((step > 0) ? 0 : ((n == 1) ? 256 : 128)) - fade / 2;
-        for (index = n - 1; index >= 0; index--) {
-            if (alpha > 0 && !(index == 0 && redraw_left_0))
-                left_alpha[index] = alpha;
-            alpha += 128;
-            if (alpha > 256) alpha = 256;
-        }
-        alpha = ((step > 0) ? ((n == 1) ? 128 : 0) : -128) + fade / 2;
-        for (index = n - 1; index >= 0; index--) {
-            if (alpha > 0 && !(index == 0 && redraw_right_0))
-                right_alpha[index] = alpha;
-            alpha += 128;
-            if (alpha > 256) alpha = 256;
-        }
-        if (n <= 2)
-            center_alpha = (step > 0) ? 256 - fade / 2 : 128 + fade / 2;
-    }
-
-    if (with_cull) {
-        cull_side(left_slides, n, left_alpha, center_alpha, left_to, 0);
-        cull_side(right_slides, n, right_alpha, center_alpha, right_from, 1);
-    } else {
-        for (index = 0; index < n; index++)
-            { left_to[index] = LCD_WIDTH; right_from[index] = 0; }
-    }
-
-    for (index = n - 1; index >= 0; index--)
-        if (left_alpha[index] > 0) {
-            fb_mark_id = 1 + index;
-            px += render_slide_clipped(&left_slides[index], 0, left_to[index]);
-        }
-    for (index = n - 1; index >= 0; index--)
-        if (right_alpha[index] > 0) {
-            fb_mark_id = 11 + index;
-            px += render_slide_clipped(&right_slides[index],
-                                       right_from[index], LCD_WIDTH);
-        }
-    fb_mark_id = 21;
-    px += render_slide_clipped(&center_slide, 0, LCD_WIDTH);
-
-    if (redraw_right_0) {
-        fb_mark_id = 11;
-        px += render_slide_clipped(&right_slides[0], 0, LCD_WIDTH);
-    } else if (redraw_left_0) {
-        fb_mark_id = 1;
-        px += render_slide_clipped(&left_slides[0], 0, LCD_WIDTH);
-    }
-    return px;
+    coverflow_plan(&fr, step, fade);
+    if (with_cull)
+        coverflow_cull(&fr);
+    coverflow_draw(&fr, step, fade);
+    return drawn_px - px0;
 }
 
 static void pose(int dir, int tick)
@@ -674,7 +203,7 @@ static void pose(int dir, int tick)
     step = dir;
     if (dir == 0) {
         fade = 256;
-        coverflow_idle();
+        coverflow_idle(0);
     } else {
         fade = ((dir < 0) ? (65536 - tick) : tick) / 256;
         coverflow_animate(dir, tick, 65536 - tick, (tick * PFREAL_ONE) >> 16);
@@ -768,23 +297,15 @@ static long long check_divisions(void)
 }
 
 /* ======================= MOTION COMPARISON (-m) ========================
- * Today's 3D motion against the stock iPod's (.specifications/
- * stock-coverflow-motion.md), on the same wheel scripts at the 5G's frame
- * periods: what each costs a frame, how long it keeps drawing, whether the
- * cull still holds, and where the painter's order disagrees with depth.
+ * Today's 3D motion against the stock iPod's, on the same wheel scripts at
+ * the 5G's frame periods: what each costs a frame, how long it keeps
+ * drawing, whether the cull still holds, and where the painter's order
+ * disagrees with depth.
  * ====================================================================== */
 
-#define SM_W 12             /* start poses kept each side of the selection */
 #define SM_ALBUMS 1000      /* a library long enough never to reach its ends */
 
-struct sm_pose { int angle; PFreal cx; int alpha; };
-
-static struct sm_pose sm_start[2 * SM_W + 1];
-static int sm_sel;
-static long sm_t0;
-static int sm_dur = 700;    /* ms, carousel_stock.h's STOCK_EASE_US */
 static int shape_mode;      /* 0 all square, 1 album-keyed mixture */
-static int sort_depth;      /* 1: draw by depth (how turned), not by |cx| */
 
 static void album_shape(int album, struct slide_data *s)
 {
@@ -796,211 +317,47 @@ static void album_shape(int album, struct slide_data *s)
     s->sh = SH[k];
 }
 
-static struct sm_pose sm_slot(int k)
-{
-    struct sm_pose p = { 0, 0, 256 };
-    int m = k < 0 ? -k : k;
-
-    if (k == 0)
-        return p;
-    p.angle = k > 0 ? -itilt : itilt;
-    p.cx = offsetX + auto_slide_spacing * (m - 1);
-    if (k < 0)
-        p.cx = -p.cx;
-    p.alpha = m <= 2 ? 256 : m == 3 ? 128 : 0;
-    return p;
-}
-
-/* 1 - (1 - t)^5, Q16 */
-static int sm_ease(long now)
-{
-    long t = now - sm_t0;
-    int64_t u, q;
-
-    if (t >= sm_dur)
-        return 65536;
-    if (t <= 0)
-        return 0;
-    u = 65536 - t * 65536 / sm_dur;
-    q = (u * u) >> 16;
-    q = (q * q) >> 16;
-    q = (q * u) >> 16;
-    return (int)(65536 - q);
-}
-
-static struct sm_pose sm_start_of(int a)
-{
-    int i = a - sm_sel, edge;
-    struct sm_pose p;
-
-    if (i >= -SM_W && i <= SM_W)
-        return sm_start[i + SM_W];
-    edge = i < 0 ? -SM_W : SM_W;
-    p = sm_start[edge + SM_W];
-    p.cx += (i - edge) * auto_slide_spacing;
-    p.alpha = 0;
-    return p;
-}
-
-/* The resting alphas by position, as carousel_stock.c's fade_at() */
-static int sm_fade_at(PFreal cx)
-{
-    long d = labs((long)cx) - (offsetX + auto_slide_spacing);
-
-    if (d <= 0)
-        return 256;
-    if (d >= 2 * auto_slide_spacing)
-        return 0;
-    if (d <= auto_slide_spacing)
-        return 256 - (int)(d * 128 / auto_slide_spacing);
-    return 128 - (int)((d - auto_slide_spacing) * 128 / auto_slide_spacing);
-}
-
-static struct sm_pose sm_pose_of(int a, int e)
-{
-    struct sm_pose s = sm_start_of(a), g = sm_slot(a - sm_sel), r;
-
-    r.angle = s.angle + (int)(((int64_t)(g.angle - s.angle) * e) >> 16);
-    r.cx = s.cx + (PFreal)(((int64_t)(g.cx - s.cx) * e) >> 16);
-    r.alpha = sm_fade_at(r.cx);
-    return r;
-}
-
+/* The stock motion is the core's own, on a clock in ms */
 static void sm_rest(int sel)
 {
-    sm_sel = sel;
-    for (int i = 0; i < 2 * SM_W + 1; i++)
-        sm_start[i] = sm_slot(i - SM_W);
-    sm_t0 = -1000000;
+    stock_rest(sel);
 }
 
 static void sm_step(int n, long now)
 {
-    struct sm_pose next[2 * SM_W + 1];
-    int to = MAX(0, MIN(SM_ALBUMS - 1, sm_sel + n)), e = sm_ease(now);
-
-    if (to == sm_sel)
-        return;
-    for (int i = -SM_W; i <= SM_W; i++)
-        next[i + SM_W] = sm_pose_of(to + i, e);
-    memcpy(sm_start, next, sizeof next);
-    sm_sel = to;
-    sm_t0 = now;
-}
-
-/* The largest movement left, in tenths of a pixel, as carousel_stock.c's
- * stock_moving(): a cx in PFreal is a pixel at the slide's own depth, and a
- * turn moves a 128-wide cover's edge by 0.39 px an IANGLE unit. */
-static long sm_left(long now)
-{
-    int e = sm_ease(now);
-    long most = 0;
-
-    if (e >= 65536)
-        return 0;
-    for (int i = -SM_W; i <= SM_W; i++) {
-        struct sm_pose s = sm_start[i + SM_W], g = sm_slot(i);
-        long dc = labs((long)(g.cx - s.cx)) * 10 >> PFREAL_SHIFT;
-        long da = labs((long)(g.angle - s.angle)) * 39 / 10;
-
-        if (s.alpha == 0 && g.alpha == 0)
-            continue;
-        most = MAX(most, MAX(dc, da));
-    }
-    return most * (65536 - e) >> 16;
+    stock_retarget(MAX(0, MIN(SM_ALBUMS - 1, stock_selected() + n)),
+                   (uint32_t)now * 1000);
 }
 
 static int sm_moving(long now)
 {
-    if (sm_left(now) >= 10)  /* a pixel */
-        return 1;
-    if (sm_t0 > -1000000)
-        sm_rest(sm_sel);
-    return 0;
+    return stock_moving((uint32_t)now * 1000);
 }
 
-/* One stock frame, rendered with or without the cull: covers sorted by |cx|,
- * the nearest the middle drawn last as the centre, the cull per side on that
- * order. */
+/* One stock frame, rendered with or without the cull */
 static long sm_render(long now, int with_cull)
 {
-    struct { struct slide_data s; int alpha, album; } c[2 * SM_W + 1], t;
-    int n = 0, nl = 0, nr = 0, e = sm_ease(now), i, j;
-    int left_alpha[MAX_SLIDES_COUNT], right_alpha[MAX_SLIDES_COUNT];
-    int left_to[MAX_SLIDES_COUNT], right_from[MAX_SLIDES_COUNT];
-    int lmark[MAX_SLIDES_COUNT], rmark[MAX_SLIDES_COUNT];
-    long px = 0;
+    int left_to[MAX_SLIDES_COUNT], right_from[MAX_SLIDES_COUNT], i;
+    long px0 = drawn_px;
 
-    for (i = -SM_W; i <= SM_W; i++) {
-        int a = sm_sel + i;
-        struct sm_pose p;
-
-        if (a < 0 || a >= SM_ALBUMS)
-            continue;
-        p = sm_pose_of(a, e);
-        if (p.alpha <= 0)
-            continue;
-        memset(&c[n], 0, sizeof c[n]);
-        c[n].s.angle = p.angle;
-        c[n].s.cx = p.cx;
-        album_shape(a, &c[n].s);
-        c[n].alpha = p.alpha;
-        c[n].album = a;
-        n++;
-    }
-    /* nearest first: the one nearest the middle, or the least turned */
-    for (i = 1; i < n; i++)
-        for (j = i; j > 0 && (sort_depth
-                 ? (abs(c[j].s.angle) < abs(c[j-1].s.angle) ||
-                    (abs(c[j].s.angle) == abs(c[j-1].s.angle) &&
-                     fabsr(c[j].s.cx) < fabsr(c[j-1].s.cx)))
-                 : fabsr(c[j].s.cx) < fabsr(c[j-1].s.cx)); j--)
-            { t = c[j]; c[j] = c[j-1]; c[j-1] = t; }
-    if (!n)
+    if (!stock_arrange((uint32_t)now * 1000, SM_ALBUMS))
         return 0;
-
-    center_slide = c[0].s;
-    for (i = 1; i < n; i++) {
-        if (c[i].s.cx < 0 && nl < MAX_SLIDES_COUNT) {
-            left_slides[nl] = c[i].s;
-            left_alpha[nl] = c[i].alpha;
-            lmark[nl] = 1 + c[i].album % 1000;
-            nl++;
-        } else if (c[i].s.cx >= 0 && nr < MAX_SLIDES_COUNT) {
-            right_slides[nr] = c[i].s;
-            right_alpha[nr] = c[i].alpha;
-            rmark[nr] = 1 + c[i].album % 1000;
-            nr++;
-        }
-    }
-
+    album_shape(center_slide.slide_index, &center_slide);
+    for (i = 0; i < pf_stock_nl; i++)
+        album_shape(left_slides[i].slide_index, &left_slides[i]);
+    for (i = 0; i < pf_stock_nr; i++)
+        album_shape(right_slides[i].slide_index, &right_slides[i]);
     if (with_cull) {
-        cull_side(left_slides, nl, left_alpha, c[0].alpha, left_to, 0);
-        cull_side(right_slides, nr, right_alpha, c[0].alpha, right_from, 1);
+        cull_side(left_slides, pf_stock_nl, pf_stock_lalpha, pf_stock_calpha,
+                  left_to, false);
+        cull_side(right_slides, pf_stock_nr, pf_stock_ralpha, pf_stock_calpha,
+                  right_from, true);
     } else {
         for (i = 0; i < MAX_SLIDES_COUNT; i++)
             { left_to[i] = LCD_WIDTH; right_from[i] = 0; }
     }
-
-    /* farthest first, both sides interleaved */
-    for (i = nl - 1, j = nr - 1; i >= 0 || j >= 0; ) {
-        int take_left = j < 0 || (i >= 0 && (sort_depth
-                        ? abs(left_slides[i].angle) >= abs(right_slides[j].angle)
-                        : fabsr(left_slides[i].cx) >= fabsr(right_slides[j].cx)));
-        if (take_left) {
-            fb_mark_id = lmark[i];
-            px += render_slide_clipped(&left_slides[i], 0, left_to[i]);
-            i--;
-        } else {
-            fb_mark_id = rmark[j];
-            px += render_slide_clipped(&right_slides[j], right_from[j],
-                                       LCD_WIDTH);
-            j--;
-        }
-    }
-    fb_mark_id = 1 + c[0].album % 1000;
-    px += render_slide_clipped(&center_slide, 0, LCD_WIDTH);
-    return px;
+    stock_draw(left_to, right_from);
+    return drawn_px - px0;
 }
 
 /* Today's motion, its timing out of update_scroll_animation() and
@@ -1186,7 +543,7 @@ static void run_script(int stock, const struct script *s, int period,
         }
         moving = !still;
         if (still && next >= s->n) {
-            t->travelled = (stock ? sm_sel : cm_center) - SM_ALBUMS / 2;
+            t->travelled = (stock ? stock_selected() : cm_center) - SM_ALBUMS / 2;
             break;
         }
         now += period;
@@ -1198,15 +555,8 @@ static void run_script(int stock, const struct script *s, int period,
 static void set_layout(int par, int tuck, int margin, int sbs, int band,
                        int refl)
 {
-    int draw_h = (LCD_HEIGHT - sbs) - band;
-
-    set_parallel = par;
-    set_slide_tuck = tuck;
-    set_center_margin = margin;
-    pf_reflect = MIN(refl, draw_h / 4);
-    pf_half_height = (draw_h - pf_reflect) / 2;
-    pf_lower_half = draw_h - pf_half_height;
-    recalc_offsets();
+    set_split((LCD_HEIGHT - sbs) - band, refl);
+    recalc_offsets(par, margin, tuck);
 }
 
 static int motion_main(int sweep, int par)
@@ -1229,9 +579,8 @@ static int motion_main(int sweep, int par)
      * bar and two-line caption, the short reflection */
     shape_mode = 0;
     set_layout(par, 32, 0, 20, 49, 12);
-    printf("Spacing %s, square covers, stock drawn by %s. px are culled pixels "
-           "drawn; AA is two edge pixels a drawn column.\n\n",
-           par ? "on" : "off", sort_depth ? "depth" : "|cx|");
+    printf("Spacing %s, square covers. px are culled pixels drawn; AA is two "
+           "edge pixels a drawn column.\n\n", par ? "on" : "off");
     printf("%-15s %4s %-6s %4s %6s %6s %7s %7s %8s %7s %7s %6s\n", "script",
            "ms", "motion", "trav", "frames", "busy", "px/fr", "worst",
            "total K", "AA/fr", "restAA", "order");
@@ -1310,8 +659,6 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[a], "-x")) exhaustive = 1;
         else if (!strcmp(argv[a], "-r") && a + 1 < argc)
             reflect_rows = atoi(argv[++a]);
-        else if (!strcmp(argv[a], "-z"))
-            sort_depth = 1;
         else if (!strcmp(argv[a], "-m") || !strcmp(argv[a], "-mm"))
             return motion_main(argv[a][2] == 'm', 1);
         else if (!strcmp(argv[a], "-m0"))
@@ -1337,13 +684,8 @@ int main(int argc, char **argv)
         if (draw_h < 40)
             continue;
 
-        set_parallel = par;
-        set_slide_tuck = TUCK[t];
-        set_center_margin = MARGIN[g];
-        pf_reflect = MIN(reflect_rows, draw_h / 4);
-        pf_half_height = (draw_h - pf_reflect) / 2;
-        pf_lower_half = draw_h - pf_half_height;
-        recalc_offsets();
+        set_split(draw_h, reflect_rows);
+        recalc_offsets(par, MARGIN[g], TUCK[t]);
 
         for (int k = 0; k < ALBUM_COVERS_NUM_SLIDES; k++) {
             int il = 0, ir = 0;

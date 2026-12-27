@@ -59,6 +59,9 @@
 #include "screens/shortcuts.h"
 #include "screens/system/beat_debug.h"
 #include "screens/system/probe_debug.h"
+#ifdef HAVE_BCMFW_VIDEO
+#include "screens/system/bcm_carousel_bench.h"
+#endif
 #ifdef HAVE_LCD_SHADOW_GREY
 #include "screens/system/lcd_lab.h"
 #endif
@@ -2244,6 +2247,9 @@ static const struct {
         { "Skin memory", dbg_skin_engine, false, NULL },
         { "Screendump on USB", dbg_screendump, false,
           &do_screendump_instead_of_usb },
+#ifdef HAVE_BCMFW_VIDEO
+        { "BCM carousel bench", bcm_carousel_bench_screen, true, NULL },
+#endif
 #ifdef HAVE_LCD_SHADOW_GREY
         { "LCD lab", lcd_lab_screen, true, NULL },
 #endif

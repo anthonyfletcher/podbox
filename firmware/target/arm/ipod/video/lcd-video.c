@@ -1134,6 +1134,10 @@ static void tv_stop(void)
     lcd_update();
 }
 
+#ifdef HAVE_BCMFW_VIDEO
+static void bcm_video_unreside(void);
+#endif
+
 void videoout_set_mode(enum videoout_mode mode, const void *framebuffer,
                        int width, int height)
 {
@@ -1141,6 +1145,11 @@ void videoout_set_mode(enum videoout_mode mode, const void *framebuffer,
     (void)width;
     (void)height;
 
+#ifdef HAVE_BCMFW_VIDEO
+    /* our image has no TV encoder: Apple's vmcs back first */
+    if (mode != VIDEOOUT_OFF && !tv_on)
+        bcm_video_unreside();
+#endif
     if (mode != VIDEOOUT_OFF && !tv_on)
         tv_start();
     else if (mode == VIDEOOUT_OFF && tv_on)
@@ -1280,6 +1289,7 @@ static void bcm_init(void)
 
 #ifdef HAVE_BCMFW_VIDEO
 static bool bcm_video_owned;
+static bool bcm_video_resident;     /* our image draws the UI, not the vmcs */
 #endif
 
 void lcd_awake(void)
@@ -1347,6 +1357,9 @@ void lcd_sleep(void)
 
         tick_remove_task(&lcd_tick);
         bcm_powerdown();
+#ifdef HAVE_BCMFW_VIDEO
+        bcm_video_resident = false;     /* the wake boots the vmcs */
+#endif
 
         /* With nothing to draw, unboosted time runs at 24 MHz with the PLL
            off. The audio clock is the 24 MHz oscillator, not the PLL. */
