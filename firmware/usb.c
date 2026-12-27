@@ -75,7 +75,9 @@
 #endif
 
 /* USB detect debouncing interval (200ms taken from the usb polling code) */
+#ifndef USB_DEBOUNCE_POLL
 #define USB_DEBOUNCE_POLL (200*HZ/1000)
+#endif
 /* NOTE: "usb_dw_gonak_effective:failed!" *PANIC*s can be observed when
          disconnecting the FiiO M3K from USB with the debounce interval
          for USB_STATUS_BY_EVENT set to 200ms, as above (see e75a3fb).
