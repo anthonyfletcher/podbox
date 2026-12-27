@@ -338,6 +338,7 @@ static void send_next(void)
             return;
     }
 
+    const bool first_report = tx_off == 0;
     const struct report_size *rs = report_for(tx_len - tx_off);
     const size_t take = MIN(rs->size - 1u, tx_len - tx_off);
     struct IAPHIDReport *r = (struct IAPHIDReport *)report;
@@ -359,9 +360,18 @@ static void send_next(void)
     else
     {
         usb_log(USB_LOG_IAP2_SENT, 0, 0, ret, 0);
-        tx_len = tx_off = 0;
+        /* the packet is sent again whole, as if this try had not been */
+        if (tx == probe)
+            pending |= SEND_ECHO;
+        else if (tx == ctl && (ctl[4] & CTL_SYN))
+            pending |= SEND_SYN_ACK;
         if (tx_slot)
+        {
+            if (first_report && tx_slot->tries)
+                tx_slot->tries--;
             tx_slot->queued = true;
+        }
+        tx_len = tx_off = 0;
         tx_slot = NULL;
     }
 }
@@ -378,6 +388,8 @@ bool usb_iap2_sent(int status, int length)
         usb_log(USB_LOG_IAP2_SENT, 0, 0, status, length);
     if (tx_slot && tx_off >= tx_len)
     {
+        /* the timeout runs from the last report, not the first */
+        tx_slot->sent = current_tick;
         /* Never sent again, so done with once sent. */
         if (!rto && count && tx_slot == &slots[head])
         {
@@ -439,6 +451,9 @@ static void reset_link(void)
     synced = false;
     link_up = false;
     count = 0;
+    /* the rest of a packet half sent goes too, or it goes out ahead of the
+     * SYN+ACK */
+    tx_len = tx_off = 0;
     tx_slot = NULL;
     last_ack = my_seq;
     cs_len = 0;
@@ -483,9 +498,11 @@ static void take_syn(uint8_t seq, const uint8_t *payload, size_t n)
      * unacknowledged for seconds; an iPhone never sends one again, and a
      * packet sent again stops the car reading. */
     max_sends = payload[8] + 1u;
-    rto = payload[8] ? (payload[4] << 8 | payload[5]) * HZ / 1000 : 0;
-    if (rto && rto < HZ / 10)
-        rto = HZ / 10;
+    /* at least 100 ms, so one shorter than a tick is not taken for none */
+    if (payload[8] && (payload[4] | payload[5]))
+        rto = MAX(HZ / 10, (payload[4] << 8 | payload[5]) * HZ / 1000);
+    else
+        rto = 0;
     cack = (payload[6] << 8 | payload[7]) * HZ / 1000;
     if (!cack && (payload[6] | payload[7]))
         cack = 1;
@@ -755,7 +772,9 @@ bool usb_iap2_tick(void)
     if (link_up && count && rto)
     {
         struct slot *s = &slots[head];
-        if (s->tries && !s->queued && TIME_AFTER(current_tick, s->sent + rto))
+        /* not while its reports are still going out */
+        if (s->tries && !s->queued && s != tx_slot
+            && TIME_AFTER(current_tick, s->sent + rto))
         {
             if (s->tries >= max_sends)
             {

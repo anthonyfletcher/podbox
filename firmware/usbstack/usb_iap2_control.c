@@ -1572,9 +1572,9 @@ static void send_now_playing(bool media)
     if (playback_mask & 1u << PB_APP_BUNDLE)
         param_str(PB_APP_BUNDLE, APP_BUNDLE);
     group_end();
-    msg_send();
+    const bool sent = msg_send();
     event(USB_LOG_IAP2_NOW_PLAYING, np_key, np_state << 24 | np_elapsed / 1000);
-    if (artwork && id3)
+    if (sent && artwork && id3)
         start_artwork(artwork, id3);
     artwork = 0;
 }
