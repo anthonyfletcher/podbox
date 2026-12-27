@@ -767,8 +767,10 @@ static bool buffer_handle(int handle_id, size_t to_buffer)
             h->fd = open(h->path, O_RDONLY);
 
         if (h->fd < 0) {
-            /* could not open the file, truncate it where it is */
+            /* could not open the file, truncate it where it is: finished, as
+               playback waits for a track's metadata to be */
             h->filesize = h->end;
+            send_event(BUFFER_EVENT_FINISHED, &handle_id);
             return true;
         }
 
