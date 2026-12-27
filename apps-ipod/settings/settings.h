@@ -1042,6 +1042,9 @@ struct user_settings
     int sleep_poweroff; /* Turn Off After Sleep: 2 h ... Never */
     int sleep_poweroff_used; /* Turn Off After Using: percent, 0 off */
 #endif
+#ifdef HAVE_SLEEP_32KHZ
+    bool sleep_deep; /* Deep Sleep: the sleep at 32 kHz allowed */
+#endif
     int usb_charging;
     bool debug_log_battery;     /* the battery log, one line a minute */
     /* device settings */

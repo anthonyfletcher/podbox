@@ -1698,6 +1698,12 @@ Switches the player off once a sleep has used this much of the battery, as
 the battery reads from the sleep's first half hour on, if Turn Off After Sleep
 has not already. Off leaves it to Turn Off After Sleep alone.
 
+[deep sleep]
+Lets a sleep go deeper, the processor's clocks stopped, so that days
+asleep cost little battery; any button still wakes it where it was. Off keeps
+a lighter sleep that drains the battery much faster. Switch it off if the
+player will not wake from sleep, as with some kits wired to the battery.
+
 [sleeptimer duration]
 How long the sleep timer runs for, after which the music pauses and the
 player goes to sleep. Sets the length only; starting the timer is a separate

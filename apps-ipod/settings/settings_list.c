@@ -1303,6 +1303,11 @@ const struct settings_list settings[] = {
                   formatter_unit_0_is_off, getlang_unit_0_is_off,
                   idle_sleep_set_poweroff_used, 4, 0, 5, 10, 25),
 #endif
+#ifdef HAVE_SLEEP_32KHZ
+    /* the sleep at 32 kHz, or the plain one only (idle_sleep.c) */
+    OFFON_SETTING(0, sleep_deep, LANG_SLEEP_DEEP, true, "deep sleep",
+                  idle_sleep_set_deep),
+#endif
     /* Diagnostics: .rockbox/logs/battery.csv, one line a minute. */
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_battery, LANG_DEBUG_LOG_BATTERY, false,

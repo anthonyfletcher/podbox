@@ -418,6 +418,9 @@ MENUITEM_SETTING(sleep_poweroff, &global_settings.sleep_poweroff, NULL);
 MENUITEM_SETTING(sleep_poweroff_used, &global_settings.sleep_poweroff_used,
                  NULL);
 #endif
+#ifdef HAVE_SLEEP_32KHZ
+MENUITEM_SETTING(sleep_deep, &global_settings.sleep_deep, NULL);
+#endif
 
 static int usbcharging_callback(int action,
                                 const struct menu_item_ex *this_item,
@@ -1050,6 +1053,9 @@ MAKE_MENU(power_menu, ID2P(LANG_BATTERY_POWER), 0, Icon_System_menu,
 #ifdef HAVE_IDLE_SLEEP
             &sleep_poweroff,
             &sleep_poweroff_used,
+#endif
+#ifdef HAVE_SLEEP_32KHZ
+            &sleep_deep,
 #endif
             &car_adapter_mode_menu,
             &usb_charging);

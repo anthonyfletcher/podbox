@@ -69,6 +69,8 @@ void idle_sleep_lcd(bool lit);
 /* SYS_SLEEP_FLUSH's data is its number: the handler passes it back here once
    written, and the sleep at 32 kHz waits for it */
 void idle_sleep_flushed(long flush);
+/* Deep Sleep: false keeps every sleep out of the one at 32 kHz */
+void idle_sleep_set_deep(bool on);
 /* The sleep at 32 kHz so far, for the Battery Log */
 struct idle_sleep_deep
 {

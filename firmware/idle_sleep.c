@@ -272,6 +272,7 @@ static long deep_after;            /* no try before this tick */
 static int deep_quick;             /* quick wakes in a row */
 static bool deep_off;              /* given up for this sleep */
 static bool deep_jack;             /* the headphones at the last step */
+static bool deep_on = true;        /* Deep Sleep */
 static bool deep_wheel;            /* woken by the wheel: its use next step */
 static struct idle_sleep_deep deep_report;
 
@@ -288,6 +289,11 @@ static void deep_begin(void)
 void idle_sleep_flushed(long flush)
 {
     flush_done = flush;
+}
+
+void idle_sleep_set_deep(bool on)
+{
+    deep_on = on;
 }
 
 const struct idle_sleep_deep *idle_sleep_deep_report(void)
@@ -384,7 +390,9 @@ static void deep_step(long tick, long left)
 
     const int level = battery_level();
     int why;
-    if (flush_done != flush_sent)
+    if (!deep_on)
+        why = SLEEP32_WHY_SETTING;
+    else if (flush_done != flush_sent)
         why = SLEEP32_WHY_FLUSH;
     else if (left >= 0 && left < DEEP_SOON_SECONDS * HZ)
         why = SLEEP32_WHY_SOON;

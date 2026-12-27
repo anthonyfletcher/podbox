@@ -33029,6 +33029,20 @@
   </voice>
 </phrase>
 <phrase>
+  id: LANG_SLEEP_DEEP
+  desc: Battery & Power: whether the sleep stops the processor's clocks
+  user: core
+  <source>
+    *: "Deep Sleep"
+  </source>
+  <dest>
+    *: "Deep Sleep"
+  </dest>
+  <voice>
+    *: "Deep Sleep"
+  </voice>
+</phrase>
+<phrase>
   id: LANG_STATIONS
   desc: the radio's context menu row that opens its presets list
   user: core
