@@ -591,9 +591,6 @@ bool option_screen(const struct settings_list *setting,
                           !HASFLAG(setting, F_NO_WRAP) &&
                           global_settings.list_wraparound,
                           HASFLAG(setting, F_THEMESETTING), &ops, &o);
-    if (res == CHOICE_USB)
-        return true;
-
     if (res >= 0)
     {
         /* store now if it used a temp var */
@@ -610,10 +607,13 @@ bool option_screen(const struct settings_list *setting,
     }
     else if (*o.variable != o.oldvalue)
     {
-        /* setting canceled, restore old value */
+        /* setting canceled, or a computer connected: restore old value */
         *o.variable = o.oldvalue;
         opt_store_bool(&o);
         opt_callback(&o);
+        /* the connection's flush may have saved the value turned to */
+        if (res == CHOICE_USB && !use_temp_var)
+            settings_save();
     }
 
     /* A value the user moved here is a tweak. If it describes the look, it
@@ -626,7 +626,7 @@ bool option_screen(const struct settings_list *setting,
         : *(int*)setting->setting != o.oldvalue)
         settings_mark_user_tweak(setting);
 
-    return false;
+    return res == CHOICE_USB;
 }
 
 int get_setting_info_for_bar(const struct settings_list *setting, int offset, int *count, int *val)
