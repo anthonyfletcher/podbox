@@ -72,6 +72,8 @@
 #endif
 
 #define READWRITE_TIMEOUT 5*HZ
+/* all the waits of the last try of a transfer, after one left unanswered */
+#define LAST_TRY_TICKS (15*HZ)
 
 #ifdef HAVE_ATA_POWER_OFF
 #define ATA_POWER_OFF_TIMEOUT 2*HZ
@@ -173,9 +175,9 @@ static inline bool ata_power_off_timed_out(void)
  * time hangs the iPod photo's screen within a minute. The waits are not in
  * IRAM: each poll yields, so they run at the drive's pace, and core IRAM is
  * kept for code the CPU is the limit of. */
-static int wait_for_bsy(void)
+static int wait_for_bsy_ticks(long ticks)
 {
-    long timeout = current_tick + HZ*30;
+    long timeout = current_tick + ticks;
 
     do
     {
@@ -186,6 +188,18 @@ static int wait_for_bsy(void)
     } while (TIME_BEFORE(current_tick, timeout));
 
     return 0; /* timeout */
+}
+
+static inline int wait_for_bsy(void)
+{
+    return wait_for_bsy_ticks(HZ*30);
+}
+
+/* until, here and below: the tick by which all the waits of a transfer's last
+ * try end, or NULL for 30 s for each wait */
+static inline int wait_for_bsy_until(const long *until)
+{
+    return wait_for_bsy_ticks(until ? *until - current_tick : HZ*30);
 }
 
 static int wait_for_rdy(void)
@@ -210,6 +224,7 @@ static int wait_for_rdy(void)
 #else
 #define wait_for_bsy    ata_wait_for_bsy
 #define wait_for_rdy    ata_wait_for_rdy
+#define wait_for_bsy_until(until) ((void)(until), ata_wait_for_bsy())
 #endif
 
 static int ata_perform_wakeup(int state)
@@ -324,13 +339,13 @@ int ata_flush(void)
 #define DRQ_WAIT_TICKS 2
 #define DRQ_BSY_AGAIN  8
 
-static int wait_for_start_of_transfer(void)
+static int wait_for_start_of_transfer(const long *until)
 {
     long timeout = 0;
     bool waiting = false;
     int again = 0;
 
-    while (wait_for_bsy())
+    while (wait_for_bsy_until(until))
     {
         const int status = ATA_IN8(ATA_ALT_STATUS);
 
@@ -358,9 +373,15 @@ static int wait_for_start_of_transfer(void)
     return 0;
 }
 
-static ICODE_ATTR int wait_for_end_of_transfer(void)
+/* after a failed wait: true if it ran out, false if it found an error */
+static inline bool ata_still_busy(void)
 {
-    if (!wait_for_bsy())
+    return ATA_IN8(ATA_ALT_STATUS) & STATUS_BSY;
+}
+
+static ICODE_ATTR int wait_for_end_of_transfer(const long *until)
+{
+    if (!wait_for_bsy_until(until))
         return 0;
     return (ATA_IN8(ATA_ALT_STATUS) &
             (STATUS_BSY|STATUS_RDY|STATUS_DF|STATUS_DRQ|STATUS_ERR))
@@ -459,18 +480,44 @@ static ICODE_ATTR void copy_write_sectors(const unsigned char* buf,
 }
 #endif /* !ATA_OPTIMIZED_WRITING */
 
+struct tries
+{
+    long deadline; /* for a drive that answers, if with errors */
+    bool last;
+    long until;    /* the last one's end */
+};
+
+/* Resets the drive after a try that failed with error -4 to -7; true if
+ * another try is to follow. A drive that answers with errors is tried until
+ * the deadline. One wait of a command without an answer (10 s for INTRQ, 30 s
+ * for BSY) outlasts the deadline, and a spin-up may: the drive then has one
+ * last try, by PIO, if the reset brought it back. */
+static bool reset_to_retry(bool waited, struct tries *t)
+{
+    const bool back = perform_soft_reset() == 0 && wait_for_rdy();
+
+    if (TIME_BEFORE(current_tick, t->deadline))
+        return true;
+    if (!waited || !back || t->last)
+        return false;
+    t->last = true;
+    t->until = current_tick + LAST_TRY_TICKS;
+    return true;
+}
+
 static int ata_transfer_sectors(uint64_t start,
                                 int incount,
                                 void* inbuf,
                                 int write)
 {
     int ret = 0;
-    long timeout;
+    struct tries tries = { .last = false };
     int count;
     void* buf;
     long spinup_start = spinup_start;
+    const bool was_on = ata_state == ATA_ON;
 #ifdef HAVE_ATA_DMA
-    bool usedma = false;
+    bool usedma;
 #endif
 
     if (start + incount > total_sectors) {
@@ -501,22 +548,24 @@ static int ata_transfer_sectors(uint64_t start,
         goto error;
     }
 
-    /* Started after the wait for RDY, which may take 10 s: started before
-     * it, the window can close before the first try and 0 is returned for
-     * a transfer that never ran */
-    timeout = current_tick + READWRITE_TIMEOUT;
+    /* Started after the wait for RDY, which may take 10 s and would
+     * otherwise leave the window no time for a retry */
+    tries.deadline = current_tick + READWRITE_TIMEOUT;
 
  retry:
     buf = inbuf;
     count = incount;
-    while (TIME_BEFORE(current_tick, timeout)) {
+    do {
+        const long *const until = tries.last ? &tries.until : NULL;
+
         ret = 0;
         keep_ata_active();
 
 #ifdef HAVE_ATA_DMA
-        /* If DMA is supported and parameters are ok for DMA, use it */
-        if (dma_mode && ata_dma_setup(inbuf, incount * log_sector_size, write))
-            usedma = true;
+        /* DMA if it is supported and the parameters allow it. PIO for the
+           last try, as it polls the status and needs no INTRQ */
+        usedma = dma_mode && !tries.last
+                 && ata_dma_setup(inbuf, incount * log_sector_size, write);
 #endif
 
 #ifdef HAVE_LBA48
@@ -567,12 +616,11 @@ static int ata_transfer_sectors(uint64_t start,
 
 #ifdef HAVE_ATA_DMA
         if (usedma) {
-            if (!ata_dma_finish())
+            if (!ata_dma_finish()) {
                 ret = -7;
-
-            if (ret != 0) {
-                perform_soft_reset();
-                goto retry;
+                if (reset_to_retry(true, &tries))
+                    goto retry;
+                break;
             }
 
             if (ata_state == ATA_SPINUP) {
@@ -589,7 +637,7 @@ static int ata_transfer_sectors(uint64_t start,
                 int status;
                 int error;
 
-                if (!wait_for_start_of_transfer()) {
+                if (!wait_for_start_of_transfer(until)) {
                     /* We have timed out waiting for RDY and/or DRQ, possibly
                        because the hard drive is shaking and has problems
                        reading the data. We have two options:
@@ -598,9 +646,10 @@ static int ata_transfer_sectors(uint64_t start,
 
                        We choose alternative 2.
                     */
-                    perform_soft_reset();
                     ret = -5;
-                    goto retry;
+                    if (reset_to_retry(!was_on || ata_still_busy(), &tries))
+                        goto retry;
+                    break;
                 }
 
                 if (ata_state == ATA_SPINUP) {
@@ -635,12 +684,15 @@ static int ata_transfer_sectors(uint64_t start,
                     -- ATA specification
                 */
                 if ( status & (STATUS_BSY | STATUS_ERR | STATUS_DF) ) {
-                    perform_soft_reset();
                     ret = -6;
                     /* no point retrying IDNF, sector no. was invalid */
-                    if (error & ERROR_IDNF)
+                    if (error & ERROR_IDNF) {
+                        perform_soft_reset();
                         break;
-                    goto retry;
+                    }
+                    if (reset_to_retry(!was_on, &tries))
+                        goto retry;
+                    break;
                 }
 
                 buf += sectors * log_sector_size; /* Advance one chunk of sectors */
@@ -650,19 +702,21 @@ static int ata_transfer_sectors(uint64_t start,
             }
         }
 
-        if(!ret && !wait_for_end_of_transfer()) {
+        if(!ret && !wait_for_end_of_transfer(until)) {
+            const bool unanswered = ata_still_busy();
             int error;
 
             error = ATA_IN8(ATA_ERROR);
-            perform_soft_reset();
             ret = -4;
             /* no point retrying IDNF, sector no. was invalid */
-            if (error & ERROR_IDNF)
+            if (!unanswered && (error & ERROR_IDNF)) {
+                perform_soft_reset();
                 break;
-            goto retry;
+            }
+            if (reset_to_retry(!was_on || unanswered, &tries))
+                goto retry;
         }
-        break;
-    }
+    } while (0);
 
   error:
     ata_led(false);
@@ -847,7 +901,7 @@ static int ata_smart(uint16_t *buf, uint8_t cmd)
     ATA_OUT8(ATA_SELECT, SELECT_LBA | ata_device);
     ATA_OUT8(ATA_COMMAND, CMD_SMART);
 
-    if (!wait_for_start_of_transfer())
+    if (!wait_for_start_of_transfer(NULL))
     {
         DEBUGF("identify() - CMD failed\n");
         return -2;
@@ -883,7 +937,7 @@ static int identify(void)
     }
     ATA_OUT8(ATA_COMMAND, CMD_IDENTIFY);
 
-    if (!wait_for_start_of_transfer())
+    if (!wait_for_start_of_transfer(NULL))
     {
         DEBUGF("identify() - CMD failed\n");
         return -2;
