@@ -350,9 +350,10 @@ static void deep_woke(long before)
     }
 }
 
-/* The wheel's wake as a use, at the step after it, unless Hold is on by
-   then: switching Hold on turns the wheel's controller off, which takes its
-   lines low, and so may wake it by them before Hold's own pin has changed.
+/* The wheel's wake as a use, at the step after it (at once where
+   SLEEP32_WHEEL_CHECKED), unless Hold is on by then: switching Hold on
+   turns the wheel's controller off, which takes its lines low, and so may
+   wake it by them before Hold's own pin has changed.
    True if it woke the sleep */
 static bool deep_wheel_use(void)
 {
@@ -404,6 +405,10 @@ static void deep_step(long tick, long left)
         if (deep.status == SLEEP32_WOKE)
         {
             deep_woke(before);
+#ifdef SLEEP32_WHEEL_CHECKED
+            if (deep_wheel_use())
+                sleep_wake();
+#endif
             return;
         }
         why = deep.why;

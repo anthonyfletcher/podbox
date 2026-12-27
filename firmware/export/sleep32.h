@@ -83,6 +83,13 @@ enum sleep32_why
                                  an accessory's) */
 #define SLEEP32_BY_OTHER 0x80 /* none of those seen */
 
+/* The Classic's frame reports a wake by the wheel only once Hold has had
+   time to show switching on: its use needn't wait for the power thread's
+   next step */
+#if CONFIG_CPU == S5L8702
+#define SLEEP32_WHEEL_CHECKED
+#endif
+
 struct sleep32
 {
     /* in */
@@ -120,14 +127,15 @@ bool sleep32_rtc_seconds(time_t *t);
    false outside 2000 to 2098 */
 bool sleep32_alarm_regs(time_t t, unsigned char at[SLEEP32_ALARM_REGS]);
 
-/* button-clickwheel.c's, from sleep32_sleep() with interrupts off, after a
-   wake by the wheel (the Classic: after any stay with Hold off): the
-   controller asked which buttons are held, as Apple's firmware asks after
-   its sleep, and those taken as pressed, so that a press still held acts as
-   it would have awake. On the PP502x, a packet already waiting is left to
-   its interrupt, and an answer too late for the query reaches it too,
-   which takes its buttons as a packet's; on the Classic the answer always
-   comes to the interrupt. */
+/* button-clickwheel.c's, from sleep32_sleep(). On the PP502x, with
+   interrupts off after a wake by the wheel: the controller asked which
+   buttons are held, as Apple's firmware asks after its sleep, and those
+   taken as pressed, so that a press still held acts as it would have
+   awake; a packet already waiting is left to its interrupt, and an answer
+   too late for the query reaches it too, which takes its buttons as a
+   packet's. On the Classic, after any stay with Hold off, with interrupts
+   on and the PMU's bus let go: the receiver set up again and the event the
+   controller holds taken, as Apple's firmware does after its sleep. */
 void button_wheel_woke(void);
 #endif /* HAVE_SLEEP_32KHZ */
 

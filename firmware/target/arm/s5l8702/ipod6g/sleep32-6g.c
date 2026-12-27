@@ -348,11 +348,6 @@ int sleep32_sleep(struct sleep32 *s)
     /* Hold off as the wheel's receiver's clock says, which only the tick
        changes */
     const bool wheel_on = !CWHEEL_GATED();
-    /* The wheel's receiver set up again, as it had no clock: that asks the
-       controller which buttons are held, and the answer, at the wheel's
-       interrupt, takes them as pressed */
-    if (rc != 1 && wheel_on)
-        button_wheel_woke();
 
     /* what woke it served now: USB's, a charger's or Hold's event once its
        thread has it (below), the headphones by the tick */
@@ -379,7 +374,14 @@ int sleep32_sleep(struct sleep32 *s)
 
     pmu_masks_awake();
     pmu_alarm_off();
-    pmu_sleep_serve(ints); /* what was read, even after a failed transfer */
+    /* what was read, even after a failed transfer, and Hold read again
+       with or without its event, as Apple's firmware reads it after each
+       wake */
+    unsigned char serve[6];
+    memcpy(serve, ints, sizeof(serve));
+    if (rc != 1)
+        serve[5] |= PCF50635_INT6_GPIO2;
+    pmu_sleep_serve(serve);
 
     if (slept)
     {
@@ -416,6 +418,18 @@ int sleep32_sleep(struct sleep32 *s)
         sleep32_failed = true;
     s->rtc_read = sleep32_rtc_seconds(&s->rtc_after);
     i2c_unlock(0);
+    /* The wheel's receiver set up again, as it had no clock. Its 25 ms give
+       Hold switching on, which may wake it by the wheel's lines before its
+       own pin changes, time to show: read then, the wake isn't the wheel's */
+    if (rc != 1 && wheel_on)
+    {
+        button_wheel_woke();
+        unsigned char gpio;
+        if ((s->woke & SLEEP32_BY_WHEEL)
+            && (pmu_read_multiple(PCF50635_REG_GPIOSTAT, 1, &gpio) != 0
+                || !(gpio & PCF50635_GPIOSTAT_GPIO2)))
+            s->woke = (s->woke & ~SLEEP32_BY_WHEEL) ?: SLEEP32_BY_OTHER;
+    }
     s->mv_after = adc_read_battery_voltage();
     return s->status;
 }

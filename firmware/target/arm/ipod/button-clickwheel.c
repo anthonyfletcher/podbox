@@ -516,6 +516,21 @@ void INT_WHEEL(void)
     int_btn = ipod_4g_button_read();
 }
 
+#if CONFIG_CPU==S5L8702 || CONFIG_CPU==S5L8720
+/* the receiver clocked, its pins the wheel's and its registers set, with
+   nothing sent */
+static void s5l_clickwheel_setup(void)
+{
+    clockgate_enable(CLOCKGATE_CWHEEL, true);
+    PCON14 = (PCON14 & ~0x00ffff00) | 0x00222200;
+    WHEEL00 = 0; /* stop s5l8702 controller */
+    WHEELINT = 7;
+    WHEEL10 = 1;
+    WHEEL00 = 0x380000;
+    WHEEL08 = 0x20000;
+}
+#endif
+
 static void s5l_clickwheel_init(void)
 {
 #if CONFIG_CPU==S5L8701
@@ -531,26 +546,71 @@ static void s5l_clickwheel_init(void)
     WHEEL04 |= 1;
     PDAT10 &= ~2;
 #elif CONFIG_CPU==S5L8702 || CONFIG_CPU==S5L8720
-    clockgate_enable(CLOCKGATE_CWHEEL, true);
-    PCON14 = (PCON14 & ~0x00ffff00) | 0x00222200;
-    WHEEL00 = 0; /* stop s5l8702 controller */
-    WHEELINT = 7;
-    WHEEL10 = 1;
-    WHEEL00 = 0x380000;
-    WHEEL08 = 0x20000;
+    s5l_clickwheel_setup();
     WHEELTX = 0x8000023A;
     WHEEL04 |= 1;
 #endif
 }
 
 #ifdef HAVE_SLEEP_32KHZ
-/* From RockWheel (ssarkisy/RockWheel), commit 9f7f74d13. The receiver had
-   no clock asleep and may hold part of a packet: set up again, which asks
-   the controller which buttons are held, as Apple's firmware asks after its
-   sleep. The answer comes to INT_WHEEL, which takes them as pressed */
+/* A command sent as Apple's firmware for the iPod classic (2.0.5) sends
+   one: the transmitter restarted by WHEEL00 bit 21, then up to 1.5 ms for
+   the command to go (WHEEL0C bit 3) */
+static void wheel_send(unsigned long cmd)
+{
+    WHEEL00 &= ~0x200000;
+    udelay(1000);
+    WHEEL00 |= 0x200000;
+    WHEELTX = cmd;
+    WHEEL04 |= 1;
+    const unsigned long start = USEC_TIMER;
+    while ((WHEEL0C & 8) && USEC_TIMER - start < 1500)
+        ;
+}
+
+/* ...and asks one: the wheel's interrupt off meanwhile, the answer polled
+   for up to 2 ms. 0 for none */
+static unsigned long wheel_query(unsigned long cmd)
+{
+    const unsigned long irq_was = WHEEL10;
+    unsigned long answer = 0;
+    WHEEL10 = 0;
+    WHEELINT = 1;
+    wheel_send(cmd);
+    const unsigned long start = USEC_TIMER;
+    while (USEC_TIMER - start < 2000)
+    {
+        if (!(WHEELINT & 1))
+            continue;
+        if (WHEEL0C & 1)
+            break;
+        WHEELINT = 1;
+    }
+    if (WHEEL0C & 1)
+        answer = WHEELRX;
+    WHEELINT = 1;
+    WHEEL10 = irq_was;
+    return answer;
+}
+
+/* The receiver set up again after the sleep at 32 kHz, as Apple's firmware
+   sets it up after its sleep: 25 ms on, then 0x63A asked, up to five times
+   till it is answered. An answer with bits 16-30 set is an event the
+   controller holds, the press that woke it among them, and it sends
+   nothing more until 0x62A takes it */
 void button_wheel_woke(void)
 {
-    s5l_clickwheel_init();
+    sleep(HZ / 40 + 1);
+    s5l_clickwheel_setup();
+    for (int i = 0; i < 5; i++)
+    {
+        const unsigned long answer = wheel_query(0x8000063A);
+        if ((answer & 0x8000ffff) != 0x8000063A)
+            continue;
+        if ((answer >> 16) & 0x7fff)
+            wheel_send(0x8000062A);
+        break;
+    }
 }
 #endif
 
