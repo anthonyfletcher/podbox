@@ -166,6 +166,9 @@ int fat_truncate(const struct fat_filestr *filestr);
 
 /** Directory stream functions **/
 struct filestr_cache;
+/* two of fat_readdir()'s errors; the others are a read's or a damaged link */
+#define FAT_DIR_TOO_LONG   (-1) /* an entry in use past MAX_DIRENTRIES */
+#define FAT_DIR_GOES_ROUND (-5) /* its clusters, on a damaged volume */
 int fat_readdir(struct fat_filestr *dirstr, struct fat_dirscan_info *scan,
                 struct filestr_cache *cachep, struct fat_direntry *entry);
 void fat_rewinddir(struct fat_dirscan_info *scan);

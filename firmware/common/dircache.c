@@ -102,6 +102,7 @@ struct sab
     struct filestr_base   stream;    /* scan directory stream */
     struct file_base_info info;      /* scanned entry info */
     bool volatile         quit;      /* halt all scanning */
+    int                   slow;      /* folders' reads that failed slowly */
     struct sab_component  *stackend; /* end of stack pointer */
     struct sab_component  *top;      /* current top of stack */
     struct sab_component
@@ -1238,7 +1239,14 @@ static void process_events(void)
     queue_post(&dircache_queue, DCM_PROCEED, 0);
 }
 
+/* a folder of the last full build wasn't read to its end */
+static bool sab_cut;
+
 #if defined (DIRCACHE_NATIVE)
+/* a disk that takes a second to fail each read would take minutes to scan */
+#define SAB_SLOW_READ HZ
+#define SAB_SLOW_MAX  4
+
 /**
  * scan and build the contents of a subdirectory
  */
@@ -1273,6 +1281,8 @@ static void sab_process_sub(struct sab *sabp)
         const long dircluster = streamp->infop->fatfile.firstcluster;
         compp->dircluster = dircluster;
 
+        int error = 0; /* what the folder can't be read on past */
+
         /* first pass: read directory */
         while (1)
         {
@@ -1288,14 +1298,16 @@ static void sab_process_sub(struct sab *sabp)
             }
             /* else an immediate-contents directory scan */
 
+            const long start = current_tick;
             int rc = uncached_readdir_internal(streamp, infop, fatentp);
             if (rc <= 0)
             {
-                if (rc < 0)
+                error = rc;
+                if (rc < 0 && TIME_AFTER(current_tick, start + SAB_SLOW_READ)
+                    && ++sabp->slow >= SAB_SLOW_MAX)
                     sabp->quit = true;
-                else
-                    compp->prevp = downp; /* rewind list */
 
+                compp->prevp = downp; /* rewind list */
                 break;
             }
 
@@ -1360,10 +1372,26 @@ static void sab_process_sub(struct sab *sabp)
 
         close_stream_internal(streamp);
 
+        if (error < 0)
+            sab_cut = true;
+
         if (sabp->quit)
             return;
 
-        establish_frontier(compp->idx, FRONTIER_SETTLED);
+        if (error == FAT_DIR_GOES_ROUND)
+        {
+            /* its entries came again under other numbers, and one would
+               stay when its file is removed: none are kept */
+            free_subentries(DCRIVOL(infop), downp);
+            establish_frontier(compp->idx, FRONTIER_NEW);
+        }
+        else
+        {
+            /* one not read to its end is looked up on the disk for what
+               the cache lacks of it */
+            establish_frontier(compp->idx, error < 0 ? FRONTIER_ZONED :
+                                                       FRONTIER_SETTLED);
+        }
 
         /* second pass: "recurse!" */
         struct dircache_entry *ce = NULL;
@@ -1419,6 +1447,7 @@ static void sab_process_dir(struct file_base_info *infop, bool issab)
                               sizeof(sabp->stack[0]) * stackdepth);
 
     sabp->quit     = false;
+    sabp->slow     = 0;
     sabp->stackend = &sabp->stack[stackdepth];
     sabp->top      = sabp->stackend;
     sabp->info     = *infop;
@@ -1853,6 +1882,7 @@ static void reset_cache(void)
 static void build_volumes(void)
 {
     core_pin(dircache_runinfo.handle);
+    sab_cut = false;
 
     for (int i = 0; i < NUM_VOLUMES; i++)
     {
@@ -1892,9 +1922,9 @@ static void build_volumes(void)
         dircache.last_size = 0;             /* reset */
     else if (dircache.size > dircache.last_size)
         dircache.last_size = dircache.size; /* grow */
-    else if (!dircache_runinfo.suspended &&
+    else if (!dircache_runinfo.suspended && !sab_cut &&
              dircache.last_size - dircache.size > DIRCACHE_RESERVE)
-        dircache.last_size = dircache.size; /* shrink if not suspended */
+        dircache.last_size = dircache.size; /* shrink if whole */
 
     logf("Done, %ld KiB used", dircache.size / 1024);
 
