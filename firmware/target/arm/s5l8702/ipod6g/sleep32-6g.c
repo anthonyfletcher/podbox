@@ -167,6 +167,19 @@ static void pmu_alarm_off(void)
     }
 }
 
+/* Each VIC's stack of the priorities its interrupts took, emptied: a level
+   left on it, by an interrupt read and not ended, would hold off those
+   below it. Apple's firmware empties both, 64 deep, as it sleeps and as it
+   wakes */
+static void vic_drain(void)
+{
+    for (int i = 0; i < 64; i++)
+    {
+        VIC0ADDRESS = NULL;
+        VIC1ADDRESS = NULL;
+    }
+}
+
 /* the masks back as pmu_init() set them, written again after a failure:
    one left unmasked only brings the PMU's thread an event it doesn't
    serve */
@@ -323,11 +336,16 @@ int sleep32_sleep(struct sleep32 *s)
     const unsigned long vic1_was = VICINTENABLE(1);
     VIC0INTENCLEAR = ~0ul;
     VICINTENCLEAR(1) = ~0ul;
+    vic_drain();
     VIC0INTENABLE = (1ul << (IRQ_EXT0 + (GPIO_EINT_PMU >> 5)))
                     | (1ul << (IRQ_EXT0 + (JACK_GPIO >> 5)));
 
     memset(&io, 0, sizeof(io));
     const int rc = sleep32_iram(&io);
+    /* the tick's timer, stopped by its clock, counted again from its start,
+       as Apple's firmware restarts its own after each wake */
+    TBCMD = 1 << 1; /* TB_CLR, TB_EN off */
+    TBCMD = 1 << 0; /* TB_EN */
 
     /* which of ours fired, while their levels still say; then the
        interrupts as they were, but for the PMU's line, whose event waits
@@ -342,6 +360,7 @@ int sleep32_sleep(struct sleep32 *s)
     eic_restore(jack_g, &jack_was, jack_mask);
     VIC0INTENCLEAR = ~0ul;
     VICINTENCLEAR(1) = ~0ul;
+    vic_drain();
     VIC0INTENABLE = vic0_was & ~pmu_irq;
     VICINTENABLE(1) = vic1_was;
     const bool slept = rc == 0 || rc == 3;
