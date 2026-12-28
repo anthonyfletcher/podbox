@@ -5,8 +5,8 @@
   </picture>
 </h1>
 
-**PodBox is Rockbox, reworked for the iPod Classic and iPod Video, and for the greyscale
-screens of the iPod 4G and iPod mini. It runs on the HiFi Walker H2 too.** Album covers and artist
+**PodBox is Rockbox, reworked for the iPod Classic, iPod Video and iPod photo, and for the
+greyscale screens of the iPod 4G and iPod mini. It runs on the HiFi Walker H2 too.** Album covers and artist
 photos sit beside every list, and the whole interface takes its colours from whatever is
 playing.
 
@@ -46,7 +46,7 @@ On a HiFi Walker H2, follow the [H2 guide](docs/podbox/h2-guide.md) instead.
 The interface re-colours itself from the art of what is playing. PodBox starts on
 [Scrim](themes/scrim/README.md), a new original theme built around it, with art filters, translucent
 panels and a spectrum visualiser. It comes in two variants with different Now Playing screens.
-[iClassic Square](themes/iclassic_square/README.md), after the iPod classic, comes with it.
+[iClassic Square](themes/iclassic_square/README.md), styled after the iPod classic, comes too.
 
 > **Want another look?** See [Installing themes](#installing-themes)
 
@@ -71,7 +71,7 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
   context menu
   - `Settings > Appearance > Menus > Edit Menus`, or hold `Select` on a row
 - Change a theme's configuration on the player
-  - `Settings > Appearance > Theme Options`, when the theme offers them.
+  - `Settings > Appearance > Theme Options`, when the theme offers them
   - Put an option on a Now Playing button: hold `Select` on it, select `Assign to Button`, then
     set a button to `Theme Toggle`. Each press moves it to its next choice
 - Show album art or artist art on the Now Playing screen
@@ -146,7 +146,8 @@ random and shuffled albums, playback history, and listening progress**
   - Theme dependent
   - See [Artwork](#artwork) for setting up your art
   - `Settings > Appearance > Interface Elements > Art Rows > Album Art Rows`/`Artist Art Rows`
-  - Show an artist's latest album cover when you have no photo of them - Off by default. `Settings > Appearance > Interface Elements > Art Rows > Album Cover If No Photo`
+  - Show an artist's latest album cover when you have no photo of them
+    - Off by default. `Settings > Appearance > Interface Elements > Art Rows > Album Cover If No Photo`
 - Show each album's release year before or after its name
   - Off by default. `Settings > Library > Music > Show Year in Album Lists`
 - Sort albums by name, by year (oldest or newest first), or by artist and then name or year
@@ -325,10 +326,10 @@ Features include: **lists of episodes in progress and finished, listening stats,
 
 Two carousels on the main menu, **Album Covers** and **Artist Portraits**, let you flick
 through your library by its art. Open a cover to go into that album, or an artist to go into
-their albums. Both run much faster than Rockbox's PictureFlow, particularly on the iPod Video.
+their albums. Both run much faster than Rockbox's cover browser, particularly on the iPod Video.
 
 Features include: **improved sort and appearance controls, a reflection under the covers, a
-random spin and wheel glide**
+random spin and wheel glide, and, on the iPod Video, covers drawn by its graphics chip**
 
 <details>
 <summary>Details</summary>
@@ -340,7 +341,7 @@ random spin and wheel glide**
 - Change the look of the covers with art filters
   - `Settings > Appearance > Carousel > Artwork Filter`
 - Show a reflection under the covers
-  - `Settings > Appearance > Carousel > Reflection`: `Off`, `Short` (the default) or `Tall`
+  - `Settings > Appearance > Carousel > Reflection`: `Off`, `Short` or `Tall` (the default)
 - Sort the carousels the same way as Music, or separately
   - Off by default. `Settings > Library > Carousel > Sort > Same as Music`
 - Give the carousel a fixed background colour that dynamic colours leave alone
@@ -353,6 +354,10 @@ random spin and wheel glide**
 - The 3D view moves the way the iPod Classic's own Cover Flow does: each click eases every cover
   to its place, and a fast wheel carries them on as far as the covers have loaded
   - A cover not loaded yet shows in its own colour once it has been seen
+- The 3D view sits the covers where a stock iPod does, so the side covers shrink less toward
+  their far edges
+- On the iPod Video, the graphics chip draws the covers, so the scroll stays smooth while music
+  plays
 
 </details>
 
@@ -388,9 +393,9 @@ page, with links between them, like a small wiki of your music. Write your own l
 biographies, or fetch them from Wikipedia and MusicBrainz, and the player fills in the rest from
 your library. Lyrics follow the playing song line by line.
 
-Features include: **notes that open at the playing track, links to
-follow and play from, lyrics and pages fetched for your whole library, and track lists and
-discographies made from your library, lyrics in time with the song**
+Features include: **lyrics in time with the song, notes that open at the playing track, links
+to follow and play from, lyrics and pages fetched for your whole library, and track lists and
+discographies made from your library**
 
 <details>
 <summary>Details</summary>
@@ -414,7 +419,7 @@ discographies made from your library, lyrics in time with the song**
   [`fetch_pb notes`](tools/fetch/notes_fetch.md)
   - It never changes a page you wrote. See [Liner Notes and Biographies](#liner-notes-and-biographies)
 - An artist with no page of their own still has one: their albums, and the pages that name
-  them. An album's lists its tracks
+  them. An album's page lists its tracks
 - Follow links with the wheel and `Select`, and go back with `|<<`
   - A link to a track plays its album from that track; `Play` on an album's page plays the album
 - Lists that fill themselves in: an artist's albums, an album's tracks, the tracks played last,
@@ -605,8 +610,8 @@ what a track, an album or your whole library sounds like**
     mood that follows the time of day
   - Turn the wheel to tune between them through the static: a station fades in as the needle
     nears it and comes in clear once it locks on. Or hold `Select` to pick one by name;
-    `Previous` and `Next` jump from station to station, `Play` pauses, and pressed again brings
-    the station back where it would be by now, and holding `Play` stops the radio
+    `Previous` and `Next` jump from station to station, and `Play` pauses; press it again and
+    the station comes back where it would be by now. Hold `Play` to stop the radio
   - Press `Select` and the wheel turns the volume, until you leave it for three seconds; hold
     `Menu` for the quick screen, as on Now Playing
   - Stations never end, and they carry on while you are away: tune back after ten minutes and
@@ -619,7 +624,7 @@ what a track, an album or your whole library sounds like**
   - A track that goes silent with half a minute or more still to come, as a CD rip does before
     a hidden track, moves on to the next after ten seconds of quiet
   - While a station is on, Now Playing opens the radio
-  - In the list holding `Select` opens, `Add Station` at the top adds a genre, decade or mood,
+  - In the list that holding `Select` opens, `Add Station` at the top adds a genre, decade or mood,
     or one of your own playlists, shuffled; holding `Select` on a station removes it, and
     `Reset Stations` puts back the ones chosen for you. Delete a playlist and its station goes
     with it
@@ -704,7 +709,7 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
 - Give the music the warmth of a valve amplifier, or the sound of a record with its surface
   noise
   - `Settings > Sound > Effects > Valve Amp` and `Effects > Vinyl`, both off by default
-- Sound Profiles save the whole sound setup but the volume, one per pair of headphones, and a
+- Sound Profiles save the whole sound setup except the volume, one per pair of headphones, and a
   Now Playing button switches between them
   - `Settings > Sound > Sound Profiles`
 - Give a USB DAC, or a dock or car, the same sound as your headphones, a setup of its own, or
@@ -745,8 +750,8 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
   `Auto` and `Settings > Playback > Replaygain > Replaygain Type` on `Off` (both the default
   on a new install), a 16-bit file reaches the DAC exactly as it is in the file
 - Hi-res files at 88.2, 96, 176.4 and 192 kHz are brought down to 44.1 or 48 kHz through a
-  proper filter, instead of by dropping samples, which let ultrasonic noise fold back into
-  what you hear
+  proper filter, instead of by dropping samples, which would let ultrasonic noise fold back
+  into what you hear
 - `System > Signal Path` draws the sound's way from the file to your headphones, dock, car
   or DAC, with a stage for everything that changes it; the line stays in the accent colour
   for as long as the track is still bit for bit. Turn the wheel to travel along it
@@ -766,7 +771,7 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
 <img src="docs/podbox/images/ss_grid_games.png" alt="Screenshot"/>
 
 The main menu's **Arcade** holds the games, each with its logo, and every game's high scores.
-Not on the iPod mini, whose screen is smaller than a game's.
+Not on the iPod mini, whose screen is smaller than a game's, or the HiFi Walker H2.
 
 > **Find more games in [Discussions](https://github.com/anthonyfletcher/podbox/discussions/categories/games)**,
 > where players share the games they make. Download a game's `.pbg` file and copy it anywhere onto
@@ -783,7 +788,7 @@ away.
 **Brick Mania** is a bat-and-ball game for the click wheel: ten levels of bricks, power-ups to
 catch, and a combo for every brick broken without touching the paddle.
 
-Features include: **an Arcade library, games that resume where you left them and high
+Features include: **an Arcade library, games that resume where you left them, and high
 scores and achievements**
 
 <details>
@@ -804,7 +809,7 @@ scores and achievements**
 
 ### Making your own
 
-Games are written in a small part of JavaScript, with their sprites, maps and sound effects
+Games are written in a subset of JavaScript, with their sprites, maps and sound effects
 made alongside the code.
 
 Features include: **an IDE that runs in a browser, a GitHub template that builds your game on
@@ -815,7 +820,7 @@ every push, a manual and command-line tools**
 
 - [The Arcade IDE](https://anthonyfletcher.github.io/podbox/ide/) runs in a browser with nothing
   to install: write, draw, run and save a game, and share it as a web page
-  - Chrome or Edge edit a game's folder in place; other browsers save a copy
+  - Chrome and Edge edit a game's folder in place; other browsers save a copy
 - Keep a game on GitHub by making a repository from the
   [podbox-game](https://github.com/anthonyfletcher/podbox-game) template: every push builds it
   into a `.pbg`
@@ -836,7 +841,7 @@ and every one of them can explain itself. See [`settings-guide.md`](docs/podbox/
 for the full list.
 
 Features include: **searching for a setting, hiding the ones most people never change, a list
-of settings you've changed, and an explanation of every setting**
+of settings you have changed, and an explanation of every setting**
 
 <details>
 <summary>Details</summary>
@@ -909,11 +914,12 @@ music**
 <details>
 <summary>Details</summary>
 
-- Faster decoding with more ARM assembly resulting in less CPU usage - particularly beneficial for the iPod Video
+- Faster decoding: more of it is in ARM assembly, so it takes less of the CPU, which helps the
+  iPod Video most
   - DSD decodes about 3.4 times faster, so DSD64 now plays on the iPod Video
   - Sound Scan decodes faster, an SACD file in about two thirds of the time
-- Faster equalizer, Reduce Harshness and Bass Enhancement with more ARM
-  assembly resulting in less CPU usage - again - particularly beneficial for the iPod Video
+- A faster equalizer, Reduce Harshness and Bass Enhancement, for the same reason and with the
+  same benefit
 - Art is cached at the sizes the screens use, so lists and carousels stay smooth
   - `Settings > Library > Art Cache` for settings
   - `Settings > Library > Maintenance > Update Art Cache`/`Rebuild Art Cache`
@@ -930,6 +936,9 @@ music**
   - `Settings > Battery & Power > Sleep After` sets how long it waits, and `Turn Off After Sleep`
     how long it may sleep on battery before it switches off. `Auto`, the default, switches off
     once a sleep has used 5% of the battery
+  - `Settings > Battery & Power > Deep Sleep`, on by default, means days asleep cost little
+    battery. Switch it off if the iPod will not wake from sleep, as with some charging kits
+    wired to the battery
 - Album and artist lists come straight from the database held in memory, so Album Covers, the
   charts and Random Album open quickly
 - The database loads into memory about five times faster at start-up
@@ -955,7 +964,7 @@ music**
 | **HiFi Walker H2** | firmware V1.1 to V2.4 | — | [H2](docs/podbox/h2-guide.md) |
 | **AIGO Eros Q, Surfans F20** | firmware V1.8 to V2.2; V2.2 to V3.4 | — | [H2](docs/podbox/h2-guide.md) |
 
-Nothing else — not the Nano, the second-generation mini, the Shuffle or the Touch. If you have one of those,
+Nothing else - not the Nano, the second-generation mini, the Shuffle or the Touch. If you have one of those,
 you want [Rockbox](https://www.rockbox.org) itself, which supports 80+ players.
 
 The iPod 4G, iPod mini and iPod photo each come with themes drawn for their screens:
@@ -1174,7 +1183,6 @@ E:\.rockbox\tools\database_pb.exe
 
 The tools are for Windows only. On a Mac or Linux, leave the player to do the work itself.
 
-
 1. **`database_pb.exe`** builds the database. It does what
    `Settings > Library > Maintenance > Update Database` does, keeping play counts, ratings and
    positions; `database_pb.exe --rebuild` does what `Rebuild Database` does. When you eject the
@@ -1220,7 +1228,7 @@ from its [latest release](https://github.com/anthonyfletcher/podbox-themes/relea
 
 [The Theme IDE](https://anthonyfletcher.github.io/podbox/theme-ide/) runs in a browser with
 nothing to install: open a theme folder, edit its skins, and see each change on PodBox itself,
-running beside the editor with a library of music to play. Chrome or Edge save to the folder in
+running beside the editor with a library of music to play. Chrome and Edge save to the folder in
 place; other browsers can only read it. The [theme guide](docs/podbox/theme-guide.md) covers
 what a theme can do on PodBox that it cannot on stock Rockbox.
 
@@ -1228,8 +1236,8 @@ what a theme can do on PodBox that it cannot on stock Rockbox.
 
 # Connectivity
 
-Each kind of connection below lists the players it works on. If you'd like to help with testing, please follow
-[this guide](docs/podbox/connectivity-testing-guide.md).
+Each kind of connection below lists the players it works on. If you would like to help with
+testing, please follow [this guide](docs/podbox/connectivity-testing-guide.md).
 
 The USB and accessory settings below are under `Settings > System`, and some are shown only with
 `Settings > Settings Mode` set to `Everything`.
@@ -1254,8 +1262,7 @@ headphone amp or DAC, which does the conversion instead of the iPod.
   for a DAC with its own power supply that doesn't power the iPod
 - The iPod supplies no power over USB, so the DAC needs its own supply - or you can use a
   USB splitter with a charger connected
-- Most USB audio DACs should work; ones that only offer rates other than 44.1 and 48
-  kHz will not
+- Most USB audio DACs should work; one that offers neither 44.1 nor 48 kHz will not
 - A DAC also works through a USB hub; the iPod uses the first device it finds on the hub
 - Where the DAC has its own volume control, the iPod's volume sets it, so the music reaches
   the DAC bit for bit at any volume
@@ -1269,17 +1276,17 @@ Your iPod can send digital audio to a dock that takes it over the USB pins of th
 connector.
 - On by default, through `Settings > System > Accessories > Accessory Protocol`
 - Works with `Settings > System > USB > USB Mode` set to either `Mass Storage` or `Charge Only`
-- Remote support improved to match click-wheel actions
+- A dock's remote does what the click wheel would
 - If an accessory takes control but plays nothing, try another model under
   `Settings > System > Accessories > Identify As` - some judge what a player can do by its model
 
-A receiver or dock that browses an iPod shows what is playing and can browse
-and play your library from its own screen and remote
+A receiver or dock that browses an iPod shows what is playing, and lets you browse and play
+your library from its own screen and remote:
 - Artist, album and title of the playing track
 - Playlists (On Repeat among them), Artists, Albums, Genres, Composers and Songs, as far as
   the accessory offers them, sorted the way the Music menu sorts them
 - `Settings > System > Accessories > Accessory Browsing` sets how many songs a list can hold -
-  10,000 by default.
+  10,000 by default
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, and the
   HiFi Walker H2 on a receiver's USB socket
 
@@ -1287,7 +1294,7 @@ Your iPod can mirror its screen on a TV - through a dock with a video output
 - `Settings > System > Accessories > TV Out > Turn On` - always off after a restart
 - `Size` - `1x` (sharp, in the middle of the TV) or `2x` (fills most of it)
 - `Standard` - PAL or NTSC, iPod Video only
-- On an iPod Video the iPod's own screen goes black while it's on
+- On an iPod Video, the iPod's own screen goes black while TV out is on
 - Compatible with: iPod Classic, iPod Video
 
 ### Modern Cars
@@ -1297,7 +1304,7 @@ Your iPod can mirror its screen on a TV - through a dock with a video output
 A car that takes an iPhone over USB, but no longer an iPod, can now connect to your iPod. The iPod
 speaks iAP2, the protocol an iPhone uses, and the car plays it as a USB media source - not CarPlay.
 - Plays through the car's speakers, with the car's own buttons and steering-wheel controls for
-  play, pause, skip, shuffle and repeat.
+  play, pause, skip, shuffle and repeat
 - Title, artist, album, cover art and a moving progress bar on the car's screen
 - Your whole library in the car's own browser - pick an artist, album, playlist or song there and the iPod
   plays it
@@ -1320,8 +1327,8 @@ over USB do not work until it is set back.
 
 <img src="docs/podbox/images/conn_remote.svg" alt="Controlling the iPod from the earphone remote"/>
 
-You can control your iPod using the earphone remote for some specific versions.
-- Works on all types of headphones - not just the Apple earpods.
+Some iPod Classic models can be controlled from an earphone remote.
+- Works with any headphones that have a remote, not just Apple's EarPods
 - Click for play/pause, two clicks for the next track, three for the previous
   one, and the volume buttons
 - Always on. The multi-click skips are `Settings > System > Accessories > Remote Track Skip`, on
@@ -1350,7 +1357,7 @@ edit one beside the player.
 
 ## Credits and licence
 
-## Licence
+### Licence
 
 Rockbox, RockPod and additions by PodBox are licensed under the [GNU General Public License v2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
 
@@ -1362,36 +1369,38 @@ Imported code governed by a previous licence is listed in
 [`docs/LICENSES`](docs/LICENSES); the fonts and themes this fork adds are
 credited below, each with a link to its full licence text.
 
-## Attribution & Acknowledgments
+### Attribution
 
-If you use, adapt, or reference this repository in your work—including via AI coding assistants—please credit it and link back to this repository.
+If you use, adapt or reference this repository in your work, including through AI coding
+assistants, please credit it and link back to it.
 
-This project builds upon the work of others. If you reuse code or concepts from this repository, please also preserve credit for the foundational projects that made it possible from the details below.
+This project builds on the work of others. If you reuse code or ideas from it, please also keep
+the credit for the projects listed below.
 
-## Development credits
+### Development credits
 
-This project has been developed with extensive AI assistance. I am a software developer, 
-although C is not my primary language. I have driven the project's architecture, feature 
-design, specifications, implementation approach, testing, debugging, and iteration. AI 
-has been used as a development tool to assist with the C implementation, generate and 
-explore solutions, and accelerate development. The resulting code is reviewed, tested, 
-and iterated by me rather than being accepted as unreviewed generated output.
+This project has been developed with extensive AI assistance. I am a software developer,
+although C is not my primary language. I have driven the project's architecture, feature
+design, specifications, implementation approach, testing, debugging and iteration. AI has
+been a development tool: it helps with the C implementation, generates and explores
+solutions, and speeds development up. I review, test and iterate on the code it produces;
+none of it goes in unreviewed.
 
-This is a hobby project, built because I wanted a version of Rockbox that better suited 
+This is a hobby project, built because I wanted a version of Rockbox that better suited
 how I use my iPod. I'm sharing it in the hope that others might find it useful too.
 
 Built on the work of:
 - the [Rockbox](https://www.rockbox.org/) project
-- the [RockPod](https://github.com/nuxcodes/rockpod) project (Nux Li: aka [@nuxcodes](https://github.com/nuxcodes)),
+- the [RockPod](https://github.com/nuxcodes/rockpod) project (Nux Li, aka [@nuxcodes](https://github.com/nuxcodes)),
   the starting point for the app layer, the iPod hardware work in `firmware/`, and much of
   the serial accessory protocol
 
-## Supporting credits
+### Supporting credits
 
 ### Themes
 
-- iClassic Square (and its Dark and Light versions, iClassic 160 for the iPod 4G and iClassic 220
-  for the iPod photo)
+- iClassic Square (and its Dark and Light versions, iClassic 160 for the iPod 4G, iClassic 220
+  for the iPod photo and iClassic 138 for the iPod mini)
   - Created by: Humberto Santana
   - Licence: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/deed.en)
 
@@ -1437,13 +1446,13 @@ Which came from where is in [`iap-sources.md`](docs/podbox/iap-sources.md).
   (https://github.com/oandrew/ipod-gadget)
   - How cars behave, and the identities behind `Identify As`
 - RodBox by [@RodrigoM09](https://github.com/RodrigoM09) (https://github.com/RodrigoM09/RodBox)
-  - Over USB: telling a car each track's ID and what it can do with it, and of a new track
-    before its cover is ready; a rate change acknowledged only by the dock it was sent to
+  - Over USB: telling a car each track's ID and what it can do with it, and telling it of a new
+    track before its cover is ready; a rate change acknowledged only by the dock it was sent to
 
 ### Modern cars (iAP2)
 
-Thank you to the following sources, which supplied facts about the protocol - message numbers,
-layouts and behaviour to support the iAP2 development. Which fact came from where is in
+Thank you to the following sources, which supplied the facts about the protocol - message
+numbers, layouts and behaviour - that the iAP2 support is built on. Which fact came from where is in
 [`iap2-sources.md`](docs/podbox/iap2-sources.md).
 
 - carplayd by lvalen91 (https://github.com/lvalen91/carplayd)
@@ -1601,25 +1610,26 @@ licences of everything inside it in full, in `LICENSES.txt`.
   (https://github.com/majorsiebe/Stats_for_iPod), GPL v2
   - The design of the Playback Report
 - ProkBox5g by prokopto-dev (https://github.com/prokbox/prokbox5g), GPL v2 or later
-  - The 5G's screen sent by the second DMA engine, Full Codec Voltage, ID3 genres 148 to
-    191, and library, queue, FLAC, sound and USB fixes; the designs of automatic dither
-    and its bit-perfect test, of the file table written to the disk ahead of the folders,
-    and of a small composer for tags in place of utf8proc
+  - The iPod Video's screen updated through the second DMA engine, Full Codec Voltage, ID3
+    genres 148 to 191, and library, queue, FLAC, sound and USB fixes
+  - The designs of automatic dither and its bit-perfect test, of writing the file table to
+    the disk before the folders that point into it, and of a small routine that joins a
+    tag's letters and accents, in place of utf8proc
 - RockWheel by Sergei Sarkisian aka [@ssarkisy](https://github.com/ssarkisy)
   (https://github.com/ssarkisy/RockWheel), GPL v2 or later
   - Playback, decoding, Opus, HE-AAC, equalizer, carousel, database, memory, damaged-file,
     file system, USB, car iAP and volume fixes
-  - Idle sleep, and the sleep at 32 kHz on the iPod Video and Classic
-  - The iPod Classic's USB controller and PHY stopped as Apple's firmware stops them
+  - Idle sleep, and the deep sleep at a 32 kHz clock on the iPod Video and Classic
+  - The iPod Classic's USB controller and PHY shut down the way Apple's firmware does it
   - MP3's decoding thread on the iPod Video's second processor, and AAC's spectral
     decoding in ARM assembly
-  - The iPod photo's screen written column by column at the pace of its refresh, and
-    turned back on after sleep; the iPod Video 5.5G's panel set up again after each sleep
-  - From its iPod Classic port: flash adapters told by more of what they report, and a
-    headset plugged in no longer taken for a click
-  - Night Shift's colour values for Screen Colour's Night, the composer that joins a tag's
-    letters and marks without utf8proc, with its table generator and test, and the file
-    system's crash test
+  - The iPod photo's screen written column by column in step with its refresh, and turned
+    back on after sleep; the iPod Video 5.5G's panel set up again after each sleep
+  - From its iPod Classic port: flash adapters recognised from more of what they report
+    about themselves, and plugging in a headset no longer taken for a press of its button
+  - The colour values of Screen Colour's Night, from its Night Shift; the routine that joins
+    a tag's letters and accents without utf8proc, with its table generator and test; and
+    the file system's crash test
   - The designs of decoding on the second processor, screen transitions and Night Shift,
     and of smoothing the covers' edges in Album Covers once they stop
 - RodBox by [@RodrigoM09](https://github.com/RodrigoM09)
@@ -1629,29 +1639,32 @@ licences of everything inside it in full, in `LICENSES.txt`.
 - AstraPod by [@gfhdhytghd](https://github.com/gfhdhytghd)
   (https://github.com/gfhdhytghd/AstraPod), GPL v2
   - The USB Sound Card's mute, dock fixes, the iPod Classic's USB and file system fixes,
-    crash screen and stack fixes, an audio buffer fix, and the earphone remote's volume no
-    longer running on after a hold
+    crash screen and stack fixes, an audio buffer fix, and the earphone remote's volume
+    stopping when its button is let go
   - The design of Album Covers' 3D motion, from its reading of the stock firmware's Cover
     Flow, and of smoothing the covers' edges
 - Brik, AstraPod for the iPod Video 5.5G, by [@theMeisters](https://github.com/theMeisters)
   (https://github.com/theMeisters/Brik-AstraPod-derived-5.5g-lite-ver), GPL v2
-  - A track chosen far down a long list playing that track, and fewer wake-ups with the
-    screen off and while the disk spins up
+  - A fix for choosing a track far down a long list, which played the one after it, and
+    fewer wake-ups with the screen off and while the disk is working
 - rockbox-library-manager by cyberdeliaAI (https://github.com/cyberdeliaAI/rockbox-library-manager),
   GPL v2
   - Album covers from Deezer, Apple and Discogs, and matching an album by its title and
     artist
 - ipod-liner-notes and ipod-artist-photos by Polytracker (https://github.com/Polytracker/ipod-liner-notes,
   https://github.com/Polytracker/ipod-artist-photos), GPL v2
-  - Liner notes from MusicBrainz credits, retrying Last.fm, and the idea that became
-    `--undo`
+  - Liner notes from MusicBrainz credits, asking Last.fm again when it turns a request
+    away, and taking back the files a tool wrote, the idea that became `--undo`
 - PodBox's fork by Polytracker (https://github.com/Polytracker/podbox), GPL v2
-  - From its notes-wiki branch: Liner Notes' labelled links, banners from a page's own picture,
-    its reading changes and three settings, and the JPEG decoder's four Huffman tables
-  - A database that will not load rebuilt once per boot, a file's short name cleared before
-    its long name on delete, and the desktop tools reading file times as the player does
+  - From its notes-wiki branch: Liner Notes' labelled links, banners from a page's own
+    picture, where a page opens and how it follows the playing track, the `Subheadings`,
+    `Open At` and `When Playing` settings, and room in the JPEG decoder for all four
+    Huffman tables
+  - A database that will not load rebuilt once per boot, a deleted file's short name
+    cleared before its long name, and the desktop tools reading file times as the player
+    does
 - PodBox's iPod photo port by Martin Curkovic (https://github.com/martincurkovic/podbox), GPL v2
-  - The Arcade's Fill Screen stretch, and the photo's screen going black while it sleeps
+  - The Arcade's Fill Screen stretch, and the photo's screen turned black while it sleeps
 - PodBox's fork by cnoc30003-cmd (https://github.com/cnoc30003-cmd/podbox), GPL v2
   - A selected title in Scrim scrolling on every row
 - Spielbox by Zeyphers (https://github.com/Zeyphers/spielbox), a fork of PodBox, GPL v2

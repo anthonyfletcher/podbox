@@ -275,11 +275,12 @@ Chinese and Korean text shows as `?`. The fifth builds each cart in
 `arcade/games/` into `.rockbox/games/<folder>.pbg` with the SDK's compiler,
 which needs Node (on the build server, `~/.local/node`) and installs the
 SDK's npm packages the first time; without it the main menu's Arcade has no
-games. The sixth ships the iPod Video's VideoCore image,
-`firmware/target/arm/ipod/video/bcmfw/bcmvideo.bin`, as
-`.rockbox/bcmvideo.bin`, and adds nothing on another player; without it no
-video plays on the 5G. None makes anything else misbehave, so a zip built by
-hand without them looks finished.
+games. The sixth ships the iPod Video's VideoCore images from
+`firmware/target/arm/ipod/video/bcmfw/` to `.rockbox/`, and adds nothing on
+another player: without `bcmvideo.bin` no video plays on the 5G, and without
+`bcmcfb.bin` the carousel is drawn by the ARM instead of the BCM2722. None
+makes anything else misbehave, so a zip built by hand without them looks
+finished.
 
 `bundle-theme.sh` also deletes the `classic_statusbar` theme, which
 `buildzip.pl` copies straight out of `wps/` without consulting `WPSLIST`. It
