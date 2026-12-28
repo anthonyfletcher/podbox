@@ -62,7 +62,9 @@ CONFIG = """
                                             BCMFW_CFB_OVL to show */
 #define BCMFW_CFB_P_OVL_DONE 26          /*   image: the last seq shown */
 #define BCMFW_CFB_P_OVLS     27          /*   image: overlays shown */
-#define BCMFW_CFB_P_N        28
+#define BCMFW_CFB_P_COLOUR   28          /*   host: the live frames' colour mode,
+                                            cfb.h CFB_COLOUR_* */
+#define BCMFW_CFB_P_N        29
 #define BCMFW_CFB_SCENE      0x106100    /* the live frame's struct pf_scene */
 #define BCMFW_CFB_MAGIC      0x43460000  /* "CF" << 16 */
 #define BCMFW_CFB_RUN        1

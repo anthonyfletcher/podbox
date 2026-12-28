@@ -23,6 +23,7 @@
 #include "config.h"
 #include "kernel.h"
 #include "lcd.h"
+#include "lcd-colour.h"
 #include "file.h"
 #include "rbpaths.h"
 #include "bcm-video.h"
@@ -47,6 +48,7 @@
 #define P_OP            0
 #define P_GEOM          6
 #define P_STATE         7
+#define P_COLOUR        28
 #define CFB_MAGIC       0x43460000
 #define CFB_LIVE_BEGIN  2
 #define CFB_LIVE_FRAME  3
@@ -261,8 +263,11 @@ bool carousel_bcm_frame_end(bool ok, enum carousel_bcm_send what,
 
     if (tried)
     {
+        /* the chip puts its band in the screen's colour mode, as the
+         * drivers put the ARM's pixels */
         ok = bcm_video_resident_wr(CFB_SCENE_AT, data, bytes / 2) == 0 &&
              wr32(CFB_PARAM + 4 * P_GEOM, vp_y) == 0 &&
+             wr32(CFB_PARAM + 4 * P_COLOUR, lcd_colour) == 0 &&
              cfb_op(what == CAROUSEL_BCM_MOTION ? CFB_LIVE_MOTION
                                                 : CFB_LIVE_FRAME, &st) == 0 &&
              st == CFB_ST_DONE;

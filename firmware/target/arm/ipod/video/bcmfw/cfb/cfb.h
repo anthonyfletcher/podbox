@@ -77,4 +77,13 @@ int cfb_motion_frame(uint32_t t_us, void *covers, uint16_t *fb, int vp_y,
                      int *y, int *h);
 void cfb_motion_stop(void);
 
+/* The player's screen colour mode, lcd-colour.h's lcd_colour: 0, or
+ * CFB_COLOUR_TINT | green gain << 8 | blue gain, each out of 256, or
+ * CFB_COLOUR_MONO */
+#define CFB_COLOUR_TINT 0x80000000u
+#define CFB_COLOUR_MONO 0x40000000u
+/* Rows y to y + h - 1 of fb put in that mode in place, each pixel as the
+ * player's own loops send it (lcd_colour_pixel()), bit for bit */
+void cfb_colour_rows(uint16_t *fb, int y, int h, uint32_t colour);
+
 #endif /* BCMFW_CFB_H */

@@ -18,7 +18,9 @@
  *
  * The live carousel's ops: LIVE_BEGIN answers with the scene's magic, and
  * LIVE_FRAME draws the scene the player wrote to BCMFW_CFB_SCENE into
- * Rockbox's frame, its band only, and sends the band to the panel. The
+ * Rockbox's frame, its band only, puts the band in the screen's colour mode
+ * (P_COLOUR, which the player writes with each frame, as the player puts its
+ * own pixels), and sends the band to the panel. The
  * rest of the frame is the player's, written as for any update.
  * LIVE_MOTION takes up the stock motion written there instead, and
  * cfb_live_tick(), from the main loop between commands, draws its frames:
@@ -141,6 +143,8 @@ void cfb_live_tick(void)
                                 &live_y, &live_h);
         if (more < 0)
             return;
+        cfb_colour_rows((uint16_t *)BCMFW_FB, live_y, live_h,
+                        PARAM(BCMFW_CFB_P_COLOUR));
         live_ready = 1;
         live_last = !more;
         live_drawn = clock_us();
@@ -183,6 +187,7 @@ static void live_frame(void)
         PARAM(BCMFW_CFB_P_STATE) = BCMFW_CFB_ST_BAD;
         return;
     }
+    cfb_colour_rows((uint16_t *)BCMFW_FB, y, h, PARAM(BCMFW_CFB_P_COLOUR));
     lcd_update_rect((uint32_t)y << 16, CFB_W | (uint32_t)h << 16);
     PARAM(BCMFW_CFB_P_STATE) = BCMFW_CFB_ST_DONE;
 }

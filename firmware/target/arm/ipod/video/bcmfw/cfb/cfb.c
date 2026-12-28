@@ -13,7 +13,8 @@
  * frame on the chip's clock.
  *
  * Parts: the core and what it asks of an includer, the dummy covers and the
- * static frame, the frame, the live frame, the live motion.
+ * static frame, the frame, the live frame, the live motion, the colour
+ * mode.
  ****************************************************************************/
 
 #include <stdint.h>
@@ -404,4 +405,37 @@ int cfb_motion_frame(uint32_t t_us, void *covers, uint16_t *fb, int y0,
     if (!more)
         motion_on = 0;
     return more;
+}
+
+/* ---- The colour mode --------------------------------------------------- */
+
+/* Two pixels of a word at once: lcd-colour.h's lcd_colour_pair(), which
+ * must stay its copy. Grey is (10 R + 9 G + 4 B + 8) >> 4 on the 5- and
+ * 6-bit fields; Night scales green and blue. */
+void cfb_colour_rows(uint16_t *fb, int y, int h, uint32_t colour)
+{
+    const uint32_t m5 = 0x001f001f, m6 = 0x003f003f;
+    const uint32_t gg = (colour >> 8) & 0xff, bg = colour & 0xff;
+    pix2_t *w = (pix2_t *)(fb + y * CFB_W);
+    int i, n = h * CFB_W / 2;
+
+    if (colour & CFB_COLOUR_MONO)
+        for (i = 0; i < n; i++)
+        {
+            uint32_t v = w[i];
+            uint32_t b = v & m5, g = (v >> 5) & m6, r = (v >> 11) & m5;
+            uint32_t l = ((10 * r + 9 * g + 4 * b + 0x00080008) >> 4) & m6;
+            uint32_t l5 = (l >> 1) & m5;
+
+            w[i] = l5 | l5 << 11 | l << 5;
+        }
+    else if (colour & CFB_COLOUR_TINT)
+        for (i = 0; i < n; i++)
+        {
+            uint32_t v = w[i];
+
+            w[i] = (v & 0xf800f800) |
+                   ((((v >> 5) & m6) * gg >> 8) & m6) << 5 |
+                   (((v & m5) * bg >> 8) & m5);
+        }
 }

@@ -290,8 +290,8 @@ static int bv_boot(const void *img, uint32_t bytes)
     if (bv_addr(BCMA_CMDPARAM) < 0)
         return -1;
     if (bv_warm)
-        lcd_write_data(FBADDRBUF(lcd_current_viewport->buffer, 0, 0),
-                       LCD_WIDTH * LCD_HEIGHT);
+        write_pixels(FBADDRBUF(lcd_current_viewport->buffer, 0, 0),
+                     LCD_WIDTH * LCD_HEIGHT, lcd_colour);
     else
         for (int i = 0; i < LCD_WIDTH * LCD_HEIGHT / 2; i++)
             BCM_DATA32 = 0;
