@@ -177,7 +177,7 @@ static void list_covers(void)
  * image can take (column-major, no bigger than a slot) */
 static int read_cover(int k, int *w, int *h)
 {
-    char path[MAX_PATH];
+    static char path[MAX_PATH]; /* off the UI thread's stack */
     struct art_cache_header hdr;
     int fd, ok = 0;
 
