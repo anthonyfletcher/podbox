@@ -49,6 +49,9 @@
 #include "rbpaths.h"
 #include "settings_list.h"
 #include "usb.h"
+#ifdef HAVE_USB_HOST_HID
+#include "usb_host_hid.h"
+#endif
 #include "audio.h"
 #include "power.h"
 #include "powermgmt.h"
@@ -3015,6 +3018,10 @@ const struct settings_list settings[] = {
                  LANG_SET_BOOL_YES, LANG_SET_BOOL_NO, usb_dac_output_set),
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, usb_dac_dsd,
                   LANG_USB_DAC_DSD, false, "usb dac dsd", usb_dac_dsd_set),
+#endif
+#ifdef HAVE_USB_HOST_HID
+    OFFON_SETTING(0, usb_dac_volume_keys, LANG_USB_DAC_VOLUME_KEYS, false,
+                  "usb dac volume keys", usb_host_hid_set_volume_keys),
 #endif
 
 #ifdef USB_ENABLE_AUDIO

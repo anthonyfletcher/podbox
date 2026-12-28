@@ -514,6 +514,7 @@ static const struct tag_row tag_rows[] = {
 { "usb hid",             TAG_ADVANCED|TAG_USB|TAG_SYSTEM,        "usb hid keyboard remote act as" },
 { "usb keypad mode",     TAG_ADVANCED|TAG_USB|TAG_SYSTEM,        "usb hid keypad keyboard keys" },
 { "usb dac output",      TAG_USB|TAG_SYSTEM|TAG_PLAYBACK,        "usb dac audio dongle amp headphone output start automatically" },
+{ "usb dac volume keys", TAG_USB|TAG_SYSTEM|TAG_SOUND,           "usb dac dongle bluetooth headset headphone buttons volume swipe" },
 { "usb dac dsd",         TAG_ADVANCED|TAG_USB|TAG_SOUND,         "usb dac dsd dop sacd dsf dff native bit perfect" },
 { "debug log usb",       TAG_ADVANCED|TAG_USB|TAG_SYSTEM,        "log debug usb car accessory" },
 { "debug log network",   TAG_ADVANCED|TAG_USB|TAG_SYSTEM,        "log debug network web page browser http dhcp" },

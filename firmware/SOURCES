@@ -1071,6 +1071,9 @@ usbstack/usb_host.c
 #ifdef HAVE_USB_HOST_AUDIO
 usbstack/usb_host_audio.c
 #endif
+#ifdef HAVE_USB_HOST_HID
+usbstack/usb_host_hid.c
+#endif
 #if CONFIG_USBOTG == USBOTG_M66591
 drivers/m66591.c
 #elif CONFIG_USBOTG == USBOTG_ARC

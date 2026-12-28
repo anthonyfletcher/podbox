@@ -182,6 +182,8 @@ enum usb_log_type
                           * interface state */
     USB_LOG_STORAGE,     /* mass storage: a = USB_LOG_STORAGE_*, the rest
                           * as named there */
+    USB_LOG_HOST_HID,    /* a = USB_LOG_HOST_HID_*, the rest as named
+                          * there */
     USB_LOG_HANDOVER,    /* the disk passing to the host: a =
                           * USB_LOG_HANDOVER_*, the rest as named there */
     USB_LOG_NCM,         /* the network adapter: a = USB_LOG_NCM_*, the
@@ -291,6 +293,21 @@ static inline void usb_log_iap_error_args(int unused, ...)
                                * = the driver's code */
 
 #define USB_LOG_HOST_PORT_READ 0x80
+
+#define USB_LOG_HOST_HID_START  0 /* polling begins: b = interface,
+                                   * c = endpoint | mps << 8 | interval
+                                   * << 16, d = the keys found, as
+                                   * BUTTON_MULTIMEDIA bits */
+#define USB_LOG_HOST_HID_NONE   1 /* no interface with keys that can be
+                                   * polled: b = HID interfaces looked at */
+#define USB_LOG_HOST_HID_REPORT 2 /* a report: b = bytes, c, d = its first
+                                   * eight, little-endian */
+#define USB_LOG_HOST_HID_ERROR  3 /* a poll failed: b = split stage, 0 not
+                                   * split, 1 start, 2 complete, 3 timed out
+                                   * and disabled; c = channel interrupts,
+                                   * d = errors so far */
+#define USB_LOG_HOST_HID_STALL  4 /* the endpoint stalled; polling stops:
+                                   * b, c as for ERROR */
 
 #define USB_LOG_HOST_SETTING_NO_OUT      0x01 /* no isochronous OUT endpoint */
 #define USB_LOG_HOST_SETTING_NOT_TYPE_I  0x02

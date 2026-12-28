@@ -2008,6 +2008,13 @@ does not apply: use the DAC's own knob. While DSD plays, keyclicks and spoken
 menus are silent and the sound settings do not apply. It needs the DAC
 connected without a hub, and a change restarts a DAC that is playing.
 
+[usb dac volume keys]
+On, a headset's volume presses or swipes change the player's volume, through
+a USB DAC's Bluetooth dongle or a USB headset's own buttons. A Bluetooth
+headset also changes its own volume, so both change at once. Off, a Bluetooth
+headset sets only its own volume, and a wired USB headset's volume buttons do
+nothing. Play, pause and skip work either way.
+
 [debug log usb]
 Writes every USB connection step to usb.log in the .rockbox/logs folder,
 without the USB Log debug screen open, and every message a dock or car

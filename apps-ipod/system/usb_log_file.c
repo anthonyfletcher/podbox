@@ -415,6 +415,48 @@ static void usb_log_format_handover(const struct usb_log_entry *e, char *p,
     }
 }
 
+/* "host: hid report 3 bytes: 01 02 00"; keys as BUTTON_MULTIMEDIA bits */
+static void usb_log_format_hid(const struct usb_log_entry *e, char *p,
+                               size_t size)
+{
+    static const char * const stages[] = { "", " start split",
+                                           " complete split",
+                                           " (timed out)" };
+    const unsigned long c = e->c, d = e->d;
+
+    switch (e->a)
+    {
+        case USB_LOG_HOST_HID_START:
+            snprintf(p, size, "host: hid keys %03lx on IF%d, ep %lu, mps "
+                     "%lu, every %lu", d & 0x3ff, e->b, c & 0xff,
+                     (c >> 8) & 0xff, c >> 16);
+            break;
+        case USB_LOG_HOST_HID_NONE:
+            snprintf(p, size, "host: hid no keys to poll in %d interfaces", e->b);
+            break;
+        case USB_LOG_HOST_HID_REPORT:
+        {
+            int len = snprintf(p, size, "host: hid report %d bytes:", e->b);
+
+            for (int k = 0; k < e->b && k < 8 && len < (int)size; k++)
+                len += snprintf(p + len, size - len, " %02lx",
+                                ((k < 4 ? c : d) >> (8 * (k & 3))) & 0xff);
+            break;
+        }
+        case USB_LOG_HOST_HID_ERROR:
+            snprintf(p, size, "host: hid poll failed%s, interrupts %03lx, "
+                     "%lu so far", stages[e->b % 4], c, d);
+            break;
+        case USB_LOG_HOST_HID_STALL:
+            snprintf(p, size, "host: hid STALLED%s, interrupts %03lx; not "
+                     "polled again", stages[e->b % 4], c);
+            break;
+        default:
+            snprintf(p, size, "host: hid %d", e->a);
+            break;
+    }
+}
+
 /* us is the entry's stamp, widened by the caller where it can be. */
 static void format_entry(const struct usb_log_entry *e, uint64_t us,
                          char *buf, size_t size)
@@ -707,6 +749,9 @@ static void format_entry(const struct usb_log_entry *e, uint64_t us,
                      e->b == 1 ? "resetting" : "watching",
                      (unsigned long)(e->c & 0xffff),
                      (unsigned long)(e->c >> 16));
+            break;
+        case USB_LOG_HOST_HID:
+            usb_log_format_hid(e, p, size);
             break;
 #ifdef USB_ENABLE_IAP
         case USB_LOG_IAP:

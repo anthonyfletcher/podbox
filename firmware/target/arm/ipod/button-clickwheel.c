@@ -45,6 +45,9 @@
 #include "pmu-target.h"
 #include "clocking-s5l8702.h"
 #endif
+#ifdef HAVE_USB_HOST_HID
+#include "usb_host_hid.h"
+#endif
 #ifdef HAVE_MIKEY_REMOTE
 #include "mikey-target.h"    /* inline earphone remote */
 static struct mikey_button_merge mikey_merge;
@@ -744,6 +747,10 @@ int button_read_device(void)
     /* not gated by the hold switch, matching the OF: the inline remote
      * keeps working while the device is locked */
     int remote = mikey_button_read();
+#ifdef HAVE_USB_HOST_HID
+    /* a USB headset's keys are the same codes, merged as one remote */
+    remote |= usb_host_hid_buttons();
+#endif
     /* A multimedia code reuses the wheel buttons' bits (PLAYPAUSE carries
      * SELECT's, VOLUME_UP PLAY's); keep the two sources mutually exclusive
      * with a clean two-tick release boundary between handoffs. */

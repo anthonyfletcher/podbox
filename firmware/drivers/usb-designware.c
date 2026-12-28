@@ -2049,6 +2049,9 @@ static const int iso_ch_out[2] = { 1, 3 };  /* even, odd microframes */
 struct host_dw_iso_dma {
     uint8_t buf[2][ISO_BUF_BYTES];
     uint32_t fb[8];
+#ifdef HAVE_USB_HOST_HID
+    uint8_t intr[64];
+#endif
 } __attribute__((aligned(32)));
 
 static struct host_dw_iso_dma host_dw_iso_mem;
@@ -2211,6 +2214,194 @@ static void iso_split_sof(unsigned int next, int odd, int ch)
     }
 }
 
+#ifdef HAVE_USB_HOST_HID
+/* The interrupt IN endpoint, on its own channel, a packet per interval. A
+ * full-speed device behind a hub's translator is asked with a start split
+ * in the frame's microframe 1 and complete splits from microframe 3, each
+ * set up two microframes after the one before, as the stream's are; NYET
+ * asks again, up to INTR_CSPLITS times. A NAK is no report this interval.
+ * A transaction is over only once the core sets CHH: a channel re-armed
+ * before that stops answering. One not over in INTR_TIMEOUT microframes is
+ * disabled, and is not armed again until it halts. The toggle is the one
+ * the core leaves in HCTSIZ. A failed complete split, a toggle error, a
+ * timeout or a stall may have lost a report, which the caller is told of,
+ * since a lost release would hold its key down; a failed plain poll or
+ * start split lost nothing, as the device sends the packet again. */
+#define INTR_CH         4
+#define INTR_CSPLITS    6
+#define INTR_TIMEOUT    32
+#define HCINT_STALL     (1 << 3)
+#define HCINT_DATATGL   (1 << 10)
+
+enum intr_state { INTR_IDLE, INTR_PLAIN, INTR_SSPLIT, INTR_CSPLIT,
+                  INTR_HALTING };
+
+static struct usb_drv_host_intr intr_cfg;
+static bool intr_on, intr_split;
+static enum intr_state intr_state;
+static int intr_pid, intr_csplits;
+static unsigned int intr_errors, intr_armed_at;
+
+/* A failed transaction, logged as stage 0-2, or 3 for timed out */
+static void intr_failed(int stage, uint32_t hcint, bool lost)
+{
+    intr_errors++;
+    if (intr_errors <= 16)
+        usb_log(USB_LOG_HOST_HID, USB_LOG_HOST_HID_ERROR, stage, hcint,
+                intr_errors);
+    if (lost)
+        intr_cfg.report(NULL, 0);
+}
+
+static void intr_save_toggle(void)
+{
+    intr_pid = (DWC_HCTSIZ(INTR_CH) >> 29) & 3;
+}
+
+static void intr_arm(unsigned int next, uint32_t hcsplt)
+{
+    int odd = next & 1;
+
+    intr_armed_at = next;
+    DWC_HCINT(INTR_CH) = HCINT_ALL;
+    DWC_HCSPLT(INTR_CH) = hcsplt;
+    DWC_HCTSIZ(INTR_CH) = intr_cfg.mps | HCTSIZ_PKTCNT(1) |
+                          HCTSIZ_PID(intr_pid);
+    DWC_HCDMA(INTR_CH) = ISO_PHYS(iso_dma->intr);
+    DWC_HCCHAR(INTR_CH) = HCCHAR_MPS(intr_cfg.mps) |
+                          HCCHAR_EPNUM(intr_cfg.ep) | HCCHAR_EPDIR_IN |
+                          HCCHAR_EPTYPE(3) | HCCHAR_MC(1) |
+                          HCCHAR_DEVADDR(intr_cfg.addr) |
+                          (odd ? HCCHAR_ODDFRM : 0) | HCCHAR_CHENA;
+}
+
+/* The packet the channel just took, to the caller */
+static void intr_take(void)
+{
+    int got = intr_cfg.mps - (int)(DWC_HCTSIZ(INTR_CH) & 0x7ffff);
+
+    intr_save_toggle();
+    if (got > 0)
+        intr_cfg.report(iso_dma->intr, got);
+}
+
+/* What the channel's last transaction came to; the state it leaves */
+static enum intr_state intr_result(unsigned int next)
+{
+    uint32_t hcint = DWC_HCINT(INTR_CH);
+    int stage = intr_state == INTR_PLAIN ? 0 :
+                intr_state == INTR_SSPLIT ? 1 : 2;
+
+    if (hcint & HCINT_STALL)
+    {
+        intr_on = false;
+        usb_log(USB_LOG_HOST_HID, USB_LOG_HOST_HID_STALL, stage, hcint, 0);
+        intr_cfg.report(NULL, 0);
+        return INTR_IDLE;
+    }
+    if (hcint & HCINT_DATATGL)
+    {
+        intr_save_toggle();
+        intr_failed(stage, hcint, true);
+        return INTR_IDLE;
+    }
+    if (intr_state == INTR_SSPLIT && (hcint & HCINT_ACK))
+    {
+        intr_csplits = 0;
+        intr_arm(next, host_split_bits(host_route(intr_cfg.addr)) |
+                 HCSPLT_ALL | HCSPLT_COMPSPLT);
+        return INTR_CSPLIT;
+    }
+    if (intr_state == INTR_CSPLIT && (hcint & HCINT_NYET) &&
+        ++intr_csplits < INTR_CSPLITS)
+    {
+        intr_arm(next, host_split_bits(host_route(intr_cfg.addr)) |
+                 HCSPLT_ALL | HCSPLT_COMPSPLT);
+        return INTR_CSPLIT;
+    }
+    if (intr_state != INTR_SSPLIT && (hcint & HCINT_XFERC))
+        intr_take();
+    else if (!(hcint & HCINT_NAK))
+        intr_failed(stage, hcint, stage == 2);
+    return INTR_IDLE;
+}
+
+/* Start of microframe, before the stream's packets */
+static void intr_sof(unsigned int next)
+{
+    if (!intr_on)
+        return;
+    if (intr_state != INTR_IDLE)
+    {
+        bool late = ((next - intr_armed_at) & HFNUM_UFRAMES) > INTR_TIMEOUT;
+
+        if (!(DWC_HCINT(INTR_CH) & HCINT_CHH))
+        {
+            if (late && intr_state != INTR_HALTING)
+            {
+                intr_failed(3, DWC_HCINT(INTR_CH), true);
+                DWC_HCCHAR(INTR_CH) |= HCCHAR_CHDIS | HCCHAR_CHENA;
+                intr_state = INTR_HALTING;
+            }
+            return;                     /* still under way */
+        }
+        if (intr_state == INTR_HALTING)
+            intr_state = INTR_IDLE;
+        else
+            intr_state = intr_result(next);
+        if (intr_state != INTR_IDLE || !intr_on)
+            return;
+    }
+    if (intr_split)
+    {
+        if ((next & 7) != 1 || (next >> 3) % intr_cfg.interval != 0)
+            return;
+        intr_arm(next, host_split_bits(host_route(intr_cfg.addr)) |
+                 HCSPLT_ALL);
+        intr_state = INTR_SSPLIT;
+    }
+    else if (next % intr_cfg.interval == 0)
+    {
+        intr_arm(next, 0);
+        intr_state = INTR_PLAIN;
+    }
+}
+
+bool usb_drv_host_intr_start(const struct usb_drv_host_intr *intr)
+{
+    int oldlevel;
+
+    if (!iso_stats.running || intr->mps <= 0 ||
+        intr->mps > (int)sizeof iso_dma->intr || intr->interval < 1 ||
+        !intr->report)
+        return false;
+    usb_drv_host_intr_stop();
+    oldlevel = disable_irq_save();
+    intr_cfg = *intr;
+    intr_split = host_route(intr->addr)->tt_hub != 0;
+    intr_state = INTR_IDLE;
+    intr_pid = PID_DATA0;
+    intr_errors = 0;
+    intr_on = true;
+    restore_irq(oldlevel);
+    return true;
+}
+
+/* Touches the channel only while polling, as the core may be unclocked */
+void usb_drv_host_intr_stop(void)
+{
+    int oldlevel;
+
+    if (!intr_on && intr_state == INTR_IDLE)
+        return;
+    oldlevel = disable_irq_save();
+    intr_on = false;
+    intr_state = INTR_IDLE;
+    restore_irq(oldlevel);
+    iso_halt(INTR_CH);
+}
+#endif /* HAVE_USB_HOST_HID */
+
 /* USB interrupt, at the start of each microframe */
 static void iso_sof(void)
 {
@@ -2223,6 +2414,9 @@ static void iso_sof(void)
     DWC_GINTSTS = SOF;
     if (iso_check_lost())
         return;
+#ifdef HAVE_USB_HOST_HID
+    intr_sof(next);
+#endif
     if (iso_cfg.ep_fb)
         iso_feedback(next);
 
@@ -2322,6 +2516,9 @@ void usb_drv_host_iso_stop(void)
 {
     if (!iso_stats.running)
         return;
+#ifdef HAVE_USB_HOST_HID
+    usb_drv_host_intr_stop();
+#endif
     tick_remove_task(iso_tick);
     usb_dw_target_disable_irq();
     DWC_GAHBCFG &= ~GINT;

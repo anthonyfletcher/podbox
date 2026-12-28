@@ -1554,6 +1554,10 @@ Lyre prototype 1 */
 #define HAVE_USB_HOST
 #define HAVE_USB_HOST_AUDIO
 #endif
+/* A USB headset's buttons, as the inline remote's multimedia codes */
+#if CONFIG_USBOTG == USBOTG_DESIGNWARE && defined(HAVE_MIKEY_REMOTE)
+#define HAVE_USB_HOST_HID
+#endif
 
 #endif /* BOOTLOADER */
 

@@ -125,6 +125,9 @@
 #include "usb_ch9.h"
 #include "system/usb_log_file.h"
 #endif
+#ifdef HAVE_USB_HOST
+#include "screens/system/hid_probe.h"
+#endif
 #include "system/debug_log.h"
 #ifdef HAVE_USB_HOST_AUDIO
 #include "usb_host_audio.h"
@@ -2268,6 +2271,9 @@ static const struct {
         { "USB info", dbg_usb_info, false, NULL },
         { "USB log", dbg_usb_log, false, NULL },
         { "USB host probe", dbg_usb_host_probe, false, NULL },
+#endif
+#ifdef HAVE_USB_HOST
+        { "USB HID probe", hid_probe_screen, false, NULL },
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
         { "DSD Output", dsd_output_screen, false, NULL },

@@ -1178,6 +1178,9 @@ struct user_settings
     bool usb_dac_output;        /* a USB DAC taken up when plugged in */
     bool usb_dac_dsd;           /* DSD to a USB DAC unconverted */
 #endif
+#ifdef HAVE_USB_HOST_HID
+    bool usb_dac_volume_keys;   /* a headset's volume keys change ours */
+#endif
 
 #ifdef USB_ENABLE_AUDIO
     bool usb_audio;

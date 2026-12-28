@@ -653,6 +653,10 @@ MENUITEM_SETTING(usb_keypad_mode, &global_settings.usb_keypad_mode,
                  usb_keypad_mode_callback);
 #ifdef HAVE_USB_HOST_AUDIO
 MENUITEM_SETTING(usb_dac_output, &global_settings.usb_dac_output, NULL);
+#ifdef HAVE_USB_HOST_HID
+MENUITEM_SETTING(usb_dac_volume_keys, &global_settings.usb_dac_volume_keys,
+                 NULL);
+#endif
 MENUITEM_SETTING(usb_dac_dsd, &global_settings.usb_dac_dsd, NULL);
 
 static char *usb_dac_toggle_name(int selected_item, void *data,
@@ -669,7 +673,11 @@ static char *usb_dac_toggle_name(int selected_item, void *data,
 MENUITEM_FUNCTION_DYNTEXT(usb_dac_toggle_item, 0, usb_dac_switch,
                           usb_dac_toggle_name, NULL, NULL, NULL, Icon_NOICON);
 MAKE_MENU(usb_dac_menu, ID2P(LANG_USB_DAC_OUTPUT), 0, Icon_NOICON,
-          &usb_dac_output, &usb_dac_toggle_item, &usb_dac_dsd);
+          &usb_dac_output, &usb_dac_toggle_item, &usb_dac_dsd
+#ifdef HAVE_USB_HOST_HID
+          , &usb_dac_volume_keys
+#endif
+          );
 #endif
 MENUITEM_SETTING(show_debug_menu, &global_settings.show_debug_menu, NULL);
 

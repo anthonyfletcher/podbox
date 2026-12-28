@@ -254,6 +254,21 @@ void usb_drv_host_iso_set_nominal(uint32_t nominal);
 int usb_drv_host_iso_max_packet(bool high_speed, int interval_out);
 void usb_drv_host_iso_get_stats(struct usb_drv_host_iso_stats *st);
 
+#ifdef HAVE_USB_HOST_HID
+/* An interrupt IN endpoint, polled from the isochronous stream's interrupt
+ * and so only while that stream runs; stopping the stream stops it too.
+ * interval is in the device's own (micro)frames: microframes for a
+ * high-speed device, frames for a full-speed one. report() runs from the
+ * interrupt with each packet the device sends, and with NULL, 0 when a
+ * packet may have been lost. */
+struct usb_drv_host_intr {
+    int addr, ep, mps, interval;
+    void (*report)(const uint8_t *data, int len);
+};
+bool usb_drv_host_intr_start(const struct usb_drv_host_intr *intr);
+void usb_drv_host_intr_stop(void);
+#endif
+
 void usb_drv_host_start(void);
 void usb_drv_host_stop(void);
 void usb_drv_host_poll(struct usb_drv_host_status *st);

@@ -46,6 +46,9 @@
 #include "settings.h"
 #include "debug.h"
 #include "usb.h"
+#ifdef HAVE_USB_HOST_HID
+#include "usb_host_hid.h"
+#endif
 #include "iap.h"
 #include "backlight.h"
 #include "audio.h"
@@ -1813,6 +1816,9 @@ void settings_apply(bool read_disk)
 #ifdef HAVE_USB_HOST_AUDIO
     usb_set_dac_output(global_settings.usb_dac_output);
     dsd_out_set_mode(global_settings.usb_dac_dsd);
+#endif
+#ifdef HAVE_USB_HOST_HID
+    usb_host_hid_set_volume_keys(global_settings.usb_dac_volume_keys);
 #endif
 
     /* already called with THEME_STATUSBAR in settings_apply_skins() */

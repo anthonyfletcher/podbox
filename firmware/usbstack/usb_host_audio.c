@@ -63,6 +63,9 @@
 #include "usb_ch9.h"
 #include "usb_drv.h"
 #include "usb_host_audio.h"
+#ifdef HAVE_USB_HOST_HID
+#include "usb_host_hid.h"
+#endif
 #include "usb_log.h"
 
 #define UAC_CS_INTERFACE    0x24
@@ -1340,6 +1343,9 @@ bool usb_host_audio_start(void)
 #undef STEP
 
     status.state = "on";
+#ifdef HAVE_USB_HOST_HID
+    usb_host_hid_start();
+#endif
     if (e->hub_ports)
         usb_host_hub_watch(true);
     queue_broadcast(SYS_USB_DAC_ON, 0);
@@ -1354,6 +1360,9 @@ void usb_host_audio_stop(void)
     struct usb_drv_host_iso_stats st;
     bool was_on = !strcmp(status.state, "on");
 
+#ifdef HAVE_USB_HOST_HID
+    usb_host_hid_stop();
+#endif
     usb_host_hub_watch(false);
     if (pcm_current_sink() == PCM_SINK_USB_HOST)
         mixer_switch_sink(PCM_SINK_BUILTIN);

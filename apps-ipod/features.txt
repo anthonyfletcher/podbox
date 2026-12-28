@@ -292,6 +292,10 @@ lto
 usb_host_audio
 #endif
 
+#if defined(HAVE_USB_HOST_HID)
+usb_host_hid
+#endif
+
 #if defined(USB_ENABLE_AUDIO)
 usbdac
 #endif
