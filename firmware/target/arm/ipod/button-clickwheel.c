@@ -597,11 +597,19 @@ static unsigned long wheel_query(unsigned long cmd)
    sets it up after its sleep: 25 ms on, then 0x63A asked, up to five times
    till it is answered. An answer with bits 16-30 set is an event the
    controller holds, the press that woke it among them, and it sends
-   nothing more until 0x62A takes it */
+   nothing more until 0x62A takes it. Hold read on by then has the tick
+   stopping the receiver, so it is left stopped; the check and the set-up
+   with interrupts off, or the tick could stop it in between. */
 void button_wheel_woke(void)
 {
     sleep(HZ / 40 + 1);
-    s5l_clickwheel_setup();
+    const int oldlevel = disable_irq_save();
+    const bool held = button_hold();
+    if (!held)
+        s5l_clickwheel_setup();
+    restore_irq(oldlevel);
+    if (held)
+        return;
     for (int i = 0; i < 5; i++)
     {
         const unsigned long answer = wheel_query(0x8000063A);
