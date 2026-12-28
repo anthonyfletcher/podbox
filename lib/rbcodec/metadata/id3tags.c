@@ -1052,6 +1052,7 @@ retry_with_limit:
             if (taglist[i].offset)
                 *(char **)((char *)entry + taglist[i].offset) = NULL;
         }
+        entry->mb_track_id = NULL; /* UFID's, set by its parser */
         global_ff_found = false;
     }
 
