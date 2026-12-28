@@ -24,8 +24,9 @@
  * rest of the frame is the player's, written as for any update.
  * LIVE_MOTION takes up the stock motion written there instead, and
  * cfb_live_tick(), from the main loop between commands, draws its frames:
- * each into the band as soon as the last is out, each sent at the panel's
- * next tearing edge, timed for that edge, until the covers land. A frame
+ * each into the band as soon as the last is out, each sent just after the
+ * panel's next tearing edge, timed for that edge, until the covers land. A
+ * frame
  * waiting for its edge is in Rockbox's frame already, so an update the
  * player sends meanwhile shows it a refresh early, never a torn one.
  ****************************************************************************/
@@ -100,6 +101,16 @@ static uint32_t te_edge(void)
 
 /* ---- the live carousel ---- */
 
+/* A frame goes LIVE_SEND_US after a tearing edge, not at it: the panel
+ * reads its rows out faster than the bus writes the band (10 ms for 156
+ * rows, at either clock), so a write begun at the edge is overtaken partway
+ * down and tears there. Begun once the scan is past the band's top, every
+ * row is written before the next refresh reads it. Past LIVE_SEND_LAST_US
+ * the write would run into the next scan, so the frame waits for the next
+ * edge. */
+#define LIVE_SEND_US        3000
+#define LIVE_SEND_LAST_US   10000
+
 static int live_ready;              /* a motion frame waits for its edge */
 static int live_last;               /* it is the last */
 static int live_y, live_h;
@@ -150,8 +161,11 @@ void cfb_live_tick(void)
         live_drawn = clock_us();
         return;
     }
-    /* sent at its edge; without edges, or past two refreshes, at once */
-    if (rising || !live_te_period || now - live_drawn > 30000)
+    /* sent in its edge's window; without edges, or past two refreshes, at
+     * once */
+    if ((live_te_last && now - live_te_last >= LIVE_SEND_US &&
+         now - live_te_last <= LIVE_SEND_LAST_US) ||
+        !live_te_period || now - live_drawn > 30000)
     {
         lcd_update_rect((uint32_t)live_y << 16,
                         CFB_W | (uint32_t)live_h << 16);
