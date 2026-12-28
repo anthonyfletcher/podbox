@@ -740,7 +740,9 @@ static void usb_core_set_serial_function_id(void)
         if(drivers[i]->enabled)
             id |= 1 << i;
 
-    usb_string_iSerial.wString[0] = hex[id];
+    /* Past F, letters on from G: still printable, which Windows requires
+     * of a serial number, up to the 64 sets six drivers make */
+    usb_string_iSerial.wString[0] = id < 16 ? hex[id] : 'G' + id - 16;
 }
 
 /* synchronize endpoint initialization state to allocation state */
