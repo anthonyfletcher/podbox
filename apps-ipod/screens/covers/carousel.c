@@ -3862,6 +3862,12 @@ static int album_covers_loop(void)
          * caption step or a slide arriving does not switch the clock each
          * time; an idle screen gives the boost back. */
         dark = !lcd_active();
+#if PF_CHIP
+        /* The wake sends lcd_fb as it stands, which lacks the covers of a
+         * frame the chip drew: they go into it while the LCD sleeps */
+        if (dark)
+            chip_sync_fb();
+#endif
         if (!dark && (pf_state == pf_scrolling || art_owed || caption_owed
                       || caption_scrolling || pf_spin_pick >= 0))
             boost_until = current_tick + HZ;
