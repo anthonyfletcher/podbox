@@ -104,6 +104,7 @@ static void image_meter_draw(struct screen *screen)
     screen->fillrect(meter_rect[s].x, meter_rect[s].y,
                      meter_rect[s].w, meter_rect[s].h);
     screen->set_foreground(pal.fg);
+    screen->set_background(pal.bg);
     progress_bar_draw(screen, meter_rect[s].x, meter_rect[s].y,
                       meter_rect[s].w, meter_rect[s].h, volume_shown - min,
                       volume_ceiling() - min,

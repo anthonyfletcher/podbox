@@ -409,6 +409,7 @@ static void boot_viewport(struct viewport *vp)
     vp->font = FONT_SYSFIXED;
     vp->drawmode = DRMODE_FG;
     vp->fg_pattern = boot_palette()->fg;
+    vp->bg_pattern = boot_palette()->bg;   /* what the bar's track mixes into */
 }
 
 /* Centred under the bar. One wider than the screen, as a translation on a

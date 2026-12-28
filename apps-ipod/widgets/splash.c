@@ -32,6 +32,7 @@ static long progress_next_tick, talked_tick, progress_last_call;
 #define MAXBUFFER 512
 #define RECT_SPACING 10     /* inner padding between the box border and content */
 #define PROGRESS_SPACING 4  /* extra gap between the text and the progress bar */
+#define PROGRESS_HEIGHT 6
 #define SPLASH_MEMORY_INTERVAL (HZ)
 
 /* The box is centred in an area area_w x area_h from vp's origin: the
@@ -80,9 +81,9 @@ static bool splash_internal(struct screen * screen, const char *fmt, va_list ap,
         style.box_shadow_size = 0;
 
     font_getstringsize(" ", &space_w, &chr_h, fontnum);
-    /* Reserve a line for each additional element (e.g. the progress bar),
-     * plus an explicit gap so the bar isn't drawn hard against the text. */
-    y = chr_h + (addl_lines * chr_h) + (addl_lines ? PROGRESS_SPACING : 0);
+    /* Room for the progress bar under the text, plus an explicit gap so the
+     * bar isn't drawn hard against it. */
+    y = chr_h + (addl_lines ? PROGRESS_SPACING + PROGRESS_HEIGHT : 0);
 
     int res = vsnprintf(splash_buf, sizeof(splash_buf), fmt, ap);
     va_end(ap);
@@ -295,10 +296,10 @@ void splash_progress_set_silent(bool silent)
 static void progress_in_box(struct screen *screen, struct viewport *vp,
                             int current, int total)
 {
-    int size = screen->getcharheight();
-
-    progress_bar_draw(screen, RECT_SPACING, vp->height - size - RECT_SPACING,
-                      vp->width - RECT_SPACING * 2, size, current, total,
+    progress_bar_draw(screen, RECT_SPACING,
+                      vp->height - PROGRESS_HEIGHT - RECT_SPACING,
+                      vp->width - RECT_SPACING * 2, PROGRESS_HEIGHT,
+                      current, total,
                       global_settings.progress_bar_radius);
 }
 

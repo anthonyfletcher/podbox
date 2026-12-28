@@ -23,6 +23,7 @@
 #define PAD    4                /* above and below the tallest thing */
 #define MARGIN 8                /* the strip's ends */
 #define SPACE  8                /* text or icon to bar */
+#define BAR_H  6
 
 /* ---- The icons ---------------------------------------------------------- */
 
@@ -94,8 +95,7 @@ void video_osd_draw(fb_data *strip, int width, bool volume,
     static struct frame_buffer_t fb;
     struct viewport vp = {0}, *last;
     bool hours = duration_ms >= 3600000u;
-    int bar_h = (int)font_get(FONT_UI)->height;
-    int bar_y = (rows - bar_h) / 2;
+    int bar_y = (rows - BAR_H) / 2;
     char left[16], right[16], widest[16];
     int field, x0, x1;
 
@@ -133,7 +133,7 @@ void video_osd_draw(fb_data *strip, int width, bool volume,
                     ICON_QUIET);
             text_at(icon_font, x1 + SPACE, ICON_LOUD);
         }
-        progress_bar_draw(&screens[SCREEN_MAIN], x0, bar_y, x1 - x0, bar_h,
+        progress_bar_draw(&screens[SCREEN_MAIN], x0, bar_y, x1 - x0, BAR_H,
                           global_status.volume - min, max - min,
                           global_settings.progress_bar_radius);
     }
@@ -147,7 +147,7 @@ void video_osd_draw(fb_data *strip, int width, bool volume,
         text_at(FONT_UI, MARGIN, left);
         text_at(FONT_UI, width - MARGIN - text_width(FONT_UI, right), right);
         /* in tenths of a second, so an int holds the longest video */
-        progress_bar_draw(&screens[SCREEN_MAIN], x0, bar_y, x1 - x0, bar_h,
+        progress_bar_draw(&screens[SCREEN_MAIN], x0, bar_y, x1 - x0, BAR_H,
                           position_ms / 100, duration_ms / 100,
                           global_settings.progress_bar_radius);
     }

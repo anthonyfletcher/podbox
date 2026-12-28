@@ -1,22 +1,26 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * A determinate progress bar: a rounded border with a fill nested inside it.
+ * A determinate progress bar: a fill over a track, with no outline.
  ****************************************************************************/
 
-/* Fill first, border last. The fill's right edge is square -- it is a partial
- * width, not a shape -- so at a high `current` it runs into the border's
- * rounded corners. Drawing the border afterwards puts the outline back over
- * the top of it, which is cheaper and exact where clipping the fill to the
- * rounded track would be neither.
+/* The track is the foreground mixed into the background, so it reads as the
+ * bar's colour seen through glass whatever the pair is. Track first, fill
+ * over it: the fill's right edge is square, a partial width rather than a
+ * shape, and both share one radius so their left ends coincide.
  */
 
 #include "draw/progress_bar.h"
 #include "draw/round_rect.h"
+#include "draw/color.h"
+
+/* The track's share of the foreground, out of 256 */
+#define TRACK_MIX 72
 
 void progress_bar_draw(struct screen *s, int x, int y, int w, int h,
                        int current, int total, int radius)
 {
+    unsigned fg = s->get_foreground();
     int fill_w;
 
     if (w <= 0 || h <= 0)
@@ -31,12 +35,11 @@ void progress_bar_draw(struct screen *s, int x, int y, int w, int h,
     if (current > total)
         current = total;
 
-    /* Inside the 1px border, so one step tighter: the fill's corner circle
-     * then shares the border's centre instead of running parallel to it. */
-    fill_w = ((w - 2) * current) / total;
-    if (fill_w > 0 && h > 2)
-        fill_round_rect(s, x + 1, y + 1, fill_w, h - 2,
-                        radius > 0 ? radius - 1 : 0);
+    s->set_foreground(color_blend(s->get_background(), fg, TRACK_MIX));
+    fill_round_rect(s, x, y, w, h, radius);
+    s->set_foreground(fg);
 
-    draw_round_rect(s, x, y, w, h, radius, 1);
+    fill_w = (w * current) / total;
+    if (fill_w > 0)
+        fill_round_rect(s, x, y, fill_w, h, radius);
 }
