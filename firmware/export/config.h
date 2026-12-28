@@ -1520,6 +1520,12 @@ Lyre prototype 1 */
 #else
 #define USB_ENABLE_CHARGING_ONLY
 #endif
+
+/* USB Mode Network: a CDC-NCM network adapter in place of the disk */
+#if defined(USB_HAS_BULK) && defined(USB_HAS_INTERRUPT) && \
+    defined(HAVE_USB_POWER) && !defined(HAVE_USB_ADB)
+#define USB_ENABLE_NCM
+#endif
 #endif
 
 #ifdef USB_HAS_ISOCHRONOUS

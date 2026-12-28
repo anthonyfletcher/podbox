@@ -97,6 +97,9 @@ static int usb_mode = USBMODE_DEFAULT;
 #ifdef USB_FULL_INIT
 static bool usb_power_only = false;
 static bool usb_drive_only_now = false;
+#ifdef USB_ENABLE_NCM
+static bool usb_network_now = false;
+#endif
 
 static bool usb_mode_drive_only(void)
 {
@@ -326,6 +329,17 @@ static bool usb_audio_wanted(void)
 }
 #endif
 
+/* USB Mode is Network, and this connection is not charge only: fixed at
+ * insertion, as usb_drive_only() is */
+static inline bool usb_network(void)
+{
+#if defined(USB_ENABLE_NCM) && defined(USB_FULL_INIT)
+    return usb_network_now;
+#else
+    return false;
+#endif
+}
+
 static inline void usb_configure_drivers(int for_state)
 {
 #ifdef USB_ENABLE_AUDIO
@@ -337,6 +351,9 @@ static inline void usb_configure_drivers(int for_state)
     case USB_POWERED:
 #ifdef USB_ENABLE_STORAGE
         usb_core_enable_driver(USB_DRIVER_MASS_STORAGE, false);
+#endif
+#ifdef USB_ENABLE_NCM
+        usb_core_enable_driver(USB_DRIVER_NCM, false);
 #endif
 #ifdef USB_ENABLE_HID
 #ifdef USB_ENABLE_CHARGING_ONLY
@@ -373,10 +390,21 @@ static inline void usb_configure_drivers(int for_state)
          * iAP one, and an iPhone's is PTP, so it takes nothing. Handing the
          * disk over unmounts it, stops playback and remounts it as the car
          * moves on. Accessory Protocol off answers no iAP2 at all. */
-        usb_core_enable_driver(USB_DRIVER_MASS_STORAGE,
+        usb_core_enable_driver(USB_DRIVER_MASS_STORAGE, !usb_network() &&
 #ifdef USB_ENABLE_IAP
-                               usb_drive_only() || !usb_iap ||
-                               !usb_iap_answer_iap2()
+                               (usb_drive_only() || !usb_iap ||
+                                !usb_iap_answer_iap2())
+#else
+                               true
+#endif
+                               );
+#endif
+#ifdef USB_ENABLE_NCM
+        /* Network takes the disk's place, and like it stays out of a car's
+         * way */
+        usb_core_enable_driver(USB_DRIVER_NCM, usb_network() &&
+#ifdef USB_ENABLE_IAP
+                               (!usb_iap || !usb_iap_answer_iap2())
 #else
                                true
 #endif
@@ -916,11 +944,15 @@ static void NORETURN_ATTR usb_thread(void)
 #ifdef HAVE_USB_POWER
             /* Power (charging-only) button */
             usb_power_only = usb_mode != USB_MODE_MASS_STORAGE
-                             && !usb_mode_drive_only();
+                             && !usb_mode_drive_only()
+                             && usb_mode != USB_MODE_NETWORK;
             if(button_status() & ~USBPOWER_BTN_IGNORE) {
                 usb_power_only = !usb_power_only;
             }
             usb_drive_only_now = usb_mode_drive_only() && !usb_power_only;
+#ifdef USB_ENABLE_NCM
+            usb_network_now = usb_mode == USB_MODE_NETWORK && !usb_power_only;
+#endif
 #endif
 
 #ifndef BOOTLOADER

@@ -33268,3 +33268,17 @@
     *: "Sleep"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_USB_MODE_NETWORK
+  desc: in Settings -> General -> System -> USB Mode: a network adapter in place of the disk
+  user: core
+  <source>
+    *: "Network"
+  </source>
+  <dest>
+    *: "Network"
+  </dest>
+  <voice>
+    *: "Network"
+  </voice>
+</phrase>

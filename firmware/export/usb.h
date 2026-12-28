@@ -149,7 +149,8 @@ enum
 {
     USB_MODE_MASS_STORAGE,
     USB_MODE_CHARGE,
-    USB_MODE_ADB
+    USB_MODE_ADB,
+    USB_MODE_NETWORK    /* the network adapter in place of the disk */
 };
 
 #ifndef HAVE_USB_ADB
@@ -194,6 +195,9 @@ enum {
 #endif
 #ifdef USB_ENABLE_IAP
     USB_DRIVER_IAP,
+#endif
+#ifdef USB_ENABLE_NCM
+    USB_DRIVER_NCM,
 #endif
     USB_NUM_DRIVERS
 };

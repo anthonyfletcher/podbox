@@ -3091,13 +3091,22 @@ const struct settings_list settings[] = {
                    LANG_USB_MODE,
                    USBMODE_DEFAULT,
                    "usb mode",
-                   "mass storage,charge,drive only"
-                   ,
+#ifdef USB_ENABLE_NCM
+                   "mass storage,charge,drive only,network",
+                   usb_set_mode,
+                   4,
+                   ID2P(LANG_USB_MODE_MASS_STORAGE),
+                   ID2P(LANG_USB_MODE_CHARGE),
+                   ID2P(LANG_USB_MODE_DRIVE_ONLY),
+                   ID2P(LANG_USB_MODE_NETWORK)
+#else
+                   "mass storage,charge,drive only",
                    usb_set_mode,
                    3,
                    ID2P(LANG_USB_MODE_MASS_STORAGE),
                    ID2P(LANG_USB_MODE_CHARGE),
                    ID2P(LANG_USB_MODE_DRIVE_ONLY)
+#endif
         ),
     CHOICE_SETTING(0, playback_log, LANG_LOGGING, 1, "play log",
                    "off,on,last.fm", NULL, 3,

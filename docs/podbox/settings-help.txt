@@ -1944,6 +1944,9 @@ Protocol, Support iPhone Accessories, Identify As, USB Sound Card, USB HID and
 USB DAC Output without changing them, so cars and docks that play from the
 player over USB do not work until it is switched back. Docks on the dock
 connector still do.
+
+Network presents a network adapter in place of the disk, and the player
+stays in use while it is connected.
 A change takes effect at the next connection.
 
 [usb hid]

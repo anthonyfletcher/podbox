@@ -77,6 +77,8 @@ void usb_core_bus_reset(void);
 /* True while a host's bus reset is pending or closing class drivers. */
 bool usb_core_bus_resetting(void);
 void usb_core_enable_driver(int driver,bool enabled);
+/* The serial number string the host is given */
+const struct usb_string_descriptor* usb_core_serial_string(void);
 bool usb_core_driver_enabled(int driver);
 #ifdef HAVE_USBSTACK
 void usb_core_handle_transfer_completion(

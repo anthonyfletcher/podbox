@@ -45,6 +45,9 @@ static const char *usb_log_driver_name(int i)
 #ifdef USB_ENABLE_IAP
         case USB_DRIVER_IAP: return "iap";
 #endif
+#ifdef USB_ENABLE_NCM
+        case USB_DRIVER_NCM: return "network";
+#endif
         default: return "?";
     }
 }
@@ -265,6 +268,41 @@ static void usb_log_format_iap2_event(const struct usb_log_entry *e, char *p,
     }
 }
 #endif
+
+static void usb_log_format_ncm(const struct usb_log_entry *e, char *p,
+                               size_t size)
+{
+    static const char *const bad[] = { "?", "header", "NDP", "NDP length",
+                                       "datagram" };
+
+    switch (e->a)
+    {
+        case USB_LOG_NCM_LINK:
+            snprintf(p, size, "network: link %s%s", e->b ? "up" : "down",
+                     e->b ? (e->c ? ", high speed" : ", full speed") : "");
+            break;
+        case USB_LOG_NCM_RX:
+            snprintf(p, size, "network: in %d bytes, type %04lx, %lu dropped",
+                     e->b, (unsigned long)e->c, (unsigned long)e->d);
+            break;
+        case USB_LOG_NCM_TX:
+            snprintf(p, size, "network: out %d bytes, status %ld", e->b,
+                     (long)(int32_t)e->c);
+            break;
+        case USB_LOG_NCM_BAD:
+            snprintf(p, size, "network: NTB REFUSED, bad %s, %lu %lu",
+                     (unsigned)e->b < ARRAYLEN(bad) ? bad[e->b] : "?",
+                     (unsigned long)e->c, (unsigned long)e->d);
+            break;
+        case USB_LOG_NCM_REQUEST:
+            snprintf(p, size, "network: request %02x value %lu%s", e->b,
+                     (unsigned long)e->c, e->d ? "" : ", STALLED");
+            break;
+        default:
+            snprintf(p, size, "network: event %d", e->a);
+            break;
+    }
+}
 
 /* "handover: ack from tagcache, #3". The thread is named by its slot when
  * the line is written: an empty slot shows as "?", and a slot reused since
@@ -806,6 +844,9 @@ static void format_entry(const struct usb_log_entry *e, uint64_t us,
             break;
         case USB_LOG_HANDOVER:
             usb_log_format_handover(e, p, size);
+            break;
+        case USB_LOG_NCM:
+            usb_log_format_ncm(e, p, size);
             break;
         case USB_LOG_SYNC:
             snprintf(p, size, "log on disk after %lu ms%s",

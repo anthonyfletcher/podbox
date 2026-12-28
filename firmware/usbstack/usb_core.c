@@ -57,6 +57,10 @@
 #include "usb_placeholder.h"
 #endif
 
+#ifdef USB_ENABLE_NCM
+#include "usb_ncm.h"
+#endif
+
 /* include order matters, include driver header before usb_drv.h */
 #if CONFIG_USBOTG == USBOTG_DESIGNWARE
 #include "usb-designware.h"
@@ -94,10 +98,28 @@
 
 /* How many configurations the host is told of: Drive Only offers the one, as
  * Apple's own disk mode does -- a car that sees a second takes the player for
- * a phone. */
+ * a phone. The network adapter offers the one too: Windows splits a device
+ * into its functions only when it has a single configuration. */
 static int offered_configs(void)
 {
+#ifdef USB_ENABLE_NCM
+    if(usb_core_driver_enabled(USB_DRIVER_NCM))
+        return 1;
+#endif
     return usb_drive_only() ? 1 : NUM_CONFIGS;
+}
+
+/* The network adapter groups its two interfaces with an IAD, which Windows
+ * reads only from a device whose class says it has them (EF/02/01) */
+static void set_device_class(uint8_t *cls)
+{
+    bool iad = false;
+#ifdef USB_ENABLE_NCM
+    iad = usb_core_driver_enabled(USB_DRIVER_NCM);
+#endif
+    cls[0] = iad ? USB_CLASS_MISC : USB_CLASS_PER_INTERFACE;
+    cls[1] = iad ? 2 : 0;
+    cls[2] = iad ? 1 : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -202,6 +224,11 @@ static const struct usb_string_descriptor* const usb_strings[USB_STRING_INDEX_MA
     [USB_STRING_INDEX_PRODUCT] = &usb_string_iProduct,
     [USB_STRING_INDEX_SERIAL] = &usb_string_iSerial,
 };
+
+const struct usb_string_descriptor* usb_core_serial_string(void)
+{
+    return &usb_string_iSerial;
+}
 
 static int usb_address = 0;
 static int usb_config = 0;
@@ -339,6 +366,9 @@ static struct usb_class_driver* drivers[USB_NUM_DRIVERS] =
 #endif
 #ifdef USB_ENABLE_IAP
     [USB_DRIVER_IAP] = &usb_cdrv_iap,
+#endif
+#ifdef USB_ENABLE_NCM
+    [USB_DRIVER_NCM] = &usb_cdrv_ncm,
 #endif
 };
 
@@ -814,6 +844,9 @@ static int driver_rank(int i)
 #ifdef USB_ENABLE_STORAGE
     case USB_DRIVER_MASS_STORAGE: return 3;
 #endif
+#ifdef USB_ENABLE_NCM
+    case USB_DRIVER_NCM: return 3;  /* never enabled beside storage */
+#endif
 #ifdef USB_ENABLE_AUDIO
     case USB_DRIVER_AUDIO: return 2;
 #endif
@@ -1007,6 +1040,11 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
             if(drivers[USB_DRIVER_AUDIO]->enabled)
                 device_descriptor.idProduct = USB_PRODUCT_ID_AUDIO;
 #endif
+#if defined(USB_ENABLE_NCM) && defined(USB_PRODUCT_ID_AUDIO)
+            /* The same driver claims the network adapter and fails it */
+            if(drivers[USB_DRIVER_NCM]->enabled)
+                device_descriptor.idProduct = USB_PRODUCT_ID_AUDIO;
+#endif
             /* Drive Only is a common USB stick (a SanDisk Cruzer Blade):
              * some car stereos stop at Apple's IDs and never configure */
             if(usb_drive_only())
@@ -1015,6 +1053,7 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
                 device_descriptor.idProduct = 0x5567;
             }
             device_descriptor.bNumConfigurations = offered_configs();
+            set_device_class(&device_descriptor.bDeviceClass);
             ptr = &device_descriptor;
             size = sizeof(struct usb_device_descriptor);
             break;
@@ -1091,6 +1130,13 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
                 ptr = &usb_string_iap_config;
             }
 #endif
+#ifdef USB_ENABLE_NCM
+            else if(index == USB_STRING_INDEX_NCM_MAC) {
+                const struct usb_string_descriptor* s = usb_ncm_mac_string();
+                size = s->bLength;
+                ptr = s;
+            }
+#endif
             else if(index == 0xee) {
                 /* We don't have a real OS descriptor, and we don't handle
                  * STALL correctly on some devices, so we return any valid
@@ -1107,6 +1153,7 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
 
         case USB_DT_DEVICE_QUALIFIER:
             qualifier_descriptor.bNumConfigurations = offered_configs();
+            set_device_class(&qualifier_descriptor.bDeviceClass);
             ptr = &qualifier_descriptor;
             size = sizeof(struct usb_qualifier_descriptor);
             break;

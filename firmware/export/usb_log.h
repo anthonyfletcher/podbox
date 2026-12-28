@@ -184,6 +184,8 @@ enum usb_log_type
                           * as named there */
     USB_LOG_HANDOVER,    /* the disk passing to the host: a =
                           * USB_LOG_HANDOVER_*, the rest as named there */
+    USB_LOG_NCM,         /* the network adapter: a = USB_LOG_NCM_*, the
+                          * rest as named there */
 };
 
 #define USB_LOG_OUTPUT_GONE    0
@@ -258,6 +260,17 @@ static inline void usb_log_iap_error_args(int unused, ...)
 #define USB_LOG_HANDOVER_RESUMED 6 /* mass storage told the disk is free: b =
                                     * its state, c = 1 receiving commands,
                                     * d = 1 the host has the disk */
+
+#define USB_LOG_NCM_LINK    0 /* the host opened (b = 1) or closed the data
+                               * interface: c = high speed */
+#define USB_LOG_NCM_RX      1 /* a frame in: b = bytes, c = EtherType,
+                               * d = frames dropped so far */
+#define USB_LOG_NCM_TX      2 /* an NTB sent: b = bytes, c = status */
+#define USB_LOG_NCM_BAD     3 /* an NTB refused: b = what was wrong, 1 the
+                               * header, 2 the NDP, 3 its length, 4 a
+                               * datagram; c, d = the values at fault */
+#define USB_LOG_NCM_REQUEST 4 /* a class request: b = bRequest, c = wValue,
+                               * d = 1 handled */
 
 #define USB_LOG_HOST_PORT_READ 0x80
 

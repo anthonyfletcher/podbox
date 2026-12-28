@@ -1045,6 +1045,9 @@ usbstack/usb_charging_only.c
 #ifdef USB_ENABLE_HID
 usbstack/usb_hid.c
 #endif
+#ifdef USB_ENABLE_NCM
+usbstack/usb_ncm.c
+#endif
 #ifdef USB_ENABLE_IAP
 usbstack/iap/audio.c
 usbstack/iap/buffer.c
