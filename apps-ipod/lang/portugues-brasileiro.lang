@@ -33243,3 +33243,1095 @@
     *: "Letras nas listas de faixas"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_BUILDER_NEW
+  desc: Playlists row and the builder's title: build a playlist from rules
+  user: core
+  <source>
+    *: "Build a Playlist"
+  </source>
+  <dest>
+    *: "Criar playlist"
+  </dest>
+  <voice>
+    *: "Criar playlist"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_EDIT_RULES
+  desc: context menu of a built playlist: open its rules in the builder
+  user: core
+  <source>
+    *: "Edit Rules"
+  </source>
+  <dest>
+    *: "Editar regras"
+  </dest>
+  <voice>
+    *: "Editar regras"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MATCH
+  desc: builder: the row choosing whether every rule or any rule must match
+  user: core
+  <source>
+    *: "Match"
+  </source>
+  <dest>
+    *: "Condição"
+  </dest>
+  <voice>
+    *: "Condição"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ANY
+  desc: builder: the Match row's value when any one rule is enough
+  user: core
+  <source>
+    *: "Any"
+  </source>
+  <dest>
+    *: "Qualquer"
+  </dest>
+  <voice>
+    *: "Qualquer"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_GROUP
+  desc: builder: the value of a rule that holds rules, and that group's title
+  user: core
+  <source>
+    *: "Group"
+  </source>
+  <dest>
+    *: "Grupo"
+  </dest>
+  <voice>
+    *: "Grupo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ADD_RULE
+  desc: builder: the row that adds a rule, and the field list's title
+  user: core
+  <source>
+    *: "Add a Rule..."
+  </source>
+  <dest>
+    *: "Adicionar regra..."
+  </dest>
+  <voice>
+    *: "Adicionar regra"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OPTIONS
+  desc: builder: the row and screen holding a playlist's limit and order
+  user: core
+  <source>
+    *: "Options"
+  </source>
+  <dest>
+    *: "Opções"
+  </dest>
+  <voice>
+    *: "Opções"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_ROW
+  desc: builder: the row that opens the save screen
+  user: core
+  <source>
+    *: "Save..."
+  </source>
+  <dest>
+    *: "Salvar..."
+  </dest>
+  <voice>
+    *: "Salvar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_DECADE
+  desc: builder: the field matching a track's decade
+  user: core
+  <source>
+    *: "Decade"
+  </source>
+  <dest>
+    *: "Década"
+  </dest>
+  <voice>
+    *: "Década"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RATING
+  desc: builder: the field matching a track's rating
+  user: core
+  <source>
+    *: "Rating"
+  </source>
+  <dest>
+    *: "Avaliação"
+  </dest>
+  <voice>
+    *: "Avaliação"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_PLAY_COUNT
+  desc: builder: the field matching how often a track has played
+  user: core
+  <source>
+    *: "Play Count"
+  </source>
+  <dest>
+    *: "Reproduções"
+  </dest>
+  <voice>
+    *: "Reproduções"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ADDED
+  desc: builder: the field matching when a track was added
+  user: core
+  <source>
+    *: "Added"
+  </source>
+  <dest>
+    *: "Adicionado"
+  </dest>
+  <voice>
+    *: "Adicionado"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OR
+  desc: builder: joins values or rules any of which may match, in lower case
+  user: core
+  <source>
+    *: "or"
+  </source>
+  <dest>
+    *: "ou"
+  </dest>
+  <voice>
+    *: "ou"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_AND
+  desc: builder: joins rules all of which must match, in lower case
+  user: core
+  <source>
+    *: "and"
+  </source>
+  <dest>
+    *: "e"
+  </dest>
+  <voice>
+    *: "e"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_IS
+  desc: builder: a rule as a sentence; the field, then its values
+  user: core
+  <source>
+    *: "%s is %s"
+  </source>
+  <dest>
+    *: "%s é %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_IS_NOT
+  desc: builder: a reversed rule as a sentence; the field, then its values
+  user: core
+  <source>
+    *: "%s is not %s"
+  </source>
+  <dest>
+    *: "%s não é %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_BEFORE
+  desc: builder: a rule as a sentence; the field, then a year
+  user: core
+  <source>
+    *: "%s before %s"
+  </source>
+  <dest>
+    *: "%s antes de %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_AFTER
+  desc: builder: a rule as a sentence; the field, then a year
+  user: core
+  <source>
+    *: "%s after %s"
+  </source>
+  <dest>
+    *: "%s depois de %s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_BETWEEN
+  desc: builder: a rule as a sentence; the field, then the first and last year
+  user: core
+  <source>
+    *: "%s %d to %d"
+  </source>
+  <dest>
+    *: "%s de %d a %d"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_ATLEAST
+  desc: builder: a rule as a sentence; the field, then a number
+  user: core
+  <source>
+    *: "%s %s or more"
+  </source>
+  <dest>
+    *: "%s %s ou mais"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_ATMOST
+  desc: builder: a rule as a sentence; the field, then a number
+  user: core
+  <source>
+    *: "%s %s or less"
+  </source>
+  <dest>
+    *: "%s %s ou menos"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_SHORTER
+  desc: builder: a Length rule as a sentence; %d is minutes
+  user: core
+  <source>
+    *: "Shorter than %d min"
+  </source>
+  <dest>
+    *: "Menos de %d min"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_LONGER
+  desc: builder: a Length rule as a sentence; %d is minutes
+  user: core
+  <source>
+    *: "Longer than %d min"
+  </source>
+  <dest>
+    *: "Mais de %d min"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_WITHIN
+  desc: builder: an Added rule as a sentence; %d is days
+  user: core
+  <source>
+    *: "Added in the last %d days"
+  </source>
+  <dest>
+    *: "Adicionado nos últimos %d dias"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_NOTWITHIN
+  desc: builder: an Added rule of songs older than a number of days, as a sentence; %d is days
+  user: core
+  <source>
+    *: "Added over %d days ago"
+  </source>
+  <dest>
+    *: "Adicionado há mais de %d dias"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NEVER_PLAYED
+  desc: builder: a Play Count rule of none, as a sentence
+  user: core
+  <source>
+    *: "Never played"
+  </source>
+  <dest>
+    *: "Nunca reproduzido"
+  </dest>
+  <voice>
+    *: "Nunca reproduzido"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_IS
+  desc: builder: how a rule matches, on its Match row
+  user: core
+  <source>
+    *: "Is"
+  </source>
+  <dest>
+    *: "É"
+  </dest>
+  <voice>
+    *: "É"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_ISNOT
+  desc: builder: how a rule matches, on its Match row
+  user: core
+  <source>
+    *: "Is Not"
+  </source>
+  <dest>
+    *: "Não é"
+  </dest>
+  <voice>
+    *: "Não é"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_BEFORE
+  desc: builder: how a Year rule matches, on its Match row
+  user: core
+  <source>
+    *: "Before"
+  </source>
+  <dest>
+    *: "Antes de"
+  </dest>
+  <voice>
+    *: "Antes de"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_AFTER
+  desc: builder: how a Year rule matches, on its Match row
+  user: core
+  <source>
+    *: "After"
+  </source>
+  <dest>
+    *: "Depois de"
+  </dest>
+  <voice>
+    *: "Depois de"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_BETWEEN
+  desc: builder: how a Year rule matches, on its Match row
+  user: core
+  <source>
+    *: "Between"
+  </source>
+  <dest>
+    *: "Entre"
+  </dest>
+  <voice>
+    *: "Entre"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_ATLEAST
+  desc: builder: how a number rule matches, on its Match row
+  user: core
+  <source>
+    *: "At Least"
+  </source>
+  <dest>
+    *: "Pelo menos"
+  </dest>
+  <voice>
+    *: "Pelo menos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_ATMOST
+  desc: builder: how a number rule matches, on its Match row
+  user: core
+  <source>
+    *: "At Most"
+  </source>
+  <dest>
+    *: "No máximo"
+  </dest>
+  <voice>
+    *: "No máximo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_SHORTER
+  desc: builder: how a Length rule matches, on its Match row
+  user: core
+  <source>
+    *: "Shorter Than"
+  </source>
+  <dest>
+    *: "Menos de"
+  </dest>
+  <voice>
+    *: "Menos de"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_LONGER
+  desc: builder: how a Length rule matches, on its Match row
+  user: core
+  <source>
+    *: "Longer Than"
+  </source>
+  <dest>
+    *: "Mais de"
+  </dest>
+  <voice>
+    *: "Mais de"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_WITHIN
+  desc: builder: how an Added rule matches, on its Match row
+  user: core
+  <source>
+    *: "In the Last"
+  </source>
+  <dest>
+    *: "Nos últimos"
+  </dest>
+  <voice>
+    *: "Nos últimos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_NOTWITHIN
+  desc: builder: how an Added rule matches, on its Match row: added more days ago than the number
+  user: core
+  <source>
+    *: "Over"
+  </source>
+  <dest>
+    *: "Há mais de"
+  </dest>
+  <voice>
+    *: "Há mais de"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SONGS
+  desc: builder: the title's count of songs that match
+  user: core
+  <source>
+    *: "%d songs"
+  </source>
+  <dest>
+    *: "%d músicas"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ONE_SONG
+  desc: builder: the title's count when one song matches
+  user: core
+  <source>
+    *: "1 song"
+  </source>
+  <dest>
+    *: "1 música"
+  </dest>
+  <voice>
+    *: "1 música"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_N_ON
+  desc: builder: the values list's title count; %d is how many values are on
+  user: core
+  <source>
+    *: "%d on"
+  </source>
+  <dest>
+    *: "%d ativos"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SOME_LEFT_OUT
+  desc: builder: splash when the library holds more values than the list can show
+  user: core
+  <source>
+    *: "Some values are left out"
+  </source>
+  <dest>
+    *: "Alguns valores foram omitidos"
+  </dest>
+  <voice>
+    *: "Alguns valores foram omitidos"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_TOO_MANY
+  desc: builder: splash when a rule's values do not fit
+  user: core
+  <source>
+    *: "Too many values"
+  </source>
+  <dest>
+    *: "Valores demais"
+  </dest>
+  <voice>
+    *: "Valores demais"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_CHANGE
+  desc: builder: rule menu, open the rule for changing
+  user: core
+  <source>
+    *: "Change"
+  </source>
+  <dest>
+    *: "Alterar"
+  </dest>
+  <voice>
+    *: "Alterar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_REVERSE
+  desc: builder: rule menu, turn is into is not, at least into at most and so on
+  user: core
+  <source>
+    *: "Reverse"
+  </source>
+  <dest>
+    *: "Inverter"
+  </dest>
+  <voice>
+    *: "Inverter"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_GROUP_NEXT
+  desc: builder: rule menu, make this rule and the next one a group
+  user: core
+  <source>
+    *: "Group with Next"
+  </source>
+  <dest>
+    *: "Agrupar com a próxima"
+  </dest>
+  <voice>
+    *: "Agrupar com a próxima"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_UNGROUP
+  desc: builder: rule menu, give a group's rules back to the list
+  user: core
+  <source>
+    *: "Ungroup"
+  </source>
+  <dest>
+    *: "Desagrupar"
+  </dest>
+  <voice>
+    *: "Desagrupar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOVE_OUT
+  desc: builder: rule menu, move a rule out of its group
+  user: core
+  <source>
+    *: "Move Out of Group"
+  </source>
+  <dest>
+    *: "Tirar do grupo"
+  </dest>
+  <voice>
+    *: "Tirar do grupo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOVE_UP
+  desc: builder: rule menu, move the rule up
+  user: core
+  <source>
+    *: "Move Up"
+  </source>
+  <dest>
+    *: "Mover para cima"
+  </dest>
+  <voice>
+    *: "Mover para cima"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOVE_DOWN
+  desc: builder: rule menu, move the rule down
+  user: core
+  <source>
+    *: "Move Down"
+  </source>
+  <dest>
+    *: "Mover para baixo"
+  </dest>
+  <voice>
+    *: "Mover para baixo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LIMIT
+  desc: builder option: how many songs or hours a playlist holds
+  user: core
+  <source>
+    *: "Limit"
+  </source>
+  <dest>
+    *: "Limite"
+  </dest>
+  <voice>
+    *: "Limite"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LIMIT_SONGS
+  desc: builder: a Limit of songs; %d is how many
+  user: core
+  <source>
+    *: "%d songs"
+  </source>
+  <dest>
+    *: "%d músicas"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LIMIT_HOURS
+  desc: builder: a Limit of hours; %d is how many
+  user: core
+  <source>
+    *: "%d hours"
+  </source>
+  <dest>
+    *: "%d horas"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ONE_HOUR
+  desc: builder: a Limit of one hour; %d is 1
+  user: core
+  <source>
+    *: "%d hour"
+  </source>
+  <dest>
+    *: "%d hora"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_HOURS_SHORT
+  desc: builder: a Limit of hours where room is short; %d is how many
+  user: core
+  <source>
+    *: "%d h"
+  </source>
+  <dest>
+    *: "%d h"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ALL_SONGS
+  desc: builder: the read-back sentence's limit when there is none
+  user: core
+  <source>
+    *: "All songs"
+  </source>
+  <dest>
+    *: "Todas as músicas"
+  </dest>
+  <voice>
+    *: "Todas as músicas"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_CHOOSE_BY
+  desc: builder option: which songs fill the limit, and their order
+  user: core
+  <source>
+    *: "Choose By"
+  </source>
+  <dest>
+    *: "Escolher por"
+  </dest>
+  <voice>
+    *: "Escolher por"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOST_PLAYED
+  desc: builder: a Choose By value
+  user: core
+  <source>
+    *: "Most Played"
+  </source>
+  <dest>
+    *: "Mais tocadas"
+  </dest>
+  <voice>
+    *: "Mais tocadas"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LEAST_RECENT
+  desc: builder: a Choose By value
+  user: core
+  <source>
+    *: "Least Recently Played"
+  </source>
+  <dest>
+    *: "Tocadas há mais tempo"
+  </dest>
+  <voice>
+    *: "Tocadas há mais tempo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_HIGHEST_RATED
+  desc: builder: a Choose By value
+  user: core
+  <source>
+    *: "Highest Rated"
+  </source>
+  <dest>
+    *: "Mais bem avaliadas"
+  </dest>
+  <voice>
+    *: "Mais bem avaliadas"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_UPDATE
+  desc: builder option: work the playlist out again after each library update
+  user: core
+  <source>
+    *: "Keep Up to Date"
+  </source>
+  <dest>
+    *: "Manter atualizada"
+  </dest>
+  <voice>
+    *: "Manter atualizada"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SPOKEN_OUT
+  desc: builder option: leave audiobooks and podcasts out
+  user: core
+  <source>
+    *: "Leave Out Spoken Word"
+  </source>
+  <dest>
+    *: "Excluir conteúdo falado"
+  </dest>
+  <voice>
+    *: "Excluir conteúdo falado"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_PLAY
+  desc: builder save screen: save the playlist, then play it
+  user: core
+  <source>
+    *: "Save and Play"
+  </source>
+  <dest>
+    *: "Salvar e tocar"
+  </dest>
+  <voice>
+    *: "Salvar e tocar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_RADIO
+  desc: builder save screen: save the playlist, then add it as a radio station
+  user: core
+  <source>
+    *: "Save and Add to Radio"
+  </source>
+  <dest>
+    *: "Salvar e adicionar ao rádio"
+  </dest>
+  <voice>
+    *: "Salvar e adicionar ao rádio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_CHANGES
+  desc: builder: asked on leaving with unsaved changes
+  user: core
+  <source>
+    *: "Save this playlist?"
+  </source>
+  <dest>
+    *: "Salvar esta playlist?"
+  </dest>
+  <voice>
+    *: "Salvar esta playlist?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NONE
+  desc: builder: splash when the rules match no songs
+  user: core
+  <source>
+    *: "No songs match"
+  </source>
+  <dest>
+    *: "Nenhuma música corresponde"
+  </dest>
+  <voice>
+    *: "Nenhuma música corresponde"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ON_RADIO
+  desc: builder: splash after the playlist is added as a station
+  user: core
+  <source>
+    *: "Added to Radio"
+  </source>
+  <dest>
+    *: "Adicionada ao rádio"
+  </dest>
+  <voice>
+    *: "Adicionada ao rádio"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_STOP_UPDATING
+  desc: asked before a hand edit is saved over a built playlist; %s is its name
+  user: core
+  <source>
+    *: "Stop keeping %s up to date?"
+  </source>
+  <dest>
+    *: "Parar de atualizar %s?"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_FIELD_TITLE
+  desc: builder: the title of the list of fields a new rule can match
+  user: core
+  <source>
+    *: "Add a Rule"
+  </source>
+  <dest>
+    *: "Adicionar regra"
+  </dest>
+  <voice>
+    *: "Adicionar regra"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_DEFAULT_NAME
+  desc: builder: the name offered for a new playlist when no rule suggests one
+  user: core
+  <source>
+    *: "My Playlist"
+  </source>
+  <dest>
+    *: "Minha playlist"
+  </dest>
+  <voice>
+    *: "Minha playlist"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NEW_RULE
+  desc: builder: the title of a rule before its field is chosen
+  user: core
+  <source>
+    *: "New Rule"
+  </source>
+  <dest>
+    *: "Nova regra"
+  </dest>
+  <voice>
+    *: "Nova regra"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_FIELD
+  desc: builder rule screen: the row choosing what the rule matches
+  user: core
+  <source>
+    *: "Field"
+  </source>
+  <dest>
+    *: "Campo"
+  </dest>
+  <voice>
+    *: "Campo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_VALUES
+  desc: builder rule screen: the row that opens the list of values to turn on
+  user: core
+  <source>
+    *: "Values"
+  </source>
+  <dest>
+    *: "Valores"
+  </dest>
+  <voice>
+    *: "Valores"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_DONE
+  desc: builder rule screen: keep the rule and go back to the list
+  user: core
+  <source>
+    *: "Done"
+  </source>
+  <dest>
+    *: "Concluído"
+  </dest>
+  <voice>
+    *: "Concluído"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_CHOOSE
+  desc: builder rule screen: the value of a row with nothing chosen yet
+  user: core
+  <source>
+    *: "Choose..."
+  </source>
+  <dest>
+    *: "Escolher..."
+  </dest>
+  <voice>
+    *: "Escolher"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NEED_VALUE
+  desc: builder rule screen: splash on Done when a list rule has no value on
+  user: core
+  <source>
+    *: "Turn on at least one value"
+  </source>
+  <dest>
+    *: "Ative pelo menos um valor"
+  </dest>
+  <voice>
+    *: "Ative pelo menos um valor"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ROW_STARS
+  desc: builder rule screen: the row holding a Rating rule's number
+  user: core
+  <source>
+    *: "Stars"
+  </source>
+  <dest>
+    *: "Estrelas"
+  </dest>
+  <voice>
+    *: "Estrelas"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ROW_DAYS
+  desc: builder rule screen: the row holding an Added rule's number
+  user: core
+  <source>
+    *: "Days"
+  </source>
+  <dest>
+    *: "Dias"
+  </dest>
+  <voice>
+    *: "Dias"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LOWER_CASE
+  desc: builder: yes when a rule after the first starts in lower case as rules are joined into a sentence ("and year 1990 to 1999"); no for a language that capitalises nouns or has no case. Not shown.
+  user: core
+  <source>
+    *: "yes"
+  </source>
+  <dest>
+    *: "yes"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
