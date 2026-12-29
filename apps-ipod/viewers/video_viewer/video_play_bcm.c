@@ -18,10 +18,11 @@
 #include "video_bcm.h"
 #include "backlight-target.h"   /* the LED, at once, without its fade */
 
-/* The panel shows white while the chip starts or stops its program, so
- * the backlight's LED is off from just before until the first picture is
- * up, or two seconds on, and from just before the end. Asleep it stays
- * off: the backlight thread has put it out and would not again. */
+/* The panel shows white while the chip starts or stops its program cold,
+ * so then the backlight's LED is off until the first picture is up, or two
+ * seconds on, and from just before the end. A warm start or end leaves the
+ * screen lit as it was. Asleep it stays off: the backlight thread has put
+ * it out and would not again. */
 static bool led_dark;
 static long led_dark_until;
 
@@ -138,6 +139,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     int recoveries = 0;
     bool paused = false, was_paused, cpu_boosted = false;
     bool have_audio = false, audio_master = false, bcm_open = false;
+    bool overlay_started = false;
     enum video_input_action action = VIDEO_INPUT_NONE;
     const char *why;
 
@@ -271,15 +273,20 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     ctx.fd = video_fd;
     ctx.at = UINT32_MAX;
 
-    video_bcm_dark(true);
+    /* black until the first picture, which a warm start keeps showing */
+    lcd_set_background(LCD_BLACK);
+    lcd_clear_display();
+    lcd_update();
+    lcd_set_background(background);
     if (video_bcm_open(&src, &demux, demux.num_samples, bcm_buffer,
                        bcm_size, &why) < 0)
     {
-        video_bcm_dark(false);
         splashf(HZ * 2, ID2P(LANG_ERROR_FORMATSTR), why);
         goto cleanup;
     }
     bcm_open = true;
+    if (!video_bcm_started_warm())
+        video_bcm_dark(true);
 
     pcmbuf_fade(false, true);
     sound_set(SOUND_VOLUME, global_status.volume);
@@ -304,7 +311,7 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
     }
     video_wait_audio(have_audio);
     start_tick = current_tick - (long)((uint64_t)clock_ms * HZ / 1000u);
-    overlay_until = current_tick + VIDEO_OSD_SHOW_TICKS;
+    overlay_until = 0;
     video_bcm_osd_forget();
     video_bcm_start((int64_t)clock_ms * 1000);
     audio_hold_until = current_tick + HZ;
@@ -322,6 +329,13 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         if (led_dark && (video_bcm_shown()
                          || !TIME_BEFORE(current_tick, led_dark_until)))
             video_bcm_dark(false);
+        /* the bar comes up with the first picture, as on the Classic */
+        if (!overlay_started && (video_bcm_shown() ||
+                                 !TIME_BEFORE(current_tick, audio_hold_until)))
+        {
+            overlay_started = true;
+            overlay_until = current_tick + VIDEO_OSD_SHOW_TICKS;
+        }
         if (paused != was_paused)
             video_bcm_pause(paused);
         if (action == VIDEO_INPUT_SEEK_BACK ||
@@ -371,7 +385,8 @@ int video_h264_play(const char *filepath, void *buffer, size_t buffer_size)
         }
         video_log_second(clock_ms);
         t0 = USEC_TIMER;
-        video_bcm_osd(paused || TIME_BEFORE(current_tick, overlay_until),
+        video_bcm_osd(overlay_started &&
+                      (paused || TIME_BEFORE(current_tick, overlay_until)),
                       redraw, clock_ms, duration_ms);
         video_log_max(VIDEO_LOG_DRAW, (USEC_TIMER - t0) / 1000);
         t0 = USEC_TIMER;
@@ -425,10 +440,10 @@ cleanup:
 
         video_bcm_summary(summary, sizeof(summary));
         video_log_end(summary);
-        video_bcm_dark(true);
-        /* The vmcs shows the framebuffer as it takes the panel back, after
-         * the backlight is on again: black, not what was there before the
-         * video, a dialog over the list */
+        if (!video_bcm_ends_warm())
+            video_bcm_dark(true);
+        /* What takes the panel back shows the framebuffer: black, not what
+         * was there before the video, a dialog over the list */
         lcd_set_background(LCD_BLACK);
         lcd_clear_display();
         lcd_set_background(background);

@@ -35,6 +35,7 @@
 #include "video_log.h"
 #include "video_format.h"
 #include "avi_demux.h"
+#include "screens/covers/carousel_bcm.h"
 
 #define VB_IMAGE        ROCKBOX_DIR "/bcmvideo.bin"
 /* the same image with an MPEG-4 Part 2 decoder in the H.264 one's place */
@@ -51,6 +52,7 @@
 #define VB_PARAMS_MAX   (MP4V_MAX_CODECDATA + 16)
 #define VB_HOST_FB      0xE0000     /* the image's host frame, 320 wide */
 #define VB_PANEL_W      320
+#define VB_INFO_WARM    0x0800      /* bcm_video_info(): started warm */
 /* The chip can read its SDRAM without what the port has just written there
  * (ProkBox5g's docs/bcm2722-reference/quirks.md, 47), so a packet's record
  * waits this many ticks, and for this much written behind it or this long */
@@ -575,7 +577,7 @@ int video_bcm_open(const struct video_bcm_source *src,
         return -1;
     vb.open = true;
     *why = "Video decoder did not start";
-    if (bcm_video_boot(vb.image, vb.image_size) < 0 ||
+    if (bcm_video_boot_warm(vb.image, vb.image_size) < 0 ||
         bvp_attach(&vb.bvp, &vb_port) != 0 ||
         bvp_hello(&vb.bvp) != HP_OK ||
         !(vb.bvp.caps & (vb.mpeg4 ? HP_CAP_MPEG4_SP : HP_CAP_H264_BP)) ||
@@ -724,6 +726,16 @@ void video_bcm_close(void)
         return;
     if (vb.bvp.session)
         bvp_close(&vb.bvp, 0);
-    bcm_video_release();
+    carousel_bcm_after_video();
     vb.open = false;
+}
+
+bool video_bcm_started_warm(void)
+{
+    return (bcm_video_info() & VB_INFO_WARM) != 0;
+}
+
+bool video_bcm_ends_warm(void)
+{
+    return carousel_bcm_can_take_over();
 }

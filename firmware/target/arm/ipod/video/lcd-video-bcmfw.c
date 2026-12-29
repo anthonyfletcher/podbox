@@ -13,7 +13,9 @@
  * stays off 100 ms, the image is bootstrapped and uploaded as bcm_init()
  * does but with every wait bounded, and its first LCD_UPDATE powers the
  * panel. At the end the stock wake boots the vmcs from NOR again. About
- * 0.6 s dark each way.
+ * 0.6 s dark each way. The warm swap (bcm_video_boot_warm(),
+ * bcm_video_reside(), bcm_video_hand_over()) cuts the power 2 ms with the
+ * panel awake, and the screen stays as it was; it falls back to the cold.
  *
  * The port's rules on silicon: the write address ignores bits 1:0, so a
  * write is refused unless word-aligned; a lone trailing halfword is lost,
@@ -432,15 +434,11 @@ void bcm_video_release(void)
     _backlight_hw_enable(true);
 }
 
-int bcm_video_reside(const void *img, uint32_t bytes)
+/* bcm_video_boot() warm, with a takeover's cut and settle */
+static int bv_boot_warm(const void *img, uint32_t bytes)
 {
-    bool locked;
     int rc;
 
-    if (bcm_video_resident)
-        return 0;
-    if (bcm_video_take() < 0)
-        return -1;
     bv_off_ms = BV_RESIDE_OFF_MS;
     bv_settle_us = BV_RESIDE_SETTLE_US;
     bv_warm = true;
@@ -448,7 +446,21 @@ int bcm_video_reside(const void *img, uint32_t bytes)
     bv_off_ms = BV_OFF_MS;
     bv_settle_us = 0;
     bv_warm = false;
-    if (rc < 0)
+    return rc;
+}
+
+int bcm_video_boot_warm(const void *img, uint32_t bytes)
+{
+    return bv_boot_warm(img, bytes) == 0 ? 0 : bcm_video_boot(img, bytes);
+}
+
+int bcm_video_hand_over(const void *img, uint32_t bytes)
+{
+    bool locked;
+
+    if (!bcm_video_owned)
+        return -1;
+    if (bv_boot_warm(img, bytes) < 0)
     {
         bcm_video_release();
         return -1;
@@ -462,6 +474,15 @@ int bcm_video_reside(const void *img, uint32_t bytes)
     tick_add_task(&lcd_tick);
     lcd_port_unlock(locked);
     return 0;
+}
+
+int bcm_video_reside(const void *img, uint32_t bytes)
+{
+    if (bcm_video_resident)
+        return 0;
+    if (bcm_video_take() < 0)
+        return -1;
+    return bcm_video_hand_over(img, bytes);
 }
 
 bool bcm_video_is_resident(void)

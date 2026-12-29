@@ -22,6 +22,11 @@ struct dim;
  * scene's (PF_SCENE_MAGIC), which the image must answer with. */
 void carousel_bcm_open(uint32_t magic);
 void carousel_bcm_close(void);
+/* In place of bcm_video_release() when a video ends: the image resident,
+ * taking over warm from the video's, or Apple's vmcs cold where it cannot */
+void carousel_bcm_after_video(void);
+/* Whether it will try to: on, the image readable, and no takeover failed */
+bool carousel_bcm_can_take_over(void);
 /* Every slot's cover dropped: the covers' pixels changed */
 void carousel_bcm_forget(void);
 

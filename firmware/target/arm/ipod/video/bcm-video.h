@@ -25,6 +25,9 @@ int bcm_video_take(void);
  * started, and shows the current framebuffer. bytes is a multiple of 4.
  * 0, or < 0 with the BCM powered off. */
 int bcm_video_boot(const void *img, uint32_t bytes);
+/* The same warm, as bcm_video_reside() starts its image: the screen lit and
+ * unchanged through the swap. Cold when that fails. */
+int bcm_video_boot_warm(const void *img, uint32_t bytes);
 
 /* One word, or n halfwords from a halfword-aligned source, at a word
  * address. 0, or < 0 when the port gave up. */
@@ -47,6 +50,8 @@ void bcm_video_release(void);
  * next sleeps, whose wake boots the vmcs as ever. On a failure the vmcs is
  * booted again, cold. 0 if the image now draws the screen. */
 int bcm_video_reside(const void *img, uint32_t bytes);
+/* The same in place of bcm_video_release(), from a bcm_video_take() */
+int bcm_video_hand_over(const void *img, uint32_t bytes);
 bool bcm_video_is_resident(void);
 /* Calls to the resident image, between the LCD driver's own updates. Each
  * goes in a window: bcm_video_resident_begin(), false (nothing held) once
