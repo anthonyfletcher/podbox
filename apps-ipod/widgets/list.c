@@ -284,6 +284,7 @@ void gui_synclist_init(struct gui_synclist * gui_list,
     gui_list->line_height_override = 0;   /* default skin/font row height */
     gui_list->callback_speak_item = NULL;
     gui_list->callback_draw_item = NULL;
+    gui_list->plain = false;
     gui_list->nb_items = 0;
     gui_list->selected_item = 0;
     gui_synclist_init_display_settings(gui_list);
@@ -419,7 +420,7 @@ void gui_synclist_draw(struct gui_synclist *gui_list)
     gui_synclist_layout(gui_list);
     FOR_NB_SCREENS(i)
     {
-        if (!skinlist_draw(&screens[i], gui_list))
+        if (gui_list->plain || !skinlist_draw(&screens[i], gui_list))
             list_draw(&screens[i], gui_list);
     }
 }

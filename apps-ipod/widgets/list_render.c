@@ -35,6 +35,7 @@
 #include "debug.h"
 #include "draw/line.h"
 #include "skin/skin_albumart_color.h"
+#include "draw/grey_art.h"
 
 #define ICON_PADDING 1
 #define ICON_PADDING_S "1"
@@ -218,7 +219,15 @@ void list_draw(struct screen *display, struct gui_synclist *list)
      * With no theme there is no skin viewport to inherit from -- the parent was
      * filled from the global settings by viewport_set_fullscreen() -- so the
      * dynamic colours are applied here instead. */
-    if (!viewportmanager_theme_enabled(screen))
+    if (list->plain)
+    {
+        struct screen_palette p;
+
+        dynamic_colors_screen(&p);
+        parent->bg_pattern = grey_exact(p.bg);
+        parent->fg_pattern = grey_exact_apart(p.fg, parent->bg_pattern);
+    }
+    else if (!viewportmanager_theme_enabled(screen))
     {
         parent->fg_pattern = dynamic_colors_resolve(global_settings.fg_color);
         parent->bg_pattern = dynamic_colors_resolve(global_settings.bg_color);
