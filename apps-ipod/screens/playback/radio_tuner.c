@@ -175,7 +175,7 @@ static int band_x(int freq)
 }
 
 /* 0 to 1000: how much of a station the needle is on */
-static int signal(void)
+static int signal_strength(void)
 {
     int off;
 
@@ -194,7 +194,7 @@ const struct radio_dial *radio_tuner_dial(void)
         return NULL;
     dial.freq = t.freq;
     dial.station = t.tuned;
-    dial.signal = t.locked >= 0 ? 1000 : signal();
+    dial.signal = t.locked >= 0 ? 1000 : signal_strength();
     return &dial;
 }
 
@@ -247,7 +247,7 @@ static void draw(void)
     /* The title, and the signal on the right as bars */
     y = VGAP(8);
     text(t.font_bold, EDGE, y, t.fg, str(LANG_RADIO));
-    s = t.locked >= 0 ? 1000 : signal();
+    s = t.locked >= 0 ? 1000 : signal_strength();
     bars = (s * 5 + 999) / 1000;
     for (int i = 0; i < 5; i++)
     {
@@ -528,7 +528,8 @@ static void lock_on(int n)
 static void mix(void)
 {
     /* Paused, the static is quiet too */
-    int s = t.locked >= 0 || t.paused ? 1000 : t.tuned >= 0 ? signal() : 0;
+    int s = t.locked >= 0 || t.paused ? 1000
+          : t.tuned >= 0 ? signal_strength() : 0;
 
 #ifdef HAVE_IDLE_SLEEP
     /* and asleep, whose pause leaves the needle where it is */

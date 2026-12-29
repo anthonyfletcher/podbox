@@ -87,14 +87,15 @@ jobs:
 
   # Linux on the oldest runner there is, so the binaries run on older
   # distributions' C libraries too. Windows is cross-compiled with mingw, as
-  # release.sh does for the player's zip.
+  # release.sh does for the player's zip; a newer mingw-w64 defines mktime
+  # inline, which the tools' stubs.c cannot replace.
   player:
     strategy:
       fail-fast: false
       matrix:
         target: [ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g, erosqnative]
         host: [linux, windows]
-    runs-on: ${{ matrix.host == 'linux' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - name: Install
@@ -153,14 +154,14 @@ jobs:
           name: ${{ env.NAME }}
           path: out/${{ env.NAME }}.zip
 
-  # Each Mac architecture builds on its own runner; mac-player joins them.
+  # Each Mac architecture builds every player on one runner, since the
+  # account runs only a few macOS jobs at once; mac-player joins them.
   # configure builds the simulator with Homebrew's gcc-16, so a runner whose
   # gcc is another version gets gcc-16 names for it.
   mac-build:
     strategy:
       fail-fast: false
       matrix:
-        target: [ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g, erosqnative]
         arch: [arm64, x86_64]
     runs-on: ${{ matrix.arch == 'arm64' && 'macos-latest' || 'macos-15-intel' }}
     steps:
@@ -175,38 +176,36 @@ jobs:
             for t in gcc cpp gcc-ar gcc-ranlib; do ln -sf "$bin/$t-$v" "$HOME/bin/$t-16"; done
             echo "$HOME/bin" >> "$GITHUB_PATH"
           fi
-      - name: Simulator
+      - name: Build
         run: |
-          mkdir build-sim && cd build-sim
-          ../tools/configure --target=${{ matrix.target }} --type=s --appsdir=apps-ipod
-          make -j"$(sysctl -n hw.ncpu)"
-      - name: Tools
-        run: |
-          for tool in soundscan database_pb artcache_pb; do
-            make -C tools/$tool native CC=gcc-16 NATDIR="$PWD/build-sim"
+          for target in ipod6g ipodvideo ipod4g ipodcolor ipodmini1g erosqnative; do
+            echo "::group::$target"
+            sim="$PWD/build-sim-$target"
+            mkdir "$sim"
+            (cd "$sim" && ../tools/configure --target=$target --type=s --appsdir=apps-ipod &&
+              make -j"$(sysctl -n hw.ncpu)")
+            mkdir -p "out/$target/codecs"
+            for tool in soundscan database_pb artcache_pb; do
+              make -B -C tools/$tool native CC=gcc-16 NATDIR="$sim"
+              cp "tools/$tool/$tool" "out/$target/"
+              strip -x "out/$target/$tool"
+            done
+            cp "$sim"/lib/rbcodec/codecs/*.codec "out/$target/codecs/"
+            strip -x "out/$target"/codecs/*.codec
+            echo "::endgroup::"
           done
-      - name: Pack
-        run: |
-          mkdir -p out/codecs
-          for tool in soundscan database_pb artcache_pb; do
-            cp "tools/$tool/$tool" out/
-            strip -x "out/$tool"
-          done
-          cp build-sim/lib/rbcodec/codecs/*.codec out/codecs/
-          strip -x out/codecs/*.codec
           # an artifact loses the executable bit; a tar keeps it
-          tar -cf mac-${{ matrix.target }}-${{ matrix.arch }}.tar -C out .
+          tar -cf mac-${{ matrix.arch }}.tar -C out .
       - uses: actions/upload-artifact@v4
         with:
-          name: mac-${{ matrix.target }}-${{ matrix.arch }}
-          path: mac-${{ matrix.target }}-${{ matrix.arch }}.tar
+          name: mac-${{ matrix.arch }}
+          path: mac-${{ matrix.arch }}.tar
 
+  # One job signs every player's tools and notarises them in one submission;
+  # the ticket is looked up by each binary's signature, so it covers the
+  # per-player zips made from them afterwards.
   mac-player:
     needs: mac-build
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g, erosqnative]
     runs-on: macos-latest
     env:
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
@@ -218,26 +217,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          pattern: mac-${{ matrix.target }}-*
+          pattern: mac-*
           merge-multiple: true
       - name: Join
         run: |
-          case "${{ matrix.target }}" in
-            ipodvideo)   player=ipodvideo-5g ;;
-            erosqnative) player=h2 ;;
-            *)           player=${{ matrix.target }} ;;
-          esac
-          name="player-tools-$player-macos"
           mkdir arm64 x86_64
-          tar -xf mac-${{ matrix.target }}-arm64.tar -C arm64
-          tar -xf mac-${{ matrix.target }}-x86_64.tar -C x86_64
-          mkdir -p "out/$name/codecs"
-          (cd arm64 && find . -type f) | while read -r f; do
-            lipo -create "arm64/$f" "x86_64/$f" -output "out/$name/$f"
+          tar -xf mac-arm64.tar -C arm64
+          tar -xf mac-x86_64.tar -C x86_64
+          for target in ipod6g ipodvideo ipod4g ipodcolor ipodmini1g erosqnative; do
+            case "$target" in
+              ipodvideo)   player=ipodvideo-5g ;;
+              erosqnative) player=h2 ;;
+              *)           player=$target ;;
+            esac
+            name="player-tools-$player-macos"
+            mkdir -p "out/$name/codecs"
+            (cd arm64/$target && find . -type f) | while read -r f; do
+              lipo -create "arm64/$target/$f" "x86_64/$target/$f" -output "out/$name/$f"
+            done
+            chmod +x out/$name/soundscan out/$name/database_pb out/$name/artcache_pb
+            cp docs/COPYING "out/$name/COPYING.txt"
           done
-          chmod +x out/$name/soundscan out/$name/database_pb out/$name/artcache_pb
-          cp docs/COPYING "out/$name/COPYING.txt"
-          echo "NAME=$name" >> "$GITHUB_ENV"
       - name: Sign
         run: |
           keychain="$RUNNER_TEMP/signing.keychain-db"
@@ -259,15 +259,14 @@ jobs:
           echo "Signing as $identity"
           # the codecs first: soundscan loads them, and the hardened runtime
           # loads only libraries signed by the same team
-          codesign --force --timestamp --options runtime -s "$identity" out/$NAME/codecs/*.codec
-          codesign --force --timestamp --options runtime -s "$identity" out/$NAME/soundscan out/$NAME/database_pb out/$NAME/artcache_pb
-          codesign --verify --strict --verbose=2 out/$NAME/soundscan
+          codesign --force --timestamp --options runtime -s "$identity" out/*/codecs/*.codec
+          codesign --force --timestamp --options runtime -s "$identity" out/*/soundscan out/*/database_pb out/*/artcache_pb
+          codesign --verify --strict --verbose=2 out/*/soundscan
       - name: Notarise
         run: |
           echo "$APPLE_API_KEY_P8" | base64 --decode > "$RUNNER_TEMP/key.p8"
-          cd out
-          ditto -c -k --keepParent "$NAME" "$NAME.zip"
-          result=$(xcrun notarytool submit "$NAME.zip" --key "$RUNNER_TEMP/key.p8" \
+          ditto -c -k out "$RUNNER_TEMP/all.zip"
+          result=$(xcrun notarytool submit "$RUNNER_TEMP/all.zip" --key "$RUNNER_TEMP/key.p8" \
             --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \
             --wait --output-format json)
           echo "$result"
@@ -278,10 +277,12 @@ jobs:
               --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID"
             exit 1
           fi
+          cd out
+          for d in player-tools-*; do ditto -c -k --keepParent "$d" "$d.zip"; done
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.NAME }}
-          path: out/${{ env.NAME }}.zip
+          name: player-tools-macos
+          path: out/*.zip
 
   publish:
     if: ${{ inputs.publish }}
