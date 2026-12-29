@@ -193,7 +193,7 @@ static int mmc_dsta_check_command_success(bool disable_crc)
     return 0;
 }
 
-static bool mmc_send_command(uint32_t cmd, uint32_t arg, uint32_t* result, int timeout)
+static int mmc_send_command(uint32_t cmd, uint32_t arg, uint32_t* result, int timeout)
 {
     long starttime = USEC_TIMER;
     while ((SDCI_STATE & SDCI_STATE_CMD_STATE_MASK) != SDCI_STATE_CMD_STATE_CMD_IDLE)
@@ -218,7 +218,7 @@ static bool mmc_send_command(uint32_t cmd, uint32_t arg, uint32_t* result, int t
         RET_ERR(1);
     SDCI_CMD = cmd | SDCI_CMD_CMDSTR;
     long sleepbase = USEC_TIMER;
-    while (TIMEOUT_EXPIRED(sleepbase, 1000))
+    while (!TIMEOUT_EXPIRED(sleepbase, 1000))
         yield();
     while (!(SDCI_DSTA & SDCI_DSTA_CMDEND))
     {
@@ -596,13 +596,15 @@ static int ata_set_feature(uint32_t feature, uint32_t param)
 {
     if (ceata)
     {
+#if 0   /* SET_FEATURE only supported on PATA, not CE-ATA! */
         memset(ceata_taskfile, 0, 16);
-        ceata_taskfile[0x1] = feature;
-        ceata_taskfile[0x2] = param;
+        ceata_taskfile[0x9] = feature;
+        ceata_taskfile[0xa] = param;
         ceata_taskfile[0xf] = CMD_SET_FEATURES;
         PASS_RC(ceata_wait_idle(), 2, 0);
         PASS_RC(ceata_write_multiple_register(0, ceata_taskfile, 16), 2, 1);
         PASS_RC(ceata_wait_idle(), 2, 2);
+#endif
     }
     else
     {
@@ -778,9 +780,8 @@ static int ata_power_up(void)
         dma_mode = param;
 #endif /* HAVE_ATA_DMA */
         ata_dma = param ? true : false;
-        PASS_RC(ata_set_feature(0x03, param), 3, 4); /* Transfer mode */
 
-        /* SET_FEATURE only supported on PATA, not CE-ATA */
+        PASS_RC(ata_set_feature(0x03, param), 3, 4); /* Transfer mode */
         if (identify_info[82] & BIT(5))
             PASS_RC(ata_set_feature(0x02, 0), 3, 5); /* Enable volatile write cache */
         if (identify_info[82] & BIT(6))

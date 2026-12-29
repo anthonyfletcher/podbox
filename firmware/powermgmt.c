@@ -1034,11 +1034,11 @@ void init_battery_tables(void)
             if (bl_op == eCHARGE)
             {
 #if CONFIG_CHARGING
-                memcpy(device_battery_tables.charge, tmparr, sizeof(tmparr));
+                memcpy(device_battery_tables.charge, &tmparr, PWRELEMS * sizeof(tmparr[0]));
 #endif
                 break;
             }
-            memcpy(device_battery_tables.discharge, tmparr, sizeof(tmparr));
+            memcpy(device_battery_tables.discharge, &tmparr, PWRELEMS * sizeof(tmparr[0]));
             break;
         } /* switch */
     } /* for */

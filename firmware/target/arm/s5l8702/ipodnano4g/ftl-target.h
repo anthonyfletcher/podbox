@@ -80,11 +80,18 @@ struct ftl_read_dbg {
     uint32_t restored, nlogs, nholes, cxtusn;
     /* 0 when the context and the medium agree, so writes could be enabled.
      * Otherwise the check that failed: 1 spare superblock count, 2 table
-     * sizes, 3 free + logs over the pool, 4 a superblock used twice, 5 a
-     * restore left too many holes. */
+     * sizes, 3 free + logs over the pool, 4 a superblock used twice, 5 an
+     * FTL format is pending. */
     uint32_t writecheck;
 };
 extern struct ftl_read_dbg ftl_read_dbg;
+
+#ifndef BOOTLOADER
+/* Commit the FTL context, open logs included, when anything has been
+ * written since the last commit. Returns 0, or negative when the FTL is
+ * not writable or the commit failed. */
+int ftl_commit_idle(void);
+#endif
 
 /* 1 when writes and ftl_sync() are allowed, 0 when the mount stayed
  * read-only or the FTL is not open. */

@@ -366,6 +366,13 @@ static struct tcramcache
     int handle;                       /* buffer handle */
 } tcramcache;
 
+/* Serialises loading the ramcache (tagcache thread) against unloading it
+ * from other threads, e.g. tree_flush() on shutdown or USB connect. */
+static struct mutex tcrc_mutex SHAREDBSS_ATTR;
+/* Set when do_load_ramcache() gave up because of a queued event rather
+ * than a problem with the database. */
+static bool tcrc_load_aborted;
+
 static inline void tcrc_buffer_lock(void)
 {
     core_pin(tcramcache.handle);
@@ -409,6 +416,14 @@ static long commit_entry_count;
 static long lookup_buffer_depth;
 static struct tempbuf_searchidx **lookup;
 
+/* Hash table over the strings in the commit buffer, so that tempbuf_insert()
+ * finds a duplicate without comparing against every string inserted so far.
+ * Chains run through tempbuf_hash_next[], indexed like the search index. A
+ * mask of 0 means the table didn't fit and the search is linear. */
+static int32_t *tempbuf_hash_heads;
+static int32_t *tempbuf_hash_next;
+static unsigned long tempbuf_hash_mask;
+
 /* Used when building the temporary file. */
 static int cachefd = -1, filenametag_fd;
 static int total_entry_count = 0;
@@ -420,6 +435,7 @@ static volatile int write_lock;
 static volatile int read_lock;
 
 static bool delete_entry(long idx_id);
+static bool flush_deleted_tags(void);
 
 static inline void str_setlen(char *buf, size_t len)
 {
@@ -869,6 +885,105 @@ static long find_entry_ram(const char *filename)
 }
 #endif /* defined (HAVE_TC_RAMCACHE) && defined (HAVE_DIRCACHE) */
 
+/* CRCs of the filenames in the database, sorted. The scan looks up every
+ * file it finds, and a file that isn't in the database used to cost a read
+ * of the whole filename tag file. The table is made the first time that
+ * happens; a file whose CRC is not in it is new. */
+static uint32_t *filename_crcs;
+static long filename_crcs_count;
+static bool filename_crcs_tried;
+#ifndef __PCTOOL__
+static int filename_crcs_handle;
+#endif
+
+static int cmp_uint32(const void *p1, const void *p2)
+{
+    uint32_t a = *(const uint32_t *)p1, b = *(const uint32_t *)p2;
+    return a < b ? -1 : a > b;
+}
+
+static void free_filename_crcs(void)
+{
+#ifdef __PCTOOL__
+    free(filename_crcs);
+#else
+    if (filename_crcs_handle > 0)
+        filename_crcs_handle = core_free(filename_crcs_handle);
+#endif
+    filename_crcs = NULL;
+    filename_crcs_count = 0;
+    filename_crcs_tried = false;
+}
+
+static void load_filename_crcs(void)
+{
+    struct tagcache_header tch;
+    struct tagfile_entry tfe;
+    long i;
+
+    filename_crcs_tried = true;
+
+    int fd = open_tag_fd(&tch, tag_filename, false);
+    if (fd < 0)
+        return;
+
+    size_t size = MAX(tch.entry_count, 1) * sizeof(uint32_t);
+#ifdef __PCTOOL__
+    filename_crcs = malloc(size);
+#else
+    filename_crcs_handle = core_alloc_ex(size, &buflib_ops_locked);
+    if (filename_crcs_handle > 0)
+        filename_crcs = core_get_data(filename_crcs_handle);
+#endif
+    if (!filename_crcs)
+    {
+        close(fd);
+        return;
+    }
+
+    for (i = 0; i < tch.entry_count; i++)
+    {
+        int rc = read_tagfile_entry_and_tag(fd, &tfe, build_idx_buf,
+                                            build_idx_bufsz);
+        if (rc == e_SUCCESS_LEN_ZERO)
+            continue;
+        if (rc != e_SUCCESS)
+            break;
+        filename_crcs[filename_crcs_count++] =
+            crc_32(build_idx_buf, strlen(build_idx_buf), 0xffffffff);
+    }
+    close(fd);
+
+    if (i < tch.entry_count)
+    {
+        logf("filename crcs: read error");
+        free_filename_crcs();
+        filename_crcs_tried = true;
+        return;
+    }
+
+    qsort(filename_crcs, filename_crcs_count, sizeof(uint32_t), cmp_uint32);
+}
+
+/* false: the file is certainly not in the database */
+static bool filename_maybe_in_db(const char *filename)
+{
+    if (!filename_crcs)
+        return true;
+
+    uint32_t crc = crc_32(filename, strlen(filename), 0xffffffff);
+    long lo = 0, hi = filename_crcs_count;
+    while (lo < hi)
+    {
+        long mid = lo + (hi - lo) / 2;
+        if (filename_crcs[mid] < crc)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return lo < filename_crcs_count && filename_crcs[lo] == crc;
+}
+
 static long find_entry_disk(const char *filename_raw, bool localfd)
 {
     struct tagfile_entry tfe;
@@ -894,6 +1009,9 @@ static long find_entry_disk(const char *filename_raw, bool localfd)
     if (realpath(filename, pathbuf) == pathbuf)
         filename = pathbuf;
 #endif /* APPLICATION */
+
+    if (!localfd && !filename_maybe_in_db(filename))
+        return -4;
 
     if (tc_stat.ready_state < TC_READYSTATE_BUILDING)
         return -2;
@@ -969,6 +1087,11 @@ static long find_entry_disk(const char *filename_raw, bool localfd)
             logf("seek again");
             goto check_again;
         }
+
+        /* The whole file was read for a new file: make the filename CRCs,
+         * so that the next new file costs no read. */
+        if (!localfd && !filename_crcs_tried)
+            load_filename_crcs();
 
         idx = -4;
     }
@@ -2459,38 +2582,53 @@ static bool tempbuf_insert(char *str, int id, int idx_id, bool unique)
     int len = strlen(str)+1;
     int i;
     unsigned *crcbuf = (unsigned *)&tempbuf[tempbuf_size-4];
-    unsigned crc32 = 0xffffffff;
-    char chr_lower;
-    for (i = 0; str[i] != '\0' && i < len -1; i++)
-    {
-        chr_lower = tolower(str[i]);
-        crc32 = crc_32(&chr_lower, 1, crc32);
-    }
+    /* FNV-1a over the string folded to lower case, as strcasecmp() compares */
+    unsigned hash = 2166136261u;
+    for (i = 0; i < len - 1; i++)
+        hash = (hash ^ (unsigned char)tolower(str[i])) * 16777619u;
 
     if (unique)
     {
-        /* Check if the crc does not exist -> entry does not exist for sure. */
-        for (i = 0; i < tempbufidx; i++)
+        /* A different hash means a different string. On several matches
+         * take the oldest, as a linear search from the start would. */
+        long found = -1;
+
+        if (tempbuf_hash_mask)
         {
-            if (crcbuf[-i] != crc32)
-                continue;
-
-            if (!strcasecmp(str, index[i].str))
+            for (i = tempbuf_hash_heads[hash & tempbuf_hash_mask]; i >= 0;
+                 i = tempbuf_hash_next[i])
             {
-                if (id < 0 || id >= lookup_buffer_depth)
-                {
-                    logf("lookup buf overf.: %d", id);
-                    return false;
-                }
-
-                lookup[id] = &index[i];
-                return true;
+                if (crcbuf[-i] == hash && !strcasecmp(str, index[i].str))
+                    found = i;
             }
+        }
+        else
+        {
+            for (i = 0; i < tempbufidx; i++)
+            {
+                if (crcbuf[-i] == hash && !strcasecmp(str, index[i].str))
+                {
+                    found = i;
+                    break;
+                }
+            }
+        }
+
+        if (found >= 0)
+        {
+            if (id < 0 || id >= lookup_buffer_depth)
+            {
+                logf("lookup buf overf.: %d", id);
+                return false;
+            }
+
+            lookup[id] = &index[found];
+            return true;
         }
     }
 
-    /* Insert to CRC buffer. */
-    crcbuf[-tempbufidx] = crc32;
+    /* Insert to the hash buffer. */
+    crcbuf[-tempbufidx] = hash;
     tempbuf_left -= 4;
 
     /* Insert it to the buffer. */
@@ -2521,6 +2659,14 @@ static bool tempbuf_insert(char *str, int id, int idx_id, bool unique)
     index[tempbufidx].str = &tempbuf[tempbuf_pos];
     memcpy(index[tempbufidx].str, str, len);
     tempbuf_pos += len;
+
+    if (tempbuf_hash_mask)
+    {
+        unsigned long bucket = hash & tempbuf_hash_mask;
+        tempbuf_hash_next[tempbufidx] = tempbuf_hash_heads[bucket];
+        tempbuf_hash_heads[bucket] = tempbufidx;
+    }
+
     tempbufidx++;
 
     return true;
@@ -2563,21 +2709,20 @@ static int tempbuf_sort(int fd)
         if (lookup[i]->idlist.id == i)
             continue;
 
-        idlist = &lookup[i]->idlist;
-        while (idlist->next != NULL)
-            idlist = idlist->next;
-
         ALIGN_BUFFER(tempbuf_pos, tempbuf_left, alignof(struct tempbuf_id_list));
         tempbuf_left -= sizeof(struct tempbuf_id_list);
         if (tempbuf_left < 0)
             return -1;
 
-        idlist->next = (struct tempbuf_id_list *)&tempbuf[tempbuf_pos];
+        /* Link the new id in right after the list's head. The order of the
+         * list doesn't matter, and walking to its tail made this loop
+         * quadratic in the number of entries sharing one value. */
+        idlist = (struct tempbuf_id_list *)&tempbuf[tempbuf_pos];
         tempbuf_pos += sizeof(struct tempbuf_id_list);
 
-        idlist = idlist->next;
         idlist->id = i;
-        idlist->next = NULL;
+        idlist->next = lookup[i]->idlist.next;
+        lookup[i]->idlist.next = idlist;
 
         do_timed_yield();
     }
@@ -2942,6 +3087,18 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     tempbufidx = 0;
     tempbuf_pos = commit_entry_count * sizeof(struct tempbuf_searchidx);
 
+    /* Check that the index, the lookup buffer below and the tag data
+     * (estimated) fit before writing anything to the buffer: with a
+     * big library and little RAM they can reach past its end. */
+    if (tempbuf_pos + lookup_buffer_depth * (long)sizeof(void **) + 8
+        + TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count > (long)tempbuf_size)
+    {
+        logf("Buffer way too small!");
+        if (fd >= 0)
+            close(fd);
+        return 0;
+    }
+
     /* Allocate lookup buffer. The first portion of commit_entry_count
      * contains the new tags in the temporary file and the second
      * part for locating entries already in the db.
@@ -2969,15 +3126,31 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     tempbuf_pos += lookup_buffer_depth * sizeof(void **);
     memset(lookup, 0, lookup_buffer_depth * sizeof(void **));
 
+    /* Hash table for finding duplicates of unique tags, if it fits beside
+     * the tag data: a bucket for every two entries, a link for each. */
+    tempbuf_hash_mask = 0;
+    if (TAGCACHE_IS_UNIQUE(index_type))
+    {
+        unsigned long buckets = 64;
+        while (buckets * 2 < (unsigned long)commit_entry_count)
+            buckets <<= 1;
+
+        long bytes = (buckets + commit_entry_count) * sizeof(int32_t);
+        if (tempbuf_pos + bytes + 8
+            + TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count
+            <= (long)tempbuf_size)
+        {
+            tempbuf_hash_heads = (int32_t *)&tempbuf[tempbuf_pos];
+            tempbuf_hash_next = tempbuf_hash_heads + buckets;
+            memset(tempbuf_hash_heads, 0xff, buckets * sizeof(int32_t));
+            tempbuf_pos += bytes;
+            tempbuf_hash_mask = buckets - 1;
+        }
+    }
+
     /* And calculate the remaining data space used mainly for storing
      * tag data (strings). */
-    tempbuf_left = tempbuf_size - tempbuf_pos - 8;
-    if (tempbuf_left - TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count < 0)
-    {
-        logf("Buffer way too small!");
-        close(fd);
-        return 0;
-    }
+    tempbuf_left = (long)tempbuf_size - tempbuf_pos - 8;
 
     if (fd >= 0)
     {
@@ -3437,15 +3610,24 @@ static bool commit(void)
         return false;
     }
 
-    if (tch.entry_count == 0)
-        logf("nothing to commit");
-
     /* Fully initialize existing headers (if any) before going further. */
-    check_all_headers();
+    bool headers_ok = check_all_headers();
 
 #ifdef HAVE_EEPROM_SETTINGS
     remove_db_file(TAGCACHE_STATEFILE);
 #endif
+
+    if (tch.entry_count == 0 && headers_ok)
+    {
+        /* Nothing new and the database is complete and clean: its indices
+         * are already up to date (deletions are written in place), so don't
+         * rebuild and rewrite every index file. */
+        logf("nothing to commit");
+        close(tmpfd);
+        remove_db_file(TAGCACHE_FILE_TEMP);
+        tagcache_commit_finalize();
+        return true;
+    }
 
     /* At first be sure to unload the ramcache! */
 #ifdef HAVE_TC_RAMCACHE
@@ -4099,14 +4281,146 @@ bool tagcache_create_changelog(struct tagcache_search *tcs)
     return true;
 }
 
+/* Tags of deleted entries that may no longer be used by any entry. Finding
+ * out takes a pass over the whole master index, so it is done for a batch of
+ * deletions at once by flush_deleted_tags(), rather than once for each. */
+#define DELETED_TAGS_BATCH 64 /* at most 64: a bit each in flush_deleted_tags() */
+static int32_t deleted_tag_seeks[TAG_COUNT][DELETED_TAGS_BATCH];
+static int deleted_tags_count;
+
+static int cmp_int32(const void *p1, const void *p2)
+{
+    int32_t a = *(const int32_t *)p1, b = *(const int32_t *)p2;
+    return a < b ? -1 : a > b;
+}
+
+/* Blank the strings of the batch's deleted entries that no entry still uses,
+ * by writing '\0' over their first byte. */
+static bool flush_deleted_tags(void)
+{
+    struct master_header myhdr;
+    struct index_entry idxbuf[16];
+    uint64_t in_use[TAG_COUNT]; /* a bit for each distinct seek */
+    uint64_t all_used[TAG_COUNT];
+    int distinct[TAG_COUNT];
+    int n = deleted_tags_count;
+    int masterfd, fd, tag, i, j, count;
+    int unused = 0;
+    bool ret = true;
+
+    if (n == 0)
+        return true;
+    deleted_tags_count = 0;
+
+    /* Sort each tag's seeks and drop repeats: deleted entries often share
+     * strings, such as an album or <Untagged>. */
+    for (tag = 0; tag < TAG_COUNT; tag++)
+    {
+        int32_t *seeks = deleted_tag_seeks[tag];
+        int m = 0;
+
+        if (TAGCACHE_IS_NUMERIC(tag))
+            continue;
+
+        qsort(seeks, n, sizeof(int32_t), cmp_int32);
+        for (i = 0; i < n; i++)
+        {
+            if (m == 0 || seeks[i] != seeks[m - 1])
+                seeks[m++] = seeks[i];
+        }
+        distinct[tag] = m;
+        in_use[tag] = 0;
+        all_used[tag] = (m == 64) ? ~0ULL : (1ULL << m) - 1;
+        unused += m;
+    }
+
+    if ( (masterfd = open_master_fd(&myhdr, false)) < 0)
+        return false;
+
+    /* Find which strings an entry still uses, until all of them are. */
+    for (i = 0; i < myhdr.tch.entry_count && unused > 0; i += count)
+    {
+        count = MIN(myhdr.tch.entry_count - i, (int)ARRAYLEN(idxbuf));
+
+        if (read_index_entries(masterfd, idxbuf, count) !=
+            (ssize_t)sizeof(struct index_entry) * count)
+        {
+            logf("flush_deleted_tags(): read error");
+            close(masterfd);
+            return false;
+        }
+
+        for (j = 0; j < count; j++)
+        {
+            if (idxbuf[j].flag & FLAG_DELETED)
+                continue;
+
+            for (tag = 0; tag < TAG_COUNT; tag++)
+            {
+                if (TAGCACHE_IS_NUMERIC(tag) || in_use[tag] == all_used[tag])
+                    continue;
+
+                int32_t *seeks = deleted_tag_seeks[tag];
+                int32_t seek = idxbuf[j].tag_seek[tag];
+                int lo = 0, hi = distinct[tag];
+                while (lo < hi)
+                {
+                    int mid = (lo + hi) / 2;
+                    if (seeks[mid] < seek)
+                        lo = mid + 1;
+                    else
+                        hi = mid;
+                }
+
+                if (lo < distinct[tag] && seeks[lo] == seek
+                    && !(in_use[tag] & (1ULL << lo)))
+                {
+                    in_use[tag] |= 1ULL << lo;
+                    unused--;
+                }
+            }
+        }
+        do_timed_yield();
+    }
+    close(masterfd);
+
+    /* Blank the rest. */
+    for (tag = 0; tag < TAG_COUNT && unused > 0; tag++)
+    {
+        struct tagcache_header tch;
+        int32_t *seeks = deleted_tag_seeks[tag];
+
+        if (TAGCACHE_IS_NUMERIC(tag) || in_use[tag] == all_used[tag])
+            continue;
+
+        if ((fd = open_tag_fd(&tch, tag, true)) < 0)
+        {
+            ret = false;
+            continue;
+        }
+
+        for (i = 0; i < distinct[tag]; i++)
+        {
+            if (in_use[tag] & (1ULL << i))
+                continue;
+
+            /* Write first data byte in tag as \0 */
+            lseek(fd, seeks[i] + sizeof(struct tagfile_entry), SEEK_SET);
+            write(fd, "", 1);
+        }
+        close(fd);
+    }
+
+    return ret;
+}
+
 static bool delete_entry(long idx_id)
 {
     int fd = -1;
     int masterfd = -1;
-    int tag, i;
-    struct index_entry idx, myidx;
+    int tag;
+    struct index_entry myidx;
     struct master_header myhdr;
-    int in_use[TAG_COUNT];
 
     logf("delete_entry(): %ld", idx_id);
 
@@ -4134,43 +4448,15 @@ static bool delete_entry(long idx_id)
         goto cleanup;
     }
 
-    /* Now check which tags are no longer in use (if any) */
-    for (tag = 0; tag < TAG_COUNT; tag++)
-        in_use[tag] = 0;
-
-    lseek(masterfd, sizeof(struct master_header), SEEK_SET);
-    for (i = 0; i < myhdr.tch.entry_count; i++)
-    {
-        struct index_entry *idxp;
-
-        if (read_index_entries(masterfd, &idx, 1) != sizeof(struct index_entry))
-        {
-            logf("delete_entry(): read error #2");
-            goto cleanup;
-        }
-        idxp = &idx;
-
-        if (idxp->flag & FLAG_DELETED)
-            continue;
-
-        for (tag = 0; tag < TAG_COUNT; tag++)
-        {
-            if (TAGCACHE_IS_NUMERIC(tag))
-                continue;
-
-            if (idxp->tag_seek[tag] == myidx.tag_seek[tag])
-                in_use[tag]++;
-        }
-    }
-
-    /* Now delete all tags no longer in use. */
+    /* Batch up the tags, to blank the ones no longer in use later. */
     for (tag = 0; tag < TAG_COUNT; tag++)
     {
         struct tagcache_header tch;
-        int oldseek = myidx.tag_seek[tag];
 
         if (TAGCACHE_IS_NUMERIC(tag))
             continue;
+
+        deleted_tag_seeks[tag][deleted_tags_count] = myidx.tag_seek[tag];
 
         /**
          * Replace tag seek with a hash value of the field string data.
@@ -4180,10 +4466,9 @@ static bool delete_entry(long idx_id)
         struct tagfile_entry tfe;
 
         /* Open the index file, which contains the tag names. */
-        if ((fd = open_tag_fd(&tch, tag, true)) < 0)
+        if ((fd = open_tag_fd(&tch, tag, false)) < 0)
             goto cleanup;
 
-        /* Skip the header block */
         lseek(fd, myidx.tag_seek[tag], SEEK_SET);
 
         switch (read_tagfile_entry_and_tag(fd, &tfe,
@@ -4205,45 +4490,13 @@ static bool delete_entry(long idx_id)
                 goto cleanup;
         }
 
+        close(fd);
+        fd = -1;
+
         /* Set tag_seek to a CRC tombstone. Note that FLAG_DELETED will need
             * to be checked anywhere tag_seek is used! */
         myidx.tag_seek[tag] = crc_32(build_idx_buf,
                                         strlen(build_idx_buf), 0xffffffff);
-
-        if (in_use[tag])
-        {
-            logf("in use: %d/%d", tag, in_use[tag]);
-            if (fd >= 0)
-            {
-                close(fd);
-                fd = -1;
-            }
-            continue;
-        }
-
-        /* Open the index file, which contains the tag names. */
-        if (fd < 0)
-        {
-            if ((fd = open_tag_fd(&tch, tag, true)) < 0)
-                goto cleanup;
-        }
-
-        /* Skip the header block */
-        lseek(fd, oldseek + sizeof(struct tagfile_entry), SEEK_SET);
-
-        /* Debug, print 10 first characters of the tag
-        read(fd, buf, 10);
-        buf[10]='\0';
-        logf("TAG:%s", buf);
-        lseek(fd, -10, SEEK_CUR);
-        */
-
-        /* Write first data byte in tag as \0 */
-        write(fd, "", 1);
-
-        /* Now tag data has been removed */
-        close(fd);
-        fd = -1;
     }
 
     /* Write index entry back into master index. */
@@ -4256,6 +4509,9 @@ static bool delete_entry(long idx_id)
     }
 
     close(masterfd);
+
+    if (++deleted_tags_count == DELETED_TAGS_BATCH)
+        return flush_deleted_tags();
 
     return true;
 
@@ -4472,10 +4728,7 @@ static bool do_load_ramcache(void)
     ssize_t bytesleft = tc_stat.ramcache_allocated - sizeof(struct ramcache_header);
     int fd;
 
-#ifdef HAVE_DIRCACHE
-    /* Wait for any in-progress dircache build to complete */
-    dircache_wait();
-#endif /* HAVE_DIRCACHE */
+    tcrc_load_aborted = false;
 
     logf("loading tagcache to ram...");
 
@@ -4546,7 +4799,7 @@ static bool do_load_ramcache(void)
         bytesleft -= sizeof (struct tagcache_header);
 
         fd = open_tag_fd(tch, tag, false);
-        if (rc < 0)
+        if (fd < 0)
             goto failure;
 
         /* Load the entries for this tag */
@@ -4556,7 +4809,10 @@ static bool do_load_ramcache(void)
         {
             /* Abort if we got a critical event in queue */
             if (do_timed_yield() && check_event_queue())
+            {
+                tcrc_load_aborted = true;
                 goto failure;
+            }
 
             p = TC_ALIGN_PTR(p, struct tagfile_entry, &rc);
             bytesleft -= rc;
@@ -4643,6 +4899,23 @@ static bool do_load_ramcache(void)
                     logf("read error #12");
                     goto failure;
                 }
+
+            #ifdef HAVE_DIRCACHE
+                /* "Quick option" improves bootup time at the expense of not having a dcfref table.
+                 *
+                 * NOTE: we wait for dircache build to complete in load_ramcache(), so it should
+                 * be guaranteed good to go.
+                 */
+                if (global_settings.dircache && global_settings.tagcache_ram != TAGCACHE_RAM_QUICK)
+                {
+                    /* Build dcfref table for quick loading */
+                    int rc_cache = dircache_search(DCS_CACHED_PATH | DCS_UPDATE_FILEREF,
+                        &tcrc_dcfrefs[idx_id], filename);
+                    if (rc_cache > 0)
+                        idx->flag |= FLAG_DIRCACHE;
+                }
+            #endif
+
                 continue;
             }
 
@@ -4676,6 +4949,7 @@ static bool do_load_ramcache(void)
     #endif /* HAVE_DIRCACHE */
 
         close(fd);
+        fd = -1;
     }
 
     tc_stat.ramcache_used = tc_stat.ramcache_allocated - bytesleft;
@@ -4772,6 +5046,8 @@ static bool check_deleted_file_refs(void)
 wend_finished:
 
     close(fd);
+    if (!flush_deleted_tags())
+        ret = false;
     logf("done");
 
     return ret;
@@ -5159,6 +5435,9 @@ void do_tagcache_build(const char *path[])
     free_search_roots(&roots_ll[0]);
 
 commit:
+    /* Entries of changed files were deleted while scanning. */
+    flush_deleted_tags();
+
     /* Write the header. */
     header.magic = TAGCACHE_MAGIC;
     header.datasize = data_size;
@@ -5172,6 +5451,7 @@ commit:
         close(filenametag_fd);
         filenametag_fd = -1;
     }
+    free_filename_crcs();
 
     if (!ret)
     {
@@ -5227,18 +5507,24 @@ void tagcache_build(void)
  * Checks to make sure we do not double-allocate. */
 static void load_ramcache(void)
 {
+#ifdef HAVE_DIRCACHE
+    /* Wait for any in-progress dircache build to complete. Done before
+     * taking tcrc_mutex so an unload never waits on a dircache scan. */
+    dircache_wait();
+#endif /* HAVE_DIRCACHE */
+
+    mutex_lock(&tcrc_mutex);
+
     // attempt to allocate if needed
     if (!tc_stat.ramcache_allocated)
         allocate_ramcache();
 
     // already loaded or not allocated
-    if (!tc_stat.ramcache_allocated || tc_stat.ramcache)
+    if (!tc_stat.ramcache_allocated || tc_stat.ramcache || !tcramcache.hdr)
+    {
+        mutex_unlock(&tcrc_mutex);
         return;
-
-    // TODO: I think this check and the above are partially redundant?
-    // not allocated!
-    if (!tcramcache.hdr)
-        return ;
+    }
 
     cpu_boost(true);
 
@@ -5247,21 +5533,25 @@ static void load_ramcache(void)
 
     if (!tc_stat.ramcache)
     {
-        /* If loading failed, it must indicate some problem with the db
-         * so disable it entirely to prevent further issues. */
-        tc_stat.ready_state = TC_READYSTATE_ERR;
-        tcramcache.hdr = NULL;
-        int handle = tcramcache.handle;
-        tcramcache.handle = 0;
-        core_free(handle);
+        /* A load stopped by shutdown or USB says nothing about the db.
+         * Any other failure must indicate some problem with the db so
+         * disable it entirely to prevent further issues. */
+        if (!tcrc_load_aborted)
+            tc_stat.ready_state = TC_READYSTATE_ERR;
+        free_ramcache();
     }
 
     cpu_boost(false);
+    mutex_unlock(&tcrc_mutex);
 }
 
 void tagcache_unload_ramcache(void)
 {
+    /* Waits for a load in progress: it stops at the event that made
+     * the caller unload (shutdown, USB) and frees its buffer itself. */
+    mutex_lock(&tcrc_mutex);
     free_ramcache();
+    mutex_unlock(&tcrc_mutex);
 }
 #endif /* HAVE_TC_RAMCACHE */
 
@@ -5533,6 +5823,9 @@ void tagcache_init(void)
     strmemccpy(tc_stat.db_path, global_settings.tagcache_db_path,
                sizeof(tc_stat.db_path));
     mutex_init(&command_queue_mutex);
+#ifdef HAVE_TC_RAMCACHE
+    mutex_init(&tcrc_mutex);
+#endif
     queue_init(&tagcache_queue, true);
     create_thread(tagcache_thread, tagcache_stack,
                   sizeof(tagcache_stack), 0, tagcache_thread_name

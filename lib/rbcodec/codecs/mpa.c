@@ -43,9 +43,21 @@ static mad_fixed_t sbsample[2][36][32] IBSS_ATTR;
 static unsigned char mad_main_data[MAD_BUFFER_MDLEN] IBSS_ATTR;
 /* TODO: what latency does layer 1 have? */
 static int mpeg_latency[3] = { 0, 481, 529 };
-static int mpeg_framesize[3] = {384, 1152, 1152};
 
-static unsigned char stream_buffer[INPUT_CHUNK_SIZE] IBSS_ATTR;
+/* Samples per frame: layer I 384, layer II 1152, layer III 1152 (MPEG-1)
+   or 576 (MPEG-2/2.5, i.e. sample rates below 32 kHz). */
+static int mpeg_framesize(const struct mp3entry *id3)
+{
+    if (id3->layer == 0)
+        return 384;
+    if (id3->layer == 2 && id3->frequency < 32000)
+        return 576;
+    return 1152;
+}
+
+static unsigned char stream_buffer[INPUT_CHUNK_SIZE + MAD_BUFFER_GUARD]
+    IBSS_ATTR;
+static off_t stream_end; /* end of the mpeg data in the file (non-ASF) */
 static unsigned char *stream_data_start;
 static unsigned char *stream_data_end;
 static unsigned char *packetdata;
@@ -118,8 +130,8 @@ static mad_fixed_t decoded_pcm[DECODE_QUEUE][2][1152] MEM_ALIGN_ATTR;
 #elif CONFIG_CPU == PP5020
 /* The PP5020 has 48 KB of IRAM for a codec, not the PP5022's 80: the frame
    the DSP works on goes to DRAM, as only the CPU reaches it. stream_buffer,
-   which only MP3 in ASF fills, could go instead, with the COP reading it
-   uncached: which costs less is to be measured */
+   which MP3 in ASF and a stream's last chunk fill, could go instead, with
+   the COP reading it uncached: which costs less is to be measured */
 static mad_fixed_t dsp_pcm[2][1152] MEM_ALIGN_ATTR;
 #else
 static mad_fixed_t dsp_pcm[2][1152] IBSS_ATTR MEM_ALIGN_ATTR;
@@ -146,7 +158,21 @@ static inline unsigned char *get_stream_data(size_t *realsize, size_t reqsize)
     static int errcount = 0;
     size_t datasize = stream_data_end - stream_data_start;
     if (!ci->id3->is_asf_stream)
-        return ci->request_buffer(realsize, reqsize);
+    {
+        unsigned char *p = ci->request_buffer(realsize, reqsize);
+        /* At the end of the stream libmad reads MAD_BUFFER_GUARD bytes past
+           the data, including what it takes for the next frame's header.
+           Those bytes are stale buffer contents, so hand libmad a copy of
+           the tail followed by zeros instead. */
+        if (p && *realsize <= INPUT_CHUNK_SIZE &&
+            ci->curpos + (off_t)*realsize >= stream_end)
+        {
+            memcpy(stream_buffer, p, *realsize);
+            memset(stream_buffer + *realsize, 0, MAD_BUFFER_GUARD);
+            p = stream_buffer;
+        }
+        return p;
+    }
     else if (datasize < INPUT_CHUNK_SIZE / 2)
     {
         if (stream_data_start < stream_data_end && stream_data_start > stream_buffer)
@@ -596,7 +622,8 @@ enum codec_status codec_run(void)
     if (!ci->id3->is_asf_stream)
     {
         // End of file might contain ID3v1 or APE tags. Strip them from decoding
-        ci->strip_filesize(ci->id3->first_frame_offset + ci->id3->filesize);
+        stream_end = ci->id3->first_frame_offset + ci->id3->filesize;
+        ci->strip_filesize(stream_end);
     }
 
      if (ci->id3->offset) {
@@ -643,9 +670,9 @@ enum codec_status codec_run(void)
        if we are to skip it entirely and then cut the appropriate samples from
        final frame that we did decode. Note, if all tags (ID3, APE) are not
        properly stripped from the end of the file, this trick will not work. */
-    if (stop_skip >= mpeg_framesize[ci->id3->layer]) {
+    if (stop_skip >= mpeg_framesize(ci->id3)) {
         padding = 0;
-        stop_skip -= mpeg_framesize[ci->id3->layer];
+        stop_skip -= mpeg_framesize(ci->id3);
     } else {
         padding = MAD_BUFFER_GUARD;
     }
@@ -725,9 +752,11 @@ enum codec_status codec_run(void)
                         return CODEC_ERROR;
                     input_over = true;
                 } else {
-                    /* ASF's data was already put in IRAM */
+                    /* stream_buffer, which holds ASF's data and a
+                       stream's guarded tail, is in IRAM */
                     mad_stream_buffer(&stream, (unsigned char *)
-                                      (ci->id3->is_asf_stream ?
+                                      (ci->id3->is_asf_stream ||
+                                       inputbuffer == stream_buffer ?
                                        inputbuffer : SHARED_ADDR(inputbuffer)),
                                       size + padding);
                     stream.error = 0;

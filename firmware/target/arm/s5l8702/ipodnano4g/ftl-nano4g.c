@@ -78,6 +78,9 @@
 #ifndef BOOTLOADER
 #include "button.h"
 #endif
+#if !defined(BOOTLOADER) || defined(NAND_BL_FTL_WRITE)
+#include "powermgmt.h"
+#endif
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
@@ -142,13 +145,16 @@ struct ftl_cxt
     uint32_t ecptr;
     uint32_t logoffsptr;
     struct ftl_cxt_log logs[FTL_CXT_LOGS];
-    uint8_t field_30c[6];
+    uint32_t ctrlswitches;      /* control blocks moved on from */
+    uint16_t field_310;
     uint16_t ctrlblocks[3];
     uint32_t ctrlpage;
     uint32_t cleanflag;         /* set by a commit, cleared by a write */
     uint32_t rcpages[FTL_CXT_PAGELIST];     /* ... the read counters */
     uint32_t rcptr;
-    uint8_t field_3b4[0x1c];
+    uint16_t refresh[5][2];     /* blocks to rewrite: {lblock, superblock} */
+    uint32_t refreshcount;      /* entries in refresh */
+    uint32_t refreshreads;      /* reads since the last entry was added */
     uint32_t statspage;
     uint32_t statsflag;         /* 0xffffffff = statspage is set */
     uint8_t field_3d8[0x428];
@@ -186,7 +192,9 @@ struct ftl_vfl_cxt
     uint16_t ftlctrlblocks[3];      /* virtual blocks of the FTL control */
     uint16_t scrubcount;            /* blocks to replace at their next erase */
     uint16_t scrub[20];
-    uint16_t field_6ca[8];          /* a pending FTL geometry change */
+    uint16_t pendingformat[8];      /* a pending FTL geometry change: new
+                                     * type, new size, ..., byte 0x0f the
+                                     * pending flag */
     uint16_t vendortype[2];
     uint8_t field_6de[0x116];
     uint32_t version;
@@ -221,7 +229,10 @@ FTL_CHECK(ftl_cxt_ec, offsetof(struct ftl_cxt, ecpages) == 0x080);
 FTL_CHECK(ftl_cxt_logp, offsetof(struct ftl_cxt, logpages) == 0x110);
 FTL_CHECK(ftl_cxt_logs, offsetof(struct ftl_cxt, logs) == 0x1a4);
 FTL_CHECK(ftl_cxt_ctrl, offsetof(struct ftl_cxt, ctrlblocks) == 0x312);
+FTL_CHECK(ftl_cxt_ctrlsw, offsetof(struct ftl_cxt, ctrlswitches) == 0x30c);
 FTL_CHECK(ftl_cxt_clean, offsetof(struct ftl_cxt, cleanflag) == 0x31c);
+FTL_CHECK(ftl_cxt_refresh, offsetof(struct ftl_cxt, refresh) == 0x3b4);
+FTL_CHECK(ftl_cxt_refreshn, offsetof(struct ftl_cxt, refreshcount) == 0x3c8);
 FTL_CHECK(ftl_cxt_rc, offsetof(struct ftl_cxt, rcpages) == 0x320);
 FTL_CHECK(ftl_cxt_stats, offsetof(struct ftl_cxt, statspage) == 0x3d0);
 
@@ -301,6 +312,14 @@ static bool ftl_queued_sequential;
 static uint8_t ftl_copybuf[FTL_COPY_BYTES] STORAGE_ALIGN_ATTR;
 static struct nand_read ftl_read_run[FTL_MAX_SBPAGES];
 static uint32_t ftl_read_meta[FTL_MAX_SBPAGES][NAND_META_WORDS];
+static uint16_t ftl_read_sb[FTL_MAX_SBPAGES];   /* superblock of each */
+/* A merge does not stop at a page it cannot read. As Apple's merges do, it
+ * copies the page as the read left it, with 0x55 in spare bytes 8 and 10;
+ * a later read of that page fails, as it does in Apple's read path. One
+ * flag per page of ftl_copybuf says which pages of a batch were lost. */
+#define SPARE_LOST_MASK     0x00ff00ff
+#define SPARE_LOST          0x00550055
+static bool ftl_copy_lost[FTL_COPY_PAGES];
 
 static uint32_t meta_type(const uint32_t *meta)
 {
@@ -310,6 +329,22 @@ static uint32_t meta_type(const uint32_t *meta)
 static bool meta_is_data(const uint32_t *meta)
 {
     return meta_type(meta) == SPARE_DATA || meta_type(meta) == SPARE_DATA_LAST;
+}
+
+/* Apple's read path tests (~spare[8..11] & 0x00ff00ff) != 0 */
+static bool meta_is_lost(const uint32_t *meta)
+{
+    return meta_is_data(meta) && (~meta[2] & SPARE_LOST_MASK);
+}
+
+/* Set the lost flag of a page read into ftl_copybuf. Returns false for any
+ * other buffer, whose reader has to fail instead. */
+static bool ftl_copy_set_lost(const uint8_t *buf, bool lost)
+{
+    if (buf < ftl_copybuf || buf >= ftl_copybuf + sizeof(ftl_copybuf))
+        return false;
+    ftl_copy_lost[(buf - ftl_copybuf) / pagebytes] = lost;
+    return true;
 }
 
 /* Read a page into ftl_buffer and ftl_meta. Returns its spare type, or -1 */
@@ -402,6 +437,18 @@ static int ftl_vfl_open_bank(uint32_t bank)
     if (ftl_vfl_read_cxt(bank, block, last))
         return -1;
     memcpy(&ftl_vfl_cxt[bank], ftl_buffer, sizeof(struct ftl_vfl_cxt));
+
+    /* A store that the power cut off leaves the group after the newest
+     * context partly programmed, and Apple's VSVFL would program it again.
+     * Unless that group is still erased, the next store starts the next
+     * ring block instead. */
+    last = ftl_vfl_cxt[bank].usnpage;
+    for (i = last; i < last + 8 && i < geo->pagesperblock; i++)
+        if (ftl_raw_read(bank, block * geo->pagesperblock + i) != SPARE_ERASED)
+        {
+            ftl_vfl_cxt[bank].usnpage = geo->pagesperblock;
+            break;
+        }
     return 0;
 }
 
@@ -1127,6 +1174,23 @@ static int ftl_open_write_state(void)
     ftl_writable = false;
     ftl_set_page_counts();
 
+    /* A refresh list that cannot be one (a context from before the list
+     * was kept, or a damaged one) starts empty */
+    if (ftl_cxt.refreshcount > 5)
+    {
+        memset(ftl_cxt.refresh, 0xff, sizeof(ftl_cxt.refresh));
+        ftl_cxt.refreshcount = 0;
+    }
+
+    /* A pending geometry change: Apple's firmware applies it and formats
+     * the FTL anew the next time it starts, so nothing written now would
+     * last */
+    if (((const uint8_t *)ftl_vfl_cxt[0].pendingformat)[0x0f])
+    {
+        logf("ftl: an FTL format is pending");
+        return 5;
+    }
+
     if (nsuperblocks - usersb != 3 + FTL_POOL_SIZE)
     {
         logf("ftl: %lu spare superblocks, expected %d",
@@ -1433,6 +1497,7 @@ static int ftl_erase_sb(uint32_t sb)
         }
     if (ftl_erasectr[sb] != 0xffff)
         ftl_erasectr[sb]++;
+    ftl_readcount[sb] = 0;
     return 0;
 }
 
@@ -1471,6 +1536,16 @@ static void ftl_run_add(uint32_t sb, uint32_t v, const void *buf,
     ftl_run[ftl_run_n].buf = buf;
     ftl_run[ftl_run_n].meta = meta;
     ftl_run_n++;
+}
+
+/* Queue a page copied from ftl_copybuf, keeping the mark of a lost page */
+static void ftl_run_add_copy(uint32_t sb, uint32_t v, const uint8_t *buf,
+                             uint32_t lpn, uint32_t type)
+{
+    ftl_run_add(sb, v, buf, lpn, ftl_data_usn(v), type);
+    if (ftl_copy_lost[(buf - ftl_copybuf) / pagebytes])
+        ftl_run_meta[ftl_run_n - 1][2] =
+            (ftl_run_meta[ftl_run_n - 1][2] & ~SPARE_LOST_MASK) | SPARE_LOST;
 }
 
 /* Program n queued pages from the first'th in one driver call. With rows,
@@ -1581,6 +1656,10 @@ static int ftl_write_vpage(uint32_t sb, uint32_t v, const void *buf,
  * before returning it; doing the same spreads wear over the pool instead of
  * cycling through it blindly, which matters because a block reclaimed from
  * cold data can join the pool thousands of cycles behind the rest. */
+/* The free superblock the last wear-levelling move took, which the next
+ * one passes over, as Apple's S.wLastWearLevelVb */
+static uint32_t ftl_wl_last = 0xffffffff;
+
 static int ftl_pool_alloc(uint32_t *sb, bool worn_first)
 {
     uint32_t i, idx, best = 0;
@@ -1595,7 +1674,8 @@ static int ftl_pool_alloc(uint32_t *sb, bool worn_first)
         uint32_t ec;
 
         idx = (ftl_cxt.nextfreeidx + i) % FTL_POOL_SIZE;
-        if (ftl_cxt.blockpool[idx] >= nsuperblocks)
+        if (ftl_cxt.blockpool[idx] >= nsuperblocks
+            || (worn_first && ftl_cxt.blockpool[idx] == ftl_wl_last))
             continue;
         ec = ftl_erasectr[ftl_cxt.blockpool[idx]];
         if (!found || (worn_first ? ec > bestec : ec < bestec))
@@ -1638,8 +1718,63 @@ static int ftl_pool_release(uint32_t sb)
 
 static struct ftl_log *ftl_get_log_entry(uint32_t lblock);
 
+/* ---- refresh list --------------------------------------------------- */
+/* Apple's FTL keeps up to five {lblock, superblock} pairs in the context
+ * (0x3b4, count at 0x3c8) whose superblock is to be rewritten before its
+ * data decays: one read 10000 times since its last erase, or one with a
+ * page whose ECC corrected nearly as many bits as it can, or could not
+ * correct (_AddLbnToRefreshList). Unused entries are 0xffff. */
+#define FTL_REFRESH_READS   10000
+
+static void ftl_refresh_add(uint32_t lblock, uint32_t sb)
+{
+    uint32_t i, n = ftl_cxt.refreshcount;
+
+    for (i = 0; i < n; i++)
+        if (ftl_cxt.refresh[i][0] == lblock && ftl_cxt.refresh[i][1] == sb)
+            return;
+    ftl_cxt.refreshreads = 0;
+    if (n >= 5)
+        return;
+    ftl_cxt.refresh[n][0] = lblock;
+    ftl_cxt.refresh[n][1] = sb;
+    ftl_cxt.refreshcount = n + 1;
+    logf("ftl: lblock %lu sb %lu to be refreshed", (unsigned long)lblock,
+         (unsigned long)sb);
+}
+
+/* Drop the entries of lblock (any superblock), or with sb given only that
+ * pair */
+static void ftl_refresh_remove(uint32_t lblock, uint32_t sb)
+{
+    uint32_t i = 0, last;
+
+    while (i < ftl_cxt.refreshcount)
+    {
+        if (ftl_cxt.refresh[i][0] != lblock
+            || (sb != 0xffff && ftl_cxt.refresh[i][1] != sb))
+        {
+            i++;
+            continue;
+        }
+        last = --ftl_cxt.refreshcount;
+        ftl_cxt.refresh[i][0] = ftl_cxt.refresh[last][0];
+        ftl_cxt.refresh[i][1] = ftl_cxt.refresh[last][1];
+        ftl_cxt.refresh[last][0] = 0xffff;
+        ftl_cxt.refresh[last][1] = 0xffff;
+    }
+}
+
+/* Count n page reads of sb */
+static void ftl_count_reads(uint32_t sb, uint32_t n)
+{
+    if (sb < nsuperblocks)
+        ftl_readcount[sb] = MIN(0xffff, ftl_readcount[sb] + n);
+}
+
 /* The current contents of lpn, for copying into a merged block. A sector
- * that was never written reads as 0xff. */
+ * that was never written reads as 0xff; one whose page cannot be read or
+ * belongs to another sector is copied marked lost. */
 static int ftl_read_current(uint32_t lpn, uint8_t *dst)
 {
     uint32_t sb, v, bank, page, meta[NAND_META_WORDS];
@@ -1647,6 +1782,7 @@ static int ftl_read_current(uint32_t lpn, uint8_t *dst)
 
     if (ftl_resolve(lpn, &sb, &v))
         return -1;
+    ftl_copy_set_lost(dst, false);
     if (ftl_nholes && sb == ftl_map[lpn / sbpages]
         && ftl_is_hole(lpn / sbpages))
     {
@@ -1655,18 +1791,21 @@ static int ftl_read_current(uint32_t lpn, uint8_t *dst)
     }
     ftl_vpage_phys(sb, v, &bank, &page);
     rc = nand_read_page(bank, page, dst, meta);
-    if (rc < 0 || rc == NAND_ECC_FAILED)
+    if (rc < 0)
         return -1;
+    ftl_count_reads(sb, 1);
+    if (rc == NAND_ECC_FAILED || rc == NAND_ECC_REFRESH)
+        ftl_refresh_add(lpn / sbpages, sb);
+    if (rc == NAND_ECC_FAILED || (meta_is_lost(meta) && meta[0] == lpn))
+        return ftl_copy_set_lost(dst, true) ? 0 : -1;
     if (meta_type(meta) == SPARE_ERASED)
     {
         memset(dst, 0xff, pagebytes);
         return 0;
     }
+    /* Not this sector's data: the map points at something else */
     if (!meta_is_data(meta) || meta[0] != lpn)
-    {
-        memset(dst, 0xff, pagebytes);
-        return 0;
-    }
+        return ftl_copy_set_lost(dst, true) ? 0 : -1;
     return 0;
 }
 
@@ -1691,25 +1830,51 @@ static int ftl_read_prepared(uint32_t first, uint32_t n,
         struct nand_read *r = &ftl_read_run[i];
         uint32_t *meta = ftl_read_meta[i];
 
+        ftl_copy_set_lost(r->buf, false);
+        /* A page that could not be corrected, or only just, asks for its
+         * superblock to be rewritten, as VSVFL's refresh flag does */
+        if (!failed && (r->ecc == NAND_ECC_FAILED
+                        || r->ecc == NAND_ECC_REFRESH))
+            ftl_refresh_add(lpns[i] / sbpages, ftl_read_sb[i]);
         if (failed || r->ecc == NAND_ECC_FAILED)
         {
             if (!failed)
                 ftl_read_dbg.ecc_fail++;
             r->ecc = nand_read_page(r->bank, r->page, r->buf, meta);
+            if (r->ecc == NAND_ECC_FAILED || r->ecc == NAND_ECC_REFRESH)
+                ftl_refresh_add(lpns[i] / sbpages, ftl_read_sb[i]);
             if (r->ecc < 0 || r->ecc == NAND_ECC_FAILED)
             {
                 ftl_read_dbg.page_fail++;
                 ftl_read_dbg.page_rc = r->ecc;
                 ftl_read_dbg.lpn = lpns[i];
-                return -1;
+                if (r->ecc < 0 || !ftl_copy_set_lost(r->buf, true))
+                    return -1;
+                logf("ftl: lpn %lu unreadable, copied marked",
+                     (unsigned long)lpns[i]);
+                continue;
             }
+        }
+        if (meta_is_lost(meta) && meta[0] == lpns[i])
+        {
+            /* Lost before: a merge carries the mark on, a read fails */
+            if (!ftl_copy_set_lost(r->buf, true))
+                return -1;
+            continue;
         }
         if (meta_type(meta) != SPARE_ERASED
             && (!meta_is_data(meta) || meta[0] != lpns[i]))
         {
+            /* The page holds another sector, or no data at all: the map
+             * points at the wrong place. Its contents are not this
+             * sector's, so it reads as an error and a merge marks it
+             * lost, rather than passing it off as erased. */
             ftl_read_dbg.stale++;
             ftl_read_dbg.lpn = lpns[i];
             ftl_read_dbg.meta0 = meta[0];
+            if (!ftl_copy_set_lost(r->buf, true))
+                return -1;
+            continue;
         }
         /* Corrected data is safe to return: the controller has repaired it.
          * Apple's FTL also queues the block on its refresh list (context
@@ -1718,13 +1883,6 @@ static int ftl_read_prepared(uint32_t first, uint32_t n,
          * _HandleRefreshBlock drops entries whose block has moved since. */
         if (meta_type(meta) == SPARE_ERASED)
             memset(r->buf, 0xff, pagebytes);
-        else if (!meta_is_data(meta) || meta[0] != lpns[i])
-        {
-            /* Leftover pages from a previous FTL (different lpn / type).
-             * Treat as erased so a format does not turn every USB READ
-             * of unwritten space into a medium error. */
-            memset(r->buf, 0xff, pagebytes);
-        }
     }
     return 0;
 }
@@ -1736,12 +1894,22 @@ static int ftl_read_prepared(uint32_t first, uint32_t n,
 static int ftl_read_pages(uint32_t lpn, uint32_t n, uint8_t *dst)
 {
     static uint32_t lpns[FTL_MAX_SBPAGES];
-    uint32_t i, nr = 0, sb, v, bank, page, head, middle;
+    uint32_t i, nr = 0, sb, v, bank, page, head, middle, ndata = 0;
     uint32_t lblock = lpn / sbpages;
-    bool scattered = ftl_get_log_entry(lblock) != NULL;
+    struct ftl_log *log = ftl_get_log_entry(lblock);
+    bool scattered = log != NULL;
 
     if (!n || n > FTL_MAX_SBPAGES || lblock != (lpn + n - 1) / sbpages)
         return -1;
+    /* Read disturb: a superblock read 10000 times since its erase is to be
+     * rewritten. Reads of the data block count once per row of virtual
+     * banks, reads of a log once per page, as in Apple's _FTLRead. */
+    if (ftl_map[lblock] < nsuperblocks
+        && ftl_readcount[ftl_map[lblock]] >= FTL_REFRESH_READS)
+        ftl_refresh_add(lblock, ftl_map[lblock]);
+    if (log && log->sb < nsuperblocks
+        && ftl_readcount[log->sb] >= FTL_REFRESH_READS)
+        ftl_refresh_add(lblock, log->sb);
     for (i = 0; i < n; i++)
     {
         if (ftl_resolve(lpn + i, &sb, &v))
@@ -1749,6 +1917,7 @@ static int ftl_read_pages(uint32_t lpn, uint32_t n, uint8_t *dst)
         if (ftl_nholes && sb == ftl_map[lblock] && ftl_is_hole(lblock))
         {
             memset(dst + i * pagebytes, 0xff, pagebytes);
+            ftl_copy_set_lost(dst + i * pagebytes, false);
             continue;
         }
         ftl_vpage_phys(sb, v, &bank, &page);
@@ -1756,10 +1925,16 @@ static int ftl_read_pages(uint32_t lpn, uint32_t n, uint8_t *dst)
         ftl_read_run[nr].page = page;
         ftl_read_run[nr].buf = dst + i * pagebytes;
         ftl_read_run[nr].meta = ftl_read_meta[nr];
+        ftl_read_sb[nr] = sb;
+        if (sb == ftl_map[lblock])
+            ndata++;
+        else
+            ftl_count_reads(sb, 1);
         lpns[nr++] = lpn + i;
     }
     if (!nr)
         return 0;
+    ftl_count_reads(ftl_map[lblock], (ndata + ftl_vbanks - 1) / ftl_vbanks);
     if (scattered)
         return ftl_read_prepared(0, nr, lpns);
 
@@ -1845,8 +2020,12 @@ static int ftl_fill_block(uint32_t lblock, uint32_t sb, ftl_write_src src,
                 return -1;
             }
         }
-        ftl_run_add(sb, v, new_data, lpn, ftl_data_usn(v),
-                    v == sbpages - 1 ? SPARE_DATA_LAST : SPARE_DATA);
+        if (new_data == ftl_copybuf + n * pagebytes)
+            ftl_run_add_copy(sb, v, new_data, lpn,
+                             v == sbpages - 1 ? SPARE_DATA_LAST : SPARE_DATA);
+        else
+            ftl_run_add(sb, v, new_data, lpn, ftl_data_usn(v),
+                        v == sbpages - 1 ? SPARE_DATA_LAST : SPARE_DATA);
         if (!whole && ++n == sbpages / 8)
         {
             if (ftl_run_write())
@@ -1971,9 +2150,9 @@ static int ftl_commit_sequential(struct ftl_log *log)
         {
             const uint8_t *buf = ftl_copybuf + i * pagebytes;
 
-            ftl_run_add(sb, v + i, buf, lblock * sbpages + v + i,
-                        ftl_data_usn(v + i),
-                        v + i == sbpages - 1 ? SPARE_DATA_LAST : SPARE_DATA);
+            ftl_run_add_copy(sb, v + i, buf, lblock * sbpages + v + i,
+                             v + i == sbpages - 1 ? SPARE_DATA_LAST
+                                                  : SPARE_DATA);
         }
         if (ftl_run_write())
             return ftl_commit_scattered(log);
@@ -2020,6 +2199,7 @@ static int ftl_compact_scattered(struct ftl_log *log)
             ftl_read_run[n].page = page;
             ftl_read_run[n].buf = ftl_copybuf + n * pagebytes;
             ftl_read_run[n].meta = ftl_read_meta[n];
+            ftl_read_sb[n] = log->sb;
             lpns[n] = lpn;
             offsets[idx] = v + n;
             n++;
@@ -2033,8 +2213,7 @@ static int ftl_compact_scattered(struct ftl_log *log)
             for (i = 0; i < n; i++)
             {
                 const uint8_t *buf = ftl_copybuf + i * pagebytes;
-                ftl_run_add(sb, v, buf, lpns[i], ftl_data_usn(v),
-                            SPARE_DATA);
+                ftl_run_add_copy(sb, v, buf, lpns[i], SPARE_DATA);
                 v++;
             }
             if (ftl_run_write())
@@ -2186,46 +2365,109 @@ static int ftl_log_flush(struct ftl_log *log)
     return rc;
 }
 
-/* Static wear levelling. Allocation alone only spreads wear over blocks that
- * are already being written; a block holding data nobody rewrites keeps its
- * low erase count for ever while the working set grinds down. When the free
- * pool has worn well ahead of the least-worn mapped block, move that block's
- * data into the *most* worn free one, so the cold block joins the pool.
- * One relocation per call; callers ration calls with swapcounter. */
-#define FTL_WEAR_SPREAD 64
+/* Static wear levelling, as Apple's _AutoWearLevel. Allocation alone only
+ * spreads wear over blocks that are already being written; a block holding
+ * data nobody rewrites keeps its low erase count for ever. F is the most
+ * worn free superblock, other than the one the last move took; D the least
+ * worn data block of a logical block with no open log (the last of equal
+ * ones). When the highest erase count of the free and data blocks is at
+ * least 5 above D's, D's data is copied onto F and D is erased into the
+ * free pool. Returns 1 when there is nothing to move or the move is done,
+ * 0 when the copy did not take, and -1 when writing has to stop. */
+#define FTL_WEAR_SPREAD 5
 
 static int ftl_wear_level(void)
 {
-    uint32_t i, sb, coldlb = usersb, coldec = 0xffff, poolmax = 0;
+    uint32_t i, sb, ec, coldlb = usersb, coldec = 0xffffffff, maxec = 0;
+    uint32_t fsb = 0xffffffff, fec = 0;
 
-    if (!ftl_cxt.freecount)
-        return 0;
     for (i = 0; i < ftl_cxt.freecount; i++)
     {
         sb = ftl_cxt.blockpool[(ftl_cxt.nextfreeidx + i) % FTL_POOL_SIZE];
-        if (sb < nsuperblocks && ftl_erasectr[sb] > poolmax)
-            poolmax = ftl_erasectr[sb];
+        if (sb >= nsuperblocks)
+            continue;
+        ec = ftl_erasectr[sb];
+        maxec = MAX(maxec, ec);
+        if (sb != ftl_wl_last && (fsb == 0xffffffff || ec > fec))
+        {
+            fsb = sb;
+            fec = ec;
+        }
     }
     for (i = 0; i < usersb; i++)
-        if (ftl_map[i] < nsuperblocks && ftl_erasectr[ftl_map[i]] < coldec)
+    {
+        sb = ftl_map[i];
+        if (sb >= nsuperblocks || ftl_get_log_entry(i))
+            continue;
+        ec = ftl_erasectr[sb];
+        maxec = MAX(maxec, ec);
+        if (ec <= coldec)
         {
-            coldec = ftl_erasectr[ftl_map[i]];
+            coldec = ec;
             coldlb = i;
         }
-    if (coldlb == usersb || poolmax <= coldec + FTL_WEAR_SPREAD)
-        return 0;
+    }
+    if (coldlb == usersb || fsb == 0xffffffff || !maxec
+        || maxec < coldec + FTL_WEAR_SPREAD || ftl_map[coldlb] == fsb)
+        return 1;
 
-    logf("ftl: wear levelling lblock %lu (ec %lu) vs pool max %lu",
-         (unsigned long)coldlb, (unsigned long)coldec,
-         (unsigned long)poolmax);
-    return ftl_merge(coldlb, NULL, NULL, true);
+    logf("ftl: wear levelling lblock %lu (ec %lu) onto sb %lu (ec %lu)",
+         (unsigned long)coldlb, (unsigned long)coldec, (unsigned long)fsb,
+         (unsigned long)fec);
+    if (ftl_merge(coldlb, NULL, NULL, true))
+        return ftl_writable ? 0 : -1;
+    ftl_wl_last = ftl_map[coldlb];
+    return 1;
+}
+
+/* Up to four tries, as Apple's callers of _AutoWearLevel make. Returns 1
+ * when one of them succeeded, 0 when none did, -1 when writing has to
+ * stop. */
+static int ftl_wear_level_tries(void)
+{
+    int i, rc = 0;
+
+    for (i = 0; i < 4 && !rc; i++)
+        rc = ftl_wear_level();
+    return rc;
+}
+
+/* Move control block idx to the least worn free superblock and give the old
+ * one back to the pool, as Apple's _PrepareNextMapCxtPage does on three of
+ * every 30 control block switches, then store the new control blocks in
+ * every bank's VFL context (VSVFL_ChangeFTLCtrlBlock). Returns 1 when there
+ * is no free superblock, so the block is reused in place instead. */
+static int ftl_ctrl_move(uint32_t idx)
+{
+    uint32_t sb, bank;
+
+    if (ftl_pool_alloc(&sb, false))
+        return 1;
+    if (ftl_pool_release(ftl_ctrl[idx]))
+        return -1;
+    ftl_ctrl[idx] = sb;
+    for (bank = 0; bank < geo->banks; bank++)
+    {
+        memcpy(ftl_vfl_cxt[bank].ftlctrlblocks, ftl_ctrl, sizeof(ftl_ctrl));
+        if (ftl_vfl_store_cxt(bank))
+            return -1;
+    }
+    logf("ftl: control block %lu moved to sb %lu", (unsigned long)idx,
+         (unsigned long)sb);
+    return 0;
 }
 
 /* Reserve n consecutive pages in a control block. A full block is erased and
- * reused in place, exactly as Apple's _NextCtrlPage does - no pool block and
- * no VFL commit is needed for this. */
+ * reused in place, as Apple's _NextCtrlPage does, except on three of every
+ * 30 switches, when it is swapped for a free superblock so that the control
+ * blocks wear with the rest and a failing one is left behind. The swap is
+ * made only while the context on flash is marked dirty: a reset before the
+ * next commit then rebuilds the pool rather than trusting one that still
+ * lists the new control block. */
 static int ftl_ctrl_reserve(uint32_t n, uint32_t *sb, uint32_t *v)
 {
+    int rc;
+
     if (n > sbpages)
         return -1;
     if (ftl_ctrl_v + n > sbpages)
@@ -2239,8 +2481,14 @@ static int ftl_ctrl_reserve(uint32_t n, uint32_t *sb, uint32_t *v)
             logf("ftl: no control block left to write");
             return -1;
         }
-        if (ftl_ctrl[next] >= nsuperblocks || ftl_erase_sb(ftl_ctrl[next]))
+        if (ftl_ctrl[next] >= nsuperblocks)
             return -1;
+        rc = 1;
+        if (ftl_cxt.ctrlswitches % 30 < 3 && !ftl_cxt.cleanflag)
+            rc = ftl_ctrl_move(next);
+        if (rc < 0 || (rc && ftl_erase_sb(ftl_ctrl[next])))
+            return -1;
+        ftl_cxt.ctrlswitches++;
         ftl_ctrl_idx = next;
         ftl_ctrl_v = 0;
     }
@@ -2500,6 +2748,45 @@ static int ftl_write_log(uint32_t lblock, ftl_write_src src, void *ctx)
     return 0;
 }
 
+/* Refresh and wear levelling rewrite whole blocks that can wait. On a
+ * battery Rockbox does not count safe for disk writes they are left for
+ * later; folding logs and committing still go ahead. This holds for every
+ * build that writes, a bootloader with NAND_BL_FTL_WRITE included; a
+ * bootloader without it mounts read-only and never gets here. */
+static bool ftl_maintenance_ok(void)
+{
+#if !defined(BOOTLOADER) || defined(NAND_BL_FTL_WRITE)
+    return battery_level_safe();
+#else
+    return false;
+#endif
+}
+
+/* Rewrite the superblock of the first refresh entry, as _HandleRefreshBlock
+ * does: an entry whose superblock its logical block no longer uses is
+ * dropped; otherwise the logical block is merged into a fresh superblock,
+ * which folds its log too, and its entries go. Returns 0, or -1 when the
+ * rewrite failed and writing has to stop. */
+static int ftl_refresh_one(void)
+{
+    uint32_t lblock = ftl_cxt.refresh[0][0], sb = ftl_cxt.refresh[0][1];
+    struct ftl_log *log;
+
+    if (!ftl_cxt.refreshcount)
+        return 0;
+    log = lblock < usersb ? ftl_get_log_entry(lblock) : NULL;
+    if (lblock >= usersb || (ftl_map[lblock] != sb && (!log || log->sb != sb)))
+    {
+        ftl_refresh_remove(lblock, sb);
+        return 0;
+    }
+    logf("ftl: refreshing lblock %lu", (unsigned long)lblock);
+    if (ftl_mark_dirty() || ftl_merge(lblock, NULL, NULL, false))
+        return -1;
+    ftl_refresh_remove(lblock, 0xffff);
+    return 0;
+}
+
 /* Write the pages src() has new contents for, in every logical block
  * between first and last. Blocks it has nothing for are left alone. */
 static int ftl_write_merge(uint32_t first, uint32_t last, ftl_write_src src,
@@ -2561,14 +2848,24 @@ static int ftl_write_merge(uint32_t first, uint32_t last, ftl_write_src src,
             break;
         }
     }
-    /* Static wear levelling on the budget Apple's FTL_Write and
-     * ftl-nano2g.c's ftl_write() use: every merge adds one, and at 300 one
-     * cold block is moved. There is no commit here - like Apple's firmware,
-     * ftl_sync() alone commits, and an unclean mount recovers the rest. */
-    if (!ret && ftl_cxt.swapcounter >= 300)
+    /* As at the end of Apple's FTL_Write: three or more blocks waiting for
+     * a refresh get one rewritten; otherwise static wear levelling runs on
+     * its budget: every merge adds one, and above 299 the budget drops by
+     * 20 and a cold block is moved. There is no commit here - like Apple's
+     * firmware, ftl_sync() alone commits, and an unclean mount recovers
+     * the rest. */
+    if (!ret && ftl_maintenance_ok())
     {
-        ftl_cxt.swapcounter -= 20;
-        if (ftl_wear_level())
+        int rc = 0;
+
+        if (ftl_cxt.refreshcount >= 3)
+            rc = ftl_refresh_one();
+        else if (ftl_cxt.swapcounter > 299)
+        {
+            ftl_cxt.swapcounter -= 20;
+            rc = ftl_wear_level_tries() < 0 ? -1 : 0;
+        }
+        if (rc)
         {
             ftl_writable = false;
             ret = -4;
@@ -2627,20 +2924,34 @@ static int ftl_sync_locked(void)
 {
     int ret = 0;
 
-    /* Fold every log block away - the ones we filled this session and any
-     * left by whoever wrote the NAND last - so the commit can say there are
-     * none and the free pool is whole again, as Apple's full FTL_Flush and
-     * ftl-nano2g.c's ftl_sync() do. A log that was written in order is
-     * adopted outright rather than copied. */
-    if (ftl_cxt.swapcounter >= 20)
+    /* As Apple's FTL_WearLevel: a block waiting for a refresh is rewritten;
+     * otherwise, with more than five free superblocks and a budget above
+     * 19, a cold block is moved, and only a move that is done uses up the
+     * 20 */
+    if (ftl_maintenance_ok())
     {
-        ftl_cxt.swapcounter -= 20;
-        if (ftl_wear_level())
+        int rc = 0;
+
+        if (ftl_cxt.refreshcount)
+            rc = ftl_refresh_one();
+        else if (ftl_cxt.swapcounter > 19 && ftl_cxt.freecount > 5)
+        {
+            rc = ftl_wear_level_tries();
+            if (rc > 0)
+                ftl_cxt.swapcounter -= 20;
+            rc = rc < 0 ? -1 : 0;
+        }
+        if (rc)
         {
             ftl_writable = false;
             return -6;
         }
     }
+    /* Fold every log block away - the ones we filled this session and any
+     * left by whoever wrote the NAND last - so the commit can say there are
+     * none and the free pool is whole again, as Apple's full FTL_Flush and
+     * ftl-nano2g.c's ftl_sync() do. A log that was written in order is
+     * adopted outright rather than copied. */
     while (ftl_nlogs)
     {
         ftl_cxt.swapcounter++;
@@ -2678,6 +2989,28 @@ int ftl_sync(void)
     return ret;
 }
 
+#ifndef BOOTLOADER
+/* Store the context with the open logs recorded, without folding them, as
+ * Apple's FTL_Flush(0) does, so that a reset after a quiet spell finds a
+ * clean volume rather than one to rebuild. Nothing is written when nothing
+ * has been since the last commit. */
+int ftl_commit_idle(void)
+{
+    int ret = 0;
+
+    if (!ftl_mounted || !ftl_writable)
+        return -1;
+    mutex_lock(&ftl_mtx);
+    if (!ftl_cxt.cleanflag && ftl_commit())
+    {
+        ftl_writable = false;
+        ret = -4;
+    }
+    mutex_unlock(&ftl_mtx);
+    return ret;
+}
+#endif
+
 int ftl_read(uint32_t sector, uint32_t count, void *buffer)
 {
     uint8_t *buf = buffer;
@@ -2693,6 +3026,7 @@ int ftl_read(uint32_t sector, uint32_t count, void *buffer)
         return -2;
 
     mutex_lock(&ftl_mtx);
+    ftl_cxt.refreshreads++;
     while (count)
     {
         lpn = sector / sectorspp;
@@ -2723,6 +3057,12 @@ int ftl_read(uint32_t sector, uint32_t count, void *buffer)
         count -= n;
         buf += n * NAND_SECTOR_SIZE;
     }
+    /* As Apple's FTL_Read: more than two blocks waiting, or one waiting
+     * for more than 200 reads, get one rewritten */
+    if (ftl_writable && (ftl_cxt.refreshcount > 2
+                         || (ftl_cxt.refreshcount && ftl_cxt.refreshreads > 200))
+        && ftl_maintenance_ok() && ftl_refresh_one())
+        ftl_writable = false;
     mutex_unlock(&ftl_mtx);
     return ret;
 }
@@ -2945,8 +3285,9 @@ int ftl_format(void)
 /* The rest of _FTLRestore, which writes: erase the blocks given to holes
  * (phase D) and the free pool (H), then commit (J). A used volume has a
  * hole for every logical block that has never been written, so a large
- * count is normal. Erasing them all takes minutes and must not fail the
- * mount: on failure the FTL stays mounted and refuses further writes. */
+ * count is normal, and Apple's firmware erases them all however many
+ * there are. A failure must not fail the mount: the FTL stays mounted and
+ * refuses further writes. */
 static int ftl_finish_restore(void)
 {
     uint32_t i, lblock;
@@ -2981,11 +3322,6 @@ int ftl_arm_writes(void)
         return -1;
     if (ftl_read_dbg.writecheck != 0)
         return -(int)ftl_read_dbg.writecheck;
-    if (ftl_read_dbg.restored && ftl_nholes > 64)
-    {
-        ftl_read_dbg.writecheck = 5;
-        return -5;
-    }
     ftl_writable = true;
     ftl_readonly = false;
     nand_set_writable(true);
@@ -3052,8 +3388,15 @@ int ftl_init(void)
         c->poolstart = newest->poolstart;
         c->usableblocks = newest->usableblocks;
         c->ftltype = newest->ftltype;
-        memcpy(c->field_6ca, newest->field_6ca, sizeof(c->field_6ca));
+        memcpy(c->pendingformat, newest->pendingformat,
+               sizeof(c->pendingformat));
         ftl_vfl_update_checksum(c);
+    }
+    /* FTL type 2 is YAFTL, which Apple's WMR_Init refuses to open too */
+    if (newest->ftltype == 2)
+    {
+        logf("ftl: FTL type 2 is not this FTL");
+        return -5;
     }
     ftl_vfl_ok = true;
 
@@ -3120,16 +3463,8 @@ int ftl_init(void)
     ftl_read_dbg.cxtusn = ftl_cxt.usn;
 #if defined(NAND_FTL_WRITE) && !defined(BOOTLOADER)
     /* Pages are programmed by fmss/program.s in the page format Apple's
-     * firmware writes. Pool blocks are taken as erased, so a restore
-     * whose tail below does not run (too many holes) leaves the mount
-     * read-only. */
-    if (ftl_writable && restored && ftl_nholes > 64)
-    {
-        logf("ftl: restore left %lu holes, read-only",
-             (unsigned long)ftl_nholes);
-        ftl_writable = false;
-        ftl_read_dbg.writecheck = 5;
-    }
+     * firmware writes. Pool blocks are taken as erased, so a restored
+     * mount is writable only once the restore tail below has run. */
 #else
     /* Without NAND_FTL_WRITE the mount is read-only, and the bootloader
      * stays read-only until ftl_arm_writes() (the DFU file-copy image).
@@ -3139,9 +3474,8 @@ int ftl_init(void)
     ftl_readonly = !ftl_writable;
     nand_set_writable(ftl_writable);
 
-    /* The rest of _FTLRestore, which writes. A large hole count is normal
-     * and must not be erased here. */
-    if (restored && ftl_writable && ftl_nholes <= 64)
+    /* The rest of _FTLRestore, which writes */
+    if (restored && ftl_writable)
         ftl_finish_restore();
 
     ftl_mounted = true;

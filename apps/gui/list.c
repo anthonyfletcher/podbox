@@ -31,6 +31,7 @@
 #include "action.h"
 #include "screen_access.h"
 #include "list.h"
+#include "icon.h"
 #include "scrollbar.h"
 #include "lang.h"
 #include "sound.h"
@@ -112,6 +113,10 @@ void list_init_item_height(struct gui_synclist *list, enum screen_type screen)
 {
     struct viewport *vp = list->parent[screen];
     int line_height = font_get(vp->font)->height;
+    /* A short font must not let an icon extend into adjacent menu rows.
+     * This also applies to the cursor when item icons are disabled. */
+    if (list->show_icons || list->cursor_style == SYNCLIST_CURSOR_NOSTYLE)
+        line_height = MAX(line_height, get_icon_height(screen));
 #ifdef HAVE_TOUCHSCREEN
     /* the 4/12 factor is designed for reasonable item size on a 160dpi screen */
     if (global_settings.list_line_padding == -1)
@@ -432,7 +437,7 @@ void gui_synclist_del_item(struct gui_synclist * gui_list)
 
 /*
  * Set the title and title icon of the list. Setting title to NULL disables
- * both the title and icon. Use NOICON if there is no icon.
+ * both the title and icon. Use Icon_NOICON if there is no icon.
  */
 void gui_synclist_set_title(struct gui_synclist * gui_list,
                             const char * title, enum themable_icons icon)

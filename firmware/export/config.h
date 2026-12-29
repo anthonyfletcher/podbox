@@ -158,7 +158,7 @@
 #define MROBE100_PAD       17
 #define MROBE500_PAD       18
 #define GIGABEAT_S_PAD     19
-#define COWON_D2_PAD        22
+#define COWON_D2_PAD       22
 #define IAUDIO_M3_PAD      23
 #define CREATIVEZVM_PAD    24
 #define SANSA_M200_PAD     25
@@ -267,7 +267,9 @@
 #define CURRENT_MEASURE     8 /* Target can report battery charge and/or
                                * discharge current */
 /* CONFIG_LCD */
+
 #define LCD_SSD1815   1 /* as used by Sansa M200 and others */
+#define LCD_SDL       2 /* anything using SDL */
 #define LCD_S1D15E06  3 /* as used by iRiver H100 series */
 #define LCD_H300      4 /* as used by iRiver H300 series, exact model name is
                            unknown at the time of this writing */
@@ -278,9 +280,12 @@
 #define LCD_IPODVIDEO 8 /* as used by iPod Video */
 #define LCD_IPOD2BPP  9 /* as used by all fullsize greyscale iPods */
 #define LCD_IPODMINI 10 /* as used by iPod Mini g1/g2 */
+#define LCD_DEVKIT   11 /* as used by PSP, 3DS  */
 #define LCD_GIGABEAT 12
 #define LCD_H10_20GB 13 /* as used by iriver H10 20Gb */
 #define LCD_H10_5GB  14 /* as used by iriver H10 5Gb */
+#define LCD_ANDROID  15 /* Android framebuffer relay */
+#define LCD_LINUXFB  16 /* anything using a linux fbdev */
 #define LCD_C200     17 /* as used by Sandisk Sansa c200 */
 #define LCD_MROBE500 18 /* as used by Olympus M:Robe 500i */
 #define LCD_MROBE100 19 /* as used by Olympus M:Robe 100 */
@@ -320,7 +325,6 @@
 #define LCD_CREATIVEZENXFISTYLE 61 /* as used by Creative Zen X-Fi Style */
 #define LCD_SAMSUNGYPR1   62 /* as used by Samsung YP-R1 */
 #define LCD_NWZ_LINUX   63 /* as used in the Linux-based NWZ series */
-#define LCD_INGENIC_LINUX 64
 #define LCD_XDUOOX3       65 /* as used by the xDuoo X3 */
 #define LCD_IHIFI770      66 /* as used by IHIFI 770 */
 #define LCD_IHIFI770C     67 /* as used by IHIFI 770C */
@@ -1212,7 +1216,7 @@ Lyre prototype 1 */
  * Older versions of GCC emit assembly in divided syntax with no option
  * to enable unified syntax.
  */
-#if (__GNUC__ < 8) && (defined(CPU_ARM_CLASSIC)||defined(CPU_ARM_APPLICATION))
+#if (__GNUC__ < 8) && !defined(__clang__) && (defined(CPU_ARM_CLASSIC)||defined(CPU_ARM_APPLICATION))
 #define BEGIN_ARM_ASM_SYNTAX_UNIFIED ".syntax unified\n"
 #define END_ARM_ASM_SYNTAX_UNIFIED   ".syntax divided\n"
 #else
@@ -1221,7 +1225,7 @@ Lyre prototype 1 */
 #endif
 
 #if defined(CPU_ARM) && defined(__ASSEMBLER__)
-#if (__GNUC__ < 8)
+#if (__GNUC__ < 8) && !defined(__clang__)
 .syntax unified
 #endif
 /* ARMv4T doesn't switch the T bit when popping pc directly, we must use BX */
@@ -1241,7 +1245,7 @@ Lyre prototype 1 */
     ldr\cond pc, [sp], #4
 #endif
 .endm
-#if (__GNUC__ < 8)
+#if (__GNUC__ < 8) && !defined(__clang__)
 .syntax divided
 #endif
 #endif
@@ -1319,7 +1323,8 @@ Lyre prototype 1 */
 #if (defined(CPU_PP) || (CONFIG_CPU == AS3525) || (CONFIG_CPU == AS3525v2) || \
     (CONFIG_CPU == IMX31L) || (CONFIG_CPU == IMX233) || \
      (CONFIG_CPU == RK27XX) || defined(CPU_MIPS) || defined(CPU_COLDFIRE) || \
-     (CONFIG_CPU == RBVP_CPU)) \
+     (CONFIG_CPU == RBVP_CPU) || (CONFIG_CPU == S5L8700) || \
+     (CONFIG_CPU == S5L8701) || (CONFIG_CPU == S5L8702)) \
     && (CONFIG_PLATFORM & PLATFORM_NATIVE) && !defined(BOOTLOADER)
 /* Functions that have INIT_ATTR attached are NOT guaranteed to survive after
  * root_menu() has been called. Their code may be overwritten by other data or
