@@ -322,16 +322,16 @@ static int compare(const void* p1, const void* p2)
  * Search row alone, and the same code draws it. */
 static const struct layout_row playlists_rows[] = {
     { LAYOUT_KEY("search"),   LANG_DB_SEARCH, LAYOUT_KEEP },
+    { LAYOUT_KEY("build"),    LANG_BUILDER_NEW, 0 },
     { LAYOUT_KEY("onrepeat"), LANG_ON_REPEAT, 0 },
     { LAYOUT_KEY("radio"),    LANG_RADIO,     0 },
-    { LAYOUT_KEY("build"),    LANG_BUILDER_NEW, 0 },
     { LAYOUT_KEY("moods"),    LANG_MOODS,     0 },
     { LAYOUT_KEY("journeys"), LANG_JOURNEYS,  0 },
     { LAYOUT_KEY("decades"),  LANG_DECADES,   0 },
     { LAYOUT_KEY("genres"),   LANG_GENRES,    0 },
 };
 static const int playlists_attrs[] = {
-    FILE_ATTR_SEARCH, FILE_ATTR_ON_REPEAT, FILE_ATTR_RADIO, FILE_ATTR_BUILD,
+    FILE_ATTR_SEARCH, FILE_ATTR_BUILD, FILE_ATTR_ON_REPEAT, FILE_ATTR_RADIO,
     FILE_ATTR_MOODS, FILE_ATTR_JOURNEYS, FILE_ATTR_DECADES, FILE_ATTR_GENRES,
 };
 _Static_assert(ARRAYLEN(playlists_attrs) == ARRAYLEN(playlists_rows),
@@ -432,7 +432,7 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
          * that can fill a playlist. Radio plays the generated playlists as
          * stations, and Build a Playlist reads the database's tags too. */
         const bool have[ARRAYLEN(playlists_rows)] = {
-            true, on_repeat, radio, builder_offered(), engine, engine,
+            true, builder_offered(), on_repeat, radio, engine, engine,
             decades, genres,
         };
 
