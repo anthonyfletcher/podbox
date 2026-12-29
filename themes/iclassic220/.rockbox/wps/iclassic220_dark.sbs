@@ -211,12 +211,18 @@
 %?La<%?Lm<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%?if(%Lm,=,u)<%Vf(!909090)|%Vf(vivid>50:2e7cc6)>>%ac%?if(%Lm,=,m)<×|Ö>|%?and(%Lr,%if(%Lk,!=,3),%if(%Lr,!=,100))<%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(vivid>50:2e7cc6)>%?if(%Lr,!=,100)<%sel(%Lr,0,h,%sel(%ma(%ma(%Lr,*,7),/,100),0,g,1,f,2,e,3,d,4,c,5,b,6,a))| >|%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)Þ|>>>|>
 %Vl(TracksN,0,0,30,26,6)%Vy
 %?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!909090)%?if(%Lm,=,m)<%Vf(vivid>50:2e7cc6)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A, )>>
-%Vl(TracksN,30,0,184,26,3)%Vy
+%Vl(TracksN,30,0,181,26,3)%Vy
 %?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)
+#- The selection bar under the gap the title leaves before the scroll bar
+%Vl(TracksN,211,0,3,26,3)%Vy
+%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|> 
 %Vl(DiscsN,0,0,40,26,6)%Vy
 %?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!909090)%?if(%Lm,=,m)<%Vf(vivid>50:2e7cc6)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%al %Ls-%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A, )>>
-%Vl(DiscsN,40,0,174,26,3)%Vy
+%Vl(DiscsN,40,0,171,26,3)%Vy
 %?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)
+#- The selection bar under the gap the title leaves before the scroll bar
+%Vl(DiscsN,211,0,3,26,3)%Vy
+%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|> 
 %Vl(RowsN,0,0,190,22,3)%Vy
 %?La<|%?or(%if(%cs,=,1),%if(%cs,=,6),%if(%cs,=,12),%if(%cs,=,15),%if(%cs,=,16),%if(%cs,=,19),%and(%if(%cs,=,8),%or(%if(%Lt,=,Rockbox),%if(%Lt,=,%Sx(Music)),%if(%Lt,=,%Sx(Audiobooks)),%if(%Lt,=,%Sx(Podcasts)),%if(%Lt,=,%Sx(Custom menu)))),%and(%if(%cs,=,38),%if(%Lt,=,%Sx(Books))))<|%?Lc<%?if(%ft(themes/iclassic220_dark.preferences,vivid_selection:),=,no)<%Vg(!ffffff,!c8c8c8,!000000)|%Vg(vivid>60:4d96e1,vivid>60.80:3e78b4,!000000)>%Vs(gradient)|%Vf(!ffffff)>%s %sel(%LT,%Sx([All Tracks]),%ss(1,10,%LT),%Sx([Random]),%ss(1,6,%LT),%Sx([Shuffle Albums]),%trm(%LT,[]),%Sx([Resume]),%ss(1,6,%LT),%Sx([Featured In]),%ss(1,11,%LT),%Sx([Untagged]),%ss(1,8,%LT),%Sx([By album]),%ss(1,8,%LT),%Sx(Finished),%trm(%LT,[]),%Sx(Not Started),%trm(%LT,[]),%Sx(In Progress),%trm(%LT,[]),%Sx(All Episodes),%trm(%LT,[]),%Sx([Play Unplayed]),%trm(%LT,[]),%LT)>>
 %Vl(RowsN,190,0,24,22,6)%Vy

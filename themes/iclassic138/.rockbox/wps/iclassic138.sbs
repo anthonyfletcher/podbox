@@ -160,12 +160,18 @@
 %?La<%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%?if(%Lm,=,u)<%Vf(555555)|%Vf(000000)>>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?and(%Lr,%if(%Lk,!=,3),%if(%Lr,!=,100))<%sel(%Lr,0,ø,%sel(%ma(%ma(%Lr,*,8),/,100),0,ù,1,ú,2,û,3,ü,4,ý,5,þ,6,ÿ,7,Ā))|%?and(%Lc,%or(%if(%Lk,=,1),%if(%Lk,=,6),%if(%Lk,=,10),%if(%Lk,=,11)))<Þ| >>>>
 %Vl(TracksN,0,0,18,16,3)%Vy
 %?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(555555)>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A)>>
-%Vl(TracksN,18,0,115,16,-)%Vy
+%Vl(TracksN,18,0,114,16,-)%Vy
 %?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%s %?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>
+#- The selection bar under the gap the title leaves before the scroll bar
+%Vl(TracksN,132,0,1,16,-)%Vy
+%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|> 
 %Vl(DiscsN,0,0,26,16,3)%Vy
 %?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(555555)>%ac%?Lm<%?if(%Lm,=,m)<×|Ö>|%?Lp<%Ls-%Lp|%sel(%LT,%Sx([Random]),H,%Sx([Resume]),A,%Sx(Resume),A,%Sx([Play Unplayed]),A)>>
-%Vl(DiscsN,26,0,107,16,-)%Vy
+%Vl(DiscsN,26,0,106,16,-)%Vy
 %?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|%Vf(000000)>%s %?or(%if(%Lk,=,5),%if(%LT,=,%Sx([Untagged])))<%trm(%LT,[])|%LT>
+#- The selection bar under the gap the title leaves before the scroll bar
+%Vl(DiscsN,132,0,1,16,-)%Vy
+%?Lc<%Vg(aaaaaa,aaaaaa,000000)%Vs(gradient)|> 
 #
 # Quick settings boxes: the direction, the setting's name, its icon and
 # its value
