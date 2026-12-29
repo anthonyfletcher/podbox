@@ -945,7 +945,7 @@ static enum themable_icons shortcut_menu_get_icon(int selected_item, void * data
         if (sc->type == SHORTCUT_BROWSER || sc->type == SHORTCUT_FILE)
         {
             icon = filetype_get_icon(filetype_get_attr(sc->u.path));
-            if (icon > 0)
+            if (icon >= 0)
                 return icon;
         }
         /* excluding SHORTCUT_UNDEFINED (-1) */

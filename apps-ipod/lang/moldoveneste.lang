@@ -3388,11 +3388,11 @@
   </source>
   <dest>
     *: none
-    recording: "Setări decodor"
+    recording: "Setări codor"
   </dest>
   <voice>
     *: none
-    recording: "Setări decodor"
+    recording: "Setări codor"
   </voice>
 </phrase>
 <phrase>
@@ -3628,7 +3628,7 @@
     *: "Coreeană (KSX1001)"
   </dest>
   <voice>
-    *: "lipsește"
+    *: "Coreeană"
   </voice>
 </phrase>
 <phrase>
@@ -9787,10 +9787,10 @@
     *: "Search Results"
   </source>
   <dest>
-    *: "Rezultate cautăre"
+    *: "Rezultate căutare"
   </dest>
   <voice>
-    *: "Rezultate cautăre"
+    *: "Rezultate căutare"
   </voice>
 </phrase>
 <phrase>
@@ -9868,11 +9868,11 @@
   </source>
   <dest>
     *: none
-    gigabeats,samsungypr1: "Lăgime"
+    gigabeats,samsungypr1: "Larg"
   </dest>
   <voice>
     *: none
-    gigabeats,samsungypr1: "Lărgime"
+    gigabeats,samsungypr1: "Larg"
   </voice>
 </phrase>
 <phrase>
@@ -9919,11 +9919,11 @@
   </source>
   <dest>
     *: none
-    gigabeats,samsungypr1: "Îngustime"
+    gigabeats,samsungypr1: "Îngust"
   </dest>
   <voice>
     *: none
-    gigabeats,samsungypr1: "Îngustime"
+    gigabeats,samsungypr1: "Îngust"
   </voice>
 </phrase>
 <phrase>
@@ -10616,10 +10616,10 @@
     *: "Knee"
   </source>
   <dest>
-    *: "Limita"
+    *: "Genunchi"
   </dest>
   <voice>
-    *: "Limita"
+    *: "Genunchi"
   </voice>
 </phrase>
 <phrase>
@@ -15114,7 +15114,7 @@
     *: "Nume"
   </dest>
   <voice>
-    *: "Adaugă"
+    *: "Nume"
   </voice>
 </phrase>
 <phrase>
