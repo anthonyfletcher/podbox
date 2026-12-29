@@ -695,6 +695,22 @@ static int usb_dac_toggle_callback(int action,
 MENUITEM_FUNCTION_DYNTEXT(usb_dac_toggle_item, 0, usb_dac_toggle,
                           usb_dac_toggle_name, NULL, NULL,
                           usb_dac_toggle_callback, Icon_NOICON);
+
+/* The same row on Now Playing's context menu, where it names the DAC */
+static char *wps_usb_dac_name(int selected_item, void *data,
+                              char *buffer, size_t buffer_len)
+{
+    (void)selected_item;
+    (void)data;
+    (void)buffer;
+    (void)buffer_len;
+    return (char *)str(usb_dac_playing() ? LANG_USB_DAC_WPS_OFF
+                                         : LANG_USB_DAC_WPS_ON);
+}
+
+MENUITEM_FUNCTION_DYNTEXT(wps_usb_dac_item, 0, usb_dac_toggle,
+                          wps_usb_dac_name, NULL, NULL,
+                          usb_dac_toggle_callback, Icon_NOICON);
 MAKE_MENU(usb_dac_menu, ID2P(LANG_USB_DAC_OUTPUT), 0, Icon_NOICON,
           &usb_dac_output, &usb_dac_toggle_item);
 #endif

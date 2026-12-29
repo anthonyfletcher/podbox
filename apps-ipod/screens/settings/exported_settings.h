@@ -63,6 +63,10 @@ extern const struct menu_item_ex
                                        menu's System screen */
         , shutdown_item;            /* general_settings.c -- under Power, and
                                        Now Playing's Power */
+#ifdef HAVE_USB_HOST_AUDIO
+/* general_settings.c -- Turn On/Off USB DAC, on Now Playing's context menu */
+extern const struct menu_item_ex wps_usb_dac_item;
+#endif
 
 struct browse_folder_info {
     const char* dir;

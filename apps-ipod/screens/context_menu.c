@@ -3047,11 +3047,14 @@ MAKE_ONPLAYMENU_TITLED( wps_context_menu,
            &go_to_podcast_item, &go_to_audiobook_item, &go_to_author_item,
            &lyrics_item,
            &notes_item,
-           &wps_power_menu,
            &wps_speed_item,
            &sound_mix_item,
            &wps_playlist_menu, &cat_playlist_menu,
            &theme_options_item,
+#ifdef HAVE_USB_HOST_AUDIO
+           &wps_usb_dac_item,
+#endif
+           &wps_power_menu,
            &wps_more_menu,
          );
 
@@ -3085,6 +3088,9 @@ MAKE_ONPLAYMENU_TITLED( radio_context_menu,
            &go_to_album_item, &go_to_artist_item,
            &lyrics_item,
            &notes_item,
+#ifdef HAVE_USB_HOST_AUDIO
+           &wps_usb_dac_item,
+#endif
            &wps_power_menu,
            &cat_playlist_menu,
            &theme_options_item,
@@ -3925,11 +3931,15 @@ static const struct layout_row now_playing_rows[] = {
     ROW("gotopodcast", LANG_GO_TO_PODCAST),
     ROW("gotobook", LANG_GO_TO_AUDIOBOOK), ROW("gotoauthor", LANG_GO_TO_AUTHOR),
     ROW("lyrics", LANG_LYRICS), ROW("linernotes", LANG_NOTES_LINER_NOTES),
-    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("power", LANG_POWER),
+    ROW("biography", LANG_NOTES_BIOGRAPHY),
     ROW("soundmix", LANG_SOUND_MIX), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
     ROW("addtolist", LANG_ADD_TO_PL),
     /* Shown only while the theme has options that change without a reload */
     { LAYOUT_KEY("themeoptions"), LANG_THEME_OPTIONS, LAYOUT_OFF },
+#ifdef HAVE_USB_HOST_AUDIO
+    ROW("usbdac", LANG_USB_DAC_OUTPUT),
+#endif
+    ROW("power", LANG_POWER),
     ROW("showinfiles", LANG_SHOW_IN_FILES), ROW("viewart", LANG_VIEW_ALBUMART),
     ROW("winddown", LANG_WINDDOWN), ROW("bookmarks", LANG_BOOKMARK_MENU),
     ROW("cuesheet", LANG_BROWSE_CUESHEET), ROW("chapters", LANG_BROWSE_CHAPTERS),
@@ -4004,7 +4014,11 @@ static const struct layout_row radio_rows[] = {
     ROW("rating", LANG_MENU_SET_RATING), ROW("gotoalbum", LANG_GO_TO_ALBUM),
     ROW("gotoartist", LANG_GO_TO_ARTIST), ROW("lyrics", LANG_LYRICS),
     ROW("linernotes", LANG_NOTES_LINER_NOTES),
-    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("power", LANG_POWER),
+    ROW("biography", LANG_NOTES_BIOGRAPHY),
+#ifdef HAVE_USB_HOST_AUDIO
+    ROW("usbdac", LANG_USB_DAC_OUTPUT),
+#endif
+    ROW("power", LANG_POWER),
     ROW("addtolist", LANG_ADD_TO_PL),
     { LAYOUT_KEY("themeoptions"), LANG_THEME_OPTIONS, LAYOUT_OFF },
     ROW("viewart", LANG_VIEW_ALBUMART), ROW("equalizer", LANG_EQUALIZER),
@@ -4095,6 +4109,10 @@ static int row_lang_id(const struct menu_item_ex *row)
 
         if (row == &notes_item || row == &album_notes_item)
             return context_menu_notes_label(notes_have);
+#ifdef HAVE_USB_HOST_AUDIO
+        if (row == &wps_usb_dac_item)
+            return LANG_USB_DAC_OUTPUT;
+#endif
         if (d->list_get_name == item_row_name)
         {
             int i = item_row_index(d->list_get_name_data);

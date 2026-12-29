@@ -45,7 +45,7 @@ Settings
 ```
 
 The Sleep Timer, Sleep, Shut Down and Reboot are not in Settings: they are
-under **Power** on the main menu's **System** screen.
+under **Power & Sleep** on the main menu's **System** screen.
 
 ---
 
@@ -890,7 +890,7 @@ renamed with `.1` before its extension, replacing the last one, and a new file
 starts; send both when asked for a log. While any log is on, a message at
 startup says so, and how long is left.
 
-### Main Menu — System — Power
+### Main Menu — System — Power & Sleep
 
 | Setting | What it does | Default | |
 |---|---|---|---|
