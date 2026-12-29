@@ -54,6 +54,7 @@ INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
 # The tool's own, the player's own, and the parts of the firmware that a
 # hosted build of them needs.
 SRC := soundscan.c lc.c stubs.c \
+       $(ROOT)/tools/player_mount.c \
        $(APPS)/audio/codecs.c \
        $(APPS)/audio/track_decode.c \
        $(APPS)/audio/beat_hops.c \
@@ -97,6 +98,7 @@ OPT  ?= -O2
 DEPS := $(wildcard *.h $(APPS)/*.h $(APPS)/*/*.h $(APPS)/sim/include/*.h \
                    $(RBC)/*.h $(RBC)/*/*.h $(FIRM)/export/*.h \
                    $(FIRM)/include/*.h) Makefile
+DEPS += $(ROOT)/tools/player_mount.h
 
 all: native
 

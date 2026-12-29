@@ -40,6 +40,7 @@
 #include "database/tagcache.h"
 #include "database/sound_index.h"
 #include "database_pb.h"
+#include "../player_mount.h"
 
 struct user_settings global_settings;
 
@@ -511,6 +512,30 @@ struct tm *localtime_r(const time_t *t, struct tm *out)
 time_t mktime(struct tm *tm)
 {
     return _mkgmtime(tm);
+}
+#else
+/* macOS and Linux take one fixed offset off every file: player_mount.c says
+ * which. The root is set before the first file is listed. */
+extern const char *sim_root_dir;
+
+struct tm *localtime_r(const time_t *t, struct tm *out)
+{
+    static long shift;
+    static bool known;
+
+    if (!known)
+    {
+        shift = player_mount_time_shift(sim_root_dir);
+        known = true;
+    }
+    time_t shifted = *t + shift;
+
+    return gmtime_r(&shifted, out);
+}
+
+time_t mktime(struct tm *tm)
+{
+    return timegm(tm);
 }
 #endif
 

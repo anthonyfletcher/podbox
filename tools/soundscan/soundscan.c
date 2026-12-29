@@ -41,6 +41,10 @@
 #include <setjmp.h>
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#else
+#include <unistd.h>
 #endif
 #include "config.h"
 #include "codecs.h"
@@ -56,6 +60,7 @@
 #include "database/scan_skip.h"
 #include "database/sound_index.h"
 #include "soundscan.h"
+#include "../player_mount.h"
 
 #define FILE_WINDOW    (256 * 1024)
 
@@ -635,9 +640,18 @@ static const char *find_player(void)
 
 static const char *find_player(void)
 {
-    printf("Name where the player is mounted, for example:\n"
-           "  soundscan /media/ipod\n");
-    return NULL;
+    const char *found = player_mount_find("soundscan");
+    int c;
+
+    if (found == NULL)
+        return NULL;
+
+    printf("Analyse the music on %s? [y/N] ", found);
+    fflush(stdout);
+
+    c = getchar();
+
+    return (c == 'y' || c == 'Y') ? found : NULL;
 }
 
 #endif
@@ -694,8 +708,25 @@ int main(int argc, char **argv)
             return 1;
     }
 
-    /* Codecs come from beside the executable. The player's own are ARM. */
+    /* Codecs come from beside the executable. The player's own are ARM.
+     * argv[0] is only a name when the program is found on the PATH. */
     snprintf(self, sizeof (self), "%s", argv[0]);
+#if defined(__APPLE__)
+    {
+        char exe[sizeof (self)];
+        uint32_t size = sizeof (exe);
+
+        if (_NSGetExecutablePath(exe, &size) == 0 && !realpath(exe, self))
+            snprintf(self, sizeof (self), "%s", exe);
+    }
+#elif !defined(_WIN32)
+    {
+        ssize_t n = readlink("/proc/self/exe", self, sizeof (self) - 1);
+
+        if (n > 0)
+            self[n] = '\0';
+    }
+#endif
     {
         char *slash = strrchr(self, '/');
 #ifdef _WIN32

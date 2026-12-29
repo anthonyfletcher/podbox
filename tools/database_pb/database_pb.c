@@ -39,6 +39,7 @@
 #include "database/tagcache.h"
 #include "settings/settings.h"
 #include "database_pb.h"
+#include "../player_mount.h"
 
 /* The simulator's filesystem layer maps every path under this. */
 extern const char *sim_root_dir;
@@ -97,9 +98,7 @@ static const char *find_player(void)
 #else
 static const char *find_player(void)
 {
-    printf("Name where the player is mounted, for example:\n"
-           "  database_pb /media/ipod\n");
-    return NULL;
+    return player_mount_find("database_pb");
 }
 #endif
 

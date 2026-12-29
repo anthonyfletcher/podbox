@@ -1,0 +1,328 @@
+# Builds the desktop tools and publishes them as the `Tools` release:
+#
+#   - fetch_pb (tools/fetch/), on Windows, macOS and Linux. PyInstaller builds
+#     only for the system it runs on, so each has a runner of its own.
+#   - soundscan, database_pb and artcache_pb for each player, on Windows,
+#     macOS and Linux. Each is built against that player's own simulator,
+#     since the art cache's layout depends on the screen, and soundscan
+#     carries that simulator's codecs. The Mac ones are one binary for Apple
+#     Silicon and Intel, signed with the Developer ID and notarised.
+#
+# release.sh starts this once `latest` is published, on that tag, with
+# publish on; run by hand from the Actions tab, it only builds unless
+# publish is ticked.
+name: Tools
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Replace the Tools release with this build
+        type: boolean
+        default: false
+  push:
+    branches: [tools-release]
+
+permissions:
+  contents: write
+
+# Two runs at once would race to delete and create the release
+concurrency:
+  group: tools
+
+env:
+  SDL_MINGW: "2.30.12"
+
+jobs:
+  fetch:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: macos-latest
+            name: macos-arm64
+          - os: macos-15-intel
+            name: macos-intel
+          - os: ubuntu-22.04
+            name: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -r tools/fetch/requirements.txt pyinstaller==6.22.3
+      - name: Build
+        shell: bash
+        run: |
+          cd tools/fetch
+          python -m PyInstaller --onefile --console --clean --name fetch_pb fetch_pb.py
+      - name: Check
+        shell: bash
+        run: |
+          cd tools/fetch/dist
+          for command in art lyrics notes; do
+            ./fetch_pb "$command" --help > /dev/null
+          done
+      - name: Pack
+        shell: bash
+        run: |
+          mkdir -p out/podbox-tools
+          cp tools/fetch/dist/* out/podbox-tools/
+          cp tools/fetch/README.md tools/fetch/art_fetch.md tools/fetch/lyric_fetch.md tools/fetch/notes_fetch.md out/podbox-tools/
+          python tools/fetch/licenses.py out/podbox-tools/LICENSES.txt
+          cd out
+          case "${{ matrix.name }}" in
+            windows) 7z a -tzip "podbox-tools-${{ matrix.name }}.zip" podbox-tools > /dev/null ;;
+            linux)   zip -qr "podbox-tools-${{ matrix.name }}.zip" podbox-tools ;;
+            # ditto keeps the executable bit, which plain zip tools may drop
+            *)       ditto -c -k --keepParent podbox-tools "podbox-tools-${{ matrix.name }}.zip" ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: podbox-tools-${{ matrix.name }}
+          path: out/podbox-tools-${{ matrix.name }}.zip
+
+  # Linux on the oldest runner there is, so the binaries run on older
+  # distributions' C libraries too. Windows is cross-compiled with mingw, as
+  # release.sh does for the player's zip.
+  player:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g, erosqnative]
+        host: [linux, windows]
+    runs-on: ${{ matrix.host == 'linux' && 'ubuntu-22.04' || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          sudo apt-get update -q
+          if [ "${{ matrix.host }}" = linux ]; then
+            sudo apt-get install -yq libsdl2-dev zip
+          else
+            sudo apt-get install -yq mingw-w64 zip
+            # configure wants an SDL for any simulator build
+            curl -sSL -o sdl.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_MINGW/SDL2-devel-$SDL_MINGW-mingw.tar.gz"
+            mkdir -p "$HOME/sdl" "$HOME/bin"
+            tar -xzf sdl.tar.gz -C "$HOME/sdl" --strip-components=1
+            prefix="$HOME/sdl/x86_64-w64-mingw32"
+            sed -i "s|^prefix=.*|prefix=$prefix|" "$prefix/bin/sdl2-config"
+            ln -s "$prefix/bin/sdl2-config" "$HOME/bin/x86_64-w64-mingw32-sdl2-config"
+            echo "$HOME/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Simulator
+        run: |
+          if [ "${{ matrix.host }}" = linux ]; then type=s; dir=build-sim; else type=as6; dir=build-sim-win32; fi
+          mkdir "$dir" && cd "$dir"
+          ../tools/configure --target=${{ matrix.target }} --type=$type --appsdir=apps-ipod
+          make -j"$(nproc)"
+          echo "SIM=$PWD" >> "$GITHUB_ENV"
+      - name: Tools
+        run: |
+          for tool in soundscan database_pb artcache_pb; do
+            if [ "${{ matrix.host }}" = linux ]; then
+              make -C tools/$tool native CC=gcc NATDIR="$SIM"
+            else
+              make -C tools/$tool win SIMDIR="$SIM"
+            fi
+          done
+      - name: Pack
+        run: |
+          case "${{ matrix.target }}" in
+            ipodvideo)   player=ipodvideo-5g ;;
+            erosqnative) player=h2 ;;
+            *)           player=${{ matrix.target }} ;;
+          esac
+          name="player-tools-$player-${{ matrix.host }}"
+          mkdir -p "out/$name/codecs"
+          if [ "${{ matrix.host }}" = linux ]; then ext=; strip=strip; else ext=.exe; strip=x86_64-w64-mingw32-strip; fi
+          for tool in soundscan database_pb artcache_pb; do
+            cp "tools/$tool/$tool$ext" "out/$name/"
+            "$strip" "out/$name/$tool$ext"
+          done
+          cp "$SIM"/lib/rbcodec/codecs/*.codec "out/$name/codecs/"
+          "$strip" "out/$name"/codecs/*.codec
+          cp docs/COPYING "out/$name/COPYING.txt"
+          (cd out && zip -qr "$name.zip" "$name")
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: out/${{ env.NAME }}.zip
+
+  # Each Mac architecture builds on its own runner; mac-player joins them.
+  # configure builds the simulator with Homebrew's gcc-16, so a runner whose
+  # gcc is another version gets gcc-16 names for it.
+  mac-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g, erosqnative]
+        arch: [arm64, x86_64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'macos-latest' || 'macos-15-intel' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          brew install sdl2 gcc
+          if ! command -v gcc-16 > /dev/null; then
+            bin="$(brew --prefix)/bin"
+            v=$(ls "$bin" | sed -n 's/^gcc-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+            mkdir -p "$HOME/bin"
+            for t in gcc cpp gcc-ar gcc-ranlib; do ln -sf "$bin/$t-$v" "$HOME/bin/$t-16"; done
+            echo "$HOME/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Simulator
+        run: |
+          mkdir build-sim && cd build-sim
+          ../tools/configure --target=${{ matrix.target }} --type=s --appsdir=apps-ipod
+          make -j"$(sysctl -n hw.ncpu)"
+      - name: Tools
+        run: |
+          for tool in soundscan database_pb artcache_pb; do
+            make -C tools/$tool native CC=gcc-16 NATDIR="$PWD/build-sim"
+          done
+      - name: Pack
+        run: |
+          mkdir -p out/codecs
+          for tool in soundscan database_pb artcache_pb; do
+            cp "tools/$tool/$tool" out/
+            strip -x "out/$tool"
+          done
+          cp build-sim/lib/rbcodec/codecs/*.codec out/codecs/
+          strip -x out/codecs/*.codec
+          # an artifact loses the executable bit; a tar keeps it
+          tar -cf mac-${{ matrix.target }}-${{ matrix.arch }}.tar -C out .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.target }}-${{ matrix.arch }}
+          path: mac-${{ matrix.target }}-${{ matrix.arch }}.tar
+
+  mac-player:
+    needs: mac-build
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g, erosqnative]
+    runs-on: macos-latest
+    env:
+      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mac-${{ matrix.target }}-*
+          merge-multiple: true
+      - name: Join
+        run: |
+          case "${{ matrix.target }}" in
+            ipodvideo)   player=ipodvideo-5g ;;
+            erosqnative) player=h2 ;;
+            *)           player=${{ matrix.target }} ;;
+          esac
+          name="player-tools-$player-macos"
+          mkdir arm64 x86_64
+          tar -xf mac-${{ matrix.target }}-arm64.tar -C arm64
+          tar -xf mac-${{ matrix.target }}-x86_64.tar -C x86_64
+          mkdir -p "out/$name/codecs"
+          (cd arm64 && find . -type f) | while read -r f; do
+            lipo -create "arm64/$f" "x86_64/$f" -output "out/$name/$f"
+          done
+          chmod +x out/$name/soundscan out/$name/database_pb out/$name/artcache_pb
+          cp docs/COPYING "out/$name/COPYING.txt"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - name: Sign
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          echo "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          identity=$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(Developer ID Application:[^"]*\)".*/\1/p' | head -1)
+          if [ -z "$identity" ]; then
+            echo "No Developer ID Application identity in MACOS_CERT_P12" >&2
+            security find-identity -v "$keychain"
+            exit 1
+          fi
+          echo "Signing as $identity"
+          # the codecs first: soundscan loads them, and the hardened runtime
+          # loads only libraries signed by the same team
+          codesign --force --timestamp --options runtime -s "$identity" out/$NAME/codecs/*.codec
+          codesign --force --timestamp --options runtime -s "$identity" out/$NAME/soundscan out/$NAME/database_pb out/$NAME/artcache_pb
+          codesign --verify --strict --verbose=2 out/$NAME/soundscan
+      - name: Notarise
+        run: |
+          echo "$APPLE_API_KEY_P8" | base64 --decode > "$RUNNER_TEMP/key.p8"
+          cd out
+          ditto -c -k --keepParent "$NAME" "$NAME.zip"
+          result=$(xcrun notarytool submit "$NAME.zip" --key "$RUNNER_TEMP/key.p8" \
+            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \
+            --wait --output-format json)
+          echo "$result"
+          status=$(echo "$result" | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])')
+          if [ "$status" != Accepted ]; then
+            id=$(echo "$result" | python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+            xcrun notarytool log "$id" --key "$RUNNER_TEMP/key.p8" \
+              --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: out/${{ env.NAME }}.zip
+
+  publish:
+    if: ${{ inputs.publish }}
+    needs: [fetch, player, mac-player]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          pattern: "*-tools-*"
+          merge-multiple: true
+      - name: Replace the Tools release
+        run: |
+          cat > notes.md <<EOF
+          Desktop tools for PodBox, built from ${GITHUB_SHA::10}.
+
+          ## Library fetch tools
+
+          One program, \`fetch_pb\`, with three commands. The \`podbox-tools-\` zips.
+
+          - **art** -- pictures of artists and authors, and covers for albums, audiobooks, podcasts and ebooks.
+          - **lyrics** -- synchronised lyrics from LRCLIB, as \`.lrc\` files beside the tracks.
+          - **notes** -- liner notes and biographies from Wikipedia and MusicBrainz, as pages for the player's Liner Notes.
+
+          Unzip the one for your computer and run it from a terminal in that folder: \`.\\fetch_pb lyrics E:\\\` on Windows, \`./fetch_pb lyrics /Volumes/IPOD\` on a Mac. \`fetch_pb COMMAND --help\` lists a command's options, and the READMEs inside say more.
+
+          On a Mac \`fetch_pb\` is not signed, so macOS refuses it the first time. In Terminal, in the unzipped folder, run \`xattr -dr com.apple.quarantine .\` once.
+
+          ## Player tools
+
+          The \`player-tools-\` zips, one for each player and computer. Each does on the computer what the player does slowly itself:
+
+          - **database_pb** -- Update Database (\`--rebuild\` for Rebuild Database, \`--export\` for Export Modifications).
+          - **artcache_pb** -- Update Art Cache (\`--rebuild\` for Rebuild Art Cache). Run it after database_pb.
+          - **soundscan** -- the Playlist Engine's analysis, keeping the \`codecs\` folder beside it.
+
+          Take the zip for your player, unzip it, and run a tool from a terminal in that folder with the player connected: \`./database_pb\` finds the player itself, or name where it is mounted (\`./database_pb /Volumes/IPOD\`). The Windows tools are also in each player's own zip, in \`.rockbox/tools\`.
+          EOF
+          gh release delete Tools --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh api --method DELETE --silent "repos/$GITHUB_REPOSITORY/git/refs/tags/Tools" 2>/dev/null || true
+          gh release create Tools --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title Tools --notes-file notes.md --latest=false assets/*.zip

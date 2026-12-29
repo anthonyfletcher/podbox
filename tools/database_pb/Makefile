@@ -11,8 +11,8 @@
 # That builds it for the Video. For another player, name that player's
 # simulator: SIMDIR=../../build-sim-ipod4g-win32 (NATDIR for make).
 #
-# Only the .exe is for a player. The native build is for testing: its file
-# times come out an hour off in summer, so every track looks changed.
+# The .exe is for Windows and the native build for macOS and Linux, which
+# finds the player and reads its file times through player_mount.c.
 #
 # The defines are the simulator's own, so the structures it writes are laid
 # out as the player's are. tagcache.c is built with DBTOOL, which gives it the
@@ -51,6 +51,7 @@ INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
 # The tool's own, the player's database, and the parts of the firmware that a
 # hosted build of it needs.
 SRC := database_pb.c stubs.c \
+       $(ROOT)/tools/player_mount.c \
        $(APPS)/database/tagcache.c \
        $(APPS)/metadata/art_name.c \
        $(APPS)/database/libfile.c \
@@ -96,6 +97,7 @@ LDFLAGS := -Wl,--allow-multiple-definition
 DEPS := $(wildcard *.h $(APPS)/*.h $(APPS)/*/*.h $(APPS)/sim/include/*.h \
                    $(RBC)/*.h $(RBC)/*/*.h $(FIRM)/export/*.h \
                    $(FIRM)/include/*.h) Makefile
+DEPS += $(ROOT)/tools/player_mount.h
 
 all: native
 
