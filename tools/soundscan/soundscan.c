@@ -721,7 +721,8 @@ int main(int argc, char **argv)
     }
 #elif !defined(_WIN32)
     {
-        ssize_t n = readlink("/proc/self/exe", self, sizeof (self) - 1);
+        /* in brackets, past file.h's macro for the simulator's own */
+        ssize_t n = (readlink)("/proc/self/exe", self, sizeof (self) - 1);
 
         if (n > 0)
             self[n] = '\0';

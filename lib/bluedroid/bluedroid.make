@@ -13,13 +13,7 @@ BLUEDROID_OBJ := $(call c2obj, $(BLUEDROID_SRC))
 OTHER_SRC += $(BLUEDROID_SRC)
 
 LIBBLUEDROID := $(BUILDDIR)/lib/libbluedroid.a
-# Apple's ar refuses an archive with no members, so without HAVE_BLUETOOTH
-# there is no library
-ifneq (,$(BLUEDROID_OBJ))
 CORE_LIBS := $(LIBBLUEDROID) $(CORE_LIBS) $(TLSFLIB)
-else
-CORE_LIBS := $(CORE_LIBS) $(TLSFLIB)
-endif
 
 INCLUDES += -I$(BLUEDROID_DIR)/export -I$(BLUEDROID_DIR)/include \
 			-I$(BLUEDROID_DIR)/osi/include -I$(BLUEDROID_DIR)/sbc/decoder/include \

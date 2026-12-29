@@ -97,7 +97,7 @@ LDFLAGS := -Wl,--allow-multiple-definition
 DEPS := $(wildcard *.h $(APPS)/*.h $(APPS)/*/*.h $(APPS)/sim/include/*.h \
                    $(RBC)/*.h $(RBC)/*/*.h $(FIRM)/export/*.h \
                    $(FIRM)/include/*.h) Makefile
-DEPS += $(ROOT)/tools/player_mount.h
+DEPS += $(ROOT)/tools/player_mount.h $(ROOT)/tools/mingw_mktime.h
 
 all: native
 
@@ -116,6 +116,7 @@ database_pb.exe: $(SRC) $(OSFILE_WIN) $(DEPS) $(wildcard $(SIMDIR)/autoconf.h)
 	@test -f $(SIMDIR)/autoconf.h || \
 	  (echo "No simulator build at $(SIMDIR) -- run ./build-sim.sh 5g win"; false)
 	$(WINCC) $(OPT) -std=gnu11 $(WINWARN) $(DEFINES) $(INCLUDES) \
+	      -include $(ROOT)/tools/mingw_mktime.h \
 	      -o database_pb.exe $(SRC) $(OSFILE_WIN) -lm -static $(LDFLAGS)
 
 clean:

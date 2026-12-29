@@ -182,8 +182,11 @@ jobs:
             echo "::group::$target"
             sim="$PWD/build-sim-$target"
             mkdir "$sim"
+            # only what the tools take from it: the simulator itself does not
+            # build here, since macOS gets SDL threads, which have no priorities
             (cd "$sim" && ../tools/configure --target=$target --type=s --appsdir=apps-ipod &&
-              make -j"$(sysctl -n hw.ncpu)")
+              make -j"$(sysctl -n hw.ncpu)" codecs "$sim/lang_enum.h" \
+                "$sim/apps-ipod/bitmaps/native/podboxnoart.c")
             mkdir -p "out/$target/codecs"
             for tool in soundscan database_pb artcache_pb; do
               make -B -C tools/$tool native CC=gcc-16 NATDIR="$sim"
