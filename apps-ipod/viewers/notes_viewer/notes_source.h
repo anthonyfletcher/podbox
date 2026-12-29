@@ -31,6 +31,8 @@ struct notes_doc
                                    the library's part of it is missing */
     bool part;                  /* a page of `album`'s other than its own,
                                    its front matter naming the album */
+    bool lyrics;                /* the source is a lyrics file's, read as
+                                   lyrics rather than Markdown */
 };
 
 /* Whether the library is out while the database scans, merges or reads

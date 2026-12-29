@@ -39,8 +39,13 @@
  * NV_HISTORY pages, each where it was left. Play plays an album page's album
  * when it is not the one playing, and is pause and play anywhere else. Menu
  * leaves; Menu held offers the same for the page itself, Move Banner, and
- * the colour and banner settings, below the other pages of an album's: its
- * own and those whose front matter names it (notes_album_parts()).
+ * the colour, banner and lyrics settings, below the other pages of an
+ * album's: its own and those whose front matter names it
+ * (notes_album_parts()).
+ *
+ * A track's lyrics are a page of their own, their file read as lyrics with
+ * the timing left out; under liner_notes_lyrics the playing track's open
+ * the lyrics screen instead, which comes back to the page.
  *
  * Parts, in order:
  *   - the buffer, colours and the screen
@@ -96,6 +101,7 @@
 #include "viewers/text_viewer/txt_source.h"
 #include "viewers/text_viewer/text_layout.h"
 #include "viewers/text_viewer/text_viewer.h"   /* text_viewer_colours */
+#include "viewers/lyric_viewer/lyric_viewer.h"
 #include "notes_files.h"
 #include "notes_links.h"
 #include "notes_source.h"
@@ -109,11 +115,11 @@
 #define NV_MARGIN_R     12
 #define NV_PROGRESS     2           /* the progress line along the foot */
 #define NV_THUMB        300         /* the art cache's largest size */
-#define NV_TEXT_MAX     (40 * 1024)
-#define NV_LINES_MAX    1024
-#define NV_LINKS_MAX    512
-#define NV_SRC_MAX      (40 * 1024) /* the Markdown, pieces filled in */
-#define NV_FILE_MAX     (32 * 1024) /* the written file, or the template */
+#define NV_TEXT_MAX     (80 * 1024)
+#define NV_LINES_MAX    2048
+#define NV_LINKS_MAX    1024
+#define NV_SRC_MAX      (80 * 1024) /* the Markdown, pieces filled in */
+#define NV_FILE_MAX     (64 * 1024) /* the written file, or the template */
 #define NV_NAME_MAX     224         /* a link's name, qualifier and all */
 #define NV_HISTORY      8
 #define NV_PAGES_MAX    8           /* an album's pages, on the page's menu */
@@ -254,8 +260,8 @@ static struct
                          + NV_LINKS_MAX * sizeof(struct nv_link) + 16)
 #define NV_BUILD_BYTES  (NV_SRC_MAX + NV_FILE_MAX + TS_ARENA_PLAIN)
 #define NV_BUF_BYTES    (NV_FIXED_BYTES + MAX(NV_THUMB_BYTES, NV_BUILD_BYTES))
-/* The 5G's app buffer is 512 KB: past it, the screen would not open. The
- * library's links and the names index take what is left over. */
+/* Every player's app buffer is 1 MiB or more: past it, the screen would not
+ * open. The library's links and the names index take what is left over. */
 _Static_assert(NV_BUF_BYTES <= PLUGIN_BUFFER_SIZE,
                "the notes screen's buffer is too big for the app buffer");
 
@@ -844,8 +850,9 @@ static void nv_mem_close(void *ctx)
     (void)ctx;
 }
 
-/* `len` bytes of Markdown at `src` through the back end into the text */
-static void nv_markdown(const char *src, size_t len, void *arena)
+/* `len` bytes of Markdown at `src`, or of a lyrics file, through the back
+ * end into the text */
+static void nv_markdown(const char *src, size_t len, void *arena, bool lyrics)
 {
     static struct nv_mem m;
     ts_config cfg = ts_config_default();
@@ -857,8 +864,9 @@ static void nv_markdown(const char *src, size_t len, void *arena)
     m.p = src;
     m.len = len;
     m.pos = 0;
-    cfg.force_format = TS_FMT_MARKDOWN;
-    if (ts_open(&ts, &io, "page.md", arena, TS_ARENA_PLAIN, &cfg) == BS_OK)
+    cfg.force_format = lyrics ? TS_FMT_LYRICS : TS_FMT_MARKDOWN;
+    if (ts_open(&ts, &io, lyrics ? "page.lrc" : "page.md", arena,
+                TS_ARENA_PLAIN, &cfg) == BS_OK)
     {
         while (nv.text_len + 8 <= NV_TEXT_MAX
                && (got = ts_read(ts, (char *)nv.text + nv.text_len,
@@ -1920,7 +1928,8 @@ static int nv_go_album_callback(int action,
     (void)this_item;
     (void)this_list;
     if (action == ACTION_REQUEST_MENUITEM
-        && !(t->album >= 0 && t->to != NOTES_TO_TRACK))
+        && !(t->album >= 0 && t->to != NOTES_TO_TRACK
+             && t->to != NOTES_TO_LYRICS))
         return ACTION_EXIT_MENUITEM;
     return action;
 }
@@ -2048,6 +2057,11 @@ MENUITEM_SETTING(nv_progress_item, &global_settings.liner_notes_progress,
 MENUITEM_SETTING(nv_subheadings_item,
                  &global_settings.liner_notes_subheadings,
                  nv_setting_callback);
+MENUITEM_SETTING(nv_track_lyrics_item,
+                 &global_settings.liner_notes_track_lyrics,
+                 nv_setting_callback);
+MENUITEM_SETTING(nv_lyrics_item, &global_settings.liner_notes_lyrics,
+                 nv_setting_callback);
 MAKE_MENU(nv_menu, ID2P(LANG_ONPLAY_MENU_TITLE), NULL, Icon_NOICON,
           &nv_page_0, &nv_page_1, &nv_page_2, &nv_page_3, &nv_page_4,
           &nv_page_5, &nv_page_6, &nv_page_7, &nv_play_item, &nv_next_item, &nv_last_item, &nv_go_album_item,
@@ -2057,7 +2071,8 @@ MAKE_MENU(nv_menu, ID2P(LANG_ONPLAY_MENU_TITLE), NULL, Icon_NOICON,
 #ifndef HAVE_LCD_SHADOW_GREY
           &nv_banners_item,
 #endif
-          &nv_progress_item, &nv_subheadings_item);
+          &nv_progress_item, &nv_track_lyrics_item, &nv_lyrics_item,
+          &nv_subheadings_item);
 
 /* The settings the page's menu offers, to see whether one changed */
 static uint32_t nv_settings_sum(void)
@@ -2069,7 +2084,8 @@ static uint32_t nv_settings_sum(void)
                    | s->liner_notes_heads << 15 | s->liner_notes_quote << 18
                    | s->liner_notes_banners << 21
                    | s->liner_notes_progress << 22
-                   | s->liner_notes_subheadings << 23;
+                   | s->liner_notes_subheadings << 23
+                   | s->liner_notes_track_lyrics << 24;
     unsigned i;
 
     for (i = 0; i < ARRAYLEN(s->liner_notes_rgb); i++)
@@ -2277,6 +2293,16 @@ static void nv_stamp(void)
     const char *qual = "";
     int kind = pg ? pg->kind : nv.doc.kind;
 
+    if (nv.t.to == NOTES_TO_LYRICS)
+    {
+        if (notes_album_artist(nv.doc.album, artist, sizeof(artist)))
+            snprintf(nv.refind, sizeof(nv.refind), "%s - %s (lyrics)", artist,
+                     nv.doc.title);
+        else
+            snprintf(nv.refind, sizeof(nv.refind), "%s (lyrics)",
+                     nv.doc.title);
+        return;
+    }
     if (nv.doc.kind == NOTES_PAGE_ALBUM && nv.doc.album >= 0 && !nv.doc.part
         && notes_album_title(nv.doc.album, title, sizeof(title)))
     {
@@ -2370,7 +2396,7 @@ static bool nv_build(const struct nv_req *r)
     nv.built_pages = pages;
     nv_stamp();
     nv_album_pages(have_ix ? &nv.ix : NULL);
-    nv_markdown(src, len, arena);
+    nv_markdown(src, len, arena, nv.doc.lyrics);
     nv_layout();
     if (nv_find_links())
         nv_layout();
@@ -2577,7 +2603,8 @@ static bool nv_same_page(const struct notes_target *a,
 
     return ta == tb && a->page == b->page && a->album == b->album
            && a->artist_seek == b->artist_seek
-           && (ta != NOTES_TO_NAME || a->key == b->key);
+           && (ta != NOTES_TO_NAME || a->key == b->key)
+           && (ta != NOTES_TO_LYRICS || a->track == b->track);
 }
 
 /* Back to the page before, where it was left; false when there is none */
@@ -2647,7 +2674,7 @@ static void nv_insert(const struct notes_target *t, int position)
     struct album_data a;
     struct playlist_insert_context ctx;
 
-    if (t->to == NOTES_TO_TRACK)
+    if (t->to == NOTES_TO_TRACK || t->to == NOTES_TO_LYRICS)
     {
         if (nv_track_path(t->track, path, sizeof(path)))
             playlist_insert_track(NULL, path, position, false, true);
@@ -2820,7 +2847,9 @@ static int nv_menu_run(bool page)
     switch (nv_do)
     {
         case NV_DO_PLAY:
-            return nv_play(t->album, t->to == NOTES_TO_TRACK ? t->track : -1);
+            return nv_play(t->album, t->to == NOTES_TO_TRACK
+                                     || t->to == NOTES_TO_LYRICS
+                                     ? t->track : -1);
         case NV_DO_NEXT:
         case NV_DO_LAST:
         {
@@ -2881,6 +2910,27 @@ static int nv_menu_run(bool page)
     return -1;
 }
 
+/* A lyrics link: the lyrics screen for the playing track under Lyrics
+ * Viewer When Playing, else the lyrics as a page, which says when there
+ * are none. A GO_TO_* code when the screen is to be left, else -1. */
+static int nv_lyrics(const struct notes_target *t)
+{
+    nv_playing_changed();
+    if (global_settings.liner_notes_lyrics != NOTES_LYRICS_VIEWER
+        || t->track < 0 || t->track != nv_playing)
+    {
+        nv_follow(t);
+        return -1;
+    }
+    if (lyric_viewer() == GO_TO_ROOT)
+        return GO_TO_ROOT;
+    /* Leaving it redraws the status bar, backdrop and all, under the theme
+     * this screen keeps off */
+    screens[SCREEN_MAIN].backdrop_show(NULL);
+    nv_draw();
+    return -1;
+}
+
 /* Select or Right: the current link followed. A track of this page's own
  * album has nowhere else to go, so it plays the album from that track. A
  * GO_TO_* code when the screen is to be left, else -1. */
@@ -2890,6 +2940,8 @@ static int nv_select(void)
 
     if (!t)
         return -1;
+    if (t->to == NOTES_TO_LYRICS)
+        return nv_lyrics(t);
     if (t->to == NOTES_TO_SECTION)
     {
         nv_to_section(t->key);

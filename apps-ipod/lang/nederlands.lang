@@ -33194,3 +33194,59 @@
     *: "Tv-series"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS
+  desc: liner notes setting: what a link to a track's lyrics opens
+  user: core
+  <source>
+    *: "Lyrics Links"
+  </source>
+  <dest>
+    *: "Songtekstlinks"
+  </dest>
+  <voice>
+    *: "Songtekstlinks"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_VIEWER
+  desc: liner notes Lyrics Links: the lyrics screen for the playing track, a page for any other
+  user: core
+  <source>
+    *: "Lyrics Viewer When Playing"
+  </source>
+  <dest>
+    *: "Songtekstweergave bij afspelen"
+  </dest>
+  <voice>
+    *: "Songtekstweergave bij afspelen"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_PAGE
+  desc: liner notes Lyrics Links: the lyrics always open as a page of the notes
+  user: core
+  <source>
+    *: "Always a Page"
+  </source>
+  <dest>
+    *: "Altijd een pagina"
+  </dest>
+  <voice>
+    *: "Altijd een pagina"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_TRACK_LYRICS
+  desc: liner notes setting: a Lyrics link beside each track with lyrics in an album page's track list
+  user: core
+  <source>
+    *: "Lyrics in Track Lists"
+  </source>
+  <dest>
+    *: "Songteksten in nummerlijsten"
+  </dest>
+  <voice>
+    *: "Songteksten in nummerlijsten"
+  </voice>
+</phrase>

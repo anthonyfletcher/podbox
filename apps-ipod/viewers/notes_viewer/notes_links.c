@@ -14,12 +14,14 @@
  * Anything else is plain text.
  * Two albums of one title go to the one by the artist of the page the link
  * is on, else the oldest. A trailing (qualifier) is part of the name, except
- * the four that say what kind of thing is meant: (album), (person),
+ * the five that say what kind of thing is meant: (album), (person),
  * (track), which finds a track by its title -- on the page's album, then
- * the page's artist's, then anywhere -- and (section), a heading of the page
- * the link is on. A piece's track is written "(track N)", N its database
- * entry, as titles repeat across albums and a search for one reads every
- * title in the library.
+ * the page's artist's, then anywhere -- (lyrics), found as (track) is, and
+ * (section), a heading of the page the link is on. A piece's track is
+ * written "(track N)" or "(lyrics N)", N its database entry, as titles
+ * repeat across albums and a search for one reads every title in the
+ * library. Whether a track has lyrics is asked only once its link is
+ * followed.
  *
  * The library's side comes from the database's RAM copy alone: its album
  * table, with each album's keys worked out once for a screen into the
@@ -307,16 +309,17 @@ bool notes_album_by(int album, long seek)
 #define NL_PERSON 2
 #define NL_TRACK  3
 #define NL_SECTION 4
+#define NL_LYRICS 5
 
 /* The reserved qualifier `len` bytes of `name` end with, NL_ANY for none;
- * a list's "(track N)" is NL_TRACK with the database entry N in `entry`,
- * else -1 */
+ * a piece's "(track N)" or "(lyrics N)" is NL_TRACK or NL_LYRICS with the
+ * database entry N in `entry`, else -1 */
 static int nl_reserved(const char *name, size_t len, size_t bare, int *entry)
 {
     static const char *const words[] = { "album", "person", "track",
-                                         "section" };
+                                         "section", "lyrics" };
     const char *q = name + bare + 2;
-    size_t qlen = len - bare - 3;
+    size_t qlen = len - bare - 3, w;
     unsigned i;
 
     *entry = -1;
@@ -325,16 +328,22 @@ static int nl_reserved(const char *name, size_t len, size_t bare, int *entry)
     for (i = 0; i < ARRAYLEN(words); i++)
         if (qlen == strlen(words[i]) && !strncasecmp(q, words[i], qlen))
             return i + 1;
-    if (qlen > 6 && qlen <= 6 + 9 && !strncasecmp(q, "track ", 6))
+    if (qlen > 6 && !strncasecmp(q, "track ", 6))
+        w = 6;
+    else if (qlen > 7 && !strncasecmp(q, "lyrics ", 7))
+        w = 7;
+    else
+        return NL_ANY;
+    if (qlen <= w + 9)
     {
         int n = 0;
 
-        for (i = 6; i < qlen && q[i] >= '0' && q[i] <= '9'; i++)
+        for (i = w; i < qlen && q[i] >= '0' && q[i] <= '9'; i++)
             n = n * 10 + q[i] - '0';
         if (i == qlen)
         {
             *entry = n;
-            return NL_TRACK;
+            return w == 6 ? NL_TRACK : NL_LYRICS;
         }
     }
     return NL_ANY;
@@ -388,6 +397,11 @@ static int nl_track_in(int album, uint32_t key)
             return idx;
     }
     return -1;
+}
+
+int notes_track_titled(int album, uint32_t key)
+{
+    return nl_track_in(album, key);
 }
 
 static bool nl_track_at(int album, uint32_t key, struct notes_target *t)
@@ -552,7 +566,7 @@ bool notes_link_find(const char *name, size_t len, uint32_t artist,
         t->to = NOTES_TO_SECTION;
         return true;
     }
-    if (kind == NL_TRACK)
+    if (kind == NL_TRACK || kind == NL_LYRICS)
     {
         /* The entry a list named, while it still has that title; else the
          * whole name: a title may hold " - " of its own, as "Pink Up -
@@ -569,7 +583,7 @@ bool notes_link_find(const char *name, size_t len, uint32_t artist,
                                   true, t))
             && !(dash && nl_track(k.key, 0, -1, true, t)))
             return false;
-        t->to = NOTES_TO_TRACK;
+        t->to = kind == NL_TRACK ? NOTES_TO_TRACK : NOTES_TO_LYRICS;
         t->page = -1;
         return true;
     }

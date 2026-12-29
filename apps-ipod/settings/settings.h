@@ -759,6 +759,8 @@ struct user_settings
     int liner_notes_subheadings;    /* NOTES_SUB_*, notes_viewer.h */
     int liner_notes_open_at;        /* NOTES_OPEN_* */
     int liner_notes_when_playing;   /* NOTES_PLAYING_* */
+    int liner_notes_lyrics;         /* NOTES_LYRICS_* */
+    bool liner_notes_track_lyrics;  /* every album track list's lyrics links */
     /* Which of the rows above a Music list are shown: [All Tracks],
      * [Random] and [Shuffle Albums] */
     bool show_all_tracks_row;

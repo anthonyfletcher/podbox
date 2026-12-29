@@ -288,6 +288,8 @@ static const struct tag_row tag_rows[] = {
 { "liner notes subheadings", TAG_LIBRARY|TAG_APPEARANCE,         "notes headings bold underline" },
 { "liner notes open at",  TAG_LIBRARY|TAG_PLAYBACK,               "notes now playing track album page land" },
 { "liner notes when playing", TAG_LIBRARY|TAG_PLAYBACK,           "notes play stay page now playing" },
+{ "liner notes lyrics",   TAG_LIBRARY|TAG_PLAYBACK,               "notes lyrics words song page viewer" },
+{ "liner notes track list lyrics", TAG_LIBRARY,                    "notes lyrics tracks list links lrc" },
 { "trim titles",         TAG_LIBRARY|TAG_APPEARANCE,             "tidy shorten feat remaster version" },
 { "segregate audiobooks", TAG_LIBRARY,                           "audiobook books spoken word" },
 { "segregate podcasts",  TAG_LIBRARY,                            "podcast show episode spoken word" },

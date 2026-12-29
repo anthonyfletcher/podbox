@@ -33193,3 +33193,59 @@
     *: "电视节目"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS
+  desc: liner notes setting: what a link to a track's lyrics opens
+  user: core
+  <source>
+    *: "Lyrics Links"
+  </source>
+  <dest>
+    *: "歌词链接"
+  </dest>
+  <voice>
+    *: "歌词链接"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_VIEWER
+  desc: liner notes Lyrics Links: the lyrics screen for the playing track, a page for any other
+  user: core
+  <source>
+    *: "Lyrics Viewer When Playing"
+  </source>
+  <dest>
+    *: "播放时用歌词界面"
+  </dest>
+  <voice>
+    *: "播放时用歌词界面"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_PAGE
+  desc: liner notes Lyrics Links: the lyrics always open as a page of the notes
+  user: core
+  <source>
+    *: "Always a Page"
+  </source>
+  <dest>
+    *: "始终为页面"
+  </dest>
+  <voice>
+    *: "始终为页面"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_TRACK_LYRICS
+  desc: liner notes setting: a Lyrics link beside each track with lyrics in an album page's track list
+  user: core
+  <source>
+    *: "Lyrics in Track Lists"
+  </source>
+  <dest>
+    *: "曲目列表显示歌词"
+  </dest>
+  <voice>
+    *: "曲目列表显示歌词"
+  </voice>
+</phrase>

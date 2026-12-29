@@ -33268,3 +33268,59 @@
     *: "Sleep"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS
+  desc: liner notes setting: what a link to a track's lyrics opens
+  user: core
+  <source>
+    *: "Lyrics Links"
+  </source>
+  <dest>
+    *: "Lyrics Links"
+  </dest>
+  <voice>
+    *: "Lyrics Links"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_VIEWER
+  desc: liner notes Lyrics Links: the lyrics screen for the playing track, a page for any other
+  user: core
+  <source>
+    *: "Lyrics Viewer When Playing"
+  </source>
+  <dest>
+    *: "Lyrics Viewer When Playing"
+  </dest>
+  <voice>
+    *: "Lyrics Viewer When Playing"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_PAGE
+  desc: liner notes Lyrics Links: the lyrics always open as a page of the notes
+  user: core
+  <source>
+    *: "Always a Page"
+  </source>
+  <dest>
+    *: "Always a Page"
+  </dest>
+  <voice>
+    *: "Always a Page"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_TRACK_LYRICS
+  desc: liner notes setting: a Lyrics link beside each track with lyrics in an album page's track list
+  user: core
+  <source>
+    *: "Lyrics in Track Lists"
+  </source>
+  <dest>
+    *: "Lyrics in Track Lists"
+  </dest>
+  <voice>
+    *: "Lyrics in Track Lists"
+  </voice>
+</phrase>

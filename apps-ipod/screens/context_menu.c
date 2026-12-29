@@ -375,9 +375,9 @@ static int notes_callback(int action, const struct menu_item_ex *this_item,
 MENUITEM_FUNCTION_DYNTEXT(notes_item, 0, notes_run, notes_name, NULL, NULL,
                           notes_callback, Icon_NOICON);
 
-/* An album row's bio and notes, named as Now Playing's row is. The album is
- * read from the row when the menu asks whether to show it, before the screen
- * claims the buffer a fresh page of the list would borrow. */
+/* An album row's notes, there for every album as Now Playing's row is. The
+ * album is read from the row when the menu asks whether to show it, before
+ * the screen claims the buffer a fresh page of the list would borrow. */
 static struct notes_album notes_row_album;
 
 static int album_notes_run(void)
@@ -389,7 +389,6 @@ static int album_notes_callback(int action,
                                 const struct menu_item_ex *this_item,
                                 struct gui_synclist *this_list)
 {
-    static struct notes_pages pages;
     struct browser_db_filters f;
     struct tagcache_search tcs;
     bool found = false;
@@ -407,7 +406,7 @@ static int album_notes_callback(int action,
     if (browser_db_add_filters(&tcs, &f))
         found = notes_album_read(&tcs, &notes_row_album);
     tagcache_search_finish(&tcs);
-    notes_have = found ? notes_find_album(&notes_row_album, &pages) : 0;
+    notes_have = found ? NOTES_ALBUM : 0;
     return notes_have
            && !notes_label_hidden(context_menu_notes_label(notes_have))
            ? action : ACTION_EXIT_MENUITEM;

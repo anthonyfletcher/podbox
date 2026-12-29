@@ -987,7 +987,6 @@ static int cover_mentions(void)
 int carousel_cover_menu(void)
 {
     struct context_menu_row rows[3];
-    struct notes_pages pages;
     const char *name = cover_name + 1;
     int n = 0;
 
@@ -998,10 +997,9 @@ int carousel_cover_menu(void)
         rows[n++] = (struct context_menu_row){
             LANG_GO_TO_ARTIST, cover_go_to_artist, false, false };
         if (notes_album_of(cover_album.seek, cover_album.artist_seek,
-                           &cover_notes_album)
-            && notes_find_album(&cover_notes_album, &pages))
+                           &cover_notes_album))
             rows[n++] = (struct context_menu_row){
-                context_menu_notes_label(pages.have), cover_notes,
+                context_menu_notes_label(NOTES_ALBUM), cover_notes,
                 false, true };
     }
     else
