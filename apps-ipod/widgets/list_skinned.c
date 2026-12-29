@@ -463,6 +463,27 @@ void skinlist_get_scrollbar_page(int *nb_items, int *first, int *shown)
     *shown = live ? current_shown : 0;
 }
 
+/* The right edge of the widest %Vl in the row layout */
+static int skinlist_rows_width(struct wps_data *data, const char *label)
+{
+    int w = 0;
+    struct skin_element *viewport;
+    for (viewport = SKINOFFSETTOPTR(get_skin_buffer(data), data->tree);
+         viewport;
+         viewport = SKINOFFSETTOPTR(get_skin_buffer(data), viewport->next))
+    {
+        struct skin_viewport *svp =
+            SKINOFFSETTOPTR(get_skin_buffer(data), viewport->data);
+        char *vp_label = svp ?
+            SKINOFFSETTOPTR(get_skin_buffer(data), svp->label) : NULL;
+        if (!vp_label || strcmp(label, vp_label))
+            continue;
+        if (svp->vp.x + svp->vp.width > w)
+            w = svp->vp.x + svp->vp.width;
+    }
+    return w;
+}
+
 bool skinlist_draw(struct screen *display, struct gui_synclist *list)
 {
     int cur_line, display_lines;
@@ -538,11 +559,16 @@ bool skinlist_draw(struct screen *display, struct gui_synclist *list)
         return drawn;
     }
     /* A skin's scroll bar beside rows narrower than the list is the skin's to
-     * draw: clearing it here would flush a frame without it on every move */
+     * draw: clearing it here would flush a frame without it on every move.
+     * Trap: a skin may declare a %Lb width narrower than the rows it draws,
+     * so the clear spans their %Vl extent too. */
+    int rows_w = parent->width;
     if (scrollbar_asked[screen] && needs_scrollbar[screen]
-        && !listcfg[screen]->tile && listcfg[screen]->width < parent->width)
-        screen_clear_area(display, 0, 0, listcfg[screen]->width,
-                          parent->height);
+        && !listcfg[screen]->tile)
+        rows_w = MAX(listcfg[screen]->width,
+                     skinlist_rows_width(wps.data, label));
+    if (rows_w < parent->width)
+        screen_clear_area(display, 0, 0, rows_w, parent->height);
     else
         display->clear_viewport();
 
