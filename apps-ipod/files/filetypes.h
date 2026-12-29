@@ -64,6 +64,8 @@
 #define FILE_ATTR_RADIO    0x2100
 /* A video, played by the core video viewer */
 #define FILE_ATTR_VIDEO    0x2200
+/* The catalogue's Build a Playlist row, which opens the builder */
+#define FILE_ATTR_BUILD    0x2300
 #define FILE_ATTR_MASK  0xFF00 /* which bits tree.c uses for file types */
 
 /* The rows the browser invents rather than reads off the disk. They name an
@@ -78,7 +80,7 @@ static inline bool file_attr_is_row(int masked)
     return masked == FILE_ATTR_SEARCH || masked == FILE_ATTR_MOODS ||
            masked == FILE_ATTR_JOURNEYS || masked == FILE_ATTR_ON_REPEAT ||
            masked == FILE_ATTR_DECADES || masked == FILE_ATTR_GENRES ||
-           masked == FILE_ATTR_RADIO;
+           masked == FILE_ATTR_RADIO || masked == FILE_ATTR_BUILD;
 }
 
 long filetype_get_voiceclip(int attr);

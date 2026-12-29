@@ -57,6 +57,7 @@
 #include "dircache.h"
 #include "metadata/tag_trim.h"
 #include "metadata/book_resume.h"
+#include "playlist/builder.h"
 #include "metadata/book_marks.h"
 #include "metadata/listen_stats.h"
 #include "audio/spoken_speed.h"
@@ -622,6 +623,7 @@ static void init_tagcache(void)
     name_index_init();
     art_cache_init();
     book_resume_idle_init();
+    builder_init();
     bg_task_start();
     eq_correction_start();  /* a fit asked for while settings loaded */
     hearing_start();        /* likewise, Hearing Correction's */

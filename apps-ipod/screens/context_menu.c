@@ -117,6 +117,8 @@
 #include "string-extra.h"
 #include "dir.h"
 #include "playlist/stations.h"
+#include "playlist/builder.h"
+#include "playlist/builder_screen.h"
 #ifdef HAVE_IDLE_SLEEP
 #include "idle_sleep.h"
 #endif
@@ -2886,6 +2888,48 @@ MENUITEM_FUNCTION_DYNTEXT(playlist_station_item, 0, playlist_station_run,
                           playlist_station_name, NULL, NULL,
                           playlist_station_callback, Icon_NOICON);
 
+/* Edit Rules: a built playlist of the catalogue, opened in the builder */
+static int edit_rules_run(void)
+{
+    static char file[MAX_PATH];
+
+    strlcpy(file, selected_file.path, sizeof(file));
+    switch (builder_screen_edit(file))
+    {
+    case GO_TO_WPS:
+        context_menu_result = ONPLAY_START_PLAY;
+        break;
+    case GO_TO_ROOT:
+        context_menu_result = ONPLAY_MAINMENU;
+        break;
+    default:
+        context_menu_result = ONPLAY_RELOAD_DIR;
+        break;
+    }
+    ctx_done = true;
+    return 0;
+}
+
+static int edit_rules_callback(int action,
+                               const struct menu_item_ex *this_item,
+                               struct gui_synclist *this_list)
+{
+    static struct builder_playlist pl;
+
+    (void)this_item;
+    (void)this_list;
+    if (action != ACTION_REQUEST_MENUITEM)
+        return action;
+    if ((selected_file.attr & FILE_ATTR_MASK) != FILE_ATTR_M3U
+        || selected_file.context != CONTEXT_TREE
+        || !builder_offered() || !builder_load(&pl, selected_file.path))
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_FUNCTION(edit_rules_item, 0, ID2P(LANG_BUILDER_EDIT_RULES),
+                  edit_rules_run, edit_rules_callback, Icon_NOICON);
+
 /* Select...: the browser turns the list into a selecting one, starting from
  * the row the menu was opened on */
 static int start_select(void)
@@ -3056,6 +3100,7 @@ MAKE_ONPLAYMENU_TITLED( browser_context_menu,
            &book_marks_item,
            &listen_book_item,
            &view_playlist_item,
+           &edit_rules_item,
            &playlist_station_item,
            &replace_pl_item, &replace_shuf_pl_item,
            &i_pl_item, &i_first_pl_item, &i_last_pl_item,
