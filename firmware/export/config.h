@@ -455,6 +455,12 @@ Lyre prototype 1 */
  * (combineable bit-flags; a new codec takes the next bit) */
 #define VIDEO_H264  (1 << 0)
 #define VIDEO_MPEG4 (1 << 1)
+/* MPEG-4 Part 2's short header (H.263 baseline, 3GP's video), and its
+ * tools past Simple Profile: B-VOPs, MPEG quantisation and data
+ * partitioning (Xvid, DivX). lib/mp4v decodes both, hardware MPEG-4
+ * decoders neither. */
+#define VIDEO_H263  (1 << 2)
+#define VIDEO_MPEG4_ASP (1 << 3)
 
 /* now go and pick yours */
 #if defined(IRIVER_H100)

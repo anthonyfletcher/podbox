@@ -665,10 +665,10 @@ index d440f9c..b635f90 100644
      units = video_work();
      if (!units)
 diff --git a/bcmfw/hostproto.h b/bcmfw/hostproto.h
-index 002ddf8..1beac15 100644
+index 002ddf8..049c046 100644
 --- a/bcmfw/hostproto.h
 +++ b/bcmfw/hostproto.h
-@@ -765,6 +765,16 @@
+@@ -765,6 +765,18 @@
  #define HP_OPEN_DUMP         0x40000 /* H.264, diagnostic (dev18): the
                                         first picture's planes copied to
                                         SDRAM (video.h VIDEO_DUMP_PIC) */
@@ -682,10 +682,12 @@ index 002ddf8..1beac15 100644
 +#define HP_OPEN_STAGE        0x400000 /* H.264: each packet copied from the
 +                                       FIFO into SRAM before decoding */
 +#define HP_OPEN_HALF         0x800000 /* MPEG-4: decode at half size */
++#define HP_OPEN_BVOPS        0x1000000 /* MPEG-4: a third frame, for
++                                       B-VOPs; output one picture behind */
  #define HP_OPEN_SELFTEST     0x20000 /* H.264, diagnostic (dev14): the
                                         vector kernels against their C
                                         versions at OPEN (video.h VIDEO_ST_*,
-@@ -779,6 +789,9 @@
+@@ -779,6 +791,9 @@
  #define HP_FEED_ACK          0x8    /* reply even on success */
  #define HP_FEED_HIDE         0x10   /* decode, don't show (a seek's
                                         catch-up from its key) */
@@ -738,15 +740,16 @@ index 0000000..29fbc08
 +void *memset(void *, int, size_t);
 diff --git a/bcmfw/tests/m4_e2e.py b/bcmfw/tests/m4_e2e.py
 new file mode 100644
-index 0000000..a217543
+index 0000000..2644919
 --- /dev/null
 +++ b/bcmfw/tests/m4_e2e.py
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,131 @@
 +#!/usr/bin/env python3
 +"""PodBox: the MPEG-4 image end to end in vc2sim: HELLO, OPEN codec 2,
-+FEED each sample (the VOL header with the first), EOS, CLOSE; then every
++FEED each sample (the VOL header with the first; an H.263 stream, which
++starts with a short-header picture, has none), EOS, CLOSE; then every
 +picture on the panel against FFmpeg's yuv through the display reference.
-+Usage: m4_e2e.py ES.cmp REF.yuv W H [frames]"""
++Usage: m4_e2e.py ES.cmp REF.yuv W H [frames [half [bvops]]]"""
 +import os, sys
 +HERE = os.path.dirname(os.path.abspath(__file__))
 +sys.path.insert(0, HERE)
@@ -768,6 +771,18 @@ index 0000000..a217543
 +            print('FAIL', msg, flush=True)
 +
 +def samples(data):
++    if len(data) > 3 and data[0] == 0 and data[1] == 0 and data[2] & 0xfc == 0x80:
++        # H.263, the short header: a picture runs to the next start code
++        out, start = [], 0
++        while start < len(data):
++            end = len(data)
++            for i in range(start + 3, len(data) - 2):
++                if data[i] == 0 and data[i + 1] == 0 and data[i + 2] & 0xfc == 0x80:
++                    end = i
++                    break
++            out.append(data[start:end])
++            start = end
++        return out
 +    out, start, n = [], 0, len(data)
 +    while start < n:
 +        vop, end, i = -1, n, start
@@ -791,6 +806,7 @@ index 0000000..a217543
 +es, refp, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 +nmax = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 +half = int(sys.argv[6]) if len(sys.argv) > 6 else 0
++bvops = int(sys.argv[7]) if len(sys.argv) > 7 else 0
 +V.DEFS = tuple(['BCMFW_VIDEO=1', 'BCMFW_IDLE_SLEEP=1', 'BCMFW_IDLE_GATED=1',
 +                'BCMFW_IDLE_DOORBELL=1', 'BCMFW_JOBS=1', 'BCMFW_MPEG4=1'])
 +suite = V.Suite(A())
@@ -807,6 +823,8 @@ index 0000000..a217543
 +flags = K['HP_OPEN_OWN_DISPLAY'] | K['HP_OPEN_STAGE'] | K['HP_OPEN_SRAM_WORK'] | K['HP_OPEN_REFWIN']
 +if half:
 +    flags |= K['HP_OPEN_HALF']
++if bvops:
++    flags |= K['HP_OPEN_BVOPS']
 +op, st, p = vp.call(K['HP_OP_OPEN'], [K['HP_CODEC_MPEG4'], w | h << 16, mode | flags, 0, 320 | 240 << 16],
 +                    timeout_us=200_000)
 +row.check(st == K['HP_OK'], 'OPEN %d %s' % (st, p))
@@ -857,8 +875,120 @@ index 0000000..a217543
 +print('STATUS work last %d us, max %d us, MHz %d; steps %.1f M' % (sp[13], sp[14], sp[15],
 +      (b.sim.steps - steps0) / 1e6))
 +print('M4 E2E %s: %d pictures on the panel' % ('PASSED' if not row.fails else 'FAILED', len(frames)))
+diff --git a/bcmfw/video/disp.c b/bcmfw/video/disp.c
+index c7aa076..fcdf82a 100644
+--- a/bcmfw/video/disp.c
++++ b/bcmfw/video/disp.c
+@@ -139,3 +139,41 @@ void disp_scale2(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
+                      sy8, su8, sv8, 320, ow, rows);
+     }
+ }
++
++void disp_scale_any(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
++                    const uint8_t *u, const uint8_t *v, uint32_t ystride,
++                    uint32_t w, uint32_t h, uint32_t ow, uint32_t oh,
++                    uint8_t *strip)
++{
++    uint32_t cs = ystride >> 1, dx = (w << 16) / ow, dy = (h << 16) / oh;
++    uint8_t *sy8 = strip, *su8 = strip + 320 * 16, *sv8 = su8 + 160 * 8;
++    uint32_t sy, r, x, s;
++
++    for (sy = 0; sy < oh; sy += 16)
++    {
++        uint32_t rows = oh - sy < 16 ? oh - sy : 16;
++
++        for (r = 0; r < rows; r++)
++        {
++            const uint8_t *in = y + ((sy + r) * dy >> 16) * ystride;
++            uint8_t *o = sy8 + r * 320;
++
++            for (x = 0, s = 0; x < ow; x++, s += dx)
++                o[x] = in[s >> 16];
++        }
++        for (r = 0; r < (rows + 1) >> 1; r++)
++        {
++            uint32_t at = ((sy >> 1) + r) * dy >> 16;
++            const uint8_t *iu = u + at * cs, *iv = v + at * cs;
++            uint8_t *ou = su8 + r * 160, *ov = sv8 + r * 160;
++
++            for (x = 0, s = 0; x < ow >> 1; x++, s += dx)
++            {
++                ou[x] = iu[s >> 16];
++                ov[x] = iv[s >> 16];
++            }
++        }
++        disp_convert((uint16_t *)((uint8_t *)dst + sy * dpitch), dpitch,
++                     sy8, su8, sv8, 320, ow, rows);
++    }
++}
+diff --git a/bcmfw/video/disp.h b/bcmfw/video/disp.h
+index 5801f3d..47c3d53 100644
+--- a/bcmfw/video/disp.h
++++ b/bcmfw/video/disp.h
+@@ -64,4 +64,12 @@ void disp_scale2(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
+                  const uint8_t *u, const uint8_t *v, uint32_t ystride,
+                  uint32_t ow, uint32_t oh, uint8_t *strip);
+ 
++/* Any ratio by the nearest pixel, as the host's own scaler: an ow x oh
++ * result (even, at most 320 x 240) from the w x h picture at y/u/v,
++ * through strip as disp_scale2 */
++void disp_scale_any(uint16_t *dst, uint32_t dpitch, const uint8_t *y,
++                    const uint8_t *u, const uint8_t *v, uint32_t ystride,
++                    uint32_t w, uint32_t h, uint32_t ow, uint32_t oh,
++                    uint8_t *strip);
++
+ #endif /* BCMFW_DISP_H */
+diff --git a/bcmfw/video/dispref.py b/bcmfw/video/dispref.py
+index f5457a0..e9f24e5 100644
+--- a/bcmfw/video/dispref.py
++++ b/bcmfw/video/dispref.py
+@@ -136,20 +136,36 @@ def split_yuv(frame, w, h):
+     return frame[:n], frame[n:n + c], frame[n + c:n + 2 * c]
+ 
+ 
++def nearest(plane, stride, ow, oh, dx, dy):
++    """The nearest pixel of one plane, as disp_scale_any: ow x oh, the
++    luma's 16.16 steps dx, dy for the chroma too."""
++    out = bytearray(ow * oh)
++    for y in range(oh):
++        r = (y * dy >> 16) * stride
++        for x in range(ow):
++            out[y * ow + x] = plane[r + (x * dx >> 16)]
++    return bytes(out)
++
++
+ def display(frame, w, h):
+     """What the panel shows for one decoded yuv420p frame in FIT mode:
+     (pixels, ox, oy, ow, oh), pixels the ow x oh rectangle placed at
+-    (ox, oy) on the 320x240 panel (bcmfw/video/video.c, fit())."""
++    (ox, oy) on the 320x240 panel (bcmfw/video/video.c, geometry())."""
+     y, u, v = split_yuv(frame, w, h)
+-    if w > 320 or h > 240:
+-        y, ow, oh = box2(y, w, h)
++    ow, oh = 320, h * 320 // w
++    if oh > 240:
++        ow, oh = w * 240 // h, 240
++    ow &= ~1
++    oh &= ~1
++    if (2 * ow, 2 * oh) == (w, h):
++        y, _, _ = box2(y, w, h)
+         u, _, _ = box2(u, w // 2, h // 2)
+         v, _, _ = box2(v, w // 2, h // 2)
+-        # chroma of an odd w/2 or h/2 loses its last column/row; even
+-        # picture sizes up to 640x480 keep w/2 and h/2 even only when
+-        # w and h are multiples of 4 (OPEN refuses the others)
+-    else:
+-        ow, oh = w, h
++    elif (ow, oh) != (w, h):
++        dx, dy = (w << 16) // ow, (h << 16) // oh
++        y = nearest(y, w, ow, oh, dx, dy)
++        u = nearest(u, w // 2, ow // 2, oh // 2, dx, dy)
++        v = nearest(v, w // 2, ow // 2, oh // 2, dx, dy)
+     ox, oy = ((320 - ow) // 2) & ~1, ((240 - oh) // 2)
+     return convert(y, u, v, ow, oh), ox, oy, ow, oh
+ 
 diff --git a/bcmfw/video/video.c b/bcmfw/video/video.c
-index 83ce37b..1ea6039 100644
+index 83ce37b..d778701 100644
 --- a/bcmfw/video/video.c
 +++ b/bcmfw/video/video.c
 @@ -29,9 +29,15 @@
@@ -969,7 +1099,7 @@ index 83ce37b..1ea6039 100644
  static uint32_t ovl_x, ovl_y, ovl_w, ovl_h;     /* HP_OP_OVERLAY; ovl_w 0: none */
  /* the band's slide (HP_OVL_SLIDE_*): ovl_shift rows lowered, so panel rows
   * ovl_y + ovl_shift on show the rectangle's top ovl_h - ovl_shift rows;
-@@ -369,8 +453,45 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -369,8 +453,47 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
      /* the frames in SRAM after the context when they fit (dev11: the
       * vector unit's SDRAM access is session 10's suspect), in SDRAM
       * when they don't, or always for a diagnostic OPEN */
@@ -978,7 +1108,9 @@ index 83ce37b..1ea6039 100644
 +        /* the context in SRAM; the frames after it when they fit (320x240,
 +         * or 640x480 at half size), else in SDRAM */
 +        int half = !!(flags & HP_OPEN_HALF);
-+        uint32_t cs = mp4v_ctx_size(w, h), fs = mp4v_frames_size(w, h, half);
++        uint32_t cs = mp4v_ctx_size(w, h);
++        uint32_t fs = mp4v_frames_size(w, h, half,
++                                       !!(flags & HP_OPEN_BVOPS));
 +        int in_sram = cs + fs <= VIDEO_ARENA_SIZE &&
 +                      !(flags & HP_OPEN_SDRAM_DPB);
 +
@@ -1015,7 +1147,7 @@ index 83ce37b..1ea6039 100644
      if (!dec || h264_set_frames(dec, (void *)(VIDEO_SDRAM + VIDEO_DPB_OFF),
                                  VIDEO_DPB_SIZE))
      {
-@@ -380,16 +501,23 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -380,16 +503,23 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
          video_clock(0);
          return HP_E_NOMEM;
      }
@@ -1039,7 +1171,7 @@ index 83ce37b..1ea6039 100644
      if ((flags & HP_OPEN_SELFTEST) && !selftest_done)
      {
          selftest_done = 1;
-@@ -426,6 +554,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -426,6 +556,7 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
          GUARD(16) = VIDEO_ST_MAGIC | fail;
          guard_check(VIDEO_GC_SELFTEST);
      }
@@ -1047,7 +1179,7 @@ index 83ce37b..1ea6039 100644
      gw = gh = 0;
      ovl_w = 0;
      ovl_shift = 0;
-@@ -439,6 +568,10 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
+@@ -439,6 +570,10 @@ int video_open(uint32_t w, uint32_t h, uint32_t m, uint32_t flags)
  void video_close(void)
  {
      lcd_blit_wait();
@@ -1058,7 +1190,7 @@ index 83ce37b..1ea6039 100644
      dec = 0;
      q_rd = q_wr = 0;
      video_clock(0);
-@@ -499,9 +632,9 @@ static void decode_error(int r, const struct packet *p)
+@@ -499,9 +634,9 @@ static void decode_error(int r, const struct packet *p)
      st.errors++;
      ev[0] = p->pts_lo;
      ev[1] = p->pts_hi;
@@ -1070,7 +1202,42 @@ index 83ce37b..1ea6039 100644
          hp_event(HP_EV_ERROR, st.fatal, ev, 2);
          return;
      }
-@@ -731,15 +864,34 @@ void video_anim(void)
+@@ -512,18 +647,28 @@ static void decode_error(int r, const struct packet *p)
+     }
+ }
+ 
+-/* Where a picture goes: FIT shows it whole (2:1 above 320x240), NATIVE
+- * 1:1 centred, cropped to the panel.  The borders are cleared once. */
++/* Where a picture goes: FIT shows it whole and as large as the panel
++ * takes it, in the host's arithmetic (video_frame_scale()): scale 1 at
++ * its own size, 2 by the 2:1 box, 3 by the nearest pixel.  NATIVE is 1:1
++ * centred, cropped to the panel.  The borders are cleared once. */
+ static void geometry(uint32_t w, uint32_t h)
+ {
+     gw = w;
+     gh = h;
+     cx = cy = 0;
+-    if (mode == HP_MODE_FIT && (w > BCMFW_LCD_WIDTH || h > BCMFW_LCD_HEIGHT))
++    if (mode == HP_MODE_FIT)
+     {
+-        scale = 2;
+-        ow = (w >> 1) & ~1u;
+-        oh = (h >> 1) & ~1u;
++        ow = BCMFW_LCD_WIDTH;
++        oh = h * BCMFW_LCD_WIDTH / w;
++        if (oh > BCMFW_LCD_HEIGHT)
++        {
++            oh = BCMFW_LCD_HEIGHT;
++            ow = w * BCMFW_LCD_HEIGHT / h;
++        }
++        ow &= ~1u;
++        oh &= ~1u;
++        scale = ow == w && oh == h ? 1 :
++                2 * ow == w && 2 * oh == h ? 2 : 3;
+     }
+     else
+     {
+@@ -731,15 +876,34 @@ void video_anim(void)
  
  static void present(void)
  {
@@ -1106,7 +1273,17 @@ index 83ce37b..1ea6039 100644
      if (st.decoded == 1 && dump_pic && !(first_done & 1))
      {
          first_done |= 1;
-@@ -809,6 +961,7 @@ static void present(void)
+@@ -789,6 +953,9 @@ static void present(void)
+     if (scale == 2)
+         disp_scale2(fb, VIDEO_FB_PITCH, pic->y, pic->u, pic->v, ys, ow, oh,
+                     (uint8_t *)VIDEO_STRIP);
++    else if (scale == 3)
++        disp_scale_any(fb, VIDEO_FB_PITCH, pic->y, pic->u, pic->v, ys, gw, gh,
++                       ow, oh, (uint8_t *)VIDEO_STRIP);
+     else
+         disp_convert(fb, VIDEO_FB_PITCH, pic->y + cy * ys + cx,
+                      pic->u + (cy >> 1) * (ys >> 1) + (cx >> 1),
+@@ -809,6 +976,7 @@ static void present(void)
      picture_blit(fb);
      guard_check(VIDEO_GC_BLIT);
      st.shown++;
@@ -1114,7 +1291,7 @@ index 83ce37b..1ea6039 100644
      PROG(VIDEO_PH_SHOWN, st.shown);
      st.pts_lo = pic_pts_lo;
      st.pts_hi = pic_pts_hi;
-@@ -846,8 +999,12 @@ static void refusal(const uint8_t *buf, int nal, int nal_len,
+@@ -846,8 +1014,12 @@ static void refusal(const uint8_t *buf, int nal, int nal_len,
                      const struct packet *p)
  {
      if ((GUARD(48) & 0xFFFF0000u) != VIDEO_RF_MAGIC)
@@ -1127,7 +1304,7 @@ index 83ce37b..1ea6039 100644
  }
  
  static void first_error(const uint8_t *buf, int nal, int nal_len,
-@@ -855,11 +1012,15 @@ static void first_error(const uint8_t *buf, int nal, int nal_len,
+@@ -855,11 +1027,15 @@ static void first_error(const uint8_t *buf, int nal, int nal_len,
  {
      if (!GUARD(48))
      {
@@ -1143,7 +1320,7 @@ index 83ce37b..1ea6039 100644
      }
  }
  
-@@ -869,7 +1030,26 @@ static void decode_packet(const struct packet *p)
+@@ -869,7 +1045,26 @@ static void decode_packet(const struct packet *p)
      uint8_t *buf = (uint8_t *)(VIDEO_SDRAM + VIDEO_FIFO_OFF) + p->off;
      int len = p->len, pos = 0, nal, nal_len, next, r;
  
@@ -1171,7 +1348,7 @@ index 83ce37b..1ea6039 100644
      {
          /* the packet wraps the FIFO's end: decode a linear copy */
          uint32_t first = VIDEO_FIFO_SIZE - p->off;
-@@ -877,7 +1057,11 @@ static void decode_packet(const struct packet *p)
+@@ -877,7 +1072,11 @@ static void decode_packet(const struct packet *p)
  
          if (p->len > VIDEO_WRAP_SIZE)
          {
@@ -1183,7 +1360,7 @@ index 83ce37b..1ea6039 100644
              return;
          }
          PROG(VIDEO_PH_WRAP, p->len);
-@@ -886,6 +1070,33 @@ static void decode_packet(const struct packet *p)
+@@ -886,6 +1085,36 @@ static void decode_packet(const struct packet *p)
                 p->len - first);
          buf = lin;
      }
@@ -1201,7 +1378,10 @@ index 83ce37b..1ea6039 100644
 +    guard_check(VIDEO_GC_NAL);
 +    if (r == 1)
 +        present();
-+    else if (r < 0)
++    /* with B-VOPs the last reference is still held */
++    if (r >= 0 && (p->flags & HP_FEED_EOS) && mp4v_drain(dec))
++        present();
++    if (r < 0)
 +    {
 +        decode_error(r, p);
 +        if (!st.fatal)
@@ -1217,7 +1397,7 @@ index 83ce37b..1ea6039 100644
      while (h264_annexb_next(buf, len, pos, &nal, &nal_len, &next))
      {
          int type;
-@@ -935,6 +1146,7 @@ static void decode_packet(const struct packet *p)
+@@ -935,6 +1164,7 @@ static void decode_packet(const struct packet *p)
              }
          } while (r == H264_FRAME_AGAIN);
      }
@@ -1225,7 +1405,7 @@ index 83ce37b..1ea6039 100644
      if ((GUARD(59) & 0xFFFF) != 0xFFFF)
          GUARD(59)++;                /* [59]: packets decoded */
  }
-@@ -947,7 +1159,7 @@ uint32_t video_work(void)
+@@ -947,7 +1177,7 @@ uint32_t video_work(void)
      if (q_rd == q_wr)
          return 0;
      p = &queue[q_rd % VIDEO_QUEUE_DEPTH];
@@ -1234,7 +1414,7 @@ index 83ce37b..1ea6039 100644
      {
          /* the packet's whole cost on the chip, for STATUS (stage 6) */
          uint32_t t0 = REG(TIMER_CLO);
-@@ -962,8 +1174,10 @@ uint32_t video_work(void)
+@@ -962,8 +1192,10 @@ uint32_t video_work(void)
      }
      if (p->flags & HP_FEED_EOS)
      {

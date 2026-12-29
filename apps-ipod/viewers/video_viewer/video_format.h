@@ -20,4 +20,11 @@ bool video_mpeg4_half(int width, int height);
 bool video_format_supported(const struct mp4v_demux_res *demux,
                             const char **why);
 
+/* The video track's codec, one of the VIDEO_* bits */
+int video_codec(const struct mp4v_demux_res *demux);
+
+/* Whether an MPEG-4 Part 2 track may have B-VOPs, whose decoder holds
+ * each reference until the next */
+bool video_mpeg4_bvops(const struct mp4v_demux_res *demux);
+
 #endif /* _VIDEO_FORMAT_H_ */

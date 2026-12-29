@@ -20,10 +20,14 @@
 #ifndef VIDEO_SW_H
 #define VIDEO_SW_H
 
+#include <stdbool.h>
 #include "hw_video_decoder.h"
 
 /* The decoder of codec (VIDEO_*): the hardware's where it has one, else
  * one on the CPU (HAVE_SW_VIDEO_DECODER); NULL when there is neither */
 const struct hw_video_decoder_api *video_decoder(int codec);
+
+/* Whether api decodes on the CPU */
+bool video_decoder_on_cpu(const struct hw_video_decoder_api *api);
 
 #endif /* VIDEO_SW_H */

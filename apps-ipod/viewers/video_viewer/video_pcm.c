@@ -36,6 +36,7 @@
 #include "pcm_mixer.h"
 #include "pcm_sampr.h"
 #include "audio.h"
+#include "audiohw.h"
 #include "video_pcm.h"
 
 #include <string.h>
@@ -174,6 +175,13 @@ bool video_pcm_init(uint32_t sample_rate, void *buffer, size_t buffer_size)
     mixer_channel_set_amplitude(PCM_MIXER_CHAN_PLAYBACK, MIX_AMP_UNITY);
     mixer_channel_play_data(PCM_MIXER_CHAN_PLAYBACK,
                             &video_pcm_cbs, NULL, 0);
+#ifdef HAVE_CS42L55
+    /* As pcmbuf_play_start(): stopped music leaves the codec powered down,
+     * and as the I2S clock master it then takes none of the audio, so the
+     * picture waits on a clock that never moves. It comes up only with MCLK
+     * running, so after the channel starts. */
+    audiohw_idle_powerup();
+#endif
     return true;
 }
 
@@ -284,6 +292,10 @@ void video_pcm_stop(void)
 
     /* Serialize callback removal before plugin-owned memory is released. */
     mixer_channel_stop(PCM_MIXER_CHAN_PLAYBACK);
+#ifdef HAVE_CS42L55
+    /* As pcmbuf_play_stop(): powered down while playback is stopped */
+    audiohw_idle_powerdown();
+#endif
 
     /* Restore original sample rate */
     if (saved_sampr != 0)

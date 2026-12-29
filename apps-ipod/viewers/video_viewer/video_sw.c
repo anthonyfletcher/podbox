@@ -21,7 +21,8 @@
 /*
  * The decoders that run on the CPU, behind the hardware decoders'
  * interface (hw_video_decoder.h): H.264 Baseline by lib/h264bp, MPEG-4
- * Part 2 Simple Profile by lib/mp4v. A damaged picture is concealed and a
+ * Part 2 Simple Profile, its short header (H.263) and data partitioning by
+ * lib/mp4v. A damaged picture is concealed and a
  * sample the decoder cannot parse is skipped: only a stream outside what
  * the decoder takes stops the video.
  *
@@ -35,6 +36,7 @@
 #include "config.h"
 #include "system.h"
 #include "video_sw.h"
+#include "video_codecs.h"
 
 #ifdef HAVE_SW_VIDEO_DECODER
 
@@ -189,7 +191,7 @@ static const struct hw_video_decoder_api sw_h264_api =
 /* ------------------------------------------------------------------ *
  * MPEG-4 Part 2                                                      *
  * ------------------------------------------------------------------ */
-#if (HAVE_SW_VIDEO_DECODER & VIDEO_MPEG4)
+#if (HAVE_SW_VIDEO_DECODER & VIDEO_MP4V_CODECS)
 #include "mp4v.h"
 #include "video_format.h"
 
@@ -216,6 +218,8 @@ static int mp4v_api_configure(struct hw_video_decoder *dec,
     return mp4v_configure(d, dsi, len) == 0 ? 0 : -1;
 }
 
+/* A sample it cannot parse shows no picture; with B-VOPs the decoder
+ * holds one, and drains it at the end */
 static int mp4v_api_decode(struct hw_video_decoder *dec,
                            const uint8_t *sample, int len, int size_len)
 {
@@ -224,7 +228,14 @@ static int mp4v_api_decode(struct hw_video_decoder *dec,
     (void)size_len;
     if (ret == MP4V_E_UNSUPPORTED || ret == MP4V_E_SIZE)
         return ret;
-    return ret < 0 ? 0 : ret;
+    if (ret < 0 || ret == MP4V_NO_PICTURE)
+        return HW_VIDEO_NO_PICTURE;
+    return ret;
+}
+
+static int mp4v_api_drain(struct hw_video_decoder *dec)
+{
+    return mp4v_drain((struct mp4v *)dec);
 }
 
 /* The chroma stride is half the luma's, as the caller takes it */
@@ -239,6 +250,11 @@ static void mp4v_api_get_frame(const struct hw_video_decoder *dec,
                &stride_c);
 }
 
+static void mp4v_api_set_late(struct hw_video_decoder *dec, int late)
+{
+    mp4v_skip_b((struct mp4v *)dec, late);
+}
+
 static const struct hw_video_decoder_api sw_mp4v_api =
 {
     .buf_size = mp4v_api_buf_size,
@@ -247,8 +263,10 @@ static const struct hw_video_decoder_api sw_mp4v_api =
     .decode_sample = mp4v_api_decode,
     .get_frame = mp4v_api_get_frame,
     .close = sw_close,
+    .drain = mp4v_api_drain,
+    .set_late = mp4v_api_set_late,
 };
-#endif /* VIDEO_MPEG4 */
+#endif /* VIDEO_MP4V_CODECS */
 
 #endif /* HAVE_SW_VIDEO_DECODER */
 
@@ -266,10 +284,26 @@ const struct hw_video_decoder_api *video_decoder(int codec)
     if (codec == VIDEO_H264)
         return &sw_h264_api;
 #endif
-#if defined(HAVE_SW_VIDEO_DECODER) && (HAVE_SW_VIDEO_DECODER & VIDEO_MPEG4)
-    if (codec == VIDEO_MPEG4)
+#if defined(HAVE_SW_VIDEO_DECODER) && \
+    (HAVE_SW_VIDEO_DECODER & VIDEO_MP4V_CODECS)
+    if (codec & HAVE_SW_VIDEO_DECODER & VIDEO_MP4V_CODECS)
         return &sw_mp4v_api;
 #endif
     (void)codec;
     return NULL;
+}
+
+bool video_decoder_on_cpu(const struct hw_video_decoder_api *api)
+{
+#if defined(HAVE_SW_VIDEO_DECODER) && (HAVE_SW_VIDEO_DECODER & VIDEO_H264)
+    if (api == &sw_h264_api)
+        return true;
+#endif
+#if defined(HAVE_SW_VIDEO_DECODER) && \
+    (HAVE_SW_VIDEO_DECODER & VIDEO_MP4V_CODECS)
+    if (api == &sw_mp4v_api)
+        return true;
+#endif
+    (void)api;
+    return false;
 }

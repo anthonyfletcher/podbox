@@ -140,6 +140,10 @@ static uint32_t audio_format;
 static uint32_t audio_block_align;
 static bool audio_flac;
 static bool audio_in_row;
+/* MPEG audio or AC-3 in pieces of one stream (an AVI's CBR audio): its
+ * bytes a second. The codec finds the frames itself and passes the PCM in
+ * a row; a start goes to the byte the rate gives. */
+static uint32_t audio_bytes;
 static uint64_t audio_stream_sample;
 /* An Opus track: each packet is read in an Ogg page of its own, whose
  * header audio_page holds for packet audio_page_index. opus.codec drops
@@ -459,6 +463,21 @@ static void audio_row_start(uint64_t goal)
         video_id3.offset = audio_packets[frame].start;
         return;
     }
+    if (audio_bytes)
+    {
+        /* two frames early, as audio_packets_start(), and a few bytes
+         * before the frame so the codec's search finds its header */
+        uint64_t frame = goal / audio_frame_samples;
+        uint64_t first = frame > 2 ? frame - 2 : 0;
+        uint64_t pos = first * audio_frame_samples * audio_bytes /
+                       audio_sample_rate;
+        uint32_t size = audio_file_size - audio_packets[0].start;
+
+        pos = pos > 8 ? pos - 8 : 0;
+        audio_stream_sample = first * audio_frame_samples;
+        video_id3.offset = audio_packets[0].start + MIN(pos, (uint64_t)size);
+        return;
+    }
     if (audio_flac)
     {
         uint32_t frame = MIN(goal / audio_frame_samples,
@@ -584,7 +603,7 @@ static void *audio_request_buffer(size_t *real_size, size_t requested)
     }
 
     remaining = audio_file_size - video_ci.curpos;
-    if (audio_ac3)
+    if (audio_ac3 && !audio_bytes)
         remaining = audio_packets[audio_packet_at(video_ci.curpos) + 1].start -
                     video_ci.curpos;
     needed = requested;
@@ -971,7 +990,9 @@ int video_audio_init(const char *filepath,
     audio_block_align = demux->audio_block_align;
     audio_flac = demux->audio_format == MAKEFOURCC('f', 'L', 'a', 'C');
     audio_opus = demux->audio_format == MAKEFOURCC('O', 'p', 'u', 's');
-    audio_in_row = audio_block_align || audio_flac || audio_opus;
+    audio_bytes = demux->audio_frame_samples ? demux->audio_byte_rate : 0;
+    audio_in_row = audio_block_align || audio_flac || audio_opus ||
+                   audio_bytes;
     audio_page_index = UINT32_MAX;
     if (demux->audio_frame_samples || demux->audio_table)
     {
@@ -1094,16 +1115,23 @@ int video_audio_init(const char *filepath,
              * size; the frames are placed by packet instead */
             video_id3.codectype = AFMT_A52;
             video_id3.layer = 0;
-            video_id3.bytesperframe = audio_packets[1].start -
-                                      audio_packets[0].start;
+            video_id3.bytesperframe = audio_bytes ?
+                (uint64_t)audio_bytes * audio_frame_samples /
+                audio_sample_rate :
+                audio_packets[1].start - audio_packets[0].start;
         }
         video_id3.filesize = audio_file_size;
         /* The codec would skip the lead from the frames it decodes first,
          * the placement already drops what lies before it */
         video_id3.lead_trim = 0;
         video_id3.tail_trim = 0;
-        audio_end_sample = (uint64_t)audio_packet_count *
-                           audio_frame_samples - demux->audio_tail_trim;
+        if (audio_bytes)
+            audio_end_sample = (uint64_t)(audio_file_size -
+                                          audio_packets[0].start) *
+                               audio_sample_rate / audio_bytes;
+        else
+            audio_end_sample = (uint64_t)audio_packet_count *
+                               audio_frame_samples - demux->audio_tail_trim;
         audio_packets_start(audio_lead_trim);
     }
 

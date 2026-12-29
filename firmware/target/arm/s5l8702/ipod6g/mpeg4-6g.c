@@ -469,7 +469,8 @@ static size_t mpeg4_buf_size(int max_w, int max_h)
     return ALIGN_UP(sizeof(struct vpu_mpeg4), BUF_ALIGN) +
            STAGING_SIZE + BUF_ALIGN +
            2 * ALIGN_UP(max_w * max_h / 4, BUF_ALIGN) +
-           2 * (size_t)(max_w * max_h * 3 / 2) + 2 * BUF_ALIGN +
+           2 * ALIGN_UP(max_w * max_h, BUF_ALIGN) +
+           2 * ALIGN_UP(max_w * max_h / 2, BUF_ALIGN) +
            WORK_SMALL + 2 * WORK_LARGE + BUF_ALIGN;
 }
 
@@ -488,7 +489,9 @@ static struct hw_video_decoder *mpeg4_open(void *buf, size_t size,
     p += ALIGN_UP(sizeof(*v), BUF_ALIGN);
     v->max_w = max_w;
     v->max_h = max_h;
-    v->y_size = max_w * max_h;
+    /* the block takes plane addresses to 1 KiB: 176x144's luma is not a
+     * whole number of them, and its chroma would land 768 bytes early */
+    v->y_size = ALIGN_UP(max_w * max_h, BUF_ALIGN);
     v->c_size = ALIGN_UP(max_w * max_h / 2, BUF_ALIGN);
     v->staging = p; p += STAGING_SIZE + BUF_ALIGN;
     v->cb = p;      p += chroma;

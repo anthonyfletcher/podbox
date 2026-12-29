@@ -187,8 +187,9 @@ static bool vf_mpeg4(const struct mp4v_demux_res *demux, const char **why)
 {
     int w, h;
 
-    *why = "Need MPEG-4 Simple Profile";
-    if (mp4v_probe(demux->codecdata, demux->codecdata_len, &w, &h) != 0)
+    *why = "Need MPEG-4 without quarter-pel or GMC";
+    if (mp4v_probe(demux->codecdata, demux->codecdata_len, &w, &h,
+                   NULL) != 0)
         return false;
     /* the track's own size sizes every decoder, so it is held to the cap
      * as well, and the picture to it */
@@ -197,6 +198,49 @@ static bool vf_mpeg4(const struct mp4v_demux_res *demux, const char **why)
            demux->width <= VF_MPEG4_MAX_WIDTH &&
            demux->height <= VF_MPEG4_MAX_HEIGHT &&
            w <= demux->width && h <= demux->height;
+}
+
+/* H.263, MPEG-4's short header: its picture sizes are fixed, so the
+ * track's must be one of them inside the cap */
+static bool vf_h263(const struct mp4v_demux_res *demux, const char **why)
+{
+    *why = "Need H.263 at 352x288 or smaller";
+    return (demux->width == 128 && demux->height == 96) ||
+           (demux->width == 176 && demux->height == 144) ||
+           (demux->width == 352 && demux->height == 288);
+}
+
+static bool is_h263(const struct mp4v_demux_res *demux)
+{
+    return demux->format == MAKEFOURCC('s', '2', '6', '3') ||
+           demux->format == MAKEFOURCC('h', '2', '6', '3');
+}
+
+/* MPEG-4 Part 2 with B-VOPs, MPEG quantisation or data partitioning is
+ * a codec of its own: lib/mp4v decodes it, hardware MPEG-4 decoders do
+ * not */
+int video_codec(const struct mp4v_demux_res *demux)
+{
+    int w, h;
+    unsigned tools = 0;
+
+    if (is_h263(demux))
+        return VIDEO_H263;
+    if (demux->format != MAKEFOURCC('m', 'p', '4', 'v'))
+        return VIDEO_H264;
+    if (mp4v_probe(demux->codecdata, demux->codecdata_len, &w, &h,
+                   &tools) == 0 && tools)
+        return VIDEO_MPEG4_ASP;
+    return VIDEO_MPEG4;
+}
+
+bool video_mpeg4_bvops(const struct mp4v_demux_res *demux)
+{
+    int w, h;
+    unsigned tools = 0;
+
+    return mp4v_probe(demux->codecdata, demux->codecdata_len, &w, &h,
+                      &tools) == 0 && (tools & MP4V_TOOL_BVOP);
 }
 
 bool video_mpeg4_half(int width, int height)
@@ -213,6 +257,8 @@ bool video_format_supported(const struct mp4v_demux_res *demux,
 
     if (demux->format == MAKEFOURCC('m', 'p', '4', 'v'))
         return vf_mpeg4(demux, why);
+    if (is_h263(demux))
+        return vf_h263(demux, why);
     *why = "Need H.264 Baseline";
     if (demux->format != MAKEFOURCC('a', 'v', 'c', '1') || n < 8 ||
         (c[5] & 0x1f) == 0)

@@ -81,6 +81,7 @@
 #define FOURCC_MP1          MAKEFOURCC('.', 'm', 'p', '1')
 #define FOURCC_MP2          MAKEFOURCC('.', 'm', 'p', '2')
 #define FOURCC_MP3          MAKEFOURCC('.', 'm', 'p', '3')
+#define FOURCC_AC3          MAKEFOURCC('a', 'c', '-', '3')
 
 struct element
 {
@@ -309,6 +310,8 @@ static bool read_track(struct reader *r, uint32_t end, struct track *t,
                 t->format = FOURCC_MP2;
             else if (!strcmp(codec, "A_MPEG/L3"))
                 t->format = FOURCC_MP3;
+            else if (!strcmp(codec, "A_AC3"))
+                t->format = FOURCC_AC3;
             break;
         }
         case MKV_CODECPRIVATE:
@@ -696,7 +699,7 @@ static uint32_t audio_header(struct context *c, uint8_t *buffer,
 }
 
 /* The audio index: the MP4 header of an AAC track, or the packet table of
- * an MPEG audio track, which add_packet() fills */
+ * an MPEG audio or AC-3 track, which add_packet() fills */
 static uint32_t audio_index(struct context *c, uint8_t *buffer, uint32_t cap)
 {
     uint64_t size = (c->audio_count + UINT64_C(1)) *
@@ -707,11 +710,13 @@ static uint32_t audio_index(struct context *c, uint8_t *buffer, uint32_t cap)
     return size > UINT32_MAX || (buffer && size > cap) ? 0 : size;
 }
 
-/* Samples per audio packet: one AAC or MPEG audio frame */
+/* Samples per audio packet: one AAC, MPEG audio or AC-3 frame */
 static uint32_t frame_samples(const struct track *a)
 {
     if (a->format == FOURCC_AAC)
         return MKV_AAC_FRAME;
+    if (a->format == FOURCC_AC3)
+        return 1536;
     if (a->format == FOURCC_MP1)
         return 384;
     /* MPEG-2 and 2.5 layer III frames are half as long */

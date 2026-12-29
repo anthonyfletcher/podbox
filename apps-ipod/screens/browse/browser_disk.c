@@ -36,6 +36,10 @@
 #include "core_alloc.h"
 #include "settings/settings.h"
 #include "files/filetypes.h"
+#include "files/videos.h"
+#ifdef HAVE_VIDEO_PLAYER
+#include "viewers/video_viewer/video_viewer.h"
+#endif
 #include "database/sound_index.h"
 #include "playlist/mood_screen.h"
 #include "playlist/decade_genre.h"
@@ -775,6 +779,15 @@ int browser_disk_enter(struct browser_context* c)
 
             case FILE_ATTR_AUDIO:
             {
+#ifdef HAVE_VIDEO_PLAYER
+                /* an .mp4 film; Party Mode queues its sound as before */
+                if (!(global_settings.party_mode && audio_status()) &&
+                    video_viewer_takes(buf))
+                {
+                    rc = video_viewer(buf);
+                    break;
+                }
+#endif
                 ui_set_working(true);
 
                 /* about to create a new current playlist...

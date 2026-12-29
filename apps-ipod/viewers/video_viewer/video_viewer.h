@@ -14,6 +14,10 @@
 /* Play `file` full screen. Returns a GO_TO_* code. */
 int video_viewer(const char *file);
 
+/* Whether `file`, an audio file to the browser, plays here: an .mp4 with
+ * a video track. Music in .mp4 stays audio, in folders and filters too. */
+bool video_viewer_takes(const char *file);
+
 /* True once a USB cable has gone in: the player must leave and give its
  * buffer back before the USB connect needs the memory. */
 bool video_viewer_usb_pending(void);

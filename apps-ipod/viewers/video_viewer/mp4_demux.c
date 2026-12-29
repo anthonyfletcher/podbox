@@ -53,6 +53,7 @@
 #include "mp4_demux.h"
 #include "video_codecs.h"
 #include "mkv_demux.h"
+#include "avi_demux.h"
 
 #include <string.h>
 
@@ -380,8 +381,8 @@ static bool read_chunk_esds(struct mp4_parse_ctx *ctx, size_t chunk_len,
                             uint8_t *dst, uint32_t *dst_len, size_t cap);
 #endif
 
-/* Parse stsd for video: expects avc1 sample entry, or mp4v with a
- * hardware MPEG-4 decoder */
+/* Parse stsd for video: expects avc1 sample entry, or with an MPEG-4
+ * decoder mp4v, s263 or h263 */
 static bool read_chunk_stsd_video(struct mp4_parse_ctx *ctx, size_t chunk_len)
 {
     size_t size_remaining;
@@ -413,7 +414,14 @@ static bool read_chunk_stsd_video(struct mp4_parse_ctx *ctx, size_t chunk_len)
             ctx->trak_format = format;
         if (i == 0 && (format == MAKEFOURCC('a','v','c','1')
             || format == MAKEFOURCC('a','v','c','3')
-            || format == MAKEFOURCC('m','p','4','v')))
+            || format == MAKEFOURCC('m','p','4','v')
+#if defined(VIDEO_CODECS) && (VIDEO_CODECS & VIDEO_H263)
+            /* H.263: 3GP's entry, and QuickTime's; no decoder
+               configuration, the pictures carry it */
+            || format == MAKEFOURCC('s','2','6','3')
+            || format == MAKEFOURCC('h','2','6','3')
+#endif
+            ))
         {
             if (entry_remaining < 78)
                 return false;
@@ -2713,11 +2721,20 @@ int mp4v_demux_open(const char *filepath,
         return -1;
     }
     {
-        /* A Matroska file starts with the EBML header ID */
-        uint8_t magic[4];
+        /* A Matroska file starts with the EBML header ID, an AVI with
+         * RIFF and AVI */
+        uint8_t magic[12];
+        bool got = read(fd, magic, sizeof(magic)) == sizeof(magic);
 
-        if (read(fd, magic, sizeof(magic)) == sizeof(magic) &&
-            magic[0] == 0x1a && magic[1] == 0x45 &&
+        if (got && !memcmp(magic, "RIFF", 4) && !memcmp(magic + 8, "AVI ", 4))
+        {
+            close(fd);
+            return avi_demux_open(filepath, res, sample_buf, sample_cap,
+                                  chunk_buf, chunk_cap, stsc_buf, stsc_cap,
+                                  sync_buf, sync_cap, stts_buf, stts_cap,
+                                  audio_prefix, audio_cap);
+        }
+        if (got && magic[0] == 0x1a && magic[1] == 0x45 &&
             magic[2] == 0xdf && magic[3] == 0xa3)
         {
             close(fd);

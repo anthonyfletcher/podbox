@@ -11,7 +11,7 @@
 MP4VLIB := $(BUILDDIR)/lib/libmp4v.a
 MP4VLIB_DIR := $(ROOTDIR)/lib/mp4v
 MP4VLIB_SRC := $(MP4VLIB_DIR)/mp4v.c $(MP4VLIB_DIR)/mp4v_idct.c \
-               $(MP4VLIB_DIR)/mp4v_idct4.c \
+               $(MP4VLIB_DIR)/mp4v_idct4.c $(MP4VLIB_DIR)/mp4v_arm.S \
                $(MP4VLIB_DIR)/mp4v_tables.c
 MP4VLIB_OBJ := $(call c2obj, $(MP4VLIB_SRC))
 

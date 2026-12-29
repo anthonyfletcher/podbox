@@ -117,6 +117,9 @@ static const struct filetype_inbuilt inbuilt_filetypes[] = {
     { "m4v",  FILE_ATTR_VIDEO },
     { "mov",  FILE_ATTR_VIDEO },
     { "mkv",  FILE_ATTR_VIDEO },
+    { "avi",  FILE_ATTR_VIDEO },
+    { "3gp",  FILE_ATTR_VIDEO },
+    { "3g2",  FILE_ATTR_VIDEO },
 #endif
 };
 

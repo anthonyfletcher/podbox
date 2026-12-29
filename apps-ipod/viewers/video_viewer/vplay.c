@@ -288,6 +288,11 @@ bool vp_tick(struct vp *p, int64_t audio_us, const struct vp_status *st)
             sent++;
             continue;
         }
+        /* a record read before its packet has landed decodes what lay
+           there before: the catch-up after a start or a seek, whose
+           records go out as soon as their packets are pushed */
+        if (o->landed && !o->landed(o->ctx, p->posted))
+            break;
         /* after a seek: decode up to the target without showing */
         if (s.pts_us < p->catchup_until_us)
         {

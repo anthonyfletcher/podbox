@@ -87,6 +87,9 @@ struct vp_ops
     void (*skip)(void *ctx, uint32_t i);
     /* Ends the BCM session and opens a new one (stage A has no SEEK). */
     void (*restart)(void *ctx);
+    /* Whether sample i's bytes are surely in the chip's memory, so that
+       its record may go out; NULL for always. */
+    bool (*landed)(void *ctx, uint32_t i);
 };
 
 /* What the BCM reports (STATUS words 11-12, and the records it holds).
