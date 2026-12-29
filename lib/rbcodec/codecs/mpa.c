@@ -756,7 +756,7 @@ enum codec_status codec_run(void)
                        stream's guarded tail, is in IRAM */
                     mad_stream_buffer(&stream, (unsigned char *)
                                       (ci->id3->is_asf_stream ||
-                                       inputbuffer == stream_buffer ?
+                                       inputbuffer == (char *)stream_buffer ?
                                        inputbuffer : SHARED_ADDR(inputbuffer)),
                                       size + padding);
                     stream.error = 0;
