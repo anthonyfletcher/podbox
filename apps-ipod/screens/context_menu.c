@@ -117,6 +117,8 @@
 #include "string-extra.h"
 #include "dir.h"
 #include "playlist/stations.h"
+#include "playlist/builder.h"
+#include "playlist/builder_screen.h"
 #ifdef HAVE_IDLE_SLEEP
 #include "idle_sleep.h"
 #endif
@@ -375,9 +377,9 @@ static int notes_callback(int action, const struct menu_item_ex *this_item,
 MENUITEM_FUNCTION_DYNTEXT(notes_item, 0, notes_run, notes_name, NULL, NULL,
                           notes_callback, Icon_NOICON);
 
-/* An album row's bio and notes, named as Now Playing's row is. The album is
- * read from the row when the menu asks whether to show it, before the screen
- * claims the buffer a fresh page of the list would borrow. */
+/* An album row's notes, there for every album as Now Playing's row is. The
+ * album is read from the row when the menu asks whether to show it, before
+ * the screen claims the buffer a fresh page of the list would borrow. */
 static struct notes_album notes_row_album;
 
 static int album_notes_run(void)
@@ -389,7 +391,6 @@ static int album_notes_callback(int action,
                                 const struct menu_item_ex *this_item,
                                 struct gui_synclist *this_list)
 {
-    static struct notes_pages pages;
     struct browser_db_filters f;
     struct tagcache_search tcs;
     bool found = false;
@@ -407,7 +408,7 @@ static int album_notes_callback(int action,
     if (browser_db_add_filters(&tcs, &f))
         found = notes_album_read(&tcs, &notes_row_album);
     tagcache_search_finish(&tcs);
-    notes_have = found ? notes_find_album(&notes_row_album, &pages) : 0;
+    notes_have = found ? NOTES_ALBUM : 0;
     return notes_have
            && !notes_label_hidden(context_menu_notes_label(notes_have))
            ? action : ACTION_EXIT_MENUITEM;
@@ -2887,6 +2888,48 @@ MENUITEM_FUNCTION_DYNTEXT(playlist_station_item, 0, playlist_station_run,
                           playlist_station_name, NULL, NULL,
                           playlist_station_callback, Icon_NOICON);
 
+/* Edit Rules: a built playlist of the catalogue, opened in the builder */
+static int edit_rules_run(void)
+{
+    static char file[MAX_PATH];
+
+    strlcpy(file, selected_file.path, sizeof(file));
+    switch (builder_screen_edit(file))
+    {
+    case GO_TO_WPS:
+        context_menu_result = ONPLAY_START_PLAY;
+        break;
+    case GO_TO_ROOT:
+        context_menu_result = ONPLAY_MAINMENU;
+        break;
+    default:
+        context_menu_result = ONPLAY_RELOAD_DIR;
+        break;
+    }
+    ctx_done = true;
+    return 0;
+}
+
+static int edit_rules_callback(int action,
+                               const struct menu_item_ex *this_item,
+                               struct gui_synclist *this_list)
+{
+    static struct builder_playlist pl;
+
+    (void)this_item;
+    (void)this_list;
+    if (action != ACTION_REQUEST_MENUITEM)
+        return action;
+    if ((selected_file.attr & FILE_ATTR_MASK) != FILE_ATTR_M3U
+        || selected_file.context != CONTEXT_TREE
+        || !builder_offered() || !builder_load(&pl, selected_file.path))
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+MENUITEM_FUNCTION(edit_rules_item, 0, ID2P(LANG_BUILDER_EDIT_RULES),
+                  edit_rules_run, edit_rules_callback, Icon_NOICON);
+
 /* Select...: the browser turns the list into a selecting one, starting from
  * the row the menu was opened on */
 static int start_select(void)
@@ -3004,11 +3047,14 @@ MAKE_ONPLAYMENU_TITLED( wps_context_menu,
            &go_to_podcast_item, &go_to_audiobook_item, &go_to_author_item,
            &lyrics_item,
            &notes_item,
-           &wps_power_menu,
            &wps_speed_item,
            &sound_mix_item,
            &wps_playlist_menu, &cat_playlist_menu,
            &theme_options_item,
+#ifdef HAVE_USB_HOST_AUDIO
+           &wps_usb_dac_item,
+#endif
+           &wps_power_menu,
            &wps_more_menu,
          );
 
@@ -3042,6 +3088,9 @@ MAKE_ONPLAYMENU_TITLED( radio_context_menu,
            &go_to_album_item, &go_to_artist_item,
            &lyrics_item,
            &notes_item,
+#ifdef HAVE_USB_HOST_AUDIO
+           &wps_usb_dac_item,
+#endif
            &wps_power_menu,
            &cat_playlist_menu,
            &theme_options_item,
@@ -3057,6 +3106,7 @@ MAKE_ONPLAYMENU_TITLED( browser_context_menu,
            &book_marks_item,
            &listen_book_item,
            &view_playlist_item,
+           &edit_rules_item,
            &playlist_station_item,
            &replace_pl_item, &replace_shuf_pl_item,
            &i_pl_item, &i_first_pl_item, &i_last_pl_item,
@@ -3881,11 +3931,15 @@ static const struct layout_row now_playing_rows[] = {
     ROW("gotopodcast", LANG_GO_TO_PODCAST),
     ROW("gotobook", LANG_GO_TO_AUDIOBOOK), ROW("gotoauthor", LANG_GO_TO_AUTHOR),
     ROW("lyrics", LANG_LYRICS), ROW("linernotes", LANG_NOTES_LINER_NOTES),
-    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("power", LANG_POWER),
+    ROW("biography", LANG_NOTES_BIOGRAPHY),
     ROW("soundmix", LANG_SOUND_MIX), ROW("curplaylist", LANG_CURRENT_PLAYLIST),
     ROW("addtolist", LANG_ADD_TO_PL),
     /* Shown only while the theme has options that change without a reload */
     { LAYOUT_KEY("themeoptions"), LANG_THEME_OPTIONS, LAYOUT_OFF },
+#ifdef HAVE_USB_HOST_AUDIO
+    ROW("usbdac", LANG_USB_DAC_OUTPUT),
+#endif
+    ROW("power", LANG_POWER),
     ROW("showinfiles", LANG_SHOW_IN_FILES), ROW("viewart", LANG_VIEW_ALBUMART),
     ROW("winddown", LANG_WINDDOWN), ROW("bookmarks", LANG_BOOKMARK_MENU),
     ROW("cuesheet", LANG_BROWSE_CUESHEET), ROW("chapters", LANG_BROWSE_CHAPTERS),
@@ -3960,7 +4014,11 @@ static const struct layout_row radio_rows[] = {
     ROW("rating", LANG_MENU_SET_RATING), ROW("gotoalbum", LANG_GO_TO_ALBUM),
     ROW("gotoartist", LANG_GO_TO_ARTIST), ROW("lyrics", LANG_LYRICS),
     ROW("linernotes", LANG_NOTES_LINER_NOTES),
-    ROW("biography", LANG_NOTES_BIOGRAPHY), ROW("power", LANG_POWER),
+    ROW("biography", LANG_NOTES_BIOGRAPHY),
+#ifdef HAVE_USB_HOST_AUDIO
+    ROW("usbdac", LANG_USB_DAC_OUTPUT),
+#endif
+    ROW("power", LANG_POWER),
     ROW("addtolist", LANG_ADD_TO_PL),
     { LAYOUT_KEY("themeoptions"), LANG_THEME_OPTIONS, LAYOUT_OFF },
     ROW("viewart", LANG_VIEW_ALBUMART), ROW("equalizer", LANG_EQUALIZER),
@@ -4051,6 +4109,10 @@ static int row_lang_id(const struct menu_item_ex *row)
 
         if (row == &notes_item || row == &album_notes_item)
             return context_menu_notes_label(notes_have);
+#ifdef HAVE_USB_HOST_AUDIO
+        if (row == &wps_usb_dac_item)
+            return LANG_USB_DAC_OUTPUT;
+#endif
         if (d->list_get_name == item_row_name)
         {
             int i = item_row_index(d->list_get_name_data);

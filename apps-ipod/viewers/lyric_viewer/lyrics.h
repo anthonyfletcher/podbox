@@ -40,6 +40,16 @@ enum lyrics_result
  * the file itself. */
 enum lyrics_result lyrics_load(const struct mp3entry *id3);
 
+/* The lyrics file lyrics_load() would read for the audio file `path` titled
+ * `title` (or NULL) into `out`, MAX_PATH bytes; false for none. A SYLT frame
+ * in the file is not looked for. */
+bool lyrics_find_file(const char *path, const char *title, char *out);
+
+/* Whether the audio file `path` has a lyrics file of its own name beside
+ * it, asked of the directory cache alone: 1 yes, 0 no, -1 the cache cannot
+ * say. Never reads the disk. */
+int lyrics_cached_beside(const char *path);
+
 /* Release the loaded lyrics and the buffer behind them. Every pointer handed
  * out by lyrics_text() and lyrics_word_text() dies here. */
 void lyrics_close(void);

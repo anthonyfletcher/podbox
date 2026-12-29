@@ -21,6 +21,7 @@
 #define NOTES_TO_NAME   5       /* a name two or more pages mention */
 #define NOTES_TO_SECTION 6      /* a heading of the page the link is on,
                                    whose name key is `key` */
+#define NOTES_TO_LYRICS 7       /* a track's lyrics file, as a page */
 
 struct notes_target
 {
@@ -29,7 +30,8 @@ struct notes_target
     int album;                  /* a row of the database's album table, or -1 */
     long artist_seek;           /* NOTES_TO_ARTIST's, a person page's library
                                    album artist (notes_artist_seek()), or -1 */
-    int track;                  /* NOTES_TO_TRACK's idx_id, else -1 */
+    int track;                  /* NOTES_TO_TRACK's and NOTES_TO_LYRICS's
+                                   idx_id, else -1 */
     uint32_t key;               /* the name's key */
 };
 
@@ -66,6 +68,9 @@ bool notes_link_at(const char *addr, size_t len, uint32_t artist, int album,
  * title alone: of a title, `artist`'s (a name key, or 0) else the oldest.
  * -1 for none. */
 int notes_album_named(const char *name, size_t len, uint32_t artist);
+
+/* The track of album row `album` titled `key`, or -1 */
+int notes_track_titled(int album, uint32_t key);
 
 /* The library album a written album page is about: by its folder beside
  * the music, else by its artist and title. -1 for none. */

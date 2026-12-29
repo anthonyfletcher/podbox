@@ -117,12 +117,14 @@ static bool ext_is(const char *path, const char *ext)
 static bool is_mp4_family(const char *path)
 {
     return ext_is(path, ".m4v") || ext_is(path, ".mov")
-           || ext_is(path, ".mp4");
+           || ext_is(path, ".mp4") || ext_is(path, ".3gp")
+           || ext_is(path, ".3g2");
 }
 
 bool video_index_may_be_video(const char *path)
 {
-    return is_mp4_family(path) || ext_is(path, ".mkv");
+    return is_mp4_family(path) || ext_is(path, ".mkv") ||
+           ext_is(path, ".avi");
 }
 
 void video_index_each(video_index_fn fn, void *data,

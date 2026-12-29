@@ -545,13 +545,10 @@ size_t init_memory_pool(size_t mem_pool_size, void *mem_pool)
         return -1;
     }
     tlsf = (tlsf_t *) mem_pool;
-    /* Check if already initialised */
-    if (tlsf->tlsf_signature == TLSF_SIGNATURE) {
-        mp = mem_pool;
-        b = GET_NEXT_BLOCK(mp, ROUNDUP_SIZE(sizeof(tlsf_t)));
-        return b->size & BLOCK_SIZE;
-    }
-
+    /* Always a new pool: the memory may hold a pool from an earlier user of
+     * the same buffer (the codec buffer between tracks and codecs, a plugin
+     * buffer between runs), signature and all, and taking that over would
+     * keep its blocks allocated and its contents in use. */
     mp = mem_pool;
 
     /* Zeroing the memory pool */
@@ -561,8 +558,11 @@ size_t init_memory_pool(size_t mem_pool_size, void *mem_pool)
 
     TLSF_CREATE_LOCK(&tlsf->lock);
 
+    /* the area starts after the rounded-up header: take that much off its
+     * size, or its last block header lies past the end of the pool */
     ib = process_area(GET_NEXT_BLOCK
-                      (mem_pool, ROUNDUP_SIZE(sizeof(tlsf_t))), ROUNDDOWN_SIZE(mem_pool_size - sizeof(tlsf_t)));
+                      (mem_pool, ROUNDUP_SIZE(sizeof(tlsf_t))),
+                      ROUNDDOWN_SIZE(mem_pool_size - ROUNDUP_SIZE(sizeof(tlsf_t))));
     b = GET_NEXT_BLOCK(ib->ptr.buffer, ib->size & BLOCK_SIZE);
     free_ex(b->ptr.buffer, tlsf);
     tlsf->area_head = TYPE_PUN(area_info_t, u8_t, ib->ptr.buffer);

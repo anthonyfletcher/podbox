@@ -46,6 +46,8 @@ playlist/on_repeat.c
 playlist/decade_genre.c
 playlist/stations.c
 playlist/station_silence.c
+playlist/builder.c
+playlist/builder_screen.c
 playlist/mix_menu.c
 audio/radio_static.c
 screens/playback/radio_tuner.c
@@ -423,6 +425,7 @@ screens/browse/video_shelf.c
  * its hardware H.264 decoder, on the 5G with ProkBox5g's BCM2722 image */
 #if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)
 viewers/video_viewer/mkv_demux.c
+viewers/video_viewer/avi_demux.c
 viewers/video_viewer/mp4_demux.c
 viewers/video_viewer/video_audio.c
 viewers/video_viewer/video_format.c

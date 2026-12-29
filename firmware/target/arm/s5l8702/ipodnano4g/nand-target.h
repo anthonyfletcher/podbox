@@ -47,10 +47,13 @@
 #define NAND_ERR_IDENTIFY       (-2)
 #define NAND_ERR_READY_CMD      (-3)
 #define NAND_ERR_UNKNOWN        (-5)
+#define NAND_ERR_MBR            (-6)    /* the partition table cannot be read */
 #define NAND_ERR_FTL            (-100)
 
 #define NAND_ECC_CLEAN      0
 #define NAND_ECC_CORRECTED  1
+#define NAND_ECC_REFRESH    2   /* corrected, but a sector came within one
+                                 * bit of the limit the FTL refreshes at */
 #define NAND_ECC_FAILED     3
 #define NAND_ECC_STATUS6    6
 

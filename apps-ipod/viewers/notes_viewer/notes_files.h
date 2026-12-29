@@ -125,9 +125,6 @@ bool notes_album_read(struct tagcache_search *tcs, struct notes_album *a);
  * has none. */
 bool notes_album_of(long album_seek, long artist_seek, struct notes_album *a);
 
-/* notes_find_names() of it */
-int notes_find_album(const struct notes_album *a, struct notes_pages *p);
-
 /* Whether there is a written page of the person called `name`, in /Notes
  * or beside the music */
 bool notes_has_bio(const char *name);

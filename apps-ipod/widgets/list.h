@@ -264,6 +264,11 @@ struct gui_synclist
     /* Changes whenever the items may have: init, the item count or the kind
      * callback. Unique across lists, so a reused struct gets a new one. */
     unsigned generation;
+
+    /* A built-in screen's list: never skinned, and cleared to the built-in
+     * screen palette (dynamic_colors_screen()) rather than the theme's
+     * colours. Its rows are its callback_draw_item's to paint. */
+    bool plain;
 };
 
 

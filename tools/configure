@@ -1291,7 +1291,7 @@ voiceconfig () {
         DEFAULT_TTS_OPTS=$GTTS_OPTS
         DEFAULT_CHOICE="g"
     fi
-    if python3 -m piper -h > /dev/null ; then
+    if python3 -m piper_tts -V > /dev/null 2>&1 ; then
         PIPER="(p)iper "
         PIPER_OPTS=""
         DEFAULT_TTS="piper"
@@ -1816,25 +1816,19 @@ cat <<EOF
  227) NW-A20 series        239) Rocker (native)  245) Eros Q / K (hosted)
  228) NWZ-A860 series      240) Rocker (hosted)  247) Eros Q / K (native)
  229) NWZ-S750 series
- 303) PSP (WIP)            ==iBasso==
-                           250) DX50
+ 303) PSP (WIP)            ==iBasso==            ==Echo project==
+                           250) DX50             270) Echo R1 (WIP)
  ==FiiO==                  251) DX90
- 246) M3K
-
- ==QEMU==
- 305) RBVP MIPS
- 306) RBVP ARM
- 307) RBVP ColdFire
-                           ==xDuoo==
- ==Shanling==              241) X3               ==HiBy==
- 260) Q1                   242) X3II             300) R3 Pro II
-                           243) X20              301) R1
- ==Echo project==                                304) R1 baremetal (WIP)
- 270) Echo R1 (WIP)        ==Surfans==           ==Hidizs==
-                           280) F28 (WIP)        302) AP80 Pro Max (WIP)
-
-                           ==Nintendo==
-                           290) 3DS (WIP)
+ 246) M3K                                        ==HiBy==
+                           ==xDuoo==             300) R3 Pro II
+ ==QEMU==                  241) X3               301) R1 (hosted)
+ 305) RBVP MIPS            242) X3II             304) R1 (native)
+ 306) RBVP ARM             243) X20
+ 307) RBVP ColdFire                              ==Hidizs==
+                           ==Surfans==           302) AP80 Pro Max (WIP)
+ ==Shanling==              280) F28 (WIP)
+ 260) Q1                                         ==Nintendo==
+                                                 290) 3DS (WIP)
 EOF
 
   buildfor=`input`;
@@ -3476,7 +3470,7 @@ fi
     target_id=121
     application="yes"
     modelname="rgnano"
-    app_type="sdl-app"
+    app_type="sdl-app-tgt"
     target="RG_NANO"
     memory=32
     uname=`uname`
@@ -4453,7 +4447,6 @@ fi
     t_model="hibyr1"
     ;;
 
-
    *)
     echo "Please select a supported target platform!"
     exit 7
@@ -4651,6 +4644,24 @@ fi
 
 if [ -z "$debug" ]; then
   GCCOPTS="$GCCOPTS $GCCOPTIMIZE"
+fi
+
+# The iriver E150 core reaches its small data relative to $gp (crt0.S sets
+# it, app.lds places _gp). Codecs, plugins and the libraries they share with
+# the core are linked on their own, outside the core's $gp window: they keep
+# -G0 through MODULE_CFLAGS. Its 4KEc gets its own tuning: GCC's default for
+# mips32r2 schedules for another core. Only with the target's compiler
+# (-G 0): not for tools such as checkwps, nor for the simulator, which gets
+# the host's compiler further down. Not for the bootloader either, which
+# BREC calls with its own $gp and which is left as it was tested.
+if [ "$modelname" = "irivere150" -a "$bootloader" != "1" -a "$simulator" != "yes" ]; then
+  case "$GCCOPTS" in
+    *"-G 0"*)
+      GCCOPTS=`echo "$GCCOPTS" | sed -e 's/-G 0/-G64/'`
+      GCCOPTS="$GCCOPTS -mtune=4kec"
+      MODULE_CFLAGS="-G0"
+      ;;
+  esac
 fi
 
 if [ "$bootloader_only" = "1" -a "$bootloader" != "1" ]; then
@@ -5205,6 +5216,7 @@ export GCCOPTS=${GCCOPTS}
 export TARGET_INC=${TARGET_INC}
 export SHARED_LDFLAGS=${SHARED_LDFLAGS}
 export SHARED_CFLAGS=${SHARED_CFLAGS}
+export MODULE_CFLAGS=${MODULE_CFLAGS}
 export LDOPTS=${LDOPTS}
 export GLOBAL_LDOPTS=${GLOBAL_LDOPTS}
 export LDMAP_OPT=${LDMAP_OPT}

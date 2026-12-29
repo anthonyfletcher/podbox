@@ -695,6 +695,22 @@ static int usb_dac_toggle_callback(int action,
 MENUITEM_FUNCTION_DYNTEXT(usb_dac_toggle_item, 0, usb_dac_toggle,
                           usb_dac_toggle_name, NULL, NULL,
                           usb_dac_toggle_callback, Icon_NOICON);
+
+/* The same row on Now Playing's context menu, where it names the DAC */
+static char *wps_usb_dac_name(int selected_item, void *data,
+                              char *buffer, size_t buffer_len)
+{
+    (void)selected_item;
+    (void)data;
+    (void)buffer;
+    (void)buffer_len;
+    return (char *)str(usb_dac_playing() ? LANG_USB_DAC_WPS_OFF
+                                         : LANG_USB_DAC_WPS_ON);
+}
+
+MENUITEM_FUNCTION_DYNTEXT(wps_usb_dac_item, 0, usb_dac_toggle,
+                          wps_usb_dac_name, NULL, NULL,
+                          usb_dac_toggle_callback, Icon_NOICON);
 MAKE_MENU(usb_dac_menu, ID2P(LANG_USB_DAC_OUTPUT), 0, Icon_NOICON,
           &usb_dac_output, &usb_dac_toggle_item);
 #endif
@@ -1434,6 +1450,10 @@ MENUITEM_SETTING(liner_notes_open_at, &global_settings.liner_notes_open_at,
                  liner_notes_row);
 MENUITEM_SETTING(liner_notes_when_playing,
                  &global_settings.liner_notes_when_playing, liner_notes_row);
+MENUITEM_SETTING(liner_notes_lyrics, &global_settings.liner_notes_lyrics,
+                 liner_notes_row);
+MENUITEM_SETTING(liner_notes_track_lyrics,
+                 &global_settings.liner_notes_track_lyrics, liner_notes_row);
 MAKE_MENU(liner_notes_menu, ID2P(LANG_NOTES_SETTING), 0, Icon_NOICON,
           &liner_notes, &liner_notes_colours, &liner_notes_text,
           &liner_notes_links, &liner_notes_page, &liner_notes_dim,
@@ -1441,7 +1461,8 @@ MAKE_MENU(liner_notes_menu, ID2P(LANG_NOTES_SETTING), 0, Icon_NOICON,
 #ifndef HAVE_LCD_SHADOW_GREY
           &liner_notes_banners,
 #endif
-          &liner_notes_progress, &liner_notes_subheadings,
+          &liner_notes_progress, &liner_notes_track_lyrics,
+          &liner_notes_lyrics, &liner_notes_subheadings,
           &liner_notes_open_at, &liner_notes_when_playing);
 MENUITEM_SETTING(segregate_audiobooks, &global_settings.segregate_audiobooks,
                  NULL);

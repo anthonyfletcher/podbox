@@ -63,5 +63,9 @@ void video_bcm_summary(char *buf, size_t size);
 
 /* Ends the session and gives the display back to the LCD driver */
 void video_bcm_close(void);
+/* Whether the chip started warm, the screen lit and unchanged throughout,
+ * and whether video_bcm_close() will try to end the same way */
+bool video_bcm_started_warm(void);
+bool video_bcm_ends_warm(void);
 
 #endif /* _VIDEO_BCM_H_ */

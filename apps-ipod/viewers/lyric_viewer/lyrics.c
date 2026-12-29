@@ -44,6 +44,7 @@
 #include "file.h"            /* MAX_PATH, open/read/close/lseek, file_exists */
 #include "rbunicode.h"       /* iso_decode_ex, utf16*decode, UTF_8 */
 #include "core_alloc.h"      /* core_alloc_ex, buflib_ops_locked */
+#include "dircache.h"        /* dircache_search */
 #include "metadata.h"        /* struct mp3entry, AFMT_*, ID3_VER_* */
 #include "settings/settings.h"       /* global_settings */
 #include "system/strutil.h"          /* read_line, fix_path_part */
@@ -309,7 +310,10 @@ static const struct
 
 static char path_buf[MAX_PATH];
 
-static bool find_lyrics_file(void)
+/* The lyrics file of the audio file `path` titled `title` into `out`
+ * (MAX_PATH bytes): its type, or TYPE_NONE with `out` empty */
+static enum lyrics_type find_lyrics(const char *path, const char *title,
+                                    char *out)
 {
     char fname[MAX_PATH];
     char *names[3] = {NULL, NULL, NULL};
@@ -317,7 +321,8 @@ static bool find_lyrics_file(void)
     unsigned int t;
     int i, len;
 
-    strlcpy(path_buf, track.path, sizeof(path_buf));
+    out[0] = 0;
+    strlcpy(path_buf, path, sizeof(path_buf));
 
     /* All this needs is a directory to search: test for the separator it is
      * about to walk back from, rather than insisting the path starts at the
@@ -326,13 +331,13 @@ static bool find_lyrics_file(void)
      * cannot work is a bare filename with no directory at all. */
     p = strrchr(path_buf, '/');
     if (p == NULL)
-        return false;
+        return TYPE_NONE;
     names[0] = p + 1;
     if ((p = strrchr(names[0], '.')) != NULL)
         *p = 0;
-    if (track.title[0] && strcmp(names[0], track.title))
+    if (title[0] && strcmp(names[0], title))
     {
-        strlcpy(fname, track.title, sizeof(fname));
+        strlcpy(fname, title, sizeof(fname));
         fix_path_part(fname, 0, sizeof(fname) - 1);
         names[1] = fname;
     }
@@ -346,26 +351,59 @@ static bool find_lyrics_file(void)
     p = names[0] - 1;
     do {
         *p = 0;
-        len = snprintf(lrc.file, MAX_PATH, "%s/", dir);
+        len = snprintf(out, MAX_PATH, "%s/", dir);
         if (len >= MAX_PATH)
             continue;
         for (t = 0; t < ARRAYLEN(lyrics_ext); t++)
         {
             for (i = 0; names[i] != NULL; i++)
             {
-                snprintf(&lrc.file[len], MAX_PATH - len, "%s%s",
+                snprintf(&out[len], MAX_PATH - len, "%s%s",
                          names[i], lyrics_ext[t].ext);
-                if (file_exists(lrc.file))
-                {
-                    lrc.type = lyrics_ext[t].type;
-                    return true;
-                }
+                if (file_exists(out))
+                    return lyrics_ext[t].type;
             }
         }
     } while ((p = strrchr(dir, '/')) != NULL);
 
-    lrc.file[0] = 0;
-    return false;
+    out[0] = 0;
+    return TYPE_NONE;
+}
+
+static bool find_lyrics_file(void)
+{
+    lrc.type = find_lyrics(track.path, track.title, lrc.file);
+    return lrc.type != TYPE_NONE;
+}
+
+bool lyrics_find_file(const char *path, const char *title, char *out)
+{
+    return find_lyrics(path, title ? title : "", out) != TYPE_NONE;
+}
+
+int lyrics_cached_beside(const char *path)
+{
+    char *dot;
+    unsigned int t;
+    int rc, answer = 0;
+
+    strlcpy(path_buf, path, sizeof(path_buf));
+    dot = strrchr(path_buf, '.');
+    if (!dot || strchr(dot, '/'))
+        dot = path_buf + strlen(path_buf);
+    for (t = 0; t < ARRAYLEN(lyrics_ext); t++)
+    {
+        *dot = 0;
+        if (strlcat(path_buf, lyrics_ext[t].ext, sizeof(path_buf))
+            >= sizeof(path_buf))
+            return -1;
+        rc = dircache_search(DCS_CACHED_PATH, NULL, path_buf);
+        if (rc > 0)
+            return 1;
+        if (rc == 0)
+            answer = -1;        /* not in the cache either way */
+    }
+    return answer;
 }
 
 /* ---------------------------------------------------------------------------

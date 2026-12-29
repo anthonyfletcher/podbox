@@ -26,6 +26,7 @@
 #include "playlist/viewer.h"
 #include "speech/talk.h"
 #include "playlist/catalog.h"
+#include "playlist/builder.h"
 #include "widgets/splash.h"
 #include "general.h"
 #include "pathfuncs.h"
@@ -92,6 +93,9 @@ int save_playlist_screen(struct playlist_info* playlist)
                                        playlist ? playlist->filename :
                                        playlist_get_current()->filename))
     {
+        /* A built playlist saved over by hand stops being kept up to date */
+        if (!builder_ask_hand_edit(temp))
+            return 1;
         playlist_save(playlist, temp);
 
         /* reload in case playlist was saved to cwd */

@@ -28,7 +28,11 @@
 #if defined(HAVE_VIDEO_DECODER)
 #define VIDEO_CODECS HAVE_VIDEO_DECODER
 #elif defined(HAVE_BCMFW_VIDEO)
-#define VIDEO_CODECS (VIDEO_H264 | VIDEO_MPEG4)
+#define VIDEO_CODECS (VIDEO_H264 | VIDEO_MPEG4 | VIDEO_H263 | \
+                      VIDEO_MPEG4_ASP)
 #endif
+
+/* The codecs lib/mp4v decodes, wherever it runs */
+#define VIDEO_MP4V_CODECS (VIDEO_MPEG4 | VIDEO_H263 | VIDEO_MPEG4_ASP)
 
 #endif /* VIDEO_CODECS_H */

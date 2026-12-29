@@ -932,9 +932,17 @@ void dialog_redraw(struct dialog *d)
         dialog_draw_one(d, &screens[i], i);
 }
 
+static bool keep_theme_off;
+
+void dialog_keep_theme_off(bool keep)
+{
+    keep_theme_off = keep;
+}
+
 int dialog_run(struct dialog *d, int poll_ticks)
 {
     int disp = DIALOG_CONTINUE;
+    bool theme_off[NB_SCREENS];
 
     /* A dialog opens over the screen at once, never slid to */
     transition_cancel();
@@ -948,7 +956,11 @@ int dialog_run(struct dialog *d, int poll_ticks)
     FOR_NB_SCREENS(i)
     {
         screens[i].scroll_stop();
-        viewportmanager_theme_enable_over(i, &d->parent[i]);
+        theme_off[i] = keep_theme_off && !viewportmanager_theme_enabled(i);
+        if (theme_off[i])
+            viewportmanager_theme_enable(i, false, &d->parent[i]);
+        else
+            viewportmanager_theme_enable_over(i, &d->parent[i]);
     }
 
     /* eat any stray keypresses from before the dialog opened */
@@ -996,7 +1008,7 @@ int dialog_run(struct dialog *d, int poll_ticks)
     FOR_NB_SCREENS(i)
     {
         screens[i].scroll_stop_viewport(&d->parent[i]);
-        if (d->redraws_beneath)
+        if (d->redraws_beneath && !theme_off[i])
             viewportmanager_theme_undo_over(i);
         else
             viewportmanager_theme_undo(i, false);

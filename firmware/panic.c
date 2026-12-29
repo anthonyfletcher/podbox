@@ -73,14 +73,12 @@ void panicf_f( const char *fmt, ...) USED_ATTR;
 
 /* we wrap panicf() here with naked function to catch SP value. It goes
  * through memory: panicf_f()'s prologue may use any register first. */
-void __attribute__((naked)) panicf( const char *fmt, ...)
+void __attribute__((naked)) panicf( const char *fmt __attribute__((unused)), ...)
 {
-    (void)fmt;
     asm volatile ("ldr ip, =panic_entry_sp \n"
                   "str sp, [ip]            \n"
                   "b panicf_f              \n"
                   ".ltorg                  \n");
-    while (1);
 }
 
 /*

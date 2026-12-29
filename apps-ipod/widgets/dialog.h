@@ -361,4 +361,9 @@ void dialog_redraw(struct dialog *d);
  * final dialog_disposition. */
 int dialog_run(struct dialog *d, int poll_ticks);
 
+/* For a built-in screen drawn whole with the theme off: while it is set, a
+ * dialog opened over such a screen leaves the theme off, rather than drawing
+ * the status bar and backdrop over the screen for as long as it is up */
+void dialog_keep_theme_off(bool keep);
+
 #endif /* _GUI_DIALOG_H_ */

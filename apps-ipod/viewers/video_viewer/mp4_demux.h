@@ -124,6 +124,7 @@ struct mp4v_demux_res {
      * in memory, audio_prefix, in front of the unchanged file; the caller
      * owns it for the whole playback. */
     bool matroska;
+    bool avi;                   /* AVI (avi_demux.c) */
     bool audio_unsupported;     /* an audio track that cannot be played */
     uint32_t start_ms;
     uint32_t audio_start_ms;
@@ -152,6 +153,10 @@ struct mp4v_demux_res {
      * audio_prefix then has an entry for each chunk, and
      * audio_num_samples counts the chunks. */
     uint32_t audio_block_align;
+    /* MPEG audio or AC-3 whose packets are pieces of one stream, not
+     * frames (an AVI's CBR audio): the stream's bytes a second. The codec
+     * reads the packets as one stream and passes the PCM in a row. */
+    uint32_t audio_byte_rate;
 };
 
 /* A packet's position in the file and in the stream of all packets; the

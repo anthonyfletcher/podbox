@@ -13,10 +13,11 @@
  * insertion makes the player leave and free it, and play on if no host
  * speaks; some memory is left free throughout.
  *
- * Parts: the backlight, the USB hook, the entry point.
+ * Parts: the backlight, the USB hook, the .mp4 probe, the entry point.
  ****************************************************************************/
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
@@ -27,6 +28,8 @@
 #include "splash.h"
 #include "lang.h"
 #include "metadata.h"
+#include "metadata_parsers.h"
+#include "file.h"
 #include "events.h"
 #include "audio.h"
 #include "appevents.h"
@@ -275,6 +278,32 @@ static int vv_play(const char *file, bool *again)
     if (result == 3)
         return vv_play_as_audio(file);
     return GO_TO_PREVIOUS;
+}
+
+bool video_viewer_takes(const char *file)
+{
+    const char *dot = strrchr(file, '.');
+    struct mp3entry *id3;
+    bool video = false;
+    int handle, fd;
+
+    if (dot == NULL || strcasecmp(dot, ".mp4") != 0)
+        return false;
+    /* an mp3entry is too large for the main stack */
+    handle = core_alloc_ex(sizeof(*id3), &buflib_ops_locked);
+    if (handle <= 0)
+        return false;
+    id3 = core_get_data(handle);
+    wipe_mp3entry(id3);
+    fd = open(file, O_RDONLY);
+    if (fd >= 0)
+    {
+        get_mp4_metadata(fd, id3);
+        video = id3->has_video;
+        close(fd);
+    }
+    core_free(handle);
+    return video;
 }
 
 int video_viewer(const char *file)

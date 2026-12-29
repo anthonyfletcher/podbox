@@ -565,7 +565,7 @@ ALBUM_TEMPLATE = """<<lead>>
 <<personnel>>
 
 ## Tracks
-{{tracks|group=disc}}
+{{tracks|group=disc|show=lyrics}}
 
 <<tracks_page>>
 

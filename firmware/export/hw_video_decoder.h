@@ -30,7 +30,8 @@ struct hw_video_decoder;
  * Only the target hardware decoders are exported by core, one structure
  * per codec. For VIDEO_MPEG4 (MPEG-4 Part 2), configure() takes the
  * DecoderSpecificInfo of the esds (the VOL header), decode_sample() one VOP
- * and ignores nalu_len_size. */
+ * and ignores nalu_len_size; VIDEO_H263 is the same with no VOL, so
+ * configure() is given a length of 0. */
 struct hw_video_decoder_api
 {
     size_t (*buf_size)(int max_w, int max_h);
@@ -51,9 +52,16 @@ struct hw_video_decoder_api
                             struct hw_video_frame *frame);
     /* Optional, for decoders that hold pictures for output reordering:
      * at the end of the stream, output one held picture. Returns 1 when a
-     * picture is ready for get_frame(), 0 when none is left. */
+     * picture is ready for get_frame(), 0 when none is left. Such a
+     * decoder's decode_sample() returns 0 for a sample whose picture it
+     * holds, and HW_VIDEO_NO_PICTURE for one that shows none. */
     int (*drain)(struct hw_video_decoder *decoder);
+    /* Optional: while late is set, leave out the pictures nothing is
+     * predicted from (B-VOPs), returning HW_VIDEO_NO_PICTURE for them */
+    void (*set_late)(struct hw_video_decoder *decoder, int late);
 };
+
+#define HW_VIDEO_NO_PICTURE 2
 
 /* The decoder of codec (one of the VIDEO_* bits of HAVE_HW_VIDEO_DECODER),
  * or NULL if the target has none for it */

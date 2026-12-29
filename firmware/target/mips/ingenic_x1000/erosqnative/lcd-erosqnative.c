@@ -343,6 +343,7 @@ static const uint32_t erosqnative_lcd_cmd_enable_color_invert[] = {
     LCD_INSTR_END,
 };
 
+#ifdef BOOTLOADER
 static const uint32_t erosqnative_lcd_of_compat_cmd[] = {
     /* Pixel Format Set */
     LCD_INSTR_CMD,      0x3a,
@@ -352,8 +353,10 @@ static const uint32_t erosqnative_lcd_of_compat_cmd[] = {
     LCD_INSTR_SLEEP,    MS_TO_TICKS(120),
     /* Display On */
     LCD_INSTR_CMD,      0x29,
+    LCD_INSTR_SLEEP,    MS_TO_TICKS(20),
     LCD_INSTR_END,
 };
+#endif
 
 /* sleep and wake copied directly from m3k */
 static const uint32_t erosqnative_lcd_cmd_sleep[] = {
@@ -371,6 +374,7 @@ static const uint32_t erosqnative_lcd_cmd_wake[] = {
     LCD_INSTR_SLEEP,    MS_TO_TICKS(5),
     /* Display ON */
     LCD_INSTR_CMD,      0x29,
+    LCD_INSTR_SLEEP,    MS_TO_TICKS(20),
     LCD_INSTR_END,
 };
 
@@ -501,6 +505,7 @@ void lcd_tgt_enable(bool enable)
     }
 }
 
+#ifdef BOOTLOADER
 void lcd_tgt_enable_of(bool enable)
 {
     /* silence the unused parameter warning */
@@ -509,6 +514,7 @@ void lcd_tgt_enable_of(bool enable)
 
     lcd_exec_commands(&erosqnative_lcd_of_compat_cmd[0]);
 }
+#endif
 
 void lcd_tgt_sleep(bool sleep)
 {

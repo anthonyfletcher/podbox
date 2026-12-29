@@ -24,6 +24,7 @@
 #include "pathfuncs.h"
 #include "screens/context_menu.h"
 #include "playlist.h"
+#include "playlist/builder.h"
 #include "settings/settings.h"
 #include "rbpaths.h"
 #include "widgets/splash.h"
@@ -406,6 +407,11 @@ static int insert_into(const char* playlist, bool new_playlist,
 {
     int fd;
     int result = -1;
+
+    /* Added to by hand, a built playlist stops being kept up to date, or
+     * the next update would take the additions back out */
+    if (!new_playlist && !builder_ask_hand_edit(playlist))
+        return result;
 
     if (new_playlist)
         fd = open_utf8(playlist, O_CREAT|O_WRONLY|O_TRUNC);

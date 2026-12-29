@@ -55,6 +55,14 @@ enum
     NOTES_PLAYING_STAY,         /* back to the page, where it was */
 };
 
+/* liner_notes_lyrics: what a lyrics link opens */
+enum
+{
+    NOTES_LYRICS_VIEWER = 0,    /* the lyrics screen for the playing track,
+                                   else a page */
+    NOTES_LYRICS_PAGE,          /* always a page */
+};
+
 /* The option callbacks of Custom's rows: choosing Chosen Colour opens the
  * colour picker on that row's colour */
 void notes_chose_text(int value);

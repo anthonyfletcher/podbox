@@ -78,6 +78,8 @@
 #define MP4_hev1 FOURCC('h', 'e', 'v', '1')
 #define MP4_mp4v FOURCC('m', 'p', '4', 'v')
 #define MP4_av01 FOURCC('a', 'v', '0', '1')
+#define MP4_s263 FOURCC('s', '2', '6', '3')
+#define MP4_h263 FOURCC('h', '2', '6', '3')
 #define MP4_vp09 FOURCC('v', 'p', '0', '9')
 #define MP4_encv FOURCC('e', 'n', 'c', 'v')
 #define MP4_stbl FOURCC('s', 't', 'b', 'l')
@@ -744,7 +746,8 @@ static bool read_mp4_video_minf(int fd, uint32_t size_left)
     lseek(fd, end, SEEK_SET);
     return entry == MP4_avc1 || entry == MP4_avc3 || entry == MP4_hvc1
         || entry == MP4_hev1 || entry == MP4_mp4v || entry == MP4_av01
-        || entry == MP4_vp09 || entry == MP4_encv;
+        || entry == MP4_vp09 || entry == MP4_encv || entry == MP4_s263
+        || entry == MP4_h263;
 }
 /* The tracks read_mp4_container() has seen, to find an Apple chapter
  * track: the audio track names it by its ID in a tref 'chap' atom */

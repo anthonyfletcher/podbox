@@ -37,7 +37,8 @@
 #endif
 
 /* No video hardware: H.264 and MPEG-4 Part 2 are decoded on the CPU */
-#define HAVE_SW_VIDEO_DECODER (VIDEO_H264 | VIDEO_MPEG4)
+#define HAVE_SW_VIDEO_DECODER (VIDEO_H264 | VIDEO_MPEG4 | VIDEO_H263 | \
+                               VIDEO_MPEG4_ASP)
 
 /* LCD defines */
 #define CONFIG_LCD   LCD_EROSQ

@@ -82,9 +82,12 @@ int layout_editor(const struct menu_layout *l, const char *title,
 /* Hold Select on a layout's row where the menu is shown: Move (if the menu
  * moves) and Hide (unless the row must stay or is the last shown), then
  * 'more_lang' if it is not -1 -- the row's own choice, such as Explain. Hide
- * is saved at once; Move starts a carry from list position 'pos'. */
+ * is saved at once; Move starts a carry from list position 'pos'.
+ * LAYOUT_HOLD_ROOT is Menu pressed in it: out to the main menu, as Menu goes
+ * from any list. With Menu set to go back it arrives as Back instead, and
+ * the result is LAYOUT_HOLD_NONE. */
 enum { LAYOUT_HOLD_NONE, LAYOUT_HOLD_HIDDEN, LAYOUT_HOLD_MOVE,
-       LAYOUT_HOLD_MORE, LAYOUT_HOLD_USB };
+       LAYOUT_HOLD_MORE, LAYOUT_HOLD_USB, LAYOUT_HOLD_ROOT };
 struct gui_synclist;
 /* "Moved" or "Cancelled" over 'lists', drawn first: every move ends so */
 void layout_carry_said(struct gui_synclist *lists, bool kept);

@@ -32988,13 +32988,13 @@
   desc: on the main menu's System screen and Now Playing's context menu: the Sleep Timer, Sleep and Shut Down
   user: core
   <source>
-    *: "Power"
+    *: "Power & Sleep"
   </source>
   <dest>
-    *: "电源"
+    *: "电源与休眠"
   </dest>
   <voice>
-    *: "电源"
+    *: "电源与休眠"
   </voice>
 </phrase>
 <phrase>
@@ -33191,5 +33191,1187 @@
   </dest>
   <voice>
     *: "电视节目"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS
+  desc: liner notes setting: what a link to a track's lyrics opens
+  user: core
+  <source>
+    *: "Lyrics Links"
+  </source>
+  <dest>
+    *: "歌词链接"
+  </dest>
+  <voice>
+    *: "歌词链接"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_VIEWER
+  desc: liner notes Lyrics Links: the lyrics screen for the playing track, a page for any other
+  user: core
+  <source>
+    *: "Lyrics Viewer When Playing"
+  </source>
+  <dest>
+    *: "播放时用歌词界面"
+  </dest>
+  <voice>
+    *: "播放时用歌词界面"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_LYRICS_PAGE
+  desc: liner notes Lyrics Links: the lyrics always open as a page of the notes
+  user: core
+  <source>
+    *: "Always a Page"
+  </source>
+  <dest>
+    *: "始终为页面"
+  </dest>
+  <voice>
+    *: "始终为页面"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NOTES_TRACK_LYRICS
+  desc: liner notes setting: a Lyrics link beside each track with lyrics in an album page's track list
+  user: core
+  <source>
+    *: "Lyrics in Track Lists"
+  </source>
+  <dest>
+    *: "曲目列表显示歌词"
+  </dest>
+  <voice>
+    *: "曲目列表显示歌词"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NEW
+  desc: Playlists row and the builder's title: build a playlist from rules
+  user: core
+  <source>
+    *: "Build a Playlist"
+  </source>
+  <dest>
+    *: "创建播放列表"
+  </dest>
+  <voice>
+    *: "创建播放列表"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_EDIT_RULES
+  desc: context menu of a built playlist: open its rules in the builder
+  user: core
+  <source>
+    *: "Edit Rules"
+  </source>
+  <dest>
+    *: "编辑规则"
+  </dest>
+  <voice>
+    *: "编辑规则"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MATCH
+  desc: builder: the row choosing whether every rule or any rule must match
+  user: core
+  <source>
+    *: "Match"
+  </source>
+  <dest>
+    *: "条件"
+  </dest>
+  <voice>
+    *: "条件"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ANY
+  desc: builder: the Match row's value when any one rule is enough
+  user: core
+  <source>
+    *: "Any"
+  </source>
+  <dest>
+    *: "任一"
+  </dest>
+  <voice>
+    *: "任一"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_GROUP
+  desc: builder: the value of a rule that holds rules, and that group's title
+  user: core
+  <source>
+    *: "Group"
+  </source>
+  <dest>
+    *: "组"
+  </dest>
+  <voice>
+    *: "组"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ADD_RULE
+  desc: builder: the row that adds a rule, and the field list's title
+  user: core
+  <source>
+    *: "Add a Rule..."
+  </source>
+  <dest>
+    *: "添加规则..."
+  </dest>
+  <voice>
+    *: "添加规则"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OPTIONS
+  desc: builder: the row and screen holding a playlist's limit and order
+  user: core
+  <source>
+    *: "Options"
+  </source>
+  <dest>
+    *: "选项"
+  </dest>
+  <voice>
+    *: "选项"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_ROW
+  desc: builder: the row that opens the save screen
+  user: core
+  <source>
+    *: "Save..."
+  </source>
+  <dest>
+    *: "保存..."
+  </dest>
+  <voice>
+    *: "保存"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_DECADE
+  desc: builder: the field matching a track's decade
+  user: core
+  <source>
+    *: "Decade"
+  </source>
+  <dest>
+    *: "年代"
+  </dest>
+  <voice>
+    *: "年代"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RATING
+  desc: builder: the field matching a track's rating
+  user: core
+  <source>
+    *: "Rating"
+  </source>
+  <dest>
+    *: "评分"
+  </dest>
+  <voice>
+    *: "评分"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_PLAY_COUNT
+  desc: builder: the field matching how often a track has played
+  user: core
+  <source>
+    *: "Play Count"
+  </source>
+  <dest>
+    *: "播放次数"
+  </dest>
+  <voice>
+    *: "播放次数"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ADDED
+  desc: builder: the field matching when a track was added
+  user: core
+  <source>
+    *: "Added"
+  </source>
+  <dest>
+    *: "添加时间"
+  </dest>
+  <voice>
+    *: "添加时间"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OR
+  desc: builder: joins values or rules any of which may match, in lower case
+  user: core
+  <source>
+    *: "or"
+  </source>
+  <dest>
+    *: "或"
+  </dest>
+  <voice>
+    *: "或"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_AND
+  desc: builder: joins rules all of which must match, in lower case
+  user: core
+  <source>
+    *: "and"
+  </source>
+  <dest>
+    *: "且"
+  </dest>
+  <voice>
+    *: "且"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_IS
+  desc: builder: a rule as a sentence; the field, then its values
+  user: core
+  <source>
+    *: "%s is %s"
+  </source>
+  <dest>
+    *: "%s为%s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_IS_NOT
+  desc: builder: a reversed rule as a sentence; the field, then its values
+  user: core
+  <source>
+    *: "%s is not %s"
+  </source>
+  <dest>
+    *: "%s不为%s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_BEFORE
+  desc: builder: a rule as a sentence; the field, then a year
+  user: core
+  <source>
+    *: "%s before %s"
+  </source>
+  <dest>
+    *: "%s早于%s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_AFTER
+  desc: builder: a rule as a sentence; the field, then a year
+  user: core
+  <source>
+    *: "%s after %s"
+  </source>
+  <dest>
+    *: "%s晚于%s"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_BETWEEN
+  desc: builder: a rule as a sentence; the field, then the first and last year
+  user: core
+  <source>
+    *: "%s %d to %d"
+  </source>
+  <dest>
+    *: "%s %d至%d"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_ATLEAST
+  desc: builder: a rule as a sentence; the field, then a number
+  user: core
+  <source>
+    *: "%s %s or more"
+  </source>
+  <dest>
+    *: "%s %s或以上"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_ATMOST
+  desc: builder: a rule as a sentence; the field, then a number
+  user: core
+  <source>
+    *: "%s %s or less"
+  </source>
+  <dest>
+    *: "%s %s或以下"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_SHORTER
+  desc: builder: a Length rule as a sentence; %d is minutes
+  user: core
+  <source>
+    *: "Shorter than %d min"
+  </source>
+  <dest>
+    *: "短于%d分钟"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_LONGER
+  desc: builder: a Length rule as a sentence; %d is minutes
+  user: core
+  <source>
+    *: "Longer than %d min"
+  </source>
+  <dest>
+    *: "长于%d分钟"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_WITHIN
+  desc: builder: an Added rule as a sentence; %d is days
+  user: core
+  <source>
+    *: "Added in the last %d days"
+  </source>
+  <dest>
+    *: "最近%d天内添加"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_RULE_NOTWITHIN
+  desc: builder: an Added rule of songs older than a number of days, as a sentence; %d is days
+  user: core
+  <source>
+    *: "Added over %d days ago"
+  </source>
+  <dest>
+    *: "%d天前添加"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NEVER_PLAYED
+  desc: builder: a Play Count rule of none, as a sentence
+  user: core
+  <source>
+    *: "Never played"
+  </source>
+  <dest>
+    *: "从未播放"
+  </dest>
+  <voice>
+    *: "从未播放"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_IS
+  desc: builder: how a rule matches, on its Match row
+  user: core
+  <source>
+    *: "Is"
+  </source>
+  <dest>
+    *: "等于"
+  </dest>
+  <voice>
+    *: "等于"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_ISNOT
+  desc: builder: how a rule matches, on its Match row
+  user: core
+  <source>
+    *: "Is Not"
+  </source>
+  <dest>
+    *: "不等于"
+  </dest>
+  <voice>
+    *: "不等于"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_BEFORE
+  desc: builder: how a Year rule matches, on its Match row
+  user: core
+  <source>
+    *: "Before"
+  </source>
+  <dest>
+    *: "早于"
+  </dest>
+  <voice>
+    *: "早于"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_AFTER
+  desc: builder: how a Year rule matches, on its Match row
+  user: core
+  <source>
+    *: "After"
+  </source>
+  <dest>
+    *: "晚于"
+  </dest>
+  <voice>
+    *: "晚于"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_BETWEEN
+  desc: builder: how a Year rule matches, on its Match row
+  user: core
+  <source>
+    *: "Between"
+  </source>
+  <dest>
+    *: "介于"
+  </dest>
+  <voice>
+    *: "介于"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_ATLEAST
+  desc: builder: how a number rule matches, on its Match row
+  user: core
+  <source>
+    *: "At Least"
+  </source>
+  <dest>
+    *: "至少"
+  </dest>
+  <voice>
+    *: "至少"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_ATMOST
+  desc: builder: how a number rule matches, on its Match row
+  user: core
+  <source>
+    *: "At Most"
+  </source>
+  <dest>
+    *: "至多"
+  </dest>
+  <voice>
+    *: "至多"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_SHORTER
+  desc: builder: how a Length rule matches, on its Match row
+  user: core
+  <source>
+    *: "Shorter Than"
+  </source>
+  <dest>
+    *: "短于"
+  </dest>
+  <voice>
+    *: "短于"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_LONGER
+  desc: builder: how a Length rule matches, on its Match row
+  user: core
+  <source>
+    *: "Longer Than"
+  </source>
+  <dest>
+    *: "长于"
+  </dest>
+  <voice>
+    *: "长于"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_WITHIN
+  desc: builder: how an Added rule matches, on its Match row
+  user: core
+  <source>
+    *: "In the Last"
+  </source>
+  <dest>
+    *: "最近"
+  </dest>
+  <voice>
+    *: "最近"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_OP_NOTWITHIN
+  desc: builder: how an Added rule matches, on its Match row: added more days ago than the number
+  user: core
+  <source>
+    *: "Over"
+  </source>
+  <dest>
+    *: "超过"
+  </dest>
+  <voice>
+    *: "超过"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SONGS
+  desc: builder: the title's count of songs that match
+  user: core
+  <source>
+    *: "%d songs"
+  </source>
+  <dest>
+    *: "%d 首歌曲"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ONE_SONG
+  desc: builder: the title's count when one song matches
+  user: core
+  <source>
+    *: "1 song"
+  </source>
+  <dest>
+    *: "1 首歌曲"
+  </dest>
+  <voice>
+    *: "1 首歌曲"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_N_ON
+  desc: builder: the values list's title count; %d is how many values are on
+  user: core
+  <source>
+    *: "%d on"
+  </source>
+  <dest>
+    *: "已开启 %d 项"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SOME_LEFT_OUT
+  desc: builder: splash when the library holds more values than the list can show
+  user: core
+  <source>
+    *: "Some values are left out"
+  </source>
+  <dest>
+    *: "部分值未列出"
+  </dest>
+  <voice>
+    *: "部分值未列出"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_TOO_MANY
+  desc: builder: splash when a rule's values do not fit
+  user: core
+  <source>
+    *: "Too many values"
+  </source>
+  <dest>
+    *: "值过多"
+  </dest>
+  <voice>
+    *: "值过多"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_CHANGE
+  desc: builder: rule menu, open the rule for changing
+  user: core
+  <source>
+    *: "Change"
+  </source>
+  <dest>
+    *: "更改"
+  </dest>
+  <voice>
+    *: "更改"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_REVERSE
+  desc: builder: rule menu, turn is into is not, at least into at most and so on
+  user: core
+  <source>
+    *: "Reverse"
+  </source>
+  <dest>
+    *: "反转"
+  </dest>
+  <voice>
+    *: "反转"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_GROUP_NEXT
+  desc: builder: rule menu, make this rule and the next one a group
+  user: core
+  <source>
+    *: "Group with Next"
+  </source>
+  <dest>
+    *: "与下一条合为一组"
+  </dest>
+  <voice>
+    *: "与下一条合为一组"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_UNGROUP
+  desc: builder: rule menu, give a group's rules back to the list
+  user: core
+  <source>
+    *: "Ungroup"
+  </source>
+  <dest>
+    *: "取消分组"
+  </dest>
+  <voice>
+    *: "取消分组"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOVE_OUT
+  desc: builder: rule menu, move a rule out of its group
+  user: core
+  <source>
+    *: "Move Out of Group"
+  </source>
+  <dest>
+    *: "移出组"
+  </dest>
+  <voice>
+    *: "移出组"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOVE_UP
+  desc: builder: rule menu, move the rule up
+  user: core
+  <source>
+    *: "Move Up"
+  </source>
+  <dest>
+    *: "上移"
+  </dest>
+  <voice>
+    *: "上移"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOVE_DOWN
+  desc: builder: rule menu, move the rule down
+  user: core
+  <source>
+    *: "Move Down"
+  </source>
+  <dest>
+    *: "下移"
+  </dest>
+  <voice>
+    *: "下移"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LIMIT
+  desc: builder option: how many songs or hours a playlist holds
+  user: core
+  <source>
+    *: "Limit"
+  </source>
+  <dest>
+    *: "上限"
+  </dest>
+  <voice>
+    *: "上限"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LIMIT_SONGS
+  desc: builder: a Limit of songs; %d is how many
+  user: core
+  <source>
+    *: "%d songs"
+  </source>
+  <dest>
+    *: "%d 首歌曲"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LIMIT_HOURS
+  desc: builder: a Limit of hours; %d is how many
+  user: core
+  <source>
+    *: "%d hours"
+  </source>
+  <dest>
+    *: "%d 小时"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ONE_HOUR
+  desc: builder: a Limit of one hour; %d is 1
+  user: core
+  <source>
+    *: "%d hour"
+  </source>
+  <dest>
+    *: "%d 小时"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_HOURS_SHORT
+  desc: builder: a Limit of hours where room is short; %d is how many
+  user: core
+  <source>
+    *: "%d h"
+  </source>
+  <dest>
+    *: "%d小时"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ALL_SONGS
+  desc: builder: the read-back sentence's limit when there is none
+  user: core
+  <source>
+    *: "All songs"
+  </source>
+  <dest>
+    *: "所有歌曲"
+  </dest>
+  <voice>
+    *: "所有歌曲"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_CHOOSE_BY
+  desc: builder option: which songs fill the limit, and their order
+  user: core
+  <source>
+    *: "Choose By"
+  </source>
+  <dest>
+    *: "选择方式"
+  </dest>
+  <voice>
+    *: "选择方式"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_MOST_PLAYED
+  desc: builder: a Choose By value
+  user: core
+  <source>
+    *: "Most Played"
+  </source>
+  <dest>
+    *: "最常播放"
+  </dest>
+  <voice>
+    *: "最常播放"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LEAST_RECENT
+  desc: builder: a Choose By value
+  user: core
+  <source>
+    *: "Least Recently Played"
+  </source>
+  <dest>
+    *: "最久未播放"
+  </dest>
+  <voice>
+    *: "最久未播放"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_HIGHEST_RATED
+  desc: builder: a Choose By value
+  user: core
+  <source>
+    *: "Highest Rated"
+  </source>
+  <dest>
+    *: "评分最高"
+  </dest>
+  <voice>
+    *: "评分最高"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_UPDATE
+  desc: builder option: work the playlist out again after each library update
+  user: core
+  <source>
+    *: "Keep Up to Date"
+  </source>
+  <dest>
+    *: "保持更新"
+  </dest>
+  <voice>
+    *: "保持更新"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SPOKEN_OUT
+  desc: builder option: leave audiobooks and podcasts out
+  user: core
+  <source>
+    *: "Leave Out Spoken Word"
+  </source>
+  <dest>
+    *: "排除有声内容"
+  </dest>
+  <voice>
+    *: "排除有声内容"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_PLAY
+  desc: builder save screen: save the playlist, then play it
+  user: core
+  <source>
+    *: "Save and Play"
+  </source>
+  <dest>
+    *: "保存并播放"
+  </dest>
+  <voice>
+    *: "保存并播放"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_RADIO
+  desc: builder save screen: save the playlist, then add it as a radio station
+  user: core
+  <source>
+    *: "Save and Add to Radio"
+  </source>
+  <dest>
+    *: "保存并添加到收音机"
+  </dest>
+  <voice>
+    *: "保存并添加到收音机"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_SAVE_CHANGES
+  desc: builder: asked on leaving with unsaved changes
+  user: core
+  <source>
+    *: "Save this playlist?"
+  </source>
+  <dest>
+    *: "保存此播放列表?"
+  </dest>
+  <voice>
+    *: "保存此播放列表?"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NONE
+  desc: builder: splash when the rules match no songs
+  user: core
+  <source>
+    *: "No songs match"
+  </source>
+  <dest>
+    *: "没有匹配的歌曲"
+  </dest>
+  <voice>
+    *: "没有匹配的歌曲"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ON_RADIO
+  desc: builder: splash after the playlist is added as a station
+  user: core
+  <source>
+    *: "Added to Radio"
+  </source>
+  <dest>
+    *: "已添加到收音机"
+  </dest>
+  <voice>
+    *: "已添加到收音机"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_STOP_UPDATING
+  desc: asked before a hand edit is saved over a built playlist; %s is its name
+  user: core
+  <source>
+    *: "Stop keeping %s up to date?"
+  </source>
+  <dest>
+    *: "停止自动更新%s?"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_FIELD_TITLE
+  desc: builder: the title of the list of fields a new rule can match
+  user: core
+  <source>
+    *: "Add a Rule"
+  </source>
+  <dest>
+    *: "添加规则"
+  </dest>
+  <voice>
+    *: "添加规则"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_DEFAULT_NAME
+  desc: builder: the name offered for a new playlist when no rule suggests one
+  user: core
+  <source>
+    *: "My Playlist"
+  </source>
+  <dest>
+    *: "我的播放列表"
+  </dest>
+  <voice>
+    *: "我的播放列表"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NEW_RULE
+  desc: builder: the title of a rule before its field is chosen
+  user: core
+  <source>
+    *: "New Rule"
+  </source>
+  <dest>
+    *: "新规则"
+  </dest>
+  <voice>
+    *: "新规则"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_FIELD
+  desc: builder rule screen: the row choosing what the rule matches
+  user: core
+  <source>
+    *: "Field"
+  </source>
+  <dest>
+    *: "字段"
+  </dest>
+  <voice>
+    *: "字段"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_VALUES
+  desc: builder rule screen: the row that opens the list of values to turn on
+  user: core
+  <source>
+    *: "Values"
+  </source>
+  <dest>
+    *: "值"
+  </dest>
+  <voice>
+    *: "值"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_DONE
+  desc: builder rule screen: keep the rule and go back to the list
+  user: core
+  <source>
+    *: "Done"
+  </source>
+  <dest>
+    *: "完成"
+  </dest>
+  <voice>
+    *: "完成"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_CHOOSE
+  desc: builder rule screen: the value of a row with nothing chosen yet
+  user: core
+  <source>
+    *: "Choose..."
+  </source>
+  <dest>
+    *: "选择..."
+  </dest>
+  <voice>
+    *: "选择"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_NEED_VALUE
+  desc: builder rule screen: splash on Done when a list rule has no value on
+  user: core
+  <source>
+    *: "Turn on at least one value"
+  </source>
+  <dest>
+    *: "请至少开启一个值"
+  </dest>
+  <voice>
+    *: "请至少开启一个值"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ROW_STARS
+  desc: builder rule screen: the row holding a Rating rule's number
+  user: core
+  <source>
+    *: "Stars"
+  </source>
+  <dest>
+    *: "星级"
+  </dest>
+  <voice>
+    *: "星级"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_ROW_DAYS
+  desc: builder rule screen: the row holding an Added rule's number
+  user: core
+  <source>
+    *: "Days"
+  </source>
+  <dest>
+    *: "天"
+  </dest>
+  <voice>
+    *: "天"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_BUILDER_LOWER_CASE
+  desc: builder: yes when a rule after the first starts in lower case as rules are joined into a sentence ("and year 1990 to 1999"); no for a language that capitalises nouns or has no case. Not shown.
+  user: core
+  <source>
+    *: "yes"
+  </source>
+  <dest>
+    *: "no"
+  </dest>
+  <voice>
+    *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_ON
+  desc: Now Playing's context menu: start playing through a USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn On USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "开启USB DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "开启USB DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_OFF
+  desc: Now Playing's context menu: stop playing through the USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn Off USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "关闭USB DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "关闭USB DAC"
   </voice>
 </phrase>

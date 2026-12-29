@@ -26,6 +26,7 @@
 #include "kernel.h"
 #include "installer-ingenic.h"
 #include "lcd.h"
+#include "disk.h"
 #include "font.h"
 
 /* Minimal recovery menu.
@@ -37,46 +38,60 @@
  * without a way to put it back the only recovery is BootROM USB on a host.
  */
 enum {
-    RA_INSTALL = 0,
+    RA_REMOUNT = 0,
+    RA_INSTALL,
     RA_BACKUP,
     RA_RESTORE,
+    RA_FLASHINFO,
     RA_EXIT,
     RA_COUNT,
 };
 
 static const char* const recovery_items[RA_COUNT] = {
+    "Remount SD card",
     "Install bootloader",
     "Backup bootloader",
     "Restore bootloader",
-    "Exit",
+    "Dump Flash Info",
+    "Boot into Rockbox",
 };
 
 static void run_action(int which)
 {
-    int rc;
+    int rc=0;
 
     wait_btn_release();
-    if(!card_available())
-        return;
 
     switch(which) {
+    case RA_REMOUNT:
+         if (mounted)
+             disk_unmount_all();
+        mounted = disk_mount_all();
+        if (!mounted)
+            rc = IERR_NOT_MOUNTED;
+        break;
     case RA_INSTALL:
-        if(!confirm("Install bootloader", "ERASES the vendor SPL."))
-            return;
         if(!card_available())
+            return;
+        if(!confirm("Install bootloader", "ERASES the vendor SPL."))
             return;
         rc = install_bootloader("/bootloader." BOOTFILE_EXT);
         break;
     case RA_BACKUP:
+        if(!card_available())
+            return;
         /* Non-destructive: writes a file, touches no flash. */
         rc = backup_bootloader(BOOTBACKUP_FILE);
         break;
     case RA_RESTORE:
-        if(!confirm("Restore bootloader", "OVERWRITES flash from file."))
-            return;
         if(!card_available())
             return;
+        if(!confirm("Restore bootloader", "OVERWRITES flash from file."))
+            return;
         rc = restore_bootloader(BOOTBACKUP_FILE);
+        break;
+    case RA_FLASHINFO:
+        dump_flash_info();
         break;
     default:
         return;

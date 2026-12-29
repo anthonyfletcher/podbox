@@ -1,6 +1,7 @@
 /* Host test for lib/mp4v: decode an MPEG-4 Part 2 elementary stream
- * (FFmpeg's `-f m4v`) and write every picture as raw 4:2:0, to compare
- * with `ffmpeg -idct simple -i x.m4v -f rawvideo -pix_fmt yuv420p`.
+ * (FFmpeg's `-f m4v`) or a raw H.263 one (`-f h263`) and write every
+ * picture as raw 4:2:0, to compare with
+ * `ffmpeg -idct simple -i x.m4v -f rawvideo -pix_fmt yuv420p`.
  *
  *   mp4v_test in.m4v out.yuv [max_w max_h [half]]
  *
@@ -25,7 +26,7 @@ int main(int argc, char **argv)
     size_t size = mp4v_buf_size(max_w, max_h, half);
     void *buf = malloc(size);
     struct mp4v *d = mp4v_open(buf, size, max_w, max_h, half);
-    int pics = 0, skipped = 0, errors = 0, start = 0;
+    int pics = 0, skipped = 0, errors = 0, start = 0, short_header;
     struct timespec t0, t1;
     double secs = 0;
 
@@ -46,13 +47,29 @@ int main(int argc, char **argv)
         return 2;
     memset(data + len, 0, 8);
 
-    /* a sample runs to the start code before the next VOP's headers */
+    /* a raw H.263 stream (`-f h263`) starts with a short-header picture's
+       start code, and a sample runs to the next one */
+    short_header = len > 3 && !data[0] && !data[1] && (data[2] & 0xfc) == 0x80;
+    if (short_header)
+        mp4v_configure(d, data, 0);
+
+    /* an MPEG-4 sample runs to the start code before the next VOP's
+       headers */
     while (start < len)
     {
-        int vop = -1, end = len, ret;
+        int vop = short_header ? start : -1, end = len, ret;
 
-        for (int i = start; i + 3 < len; i++)
-            if (!data[i] && !data[i + 1] && data[i + 2] == 1)
+        for (int i = start + (short_header ? 3 : 0); i + 3 < len; i++)
+        {
+            if (short_header)
+            {
+                if (!data[i] && !data[i + 1] && (data[i + 2] & 0xfc) == 0x80)
+                {
+                    end = i;
+                    break;
+                }
+            }
+            else if (!data[i] && !data[i + 1] && data[i + 2] == 1)
             {
                 if (vop < 0 && data[i + 3] == 0xb6)
                     vop = i;
@@ -65,6 +82,7 @@ int main(int argc, char **argv)
                     break;
                 }
             }
+        }
         if (vop < 0)
             break;
         clock_gettime(CLOCK_MONOTONIC, &t0);
@@ -85,7 +103,7 @@ int main(int argc, char **argv)
                 fwrite(v + j * sc, 1, (w + 1) / 2, o);
             pics++;
         }
-        else if (ret == 0)
+        else if (ret == 0 || ret == MP4V_NO_PICTURE)
             skipped++;
         else
         {
@@ -93,6 +111,21 @@ int main(int argc, char **argv)
             errors++;
         }
         start = end;
+    }
+    /* with B-VOPs, the last reference is still held */
+    while (mp4v_drain(d))
+    {
+        const uint8_t *y, *u, *v;
+        int w, h, sy, sc;
+
+        mp4v_frame(d, &y, &u, &v, &w, &h, &sy, &sc);
+        for (int j = 0; j < h; j++)
+            fwrite(y + j * sy, 1, w, o);
+        for (int j = 0; j < (h + 1) / 2; j++)
+            fwrite(u + j * sc, 1, (w + 1) / 2, o);
+        for (int j = 0; j < (h + 1) / 2; j++)
+            fwrite(v + j * sc, 1, (w + 1) / 2, o);
+        pics++;
     }
     fclose(o);
     printf("%d pictures, %d skipped, %d errors, %.1f us a picture\n", pics,

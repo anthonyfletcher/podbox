@@ -12,7 +12,8 @@
  *   {{mentions}}   the pages that name it
  *   {{pages}}      the pages of a folder of /Notes
  *   {{contents}}   the page's own headings
- *   {{track|number=5}}, {{artist}}, {{album}}, {{year}}, {{genre}},
+ *   {{track|number=5}}, {{lyrics}} (in a track's section, or with
+ *   number=5), {{artist}}, {{album}}, {{year}}, {{genre}},
  *   {{composer}}, {{grouping}}, {{comment}}, {{tracks.count}}, {{discs}},
  *   {{length}}, {{plays}}
  *
@@ -31,7 +32,12 @@
  * albums when it links none of them. A page whose front matter names an
  * album, `album: Artist - Album`, is one of that album's pages: about the
  * album, and given neither. Everything here comes from the database's RAM copy and the names
- * index: nothing but the page and its template is read from the disk.
+ * index: nothing but the page and its template is read from the disk. A
+ * track's lyrics page is its lyrics file as it is, which the screen reads
+ * as lyrics rather than Markdown, or says there are none. A track list's
+ * lyrics links, show=lyrics or for an album's list liner_notes_track_lyrics,
+ * read each row's path from the database's file and ask the directory cache
+ * alone for the lyrics file.
  *
  * Parts, in order:
  *   - what a page is about
@@ -58,6 +64,8 @@
 #include "metadata/art_name.h"
 #include "metadata/tag_trim.h"
 #include "metadata/name_index.h"
+#include "viewers/lyric_viewer/lyrics.h"    /* lyrics_find_file */
+#include "dircache.h"                       /* dircache_is_ready */
 #include "notes_files.h"
 #include "notes_links.h"
 #include "notes_source.h"
@@ -139,6 +147,7 @@ static void ns_doc(const struct notes_target *t, struct notes_doc *d,
     d->key = t->key;
     d->title[0] = '\0';
     d->part = false;
+    d->lyrics = false;
     switch (t->to)
     {
         case NOTES_TO_PAGE:
@@ -150,6 +159,7 @@ static void ns_doc(const struct notes_target *t, struct notes_doc *d,
             break;
         case NOTES_TO_ALBUM:
         case NOTES_TO_TRACK:
+        case NOTES_TO_LYRICS:
             d->kind = NOTES_PAGE_ALBUM;
             break;
         default:
@@ -195,6 +205,10 @@ static void ns_doc(const struct notes_target *t, struct notes_doc *d,
                              sizeof(d->title));
     else if (ix)
         name_index_name(ix, d->key, d->title, sizeof(d->title));
+    if (t->to == NOTES_TO_LYRICS
+        && tagcache_entry_string(t->track, tag_title, ns_buf, sizeof(ns_buf)))
+        strlcpy(d->title, tag_trim(ns_buf, ns_trim, sizeof(ns_trim)),
+                sizeof(d->title));
 }
 
 /* ---- values and lists -------------------------------------------------- */
@@ -229,7 +243,7 @@ static const char *ns_first_key(const struct ns_piece *pc)
 {
     static const char *const keys[][2] = {
         { "albums", "artist" }, { "tracks", "album" }, { "mentions", "name" },
-        { "pages", "folder" }, { "track", "number" },
+        { "pages", "folder" }, { "track", "number" }, { "lyrics", "number" },
     };
     unsigned i;
 
@@ -458,6 +472,32 @@ static int ns_album_of(const struct ns_piece *pc, const struct notes_doc *d)
 
 static void ns_track_label(char *buf, size_t size, int idx);
 
+/* The track a piece's `number` (and `disc`) names on ns_album_of()'s
+ * album, or -1 */
+static int ns_numbered_track(const struct ns_piece *pc,
+                             const struct notes_doc *d)
+{
+    struct tagcache_album row;
+    int a = ns_album_of(pc, d), idx;
+    long want = ns_int(pc, "number", 0), disc = ns_int(pc, "disc", 1);
+
+    if (a < 0 || want <= 0 || !tagcache_album_get(a, &row))
+        return -1;
+    for (idx = row.first; idx <= row.last; idx++)
+    {
+        long dn = 0, tn = 0;
+
+        notes_breathe();
+        if (tagcache_album_of(idx) != a)
+            continue;
+        tagcache_entry_numeric(idx, tag_discnumber, &dn);
+        tagcache_entry_numeric(idx, tag_tracknumber, &tn);
+        if (tn == want && MAX(dn, 1) == disc)
+            return idx;
+    }
+    return -1;
+}
+
 /* Whether the value being made sits in a link's brackets, `[{{artist}}]` */
 static bool ns_bracketed;
 
@@ -532,27 +572,12 @@ static bool ns_value(const struct notes_doc *d, const struct ns_piece *pc,
     if (ns_is(name, n, "track"))
     {
         /* {{track|number=5}}: a link to that track */
-        int a = ns_album_of(pc, d), idx;
-        long want = ns_int(pc, "number", 0), disc = ns_int(pc, "disc", 1);
+        int idx = ns_numbered_track(pc, d);
 
-        if (a < 0 || want <= 0 || !tagcache_album_get(a, &row))
+        if (idx < 0)
             return false;
-        for (idx = row.first; idx <= row.last; idx++)
-        {
-            long dn = 0, tn = 0;
-
-            notes_breathe();
-            if (tagcache_album_of(idx) != a)
-                continue;
-            tagcache_entry_numeric(idx, tag_discnumber, &dn);
-            tagcache_entry_numeric(idx, tag_tracknumber, &tn);
-            if (tn == want && MAX(dn, 1) == disc)
-            {
-                ns_track_label(buf, size, idx);
-                return buf[0] != '\0';
-            }
-        }
-        return false;
+        ns_track_label(buf, size, idx);
+        return buf[0] != '\0';
     }
     if (ns_is(name, n, "plays"))
     {
@@ -1157,6 +1182,40 @@ static void ns_track_label(char *buf, size_t size, int idx)
         ns_label(&o, tag_trim(ns_buf, ns_trim, sizeof(ns_trim)), qual);
 }
 
+/* A link named "Lyrics" to track `idx`'s lyrics into `buf`. Its address
+ * names the track, so its label can be the word alone; an address ends at
+ * '>' and takes its last '/' part as the name, and a name's key is its
+ * letters and digits, so a space in their place keeps it. */
+static bool ns_lyrics_label(char *buf, size_t size, int idx)
+{
+    char *c;
+
+    if (!tagcache_entry_string(idx, tag_title, ns_buf, sizeof(ns_buf)))
+        return false;
+    for (c = ns_buf; *c; c++)
+        if (*c == '/' || *c == '<' || *c == '>')
+            *c = ' ';
+    snprintf(buf, size, "[%s](<%s (lyrics %d)>)", str(LANG_LYRICS), ns_buf,
+             idx);
+    return true;
+}
+
+/* Whether a track list's row `idx` is given a lyrics link: with the
+ * database and the directory cache in RAM, only for a lyrics file beside
+ * the track's, its path read through `tcs`; else every row, the link's page
+ * saying when there are none */
+static bool ns_lyrics_row(struct tagcache_search *tcs, bool *open, int idx)
+{
+    static char path[MAX_PATH];
+
+    if (!tagcache_is_in_ram() || !dircache_is_ready())
+        return true;
+    if (!*open && !(*open = tagcache_search(tcs, tag_filename)))
+        return true;
+    return !tagcache_retrieve(tcs, idx, tag_filename, path, sizeof(path))
+           || lyrics_cached_beside(path) != 0;
+}
+
 /* The composer tag ns_composed() read last, and whether it credited */
 static long ns_comp_seek;
 static bool ns_comp_has;
@@ -1223,7 +1282,8 @@ static int ns_tracks(const struct ns_piece *pc, const struct notes_doc *d,
 {
     static int32_t rows[NS_LIST_MAX][2];
     static int16_t disc_of[NS_LIST_MAX], num_of[NS_LIST_MAX];
-    static char label[NS_VALUE_MAX * 2];
+    static char label[NS_VALUE_MAX * 2], words[NS_VALUE_MAX * 2];
+    static struct tagcache_search tcs;
     struct tagcache_album row;
     char sort[16], v1[16], v2[24];
     size_t len;
@@ -1231,7 +1291,7 @@ static int ns_tracks(const struct ns_piece *pc, const struct notes_doc *d,
     uint32_t artist = 0, composer = 0;
     long only_disc = ns_int(pc, "disc", 0);
     bool rev = ns_sort(pc, sort, sizeof(sort)), by_name, by_plays, in_order;
-    bool numbers, group, by_played, all;
+    bool numbers, group, by_played, all, lyrics, searching = false;
     int a, only, n = 0, i, last_disc = 0, count = tagcache_album_count();
     bool multi = false;
     long first_disc = 0;
@@ -1262,6 +1322,8 @@ static int ns_tracks(const struct ns_piece *pc, const struct notes_doc *d,
     only = all ? -1 : ns_album_of(pc, d);
     if (!all && only < 0)
         return 0;
+    lyrics = ns_show(pc, "lyrics", false)
+             || (!all && global_settings.liner_notes_track_lyrics);
 
     for (a = all ? 0 : only; a < count; a = all ? a + 1 : count)
     {
@@ -1372,8 +1434,16 @@ static int ns_tracks(const struct ns_piece *pc, const struct notes_doc *d,
                                      sizeof(ns_trim)))
             parts[2] = ns_trim;
         ns_suffix(o, parts, 3);
+        if (lyrics && ns_lyrics_row(&tcs, &searching, idx)
+            && ns_lyrics_label(words, sizeof(words), idx))
+        {
+            ns_puts(o, NS_DOT);
+            ns_puts(o, words);
+        }
         ns_item_done(false);
     }
+    if (searching)
+        tagcache_search_finish(&tcs);
     return ni.count;
 }
 
@@ -1572,8 +1642,36 @@ struct ns_state
     struct name_index *ix;
     struct ns_out o;
     long head;                  /* where the heading just written starts */
+    long section;               /* where the last heading starts, or -1 */
     const char *text;           /* the page as written, for {{contents}} */
 };
+
+/* {{lyrics}}: a link to the lyrics of the track whose section it is in, by
+ * the heading's title on the page's album, or of {{track}}'s `number` */
+static bool ns_lyrics(const struct ns_state *st, const struct ns_piece *pc,
+                      char *buf, size_t size)
+{
+    size_t vlen, len = 0;
+    int idx = -1;
+
+    if (ns_get(pc, "number", &vlen))
+        idx = ns_numbered_track(pc, st->d);
+    else if (st->section >= 0 && (size_t)st->section < st->o.len)
+    {
+        const char *s = st->o.buf + st->section;
+
+        while (*s == '#' || *s == ' ')
+            s++;
+        while (s[len] && s[len] != '\n' && s[len] != '\r'
+               && len + 1 < sizeof(ns_trim))
+            len++;
+        memcpy(ns_trim, s, len);
+        ns_trim[len] = '\0';
+        idx = notes_track_titled(st->d->album,
+                                 art_name_hash(notes_numbered(ns_trim)));
+    }
+    return idx >= 0 && ns_lyrics_label(buf, size, idx);
+}
 
 /* {{contents}}: the headings of the page as written, each a link to its
  * place */
@@ -1749,6 +1847,11 @@ static void ns_values(struct ns_state *st, const char *s, size_t n)
                         ns_puts(&lo, ni.buf + ni.off[i]);
                     }
             }
+            else if (ns_is(pc.name, pc.nlen, "lyrics"))
+            {
+                if (ns_lyrics(st, &pc, value, sizeof(value)))
+                    ns_puts(&lo, value);
+            }
             else
             {
                 ns_bracketed = s > start && s[-1] == '['
@@ -1823,6 +1926,8 @@ static void ns_expand(struct ns_state *st, const char *text)
             if (q == s + n && ns_list(st, &pc))
                 goto next;
         }
+        if (*p == '#')
+            st->section = st->o.len;
         if (ns_has_piece(s, n))
             ns_values(st, s, n);
         else
@@ -2093,6 +2198,33 @@ static long ns_read(const char *path, char *buf, size_t size, char *album,
     return strlen(buf);
 }
 
+/* Track `idx`'s lyrics file, found as the lyrics screen finds it, into
+ * `buf`: its length, 0 when it has none */
+static size_t ns_lyrics_file(int idx, char *buf, size_t size)
+{
+    static char path[MAX_PATH], lrc[MAX_PATH];
+    struct tagcache_search tcs;
+    bool ok;
+    int fd;
+    long got;
+
+    if (!tagcache_search(&tcs, tag_filename))
+        return 0;
+    ok = tagcache_retrieve(&tcs, idx, tag_filename, path, sizeof(path));
+    tagcache_search_finish(&tcs);
+    if (!ok || !tagcache_entry_string(idx, tag_title, ns_buf, sizeof(ns_buf)))
+        ns_buf[0] = '\0';
+    if (!ok || !lyrics_find_file(path, ns_buf, lrc)
+        || (fd = open(lrc, O_RDONLY)) < 0)
+        return 0;
+    got = read(fd, buf, size - 1);
+    close(fd);
+    if (got <= 0)
+        return 0;
+    buf[got] = '\0';
+    return got;
+}
+
 /* The template `name`: the owner's in NS_TEMPLATES, else the built-in one */
 static void ns_template(const char *name, char *buf, size_t size)
 {
@@ -2168,7 +2300,7 @@ size_t notes_source(const struct notes_target *t, struct notes_doc *d,
                     struct name_index *ix, char *out, size_t size,
                     char *scratch, size_t scratch_size)
 {
-    struct ns_state st = { d, ix, { out, size, 0 }, -1, scratch };
+    struct ns_state st = { d, ix, { out, size, 0 }, -1, -1, scratch };
     static char path[MAX_PATH];
     const struct notes_page *pg;
     char tail[64], album[NS_VALUE_MAX];
@@ -2177,6 +2309,19 @@ size_t notes_source(const struct notes_target *t, struct notes_doc *d,
     if (t->to == NOTES_TO_NONE)
         return 0;
     ns_doc(t, d, ix);
+    if (t->to == NOTES_TO_LYRICS)
+    {
+        size_t len = ns_lyrics_file(t->track, out, size);
+
+        d->waiting = false;
+        d->lyrics = len > 0;
+        if (len)
+            return len;
+        ns_puts(&st.o, "*");
+        ns_puts(&st.o, str(LANG_LYRICS_NONE));
+        ns_puts(&st.o, "*\n");
+        return st.o.len;
+    }
     d->waiting = notes_library_waiting();
     if (d->waiting)
     {

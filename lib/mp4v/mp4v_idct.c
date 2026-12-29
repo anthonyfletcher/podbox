@@ -132,6 +132,7 @@ static inline void idct_row(int16_t *row)
         }                                                           \
     } while (0)
 
+#ifndef MP4V_ARM
 void mp4v_idct_put(uint8_t *dst, int stride, int16_t *block)
 {
     unsigned a0, a1, a2, a3, b0, b1, b2, b3;
@@ -185,6 +186,7 @@ void mp4v_idct_add(uint8_t *dst, int stride, int16_t *block)
             clip_pixel(d[7 * stride] + ((int)(a0 - b0) >> COL_SHIFT));
     }
 }
+#endif /* MP4V_ARM */
 
 /* A block whose only coefficient is the DC: the row pass's shortcut,
  * then every column alike, so one value for all 64 pixels */

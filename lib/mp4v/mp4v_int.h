@@ -62,4 +62,17 @@ void mp4v_idct4_add(uint8_t *dst, int stride, int16_t *block);
 void mp4v_idct4_put_dc(uint8_t *dst, int stride, const int16_t *block);
 void mp4v_idct4_add_dc(uint8_t *dst, int stride, const int16_t *block);
 
+/* ARMv5TE (mp4v_arm.S): mp4v_idct_put() and mp4v_idct_add(), and mc()'s,
+ * mc_eighth()'s and a B-VOP's averaging loops, bit for bit. groups is the
+ * width in fours; mode dxy | rnd << 2, fxfy fx | fy << 8. */
+#if defined(__arm__) && defined(__ARM_FEATURE_DSP) && !defined(__thumb__)
+#define MP4V_ARM 1
+void mp4v_mc_arm(uint8_t *dst, int dstride, const uint8_t *src, int sstride,
+                 int groups, int h, int mode);
+void mp4v_mc8_arm(uint8_t *dst, int dstride, const uint8_t *src,
+                  int sstride, int groups, int h, int fxfy);
+void mp4v_avg_arm(uint8_t *dst, int dstride, const uint8_t *src,
+                  int sstride, int groups, int h);
+#endif
+
 #endif /* MP4V_INT_H */

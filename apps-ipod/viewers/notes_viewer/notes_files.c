@@ -987,11 +987,6 @@ bool notes_album_of(long album_seek, long artist_seek, struct notes_album *a)
     return found;
 }
 
-int notes_find_album(const struct notes_album *a, struct notes_pages *p)
-{
-    return notes_find_names(a->albumartist, a->artist, a->album, a->path, p);
-}
-
 bool notes_has_bio(const char *name)
 {
     unsigned int key, alt;

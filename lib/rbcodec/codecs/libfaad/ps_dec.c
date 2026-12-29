@@ -1260,8 +1260,8 @@ static void ps_decorrelate(ps_info *ps,
                             IM(d[0]) = IM(in[0]);
 
                             /* z^(-2) * Phi_Fract[k] */
-                            ComplexMult(&RE(R[k]), &IM(R[k]), re, im,
-                                        RE(Phi_Fract), IM(Phi_Fract));
+                            ComplexMultRS(&RE(R[k]), &IM(R[k]), re, im,
+                                          RE(Phi_Fract), IM(Phi_Fract));
 
                             /* Update delay buffer index */
                             if (++td >= 2)
@@ -1286,8 +1286,9 @@ static void ps_decorrelate(ps_info *ps,
 
                                 /* delay by a fraction */
                                 /* z^(-d(m)) * Q_Fract_allpass[k,m] */
-                                ComplexMult(&t_re, &t_im, RE(sp[0]), IM(sp[0]),
-                                            q_re, q_im);
+                                ComplexMultRS(&t_re, &t_im,
+                                              RE(sp[0]), IM(sp[0]),
+                                              q_re, q_im);
 
                                 /* -a(m) * g_DecaySlope[k] */
                                 t_re += -MUL_F(g, r_re);
@@ -1951,9 +1952,7 @@ uint8_t ps_decode(ps_info *ps,
 {
     static qmf_t X_hybrid_left[32][32];
     static qmf_t X_hybrid_right[32][32];
-
-    memset(&X_hybrid_left , 0, sizeof(X_hybrid_left));
-    memset(&X_hybrid_right, 0, sizeof(X_hybrid_right));
+    uint8_t n;
 
     /* delta decoding of the bitstream data */
     ps_data_decode(ps);
@@ -1974,6 +1973,18 @@ uint8_t ps_decode(ps_info *ps,
         ps->num_hybrid_groups = 10;
         ps->nr_par_bands = 20;
         ps->decay_cutoff = 3;
+
+        /* The hybrid buffers are not cleared for each frame: every value
+         * that is read is written first, except these.  Hybrid subbands
+         * 4 and 5 are merged into 3 and 2 here, so the right channel's
+         * are never written but are summed by hybrid_synthesis(). */
+        for (n = 0; n < 32; n++)
+        {
+            QMF_RE(X_hybrid_right[n][4]) = 0;
+            QMF_IM(X_hybrid_right[n][4]) = 0;
+            QMF_RE(X_hybrid_right[n][5]) = 0;
+            QMF_IM(X_hybrid_right[n][5]) = 0;
+        }
     }
 
     /* Perform further analysis on the lowest subbands to get a higher

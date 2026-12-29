@@ -3,7 +3,8 @@
  *
  * The carousel's covers drawn by the iPod Video's BCM2722. Opening the
  * carousel starts our image (/.rockbox/bcmcfb.bin) under Apple's screen,
- * warm and unseen, and it stays until the panel next sleeps. While it is
+ * warm and unseen, as does a video's end under the video's, and it stays
+ * until the panel next sleeps. While it is
  * resident, each 3D frame goes to it as a struct pf_scene (carousel_core.c),
  * and it draws the frame's cover rows into the frame the LCD driver
  * updates, so the ARM sends no cover pixels; the rest of the screen is the
@@ -202,6 +203,29 @@ void carousel_bcm_close(void)
         bcm_video_resident_end();
     }
     live = false;
+}
+
+bool carousel_bcm_can_take_over(void)
+{
+    return enabled && !stats.fails && read_image();
+}
+
+void carousel_bcm_after_video(void)
+{
+    unsigned long t0;
+
+    live = false;
+    if (!carousel_bcm_can_take_over())
+    {
+        bcm_video_release();
+        return;
+    }
+    t0 = USEC_TIMER;
+    if (bcm_video_hand_over(image, image_bytes) == 0)
+        stats.takes++;
+    else
+        stats.fails++;
+    stats.last_us = USEC_TIMER - t0;
 }
 
 /* ---- The slots and the frame ------------------------------------------- */

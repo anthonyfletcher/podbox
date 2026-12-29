@@ -1066,6 +1066,14 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
                         ret = MENU_ATTACHED_USB;
                         done = true;
                         break;
+                    case LAYOUT_HOLD_ROOT:
+                        /* As Menu here would: the main menu stays put */
+                        if (menu != &root_menu_)
+                        {
+                            ret = GO_TO_ROOT;
+                            done = true;
+                        }
+                        break;
                 }
                 redraw_lists = true;
             }

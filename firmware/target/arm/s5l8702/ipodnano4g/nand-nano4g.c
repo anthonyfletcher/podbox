@@ -53,6 +53,9 @@
 #include "logf.h"
 #include "nand-target.h"
 #include "ftl-target.h"
+#ifndef BOOTLOADER
+#include "powermgmt.h"
+#endif
 #include <cpucache-arm.h>
 #include <string.h>
 
@@ -542,6 +545,77 @@ static int nand_fmiss_idle(void)
 static void (*nand_fmiss_poll_hook)(void);
 #endif
 
+static void nand_fmiss_cleanup(void)
+{
+    FMCTRL1 = 0x20;
+    FMCTRL0 = 0;
+    FMCSTAT = 0xffffffff;
+}
+
+/* Wait until the sequencer status (0x0c08) is idle (0) or aborted (3) */
+static int nand_fmiss_wait_stopped(void)
+{
+    unsigned long spins;
+    uint32_t status;
+
+    for (spins = 100000; (status = FMISS_REG(0x0c08)) != 0 && status != 3; )
+        if (!--spins)
+            return -1;
+    return 0;
+}
+
+/* Bring back a sequencer that a run left stuck, as the original firmware's
+ * _resetFMSS does after a timeout: stop it, aborting a running program,
+ * acknowledge a buffer reset, then reset the FMC and the ECC unit. A
+ * buffer-reset request (0x0c60) left at 1 holds the engine so that no
+ * reset completes, so it is cleared first; a sequencer that a stop does
+ * not idle is aborted and then reset (0x80000). */
+static int nand_fmiss_reset(void)
+{
+    unsigned long spins;
+    uint32_t status;
+
+    FMISS_REG(0x0c60) = 0;
+    FMISS_REG(0x0c00) = 8;
+    for (spins = 100000; (status = FMISS_REG(0x0c08)) != 0; )
+    {
+        if (status != 4 && --spins)
+            continue;
+        FMISS_REG(0x0c00) = 2;
+        if (nand_fmiss_wait_stopped())
+        {
+            FMISS_REG(0x0c00) = 0x80000;
+            if (nand_fmiss_wait_stopped())
+                return -1;
+        }
+        break;
+    }
+    if (FMISS_REG(0x0c6c) != 0x10)
+    {
+        FMISS_REG(0x0c60) = 1;
+        for (spins = 100000; FMISS_REG(0x0c64) != 1; )
+            if (!--spins)
+            {
+                FMISS_REG(0x0c60) = 0;
+                return -1;
+            }
+        FMISS_REG(0x0c60) = 0;
+    }
+    FMISS_REG(0x0c00) = 0x80000;
+    FMCTRL1 = 0x800;
+    for (spins = 100000; !(FMCTRL1 & (1u << 30)); )
+        if (!--spins)
+            return -1;
+    FMCTRL1 = 0x80000000;
+    FMISS_REG(0x081c) = 1;
+    nand_fmiss_cleanup();
+    logf("nand: sequencer reset");
+    return 0;
+}
+
+/* Run a program. A sequencer that does not go idle, acknowledge its buffer
+ * reset or finish is reset before the error is returned, so that the next
+ * run finds it working. */
 static int nand_fmiss_run(const void *program, size_t len)
 {
     unsigned long spins;
@@ -551,7 +625,7 @@ static int nand_fmiss_run(const void *program, size_t len)
     nand_fmiss_poll_hook = NULL;
 #endif
 
-    if (nand_fmiss_idle())
+    if (nand_fmiss_idle() && (nand_fmiss_reset() || nand_fmiss_idle()))
         return -2;
     commit_dcache_range(program, len);
     FMISS_REG(0x0c04) = (uint32_t)(intptr_t)program;
@@ -560,7 +634,10 @@ static int nand_fmiss_run(const void *program, size_t len)
     FMISS_REG(0x0c60) = 1;
     for (spins = 100000; FMISS_REG(0x0c64) != 1; )
         if (!--spins)
+        {
+            nand_fmiss_reset();
             return -2;
+        }
     FMISS_REG(0x0c60) = 0;
     FMISS_REG(0x0c00) = 0xffb5;
     for (spins = FMISS_POLL_SPINS; !(FMISS_REG(0x0c0c) & 1); )
@@ -570,7 +647,10 @@ static int nand_fmiss_run(const void *program, size_t len)
             hook();
 #endif
         if (!--spins)
-            return nand_fmiss_idle() ? -3 : -1;
+        {
+            nand_fmiss_reset();
+            return -3;
+        }
     }
 #if defined(IPOD_NANO4G) && !defined(BOOTLOADER)
     if (hook)
@@ -578,13 +658,6 @@ static int nand_fmiss_run(const void *program, size_t len)
 #endif
     FMISS_REG(0x0c0c) = 1;
     return 0;
-}
-
-static void nand_fmiss_cleanup(void)
-{
-    FMCTRL1 = 0x20;
-    FMCTRL0 = 0;
-    FMCSTAT = 0xffffffff;
 }
 
 static bool nand_fmiss_target_ok(uint32_t bank, uint32_t block)
@@ -840,6 +913,11 @@ static int nand_read_page_fmt(uint32_t bank, uint32_t page, void *databuf,
         memcpy(meta, nand_rd.meta, sizeof(nand_rd.meta));
     if (r6 & FMISS_R6_UECC)
         return NAND_ECC_FAILED;
+    /* Apple's VSVFL asks for a refresh when a sector needed at least its
+     * FIL threshold minus one corrected bits: 5 for BCH8, 11 for BCH16.
+     * Bit n of r6 says a sector had n bits corrected. */
+    if (r6 & FMISS_R6_CORRECTED & ~((1u << (nand_ecclen == 26 ? 11 : 5)) - 1))
+        return NAND_ECC_REFRESH;
     return (r6 & FMISS_R6_CORRECTED) ? NAND_ECC_CORRECTED : NAND_ECC_CLEAN;
 }
 
@@ -855,7 +933,8 @@ int nand_read_page(uint32_t bank, uint32_t page, void *databuf,
         return rc;
     nand_ecclen = 26;
     rc = nand_read_page_fmt(bank, page, databuf, meta);
-    if (rc != NAND_ECC_CLEAN && rc != NAND_ECC_CORRECTED)
+    if (rc != NAND_ECC_CLEAN && rc != NAND_ECC_CORRECTED
+        && rc != NAND_ECC_REFRESH)
         nand_ecclen = 13;
     return rc;
 }
@@ -1050,7 +1129,7 @@ static int nand_read_batch(struct nand_read *r, unsigned int n)
     for (i = 0; i < n; i++)
     {
         const uint8_t *st = nand_rb.stat + i * chunks;
-        unsigned int blank = 0, bad = 0, corrected = 0;
+        unsigned int blank = 0, bad = 0, corrected = 0, maxcorr = 0;
 
         discard_dcache_range(r[i].buf, nand_pagesize);
         for (k = 0; k < chunks; k++)
@@ -1060,7 +1139,10 @@ static int nand_read_batch(struct nand_read *r, unsigned int n)
             else if (st[k] == 0xff)
                 bad++;
             else if (st[k])
+            {
                 corrected++;
+                maxcorr = MAX(maxcorr, st[k]);
+            }
         }
         if (blank == chunks || (bad < 3 && blank && blank + bad == chunks))
         {
@@ -1083,7 +1165,9 @@ static int nand_read_batch(struct nand_read *r, unsigned int n)
         if (r[i].meta)
             memcpy(r[i].meta, nand_rb.meta + i * NAND_META_WORDS,
                    NAND_META_WORDS * 4);
+        /* the refresh threshold of nand_read_page_fmt() */
         r[i].ecc = bad ? NAND_ECC_FAILED
+                 : maxcorr >= (nand_ecclen == 26 ? 11u : 5u) ? NAND_ECC_REFRESH
                  : corrected ? NAND_ECC_CORRECTED : NAND_ECC_CLEAN;
     }
     return 0;
@@ -1291,7 +1375,8 @@ uint32_t nand_chip_id(void)
  * and a small 0x3e area, then the FAT partition. That partition is itself
  * a disk, with its own MBR ("Apple iPod") and the FAT32 volume at 63
  * (measured). Offer only it, as Apple's disk mode does, and only when a
- * FAT32 boot sector is where the inner MBR says. */
+ * FAT32 boot sector is where the inner MBR says. A sector that cannot be
+ * read fails the lookup rather than offering the whole disk. */
 static uint32_t nand_user_start;
 static uint32_t nand_user_sectors;
 static uint8_t nand_user_buf[SECTOR_SIZE] STORAGE_ALIGN_ATTR;
@@ -1304,7 +1389,7 @@ static bool nand_is_fat32_bs(const uint8_t *s)
         && !memcmp(&s[0x52], "FAT32", 5);
 }
 
-static void nand_find_user_disk(void)
+static int nand_find_user_disk(void)
 {
     uint32_t total = ftl_num_sectors();
     const uint8_t *e;
@@ -1312,9 +1397,10 @@ static void nand_find_user_disk(void)
 
     nand_user_start = 0;
     nand_user_sectors = total;
-    if (ftl_read(0, 1, nand_user_buf) || nand_user_buf[510] != 0x55
-        || nand_user_buf[511] != 0xaa)
-        return;
+    if (ftl_read(0, 1, nand_user_buf))
+        return -1;
+    if (nand_user_buf[510] != 0x55 || nand_user_buf[511] != 0xaa)
+        return 0;
     for (i = 0; i < 4; i++)
     {
         e = &nand_user_buf[0x1be + 16 * i];
@@ -1324,21 +1410,27 @@ static void nand_find_user_disk(void)
             break;
         }
     }
-    if (!outer || outer >= total || ftl_read(outer, 1, nand_user_buf)
-        || nand_is_fat32_bs(nand_user_buf)
+    if (!outer || outer >= total)
+        return 0;
+    if (ftl_read(outer, 1, nand_user_buf))
+        return -1;
+    if (nand_is_fat32_bs(nand_user_buf)
         || nand_user_buf[510] != 0x55 || nand_user_buf[511] != 0xaa)
-        return;
+        return 0;
     e = &nand_user_buf[0x1be];
     if (e[4] != 0x0b && e[4] != 0x0c)
-        return;
+        return 0;
     inner = e[8] | e[9] << 8 | e[10] << 16 | (uint32_t)e[11] << 24;
-    if (!inner || inner >= total - outer
-        || ftl_read(outer + inner, 1, nand_user_buf)
-        || !nand_is_fat32_bs(nand_user_buf))
-        return;
+    if (!inner || inner >= total - outer)
+        return 0;
+    if (ftl_read(outer + inner, 1, nand_user_buf))
+        return -1;
+    if (!nand_is_fat32_bs(nand_user_buf))
+        return 0;
     nand_user_start = outer;
     nand_user_sectors = total - outer;
     logf("nand: user disk at %lu", (unsigned long)outer);
+    return 0;
 }
 
 uint32_t nand_user_disk_start(void)
@@ -1416,7 +1508,11 @@ int nand_init(void)
         logf("nand: FTL mount failed (%d)", rc);
         return NAND_ERR_FTL + rc;
     }
-    nand_find_user_disk();
+    if (nand_find_user_disk())
+    {
+        logf("nand: partition table unreadable");
+        return NAND_ERR_MBR;
+    }
     return 0;
 }
 
@@ -1493,10 +1589,23 @@ int nand_write_sectors(IF_MD(int drive,) sector_t start, int count,
     return rc;
 }
 
+/* Commit the FTL once the NAND has been quiet this long after a write, so
+ * that a reset or a battery pull does not leave a volume to rebuild. On a
+ * battery too low for disk writes it is committed at the next tick: the
+ * shutdown on a critical battery skips storage_flush(). */
+#define NAND_IDLE_COMMIT    (5 * HZ)
+
 int nand_event(long id, intptr_t data)
 {
-    (void)id;
     (void)data;
+#ifndef BOOTLOADER
+    if (id == Q_STORAGE_TICK && nand_ready
+        && TIME_AFTER(current_tick, nand_last_activity_value
+                      + (battery_level_safe() ? NAND_IDLE_COMMIT : 0)))
+        ftl_commit_idle();
+#else
+    (void)id;
+#endif
     return 0;
 }
 

@@ -34,6 +34,8 @@
 #include "video_bcm.h"
 #include "video_log.h"
 #include "video_format.h"
+#include "avi_demux.h"
+#include "screens/covers/carousel_bcm.h"
 
 #define VB_IMAGE        ROCKBOX_DIR "/bcmvideo.bin"
 /* the same image with an MPEG-4 Part 2 decoder in the H.264 one's place */
@@ -50,6 +52,13 @@
 #define VB_PARAMS_MAX   (MP4V_MAX_CODECDATA + 16)
 #define VB_HOST_FB      0xE0000     /* the image's host frame, 320 wide */
 #define VB_PANEL_W      320
+#define VB_INFO_WARM    0x0800      /* bcm_video_info(): started warm */
+/* The chip can read its SDRAM without what the port has just written there
+ * (ProkBox5g's docs/bcm2722-reference/quirks.md, 47), so a packet's record
+ * waits this many ticks, and for this much written behind it or this long */
+#define VB_LAND_TICKS   2
+#define VB_LAND_BYTES   32768
+#define VB_LAND_LONG_TICKS (HZ/2)
 
 static struct
 {
@@ -66,6 +75,13 @@ static struct
                                        MPEG-4 VOL header as it is */
     bool mpeg4;                     /* MPEG-4 Part 2: samples go as they
                                        are, start codes and all */
+    bool reorder;                   /* B-VOPs: a sample shows the picture
+                                       of the slot before its own */
+    uint32_t last_i;                /* the sample op_sample() last read */
+    bool unpacking;                 /* an AVI's packed B-frames */
+    struct avi_unpack unpack;
+    int64_t last_pts;
+    bool have_last;
     uint32_t params_len;
     uint8_t stage[VB_PIECE + 4] __attribute__((aligned(4)));
     uint32_t stage_n;
@@ -88,6 +104,9 @@ static struct
     bool pending;
     int64_t pending_pts_us;
     uint32_t recoveries;
+    /* bytes pushed into the FIFO, and each packet's push by sample */
+    uint32_t written;
+    struct { uint32_t i, end; long at; } land[BVP_MAX_PKTS];
 } vb;
 
 /* ---- The host port, for bcmvp ---------------------------------------- */
@@ -218,6 +237,15 @@ static int vb_put_sample(const uint8_t *p, uint32_t size)
     return pos == size ? 0 : -1;
 }
 
+static const uint8_t *vb_unpack_read(void *ctx, uint32_t offset,
+                                     uint32_t size)
+{
+    (void)ctx;
+    return vb.src->read(vb.src->ctx, offset, size);
+}
+
+/* Sample i into the FIFO. Pushes come in order, so an AVI's packed
+ * B-frames are split here; every other look at a sample sees its chunk. */
 static int vb_push(uint32_t i, bool params)
 {
     uint32_t offset, size;
@@ -227,6 +255,9 @@ static int vb_push(uint32_t i, bool params)
     int rc;
 
     if (vb.src->sample(vb.src->ctx, i, &offset, &size, &pts, &key) < 0 ||
+        (vb.unpacking &&
+         avi_unpack(&vb.unpack, i, &offset, &size, vb_unpack_read,
+                    NULL) < 0) ||
         !(p = vb.src->read(vb.src->ctx, offset, size)))
         return -1;
     rc = bvp_pkt_begin(&vb.bvp, size + (params ? vb.params_len : 0));
@@ -242,6 +273,10 @@ static int vb_push(uint32_t i, bool params)
         return -1;
     }
     bvp_pkt_end(&vb.bvp);
+    vb.written += size + (params ? vb.params_len : 0);
+    vb.land[i % BVP_MAX_PKTS].i = i;
+    vb.land[i % BVP_MAX_PKTS].end = vb.written;
+    vb.land[i % BVP_MAX_PKTS].at = current_tick;
     return 0;
 }
 
@@ -261,19 +296,52 @@ static int vb_overlay_apply(void)
 
 /* ---- vplay's ops ------------------------------------------------------- */
 
+/* With B-VOPs the image holds each reference until the next one, so a
+ * sample's record shows the picture of the slot before it: vplay is
+ * given that slot's time, and posts, drops and syncs by it */
 static int op_sample(void *ctx, uint32_t i, struct vp_sample *s)
 {
-    uint32_t offset;
+    uint32_t offset, size;
+    int64_t prev = 0;
+    bool key;
 
     (void)ctx;
-    return vb.src->sample(vb.src->ctx, i, &offset, &s->size, &s->pts_us,
-                          &s->key);
+    if (vb.reorder && i > 0)
+    {
+        if (vb.have_last && vb.last_i == i - 1)
+            prev = vb.last_pts;
+        else if (vb.src->sample(vb.src->ctx, i - 1, &offset, &size, &prev,
+                                &key) < 0)
+            return -1;
+    }
+    if (vb.src->sample(vb.src->ctx, i, &offset, &s->size, &s->pts_us,
+                       &s->key) < 0)
+        return -1;
+    vb.last_i = i;
+    vb.last_pts = s->pts_us;
+    vb.have_last = true;
+    if (vb.reorder && i > 0)
+        s->pts_us = prev;
+    return 0;
 }
 
 static int op_push(void *ctx, uint32_t i, bool params)
 {
     (void)ctx;
     return vb_push(i, params);
+}
+
+static bool op_landed(void *ctx, uint32_t i)
+{
+    long age;
+
+    (void)ctx;
+    if (vb.land[i % BVP_MAX_PKTS].i != i)
+        return true;
+    age = current_tick - vb.land[i % BVP_MAX_PKTS].at;
+    return age >= VB_LAND_TICKS &&
+           (age >= VB_LAND_LONG_TICKS ||
+            vb.written - vb.land[i % BVP_MAX_PKTS].end >= VB_LAND_BYTES);
 }
 
 static int vb_open_session(void)
@@ -288,6 +356,8 @@ static int vb_open_session(void)
     vb.bvp.codec = vb.mpeg4 ? HP_CODEC_MPEG4 : HP_CODEC_H264;
     if (vb.mpeg4 && video_mpeg4_half(vb.width, vb.height))
         mode |= HP_OPEN_HALF;
+    if (vb.reorder)
+        mode |= HP_OPEN_BVOPS;
     rc = bvp_open(&vb.bvp, vb.width, vb.height, mode);
     /* the chip's SDRAM would not come up at 150 MHz: at 27 */
     if (rc == HP_E_NOMEM)
@@ -461,7 +531,7 @@ int video_bcm_open(const struct video_bcm_source *src,
 {
     uint8_t *p = (uint8_t *)ALIGN_UP((uintptr_t)buf, 4);
     uint32_t i, offset, sz;
-    int64_t pts;
+    int64_t pts = 0;
     bool key;
 
     memset(&vb, 0, sizeof(vb));
@@ -469,15 +539,23 @@ int video_bcm_open(const struct video_bcm_source *src,
     vb.nsamples = nsamples;
     vb.width = demux->width;
     vb.height = demux->height;
-    vb.mpeg4 = demux->format == MAKEFOURCC('m', 'p', '4', 'v');
+    /* lib/mp4v's image takes H.263 too, which has no VOL to send */
+    vb.mpeg4 = video_codec(demux) != VIDEO_H264;
+    vb.reorder = vb.mpeg4 && video_mpeg4_bvops(demux);
+    vb.unpacking = demux->avi && vb.reorder;
+    avi_unpack_init(&vb.unpack);
     vb_params(demux);
 
-    /* the key table: vplay seeks by it */
+    /* the key table: vplay seeks by it, by the times op_sample() gives */
     vb.keys = (struct vp_key *)(p + VB_IMAGE_MAX);
     for (i = 0; i < nsamples; i++)
     {
-        if (src->sample(src->ctx, i, &offset, &sz, &pts, &key) < 0)
+        int64_t own;
+
+        if (src->sample(src->ctx, i, &offset, &sz, &own, &key) < 0)
             break;
+        if (!vb.reorder || i == 0)
+            pts = own;
         if (key && (uint8_t *)(vb.keys + vb.nkeys + 1) <=
                    (uint8_t *)buf + size)
         {
@@ -485,6 +563,7 @@ int video_bcm_open(const struct video_bcm_source *src,
             vb.keys[vb.nkeys].pts_us = pts;
             vb.nkeys++;
         }
+        pts = own;
     }
     *why = "Video index unreadable";
     if (vb.nkeys == 0)
@@ -498,7 +577,7 @@ int video_bcm_open(const struct video_bcm_source *src,
         return -1;
     vb.open = true;
     *why = "Video decoder did not start";
-    if (bcm_video_boot(vb.image, vb.image_size) < 0 ||
+    if (bcm_video_boot_warm(vb.image, vb.image_size) < 0 ||
         bvp_attach(&vb.bvp, &vb_port) != 0 ||
         bvp_hello(&vb.bvp) != HP_OK ||
         !(vb.bvp.caps & (vb.mpeg4 ? HP_CAP_MPEG4_SP : HP_CAP_H264_BP)) ||
@@ -513,6 +592,7 @@ int video_bcm_open(const struct video_bcm_source *src,
     vb.ops.post = op_post;
     vb.ops.skip = op_skip;
     vb.ops.restart = op_restart;
+    vb.ops.landed = op_landed;
     vb.fresh = true;
     *why = NULL;
     return 0;
@@ -646,6 +726,16 @@ void video_bcm_close(void)
         return;
     if (vb.bvp.session)
         bvp_close(&vb.bvp, 0);
-    bcm_video_release();
+    carousel_bcm_after_video();
     vb.open = false;
+}
+
+bool video_bcm_started_warm(void)
+{
+    return (bcm_video_info() & VB_INFO_WARM) != 0;
+}
+
+bool video_bcm_ends_warm(void)
+{
+    return carousel_bcm_can_take_over();
 }

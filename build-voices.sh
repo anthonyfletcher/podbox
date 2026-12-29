@@ -9,10 +9,10 @@
 # strings that english.lang has speaks those in English, so the translations
 # want bringing up to date first.
 #
-# Needs Piper (piper1-gpl, the piper-tts Python package) in the Python named
-# by $PIPER_PYTHON (default ~/piper/bin/python), with pyopenjtalk for
-# Japanese -- without that, Japanese is left out and said so. voice.pl runs
-# Piper's HTTP server as `python3 -m piper.http_server`, which needs Flask,
+# Needs Piper 1.9 or later (piper1-gpl, the piper-tts Python package) in the
+# Python named by $PIPER_PYTHON (default ~/piper/bin/python), with pyopenjtalk
+# for Japanese -- without that, Japanese is left out and said so. voice.pl runs
+# Piper's HTTP server as `python3 -m piper_tts.http_server`, which needs Flask,
 # and asks it with curl. The models are fetched into $PIPER_MODEL_DIR (default
 # ~/piper-models) the first time each is wanted. Clips are kept in $POOL
 # (default ~/.cache/podbox-voice-pool) and reused by every build, so only a
@@ -34,8 +34,8 @@ VOICES_URL=https://huggingface.co/rhasspy/piper-voices
 export PIPER_MODEL_DIR POOL
 
 PIPER_PYTHON="${PIPER_PYTHON:-$HOME/piper/bin/python}"
-if ! "$PIPER_PYTHON" -c 'import piper' 2>/dev/null; then
-    echo "build-voices.sh: no piper-tts in $PIPER_PYTHON" >&2
+if ! "$PIPER_PYTHON" -c 'import piper_tts' 2>/dev/null; then
+    echo "build-voices.sh: no piper-tts 1.9 or later in $PIPER_PYTHON" >&2
     exit 1
 fi
 # Piper's HTTP server, which voice.pl runs, needs Flask; without it every
