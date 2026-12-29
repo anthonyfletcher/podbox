@@ -32982,13 +32982,13 @@
   desc: on the main menu's System screen and Now Playing's context menu: the Sleep Timer, Sleep and Shut Down
   user: core
   <source>
-    *: "Power"
+    *: "Power & Sleep"
   </source>
   <dest>
-    *: "Energia"
+    *: "Energia e repouso"
   </dest>
   <voice>
-    *: "Energia"
+    *: "Energia e repouso"
   </voice>
 </phrase>
 <phrase>
@@ -34333,5 +34333,39 @@
   </dest>
   <voice>
     *: ""
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_ON
+  desc: Now Playing's context menu: start playing through a USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn On USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Ativar DAC USB"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Ativar DAC U S B"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_OFF
+  desc: Now Playing's context menu: stop playing through the USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn Off USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Desativar DAC USB"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Desativar DAC U S B"
   </voice>
 </phrase>
