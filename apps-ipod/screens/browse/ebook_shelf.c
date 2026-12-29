@@ -785,6 +785,7 @@ static int action_cb(int action, struct gui_synclist *lists)
                                          MIN(n, top_rows() + row_ct - 1));
                 break;
             case LAYOUT_HOLD_USB:
+            case LAYOUT_HOLD_ROOT:
                 return ACTION_STD_MENU;
         }
         return ACTION_REDRAW;

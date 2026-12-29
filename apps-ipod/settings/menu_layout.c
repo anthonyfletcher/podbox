@@ -389,6 +389,8 @@ int layout_hold(const struct menu_layout *l, int row, int pos,
 
     if (ret == MENU_ATTACHED_USB)
         return LAYOUT_HOLD_USB;
+    if (ret == GO_TO_ROOT)
+        return LAYOUT_HOLD_ROOT;
     if (ret < 0 || ret >= n)
         return LAYOUT_HOLD_NONE;
     if (choices[ret] == LAYOUT_HOLD_MOVE)

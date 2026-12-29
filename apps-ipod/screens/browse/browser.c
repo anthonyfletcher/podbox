@@ -1449,7 +1449,8 @@ bool browser_left_by_menu(void)
 }
 
 /* A Music, Audiobooks or Podcasts menu row's long press: moved or hidden, as
- * a menu row is. The row is not music, so there is nothing else to offer. */
+ * a menu row is. The row is not music, so there is nothing else to offer.
+ * MENU_ATTACHED_USB for out to the main menu: USB, or Menu pressed in it. */
 static int music_row_menu(void)
 {
     const struct menu_layout *l = browser_db_menu_layout(&tc);
@@ -1460,8 +1461,11 @@ static int music_row_menu(void)
         return 0;
 
     ret = layout_hold(l, row, tc.selected_item, &browser_lists, -1);
+    if (ret == LAYOUT_HOLD_ROOT)
+        left_by_menu = true;
 
-    return ret == LAYOUT_HOLD_USB ? MENU_ATTACHED_USB : 0;
+    return ret == LAYOUT_HOLD_USB || ret == LAYOUT_HOLD_ROOT
+           ? MENU_ATTACHED_USB : 0;
 }
 
 /** Selecting **/
@@ -1999,12 +2003,15 @@ static int dirbrowse(void)
                                             tc.selected_item, &browser_lists,
                                             -1))
                         {
-                            case LAYOUT_HOLD_HIDDEN:
-                                reload_dir = true;
-                                break;
                             case LAYOUT_HOLD_USB:
                                 return exit_to_new_screen(GO_TO_ROOT);
+                            case LAYOUT_HOLD_ROOT:
+                                left_by_menu = true;
+                                return exit_to_new_screen(GO_TO_ROOT);
                         }
+                        /* Drawn again, hidden row or not: the hold menu was
+                         * over the list, and the list draws only when told */
+                        reload_dir = true;
                     }
                     break;
                 }
