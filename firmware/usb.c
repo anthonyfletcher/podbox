@@ -374,6 +374,24 @@ static int usb_auto_tmo_cb(struct timeout *tmo)
     queue_post(&usb_queue, USB_NETWORK_AUTO_END, 0);
     return 0;
 }
+
+/* Auto ends, answered or not: the wait's time since it began, in ms */
+static long usb_auto_waited_ms(void)
+{
+    return (current_tick - usb_auto_since) * (1000 / HZ);
+}
+
+/* Auto ends on the host's answer (how 1, data 1) or a vendor request
+ * (how 2, data the request); false when it had ended already */
+static bool usb_auto_stop(int how, int data)
+{
+    if(!usb_auto_waiting)
+        return false;
+    usb_auto_waiting = false;
+    timeout_cancel(&usb_auto_tmo);
+    usb_log(USB_LOG_NCM, USB_LOG_NCM_AUTO, how, usb_auto_waited_ms(), data);
+    return true;
+}
 #endif
 
 /* USB Mode is Network, and this connection is not charge only: fixed at
@@ -929,6 +947,19 @@ static void usb_reenumerate(void)
 }
 #endif
 
+#if defined(USB_ENABLE_NCM) && defined(USB_FULL_INIT)
+/* USB thread: off the bus for half a second, as a reconnect for a car is,
+ * and back with the drivers usb_network_now now picks */
+static void usb_network_rejoin(void)
+{
+    usb_disk_ejected = false;
+    usb_stack_enable(false);
+    sleep(HZ / 2);
+    usb_stack_enable(true);
+    usb_configure_drivers(USB_INSERTED);
+}
+#endif
+
 /*--- General driver code ---*/
 static void NORETURN_ATTR usb_thread(void)
 {
@@ -978,6 +1009,10 @@ static void NORETURN_ATTR usb_thread(void)
 
         case USB_INSERTED:
             if(usb_state != USB_EXTRACTED || usb_host_probe_on)
+                break;
+            /* data 1 is the return a choice or a USB Mode change posts:
+             * a cable pulled meanwhile has had its extraction already */
+            if(ev.data && usb_detect() != USB_INSERTED)
                 break;
 
             if(usb_do_screendump())
@@ -1131,11 +1166,7 @@ static void NORETURN_ATTR usb_thread(void)
                usb_network_now == (bool)ev.data)
                 break;
             usb_network_now = ev.data;
-            usb_disk_ejected = false;
-            usb_stack_enable(false);
-            sleep(HZ / 2);
-            usb_stack_enable(true);
-            usb_configure_drivers(USB_INSERTED);
+            usb_network_rejoin();
             break;
 
         /* Auto, and nothing asked for an address: back as the player
@@ -1152,19 +1183,14 @@ static void NORETURN_ATTR usb_thread(void)
                 break;
             if(!ev.data)
                 usb_log(USB_LOG_NCM, USB_LOG_NCM_AUTO, 0,
-                        (current_tick - usb_auto_since) * (1000 / HZ),
-                        usb_ncm_link_up());
+                        usb_auto_waited_ms(), usb_ncm_link_up());
 #ifdef USB_ENABLE_IAP
             else
                 usb_car_no_audio = true;
 #endif
             usb_network_now = false;
             usb_network_session = false;
-            usb_disk_ejected = false;
-            usb_stack_enable(false);
-            sleep(HZ / 2);
-            usb_stack_enable(true);
-            usb_configure_drivers(USB_INSERTED);
+            usb_network_rejoin();
             break;
 #endif
 
@@ -1696,12 +1722,8 @@ void usb_network_switch(bool network)
 
 void usb_network_answered(void)
 {
-    if(!usb_auto_waiting)
+    if(!usb_auto_stop(1, 1))
         return;
-    usb_auto_waiting = false;
-    timeout_cancel(&usb_auto_tmo);
-    usb_log(USB_LOG_NCM, USB_LOG_NCM_AUTO, 1,
-            (current_tick - usb_auto_since) * (1000 / HZ), 1);
 #ifdef HAVE_USB_POWER
     if(usb_mode == USB_MODE_ASK && !usb_told_computer) {
         usb_told_computer = true;
@@ -1713,12 +1735,8 @@ void usb_network_answered(void)
 
 void usb_network_vendor_request(int request)
 {
-    if(!usb_auto_waiting)
+    if(!usb_auto_stop(2, request))
         return;
-    usb_auto_waiting = false;
-    timeout_cancel(&usb_auto_tmo);
-    usb_log(USB_LOG_NCM, USB_LOG_NCM_AUTO, 2,
-            (current_tick - usb_auto_since) * (1000 / HZ), request);
     queue_post(&usb_queue, USB_NETWORK_AUTO_END, 1);
 }
 #endif

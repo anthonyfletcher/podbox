@@ -82,6 +82,7 @@
 #include "database/path_key.h"
 #include "database/sound_index.h"
 #include "input/pad.h"
+#include "screens/system/usb_choice.h"
 
 /* The engine's memory: the app buffer, no more than the smaller player's. */
 #define ARENA_MAX (512 * 1024)
@@ -1829,9 +1830,11 @@ int arcade_play(const char *path)
         size = ARENA_MAX;
 
     int status;
+    usb_choice_hold(true);
     do
         status = run(path, mem, size);
     while (status == RESTART);
+    usb_choice_hold(false);
 
     app_release_buffer("arcade");
     return status == USB ? GO_TO_ROOT : GO_TO_PREVIOUS;

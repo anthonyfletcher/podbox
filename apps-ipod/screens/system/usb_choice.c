@@ -7,7 +7,8 @@
  * player, so nothing waits on the answer; a choice changes this connection
  * only; the setting answers for every one. The card lights the screen, and
  * closes by itself after CHOICE_WAIT, leaving the connection as it is. In a
- * Car set to a choice makes it without asking.
+ * Car set to a choice makes it without asking. A video or a game holds
+ * the card until it ends.
  *
  * Parts: the card, the events.
  ****************************************************************************/
@@ -20,6 +21,7 @@
 #include "settings/settings.h"
 #include "widgets/choice_card.h"
 #include "backlight.h"
+#include "button.h"
 #include "usb_log.h"
 #include "screens/system/usb_choice.h"
 #ifdef USB_ENABLE_NCM
@@ -135,9 +137,41 @@ static void car(void)
 }
 #endif
 
+static bool held;
+static long owed;
+
+/* Whether the event would show the card rather than act at once */
+static bool asks(long event)
+{
+#ifdef USB_ENABLE_NCM
+    if(event == SYS_USB_COMPUTER)
+        return global_settings.usb_mode == USB_MODE_ASK;
+#endif
+#ifdef USB_ENABLE_IAP
+    if(event == SYS_USB_CAR)
+        return global_settings.car_connect == CAR_CONNECT_ASK;
+#endif
+    (void)event;
+    return false;
+}
+
+void usb_choice_hold(bool hold)
+{
+    held = hold;
+    if(!hold && owed) {
+        if(usb_inserted())
+            button_queue_post(owed, 0);
+        owed = 0;
+    }
+}
+
 void usb_choice_event(long event)
 {
     usb_log(USB_LOG_NCM, USB_LOG_NCM_ASK, 1, event == SYS_USB_CAR, 0);
+    if(held && asks(event)) {
+        owed = event;
+        return;
+    }
 #ifdef USB_ENABLE_NCM
     if(event == SYS_USB_COMPUTER)
         computer();

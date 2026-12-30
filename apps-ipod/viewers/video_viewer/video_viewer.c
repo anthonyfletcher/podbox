@@ -45,6 +45,7 @@
 #include "video_viewer.h"
 #include "video_osd.h"
 #include "system/bg_task.h"
+#include "screens/system/usb_choice.h"
 #include "usb.h"
 #ifdef USB_ENABLE_AUDIO
 #include "usbstack/usb_audio.h"
@@ -237,7 +238,9 @@ static int vv_play(const char *file, bool *again)
 #ifdef HAVE_IDLE_SLEEP
     idle_sleep_set_quiet_sound(true);
 #endif
+    usb_choice_hold(true);
     result = video_h264_play(file, core_get_data(handle), size);
+    usb_choice_hold(false);
 #ifdef HAVE_IDLE_SLEEP
     idle_sleep_set_quiet_sound(false);
 #endif

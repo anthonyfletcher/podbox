@@ -250,28 +250,6 @@ static int notify_step;
 static bool tx_open;
 static struct timeout tx_open_tmo;
 
-static inline uint16_t get16(const uint8_t *p)
-{
-    return p[0] | p[1] << 8;
-}
-
-static inline uint32_t get32(const uint8_t *p)
-{
-    return get16(p) | (uint32_t)get16(p + 2) << 16;
-}
-
-static inline void put16(uint8_t *p, uint16_t v)
-{
-    p[0] = v;
-    p[1] = v >> 8;
-}
-
-static inline void put32(uint8_t *p, uint32_t v)
-{
-    put16(p, v);
-    put16(p + 2, v >> 16);
-}
-
 static int bulk_mps(void)
 {
     return usb_drv_port_speed() ? 512 : 64;
@@ -359,29 +337,29 @@ static void rx_ntb_in(int length)
 
     tx_open = true;
 
-    if(length < NTH16_LEN || get32(p) != NTH16_SIGNATURE
-       || get16(p + 4) != NTH16_LEN) {
+    if(length < NTH16_LEN || load_le32(p) != NTH16_SIGNATURE
+       || load_le16(p + 4) != NTH16_LEN) {
         usb_log(USB_LOG_NCM, USB_LOG_NCM_BAD, 1, length, 0);
         return;
     }
-    block = MIN(get16(p + 8), (unsigned)length);
-    ndp = get16(p + 10);
+    block = MIN(load_le16(p + 8), (unsigned)length);
+    ndp = load_le16(p + 10);
 
     for(ndps = 0; ndp != 0 && ndps < 8; ndps++) {
         unsigned ndp_len, at;
 
         if(ndp % NTB_ALIGN || ndp + 8 > block
-           || get32(p + ndp) != NDP16_SIGNATURE) {
+           || load_le32(p + ndp) != NDP16_SIGNATURE) {
             usb_log(USB_LOG_NCM, USB_LOG_NCM_BAD, 2, length, ndp);
             return;
         }
-        ndp_len = get16(p + ndp + 4);
+        ndp_len = load_le16(p + ndp + 4);
         if(ndp_len < NDP16_LEN || ndp + ndp_len > block) {
             usb_log(USB_LOG_NCM, USB_LOG_NCM_BAD, 3, length, ndp_len);
             return;
         }
         for(at = ndp + 8; at + 4 <= ndp + ndp_len; at += 4) {
-            unsigned index = get16(p + at), len = get16(p + at + 2);
+            unsigned index = load_le16(p + at), len = load_le16(p + at + 2);
 
             if(index == 0 || len == 0)
                 break;
@@ -391,7 +369,7 @@ static void rx_ntb_in(int length)
             }
             rx_frame_in(p + index, len);
         }
-        ndp = get16(p + ndp + 6);
+        ndp = load_le16(p + ndp + 6);
     }
 }
 
@@ -411,14 +389,20 @@ void usb_ncm_rx_done(void)
 
 /* Sending */
 
+/* Called from threads and from the tick (tx_open_cb()), so tx_busy is
+ * tested and taken with interrupts off: a slot goes to the driver once */
 static void tx_start(void)
 {
     unsigned slot;
+    int oldlevel = disable_irq_save();
 
-    if(tx_busy || tx_head == tx_tail || !link_up || !tx_open)
+    if(tx_busy || tx_head == tx_tail || !link_up || !tx_open) {
+        restore_irq(oldlevel);
         return;
+    }
     slot = tx_tail % TX_SLOTS;
     tx_busy = true;
+    restore_irq(oldlevel);
     usb_drv_send_nonblocking(EP_IN, tx_ntb[slot], tx_len[slot]);
 }
 
@@ -439,17 +423,17 @@ bool usb_ncm_tx(const void *frame, int len)
     if(block % bulk_mps() == 0)
         p[block++] = 0;
 
-    put32(p, NTH16_SIGNATURE);
-    put16(p + 4, NTH16_LEN);
-    put16(p + 6, tx_sequence++);
-    put16(p + 8, block);
-    put16(p + 10, NTH16_LEN);
-    put32(p + 12, NDP16_SIGNATURE);
-    put16(p + 16, NDP16_LEN);
-    put16(p + 18, 0);
-    put16(p + 20, NTH16_LEN + NDP16_LEN);
-    put16(p + 22, len);
-    put32(p + 24, 0);
+    store_le32(p, NTH16_SIGNATURE);
+    store_le16(p + 4, NTH16_LEN);
+    store_le16(p + 6, tx_sequence++);
+    store_le16(p + 8, block);
+    store_le16(p + 10, NTH16_LEN);
+    store_le32(p + 12, NDP16_SIGNATURE);
+    store_le16(p + 16, NDP16_LEN);
+    store_le16(p + 18, 0);
+    store_le16(p + 20, NTH16_LEN + NDP16_LEN);
+    store_le16(p + 22, len);
+    store_le32(p + 24, 0);
     memcpy(p + NTH16_LEN + NDP16_LEN, frame, len);
     tx_len[tx_head % TX_SLOTS] = block;
     tx_head++;
@@ -465,18 +449,18 @@ static void notify_send(void)
     uint32_t bps = usb_drv_port_speed() ? 480000000 : 12000000;
 
     notification[0] = USB_DIR_IN | USB_TYPE_CLASS | USB_RECIP_INTERFACE;
-    put16(notification + 4, control_interface);
+    store_le16(notification + 4, control_interface);
     if(notify_step == 0) {
         notification[1] = NOTIFY_SPEED_CHANGE;
-        put16(notification + 2, 0);
-        put16(notification + 6, 8);
-        put32(notification + 8, bps);       /* downstream */
-        put32(notification + 12, bps);      /* upstream */
+        store_le16(notification + 2, 0);
+        store_le16(notification + 6, 8);
+        store_le32(notification + 8, bps);       /* downstream */
+        store_le32(notification + 12, bps);      /* upstream */
         usb_drv_send_nonblocking(EP_INT, notification, 16);
     } else if(notify_step == 1) {
         notification[1] = NOTIFY_NETWORK_CONNECTION;
-        put16(notification + 2, link_up);
-        put16(notification + 6, 0);
+        store_le16(notification + 2, link_up);
+        store_le16(notification + 6, 0);
         usb_drv_send_nonblocking(EP_INT, notification, 8);
     }
 }
@@ -614,12 +598,12 @@ static bool usb_ncm_control_request(struct usb_ctrlrequest *req,
                                   MIN(req->wLength, sizeof(ntb_parameters)));
         break;
     case GET_NTB_FORMAT:
-        put16(reqdata, 0);                  /* NTB16 */
+        store_le16(reqdata, 0);                  /* NTB16 */
         usb_core_control_response(USB_CONTROL_ACK, reqdata,
                                   MIN(req->wLength, 2));
         break;
     case GET_NTB_INPUT_SIZE:
-        put32(reqdata, NTB_MAX);
+        store_le32(reqdata, NTB_MAX);
         usb_core_control_response(USB_CONTROL_ACK, reqdata,
                                   MIN(req->wLength, 4));
         break;
@@ -628,7 +612,7 @@ static bool usb_ncm_control_request(struct usb_ctrlrequest *req,
         break;
     case SET_NTB_INPUT_SIZE:
         /* One frame per NTB: any size that holds one will do */
-        handled = req->wLength >= 4 && get32(reqdata) >= TX_BLOCK_MAX;
+        handled = req->wLength >= 4 && load_le32(reqdata) >= TX_BLOCK_MAX;
         break;
     case SET_ETHERNET_PACKET_FILTER:
         break;                              /* every frame is for the stack */
