@@ -2,11 +2,12 @@
 #
 #   - fetch_pb (tools/fetch/), on Windows, macOS and Linux. PyInstaller builds
 #     only for the system it runs on, so each has a runner of its own.
-#   - soundscan, database_pb and artcache_pb for each player, on Windows,
-#     macOS and Linux. Each is built against that player's own simulator,
-#     since the art cache's layout depends on the screen, and soundscan
-#     carries that simulator's codecs. The Mac ones are one binary for Apple
-#     Silicon and Intel, signed with the Developer ID and notarised.
+#   - soundscan, database_pb and artcache_pb, on Windows, macOS and Linux.
+#     One build serves every player: it is built against the H2's simulator,
+#     which has every feature the tools meet, takes the rest from the player
+#     it is pointed at, and carries that simulator's codecs. The Mac ones are
+#     one binary for Apple Silicon and Intel, signed with the Developer ID and
+#     notarised.
 #
 # release.sh starts this once `latest` is published, on that tag, with
 # publish on; run by hand from the Actions tab, it only builds unless
@@ -93,7 +94,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g, erosqnative]
         host: [linux, windows]
     runs-on: ubuntu-22.04
     steps:
@@ -114,12 +114,13 @@ jobs:
             ln -s "$prefix/bin/sdl2-config" "$HOME/bin/x86_64-w64-mingw32-sdl2-config"
             echo "$HOME/bin" >> "$GITHUB_PATH"
           fi
+      # only what the tools take from the simulator, not the simulator itself
       - name: Simulator
         run: |
           if [ "${{ matrix.host }}" = linux ]; then type=s; dir=build-sim; else type=as6; dir=build-sim-win32; fi
           mkdir "$dir" && cd "$dir"
-          ../tools/configure --target=${{ matrix.target }} --type=$type --appsdir=apps-ipod
-          make -j"$(nproc)"
+          ../tools/configure --target=erosqnative --type=$type --appsdir=apps-ipod
+          make -j"$(nproc)" codecs "$PWD/lang_enum.h" "$PWD/apps-ipod/bitmaps/native/podboxnoart.c"
           echo "SIM=$PWD" >> "$GITHUB_ENV"
       - name: Tools
         run: |
@@ -132,12 +133,7 @@ jobs:
           done
       - name: Pack
         run: |
-          case "${{ matrix.target }}" in
-            ipodvideo)   player=ipodvideo-5g ;;
-            erosqnative) player=h2 ;;
-            *)           player=${{ matrix.target }} ;;
-          esac
-          name="player-tools-$player-${{ matrix.host }}"
+          name="player-tools-${{ matrix.host }}"
           mkdir -p "out/$name/codecs"
           if [ "${{ matrix.host }}" = linux ]; then ext=; strip=strip; else ext=.exe; strip=x86_64-w64-mingw32-strip; fi
           for tool in soundscan database_pb artcache_pb; do
@@ -154,8 +150,7 @@ jobs:
           name: ${{ env.NAME }}
           path: out/${{ env.NAME }}.zip
 
-  # Each Mac architecture builds every player on one runner, since the
-  # account runs only a few macOS jobs at once; mac-player joins them.
+  # Each Mac architecture builds on its own runner; mac-player joins them.
   # configure builds the simulator with Homebrew's gcc-16, so a runner whose
   # gcc is another version gets gcc-16 names for it.
   mac-build:
@@ -178,25 +173,21 @@ jobs:
           fi
       - name: Build
         run: |
-          for target in ipod6g ipodvideo ipod4g ipodcolor ipodmini1g erosqnative; do
-            echo "::group::$target"
-            sim="$PWD/build-sim-$target"
-            mkdir "$sim"
-            # only what the tools take from it: the simulator itself does not
-            # build here, since macOS gets SDL threads, which have no priorities
-            (cd "$sim" && ../tools/configure --target=$target --type=s --appsdir=apps-ipod &&
-              make -j"$(sysctl -n hw.ncpu)" codecs "$sim/lang_enum.h" \
-                "$sim/apps-ipod/bitmaps/native/podboxnoart.c")
-            mkdir -p "out/$target/codecs"
-            for tool in soundscan database_pb artcache_pb; do
-              make -B -C tools/$tool native CC=gcc-16 NATDIR="$sim"
-              cp "tools/$tool/$tool" "out/$target/"
-              strip -x "out/$target/$tool"
-            done
-            cp "$sim"/lib/rbcodec/codecs/*.codec "out/$target/codecs/"
-            strip -x "out/$target"/codecs/*.codec
-            echo "::endgroup::"
+          sim="$PWD/build-sim"
+          mkdir "$sim"
+          # only what the tools take from it: the simulator itself does not
+          # build here, since macOS gets SDL threads, which have no priorities
+          (cd "$sim" && ../tools/configure --target=erosqnative --type=s --appsdir=apps-ipod &&
+            make -j"$(sysctl -n hw.ncpu)" codecs "$sim/lang_enum.h" \
+              "$sim/apps-ipod/bitmaps/native/podboxnoart.c")
+          mkdir -p out/codecs
+          for tool in soundscan database_pb artcache_pb; do
+            make -B -C tools/$tool native CC=gcc-16 NATDIR="$sim"
+            cp "tools/$tool/$tool" out/
+            strip -x "out/$tool"
           done
+          cp "$sim"/lib/rbcodec/codecs/*.codec out/codecs/
+          strip -x out/codecs/*.codec
           # an artifact loses the executable bit; a tar keeps it
           tar -cf mac-${{ matrix.arch }}.tar -C out .
       - uses: actions/upload-artifact@v4
@@ -204,9 +195,8 @@ jobs:
           name: mac-${{ matrix.arch }}
           path: mac-${{ matrix.arch }}.tar
 
-  # One job signs every player's tools and notarises them in one submission;
-  # the ticket is looked up by each binary's signature, so it covers the
-  # per-player zips made from them afterwards.
+  # Signs the tools and their codecs and notarises them; the ticket is looked
+  # up by each binary's signature, so it covers the zip made from them after.
   mac-player:
     needs: mac-build
     runs-on: macos-latest
@@ -227,20 +217,13 @@ jobs:
           mkdir arm64 x86_64
           tar -xf mac-arm64.tar -C arm64
           tar -xf mac-x86_64.tar -C x86_64
-          for target in ipod6g ipodvideo ipod4g ipodcolor ipodmini1g erosqnative; do
-            case "$target" in
-              ipodvideo)   player=ipodvideo-5g ;;
-              erosqnative) player=h2 ;;
-              *)           player=$target ;;
-            esac
-            name="player-tools-$player-macos"
-            mkdir -p "out/$name/codecs"
-            (cd arm64/$target && find . -type f) | while read -r f; do
-              lipo -create "arm64/$target/$f" "x86_64/$target/$f" -output "out/$name/$f"
-            done
-            chmod +x out/$name/soundscan out/$name/database_pb out/$name/artcache_pb
-            cp docs/COPYING "out/$name/COPYING.txt"
+          name=player-tools-macos
+          mkdir -p "out/$name/codecs"
+          (cd arm64 && find . -type f) | while read -r f; do
+            lipo -create "arm64/$f" "x86_64/$f" -output "out/$name/$f"
           done
+          chmod +x out/$name/soundscan out/$name/database_pb out/$name/artcache_pb
+          cp docs/COPYING "out/$name/COPYING.txt"
       - name: Sign
         run: |
           keychain="$RUNNER_TEMP/signing.keychain-db"
@@ -281,7 +264,7 @@ jobs:
             exit 1
           fi
           cd out
-          for d in player-tools-*; do ditto -c -k --keepParent "$d" "$d.zip"; done
+          ditto -c -k --keepParent player-tools-macos player-tools-macos.zip
       - uses: actions/upload-artifact@v4
         with:
           name: player-tools-macos
@@ -318,13 +301,13 @@ jobs:
 
           ## Player tools
 
-          The \`player-tools-\` zips, one for each player and computer. Each does on the computer what the player does slowly itself:
+          The \`player-tools-\` zips, one for each computer, for every player. Each does on the computer what the player does slowly itself:
 
           - **database_pb** -- Update Database (\`--rebuild\` for Rebuild Database, \`--export\` for Export Modifications).
           - **artcache_pb** -- Update Art Cache (\`--rebuild\` for Rebuild Art Cache). Run it after database_pb.
           - **soundscan** -- the Playlist Engine's analysis, keeping the \`codecs\` folder beside it.
 
-          Take the zip for your player, unzip it, and run a tool from a terminal in that folder with the player connected: \`./database_pb\` finds the player itself, or name where it is mounted (\`./database_pb /Volumes/IPOD\`). The Windows tools are also in each player's own zip, in \`.rockbox/tools\`.
+          Take the zip for your computer, unzip it, and run a tool from a terminal in that folder with the player connected: \`./database_pb\` finds the player itself, or name where it is mounted (\`./database_pb /Volumes/IPOD\`). The Windows tools are also in each player's own zip, in \`.rockbox/tools\`.
           EOF
           gh release delete Tools --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
           gh api --method DELETE --silent "repos/$GITHUB_REPOSITORY/git/refs/tags/Tools" 2>/dev/null || true

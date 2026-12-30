@@ -40,6 +40,7 @@
 #include "settings/settings.h"
 #include "artcache_pb.h"
 #include "../player_mount.h"
+#include "../player_profile.h"
 
 /* The simulator's filesystem layer maps every path under this. */
 extern const char *sim_root_dir;
@@ -229,6 +230,9 @@ int main(int argc, char **argv)
         printf("No .rockbox in %s -- is that the player's root?\n", target);
         return 1;
     }
+    if (!player_profile_load())
+        return 1;
+    art_cache_tool_screen(player->lcd_width, player->lcd_height);
 
     if (layout() != LIBRARY_FORMAT)
     {

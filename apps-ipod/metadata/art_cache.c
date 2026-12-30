@@ -4609,6 +4609,13 @@ enum bg_result art_cache_tool_run(bool rebuild)
     return result;
 }
 
+void art_cache_tool_screen(int width, int height)
+{
+    art_sizes[art_cache_size_index("coverflow")].dim =
+        ART_COVERFLOW_DIM_FOR(width, height);
+    art_sizes[art_cache_size_index("list")].dim = ART_LIST_DIM_FOR(height);
+}
+
 bool art_cache_tool_write_failed(void)
 {
     return aa_io_failed;

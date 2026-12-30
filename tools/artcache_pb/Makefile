@@ -4,11 +4,12 @@
 # simulator build's autoconf.h, so the thumbnails, stamps and marks it writes
 # are the player's, in the player's layout:
 #
-#     ./build-sim.sh 5g win         (or 5g, for a native simulator)
+#     ./build-sim.sh h2 win         (or h2, for a native simulator)
 #     make -C tools/artcache_pb win (or make, to match)
 #
-# That builds it for the Video. For another player, name that player's
-# simulator: SIMDIR=../../build-sim-ipod4g-win32 (NATDIR for make).
+# One build serves every player. It is built for the H2, which has every
+# feature the tools meet, and takes what differs from the player in hand
+# through tools/player_profile.c.
 #
 # The .exe is for Windows and the native build for macOS and Linux, which
 # finds the player and reads its file times through player_mount.c.
@@ -21,8 +22,8 @@ APPS   := $(ROOT)/apps-ipod
 FIRM   := $(ROOT)/firmware
 RBC    := $(ROOT)/lib/rbcodec
 
-SIMDIR ?= $(ROOT)/build-sim-ipodvideo-win32
-NATDIR ?= $(ROOT)/build-sim-ipodvideo
+SIMDIR ?= $(ROOT)/build-sim-erosqnative-win32
+NATDIR ?= $(ROOT)/build-sim-erosqnative
 
 CC     ?= gcc
 WINCC  ?= x86_64-w64-mingw32-gcc
@@ -46,10 +47,15 @@ INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
            -I$(RBC) -I$(RBC)/dsp -I$(RBC)/codecs -I$(RBC)/metadata \
            -I$(ROOT)/lib/fixedpoint -I$(ROOT)/lib/skin_parser
 
+# Built through the files in tools/ that fit them to the player in hand
+WRAPPED := $(RBC)/metadata/metadata.c $(RBC)/metadata/aac.c \
+           $(RBC)/metadata/mp4.c $(FIRM)/common/pathfuncs.c
+
 # The tool's own, the art cache and the image code it draws with, the
 # database it walks, and the parts of the firmware a hosted build needs.
 SRC := artcache_pb.c stubs.c \
        $(ROOT)/tools/player_mount.c \
+       $(ROOT)/tools/player_profile.c \
        $(APPS)/metadata/art_cache.c \
        $(APPS)/metadata/art_name.c \
        $(APPS)/metadata/albumart.c \
@@ -84,9 +90,14 @@ SRC := artcache_pb.c stubs.c \
        $(ROOT)/tools/strutil_tool.c \
        $(FIRM)/buflib_mempool.c \
        $(ROOT)/lib/fixedpoint/fixedpoint.c \
-       $(wildcard $(RBC)/metadata/*.c) \
+       $(filter-out $(WRAPPED),$(wildcard $(RBC)/metadata/*.c)) \
+       $(ROOT)/tools/metadata_tool.c \
+       $(ROOT)/tools/aac_core.c \
+       $(ROOT)/tools/aac_full.c \
+       $(ROOT)/tools/mp4_core.c \
+       $(ROOT)/tools/mp4_full.c \
        $(ROOT)/tools/filesystem_tool.c \
-       $(FIRM)/common/pathfuncs.c \
+       $(ROOT)/tools/pathfuncs_tool.c \
        $(FIRM)/common/strlcpy.c \
        $(FIRM)/common/strmemccpy.c \
        $(FIRM)/common/strcasestr.c \
@@ -114,7 +125,8 @@ OPT  ?= -O2
 DEPS := $(wildcard *.h $(APPS)/*.h $(APPS)/*/*.h $(APPS)/sim/include/*.h \
                    $(RBC)/*.h $(RBC)/*/*.h $(FIRM)/export/*.h \
                    $(FIRM)/include/*.h) Makefile
-DEPS += $(ROOT)/tools/player_mount.h $(ROOT)/tools/mingw_mktime.h \
+DEPS += $(ROOT)/tools/player_profile.h $(WRAPPED) \
+        $(ROOT)/tools/player_mount.h $(ROOT)/tools/mingw_mktime.h \
         $(APPS)/system/strutil.c \
         $(ROOT)/uisimulator/common/filesystem-sim.c
 
@@ -126,14 +138,14 @@ win: artcache_pb.exe
 artcache_pb: BUILD := $(NATDIR)
 artcache_pb: $(SRC) $(OSFILE_UNIX) $(DEPS) $(wildcard $(NATDIR)/autoconf.h)
 	@test -f $(NATDIR)/autoconf.h || \
-	  (echo "No simulator build at $(NATDIR) -- run ./build-sim.sh 5g"; false)
+	  (echo "No simulator build at $(NATDIR) -- run ./build-sim.sh h2"; false)
 	$(CC) $(OPT) -std=gnu11 $(WARN) $(DEFINES) $(INCLUDES) \
 	      -o artcache_pb $(SRC) $(BITMAPS) $(OSFILE_UNIX) -lm $(LDFLAGS)
 
 artcache_pb.exe: BUILD := $(SIMDIR)
 artcache_pb.exe: $(SRC) $(OSFILE_WIN) $(DEPS) $(wildcard $(SIMDIR)/autoconf.h)
 	@test -f $(SIMDIR)/autoconf.h || \
-	  (echo "No simulator build at $(SIMDIR) -- run ./build-sim.sh 5g win"; false)
+	  (echo "No simulator build at $(SIMDIR) -- run ./build-sim.sh h2 win"; false)
 	$(WINCC) $(OPT) -std=gnu11 $(WINWARN) $(DEFINES) $(INCLUDES) \
 	      -include $(ROOT)/tools/mingw_mktime.h \
 	      -o artcache_pb.exe $(SRC) $(BITMAPS) $(OSFILE_WIN) -lm -static $(LDFLAGS)

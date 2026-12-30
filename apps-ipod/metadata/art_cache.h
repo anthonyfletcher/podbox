@@ -39,8 +39,13 @@ struct bitmap;
  * thumbnails the carousel refuses. Such a screen's list size differs too,
  * and its low byte is 9 from when it did not.
  *   8 -> 9 (other screens only): list follows the screen. */
+#define ART_CACHE_VERSION_FOR(dim) ((dim) == 128 ? 8 : (9 | (dim) << 8))
+#ifdef DBTOOL
 #define ART_CACHE_FORMAT_VERSION \
-    (ART_CACHE_COVERFLOW_DIM == 128 ? 8 : (9 | ART_CACHE_COVERFLOW_DIM << 8))
+    ART_CACHE_VERSION_FOR(art_cache_size_dim(art_cache_size_index("coverflow")))
+#else
+#define ART_CACHE_FORMAT_VERSION ART_CACHE_VERSION_FOR(ART_CACHE_COVERFLOW_DIM)
+#endif
 
 struct art_cache_header
 {
@@ -71,6 +76,8 @@ void art_cache_init(void);
 /* tools/artcache_pb: one caching pass with no thread, recording the
  * database's marks when it completes; 'rebuild' purges first. */
 enum bg_result art_cache_tool_run(bool rebuild);
+/* Sizes the thumbnails for the screen of the player in hand; before any pass */
+void art_cache_tool_screen(int width, int height);
 /* After a pass that failed: whether a thumbnail or its record could not be
  * written, rather than the database not read to the end */
 bool art_cache_tool_write_failed(void);
