@@ -40,6 +40,7 @@
 #endif
 #include "audio.h"
 #include "settings/settings.h"
+#include "settings/cfg_staged.h"
 #include "backlight.h"
 #include "audio/play_status.h"
 #include "screens/system/debug_menu.h"
@@ -847,6 +848,8 @@ static void init(void)
     dsp_init();
 
     boot_progress(BOOT_SETTINGS, 0, 0, NULL);
+    /* Before the load: an install from disk mode can stage default-config */
+    cfg_staged_rename();
     CHART(">settings_load");
     settings_load();
     CHART("<settings_load");

@@ -478,6 +478,7 @@ settings/settings.c
 settings/settings_list.c
 settings/settings_tags.c
 settings/menu_layout.c
+settings/cfg_staged.c
 
 input/action.c
 input/core_keymap.c

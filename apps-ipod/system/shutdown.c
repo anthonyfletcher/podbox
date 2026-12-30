@@ -38,6 +38,7 @@
 #include "rolo.h"
 #include "input/action.h"
 #include "settings/settings.h"
+#include "settings/cfg_staged.h"
 #include "speech/talk.h"
 #include "speech/announce.h"
 #include "widgets/splash.h"
@@ -439,7 +440,10 @@ static void bootfile_session_end(void)
     bootfile_check_pending = false;
     bootfile_baseline_taken = false;
     if (usb_core_host_wrote_storage())
+    {
+        cfg_staged_rename();
         check_bootfile(true);
+    }
     session_checks_done = true;
 }
 #endif
