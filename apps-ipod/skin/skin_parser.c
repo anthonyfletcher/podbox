@@ -983,13 +983,16 @@ static int parse_station_marks(struct skin_element *element,
         case 0:
             marks->vertical = true;
             break;
+        /* ruler and scale take the next argument, which must be given */
         case 1:
             if (++i >= element->params_count
+                || isdefault(get_param(element, i))
                 || (marks->ruler = atoi(get_param_text(element, i))) <= 0)
                 return WPS_ERROR_INVALID_PARAM;
             break;
         case 2:
-            if (++i >= element->params_count)
+            if (++i >= element->params_count
+                || isdefault(get_param(element, i)))
                 return WPS_ERROR_INVALID_PARAM;
             scale = get_param_text(element, i);
             break;
