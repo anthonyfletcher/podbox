@@ -357,6 +357,11 @@ struct mp3entry {
     unsigned char media_kind;
     /* The genre media_kind_fold() writes, where it writes one */
     char media_genre[64];
+
+    /* Set by playback before a DSD track's codec runs: the codec sends the
+     * DSD bits themselves, for a DAC, 16 a channel in each 16-bit
+     * interleaved frame, earliest bit highest, at four times frequency */
+    bool dsd_bits;
 };
 
 unsigned int probe_file_format(const char *filename); /* returns audio_fmt */

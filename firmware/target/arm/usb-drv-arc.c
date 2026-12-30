@@ -823,18 +823,20 @@ struct ehci_sitd {
  * feedback iTD then the OUT iTD of slot f % ISO_SLOTS, or at full speed to
  * the slot's siTD. The refill keeps
  * between 2 and ISO_AHEAD frames queued, so it never rewrites the slot the
- * controller is on. Each slot's buffer lies inside one 4 KB page, so every
- * transaction uses page pointer 0. */
+ * controller is on. Each slot's buffer is one whole 4 KB page, so every
+ * transaction uses page pointer 0: the buffers follow the page-sized frame
+ * list. A page a frame is 512 bytes a microframe, which DSD over PCM needs
+ * at 352.8 kHz. */
 #define ISO_SLOTS       32
 #define ISO_AHEAD       24
-#define ISO_SLOT_BYTES  512
+#define ISO_SLOT_BYTES  4096
 
 struct host_iso_dma {
     uint32_t framelist[1024];
+    uint8_t buf[ISO_SLOTS][ISO_SLOT_BYTES];
     struct ehci_sitd sout[ISO_SLOTS];
     struct ehci_itd out[ISO_SLOTS];
     struct ehci_itd fb[ISO_SLOTS];
-    uint8_t buf[ISO_SLOTS][ISO_SLOT_BYTES];
     uint32_t fbbuf[ISO_SLOTS];
 } __attribute__((aligned(4096)));
 

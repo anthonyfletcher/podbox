@@ -1172,6 +1172,7 @@ struct user_settings
     int usb_keypad_mode;
 #ifdef HAVE_USB_HOST_AUDIO
     int usb_dac_output;         /* 0 off, 1 auto */
+    int usb_dac_dsd;            /* DSD to a USB DAC unconverted: 0 off, 1 on */
 #endif
 
 #ifdef USB_ENABLE_AUDIO

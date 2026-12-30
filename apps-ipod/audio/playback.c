@@ -71,6 +71,7 @@
 #include "system/debug_log.h"
 #include "audio/sound_feedback.h"
 #include "audio/track_decode.h"
+#include "audio/dsd_out.h"
 #include "settings/settings.h"
 #include "audiohw.h"
 #include "general.h"
@@ -4868,6 +4869,29 @@ void audio_playback_handler(struct queue_event *ev)
                 return; /* just need to update setting */
             break;
 
+#ifdef HAVE_USB_HOST_AUDIO
+        case SYS_USB_DAC_ON:
+        case SYS_USB_DAC_OFF:
+            /* After the switch: a DSD track sent as DSD where the output
+               no longer takes it, or the other way round, starts again
+               where it is, as for a change of rate. The mixer sends none
+               of its samples meanwhile. A restart can still be waiting for
+               the codec, so the rate it chose counts as well as the
+               codec's last run. */
+        {
+            struct mp3entry *id3 = id3_get(PLAYING_ID3);
+            unsigned long dsd;
+
+            if (!valid_mp3entry(id3) || id3->codectype != AFMT_DSD)
+                break;
+            dsd = dsd_out_rate(id3);
+            if ((dsd != 0) != codec_sends_dsd() ||
+                (dsd && dsd != pcmbuf_get_frequency()))
+                audio_queue_post(Q_AUDIO_REMAKE_AUDIO_BUFFER, 0);
+            break;
+        }
+#endif
+
         case SYS_TIMEOUT:
             LOGFQUEUE_SYS_TIMEOUT("playback < SYS_TIMEOUT");
             break;
@@ -5636,9 +5660,15 @@ static unsigned long audio_guess_frequency(struct mp3entry *id3)
     const struct pcm_sink_caps *caps = pcm_current_sink_caps();
     bool have_44 = false;
     bool have_48 = false;
+    unsigned long dsd = dsd_out_rate(id3);
 
+    if (dsd)
+        return dsd;
     for (size_t i = 0; i < caps->num_samprs; i++)
     {
+        /* The sink sends whatever plays at a DSD rate as DSD */
+        if (dsd_out_reserved_rate(caps->samprs[i]))
+            continue;
         if (caps->samprs[i] == SAMPR_44)
             have_44 = true;
         if (caps->samprs[i] == SAMPR_48)
@@ -5662,7 +5692,12 @@ static bool audio_auto_change_frequency(struct mp3entry *id3, bool play)
 {
     if (!valid_mp3entry(id3))
         return false;
-    unsigned long guessed_frequency = global_settings.play_frequency == 0 ? audio_guess_frequency(id3) : 0;
+    /* A track that is not DSD to the DAC leaves a DSD rate even when the
+       frequency is fixed */
+    unsigned long guessed_frequency =
+        global_settings.play_frequency == 0 || dsd_out_rate(id3) ||
+        dsd_out_reserved_rate(mixer_get_frequency()) ?
+        audio_guess_frequency(id3) : 0;
     if (guessed_frequency && mixer_get_frequency() != guessed_frequency)
     {
         if (!play)

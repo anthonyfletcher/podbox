@@ -121,6 +121,15 @@ bool mixer_switch_sink_quiet(enum pcm_sink_ids sink);
 void mixer_channel_set_amplitude(enum pcm_mixer_channel channel,
                                  unsigned int amplitude);
 
+/* DSD to a DAC: from now the playback channel's samples are DSD for sink at
+ * rate; rate 0 when they are PCM again. While set, other channels are
+ * stopped and the playback channel goes out at unity, and idle padding is
+ * DSD silence; while the sink or rate are other than these, it goes out as
+ * zeros, so DSD never reaches a PCM output. */
+void mixer_set_passthrough(enum pcm_sink_ids sink, unsigned long rate);
+/* Whether the samples going out now are DSD for the sink playing them */
+bool mixer_passthrough_on(void);
+
 /* Return channel's playback status */
 enum channel_status mixer_channel_status(enum pcm_mixer_channel channel);
 

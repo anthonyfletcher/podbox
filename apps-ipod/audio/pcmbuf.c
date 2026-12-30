@@ -737,9 +737,10 @@ void pcmbuf_start_track_change(enum pcm_track_change_type type)
     /* Determine whether this track change needs to crossfaded and how */
     else if (crossfade_setting != CROSSFADE_ENABLE_OFF)
     {
+        /* DSD to a DAC cannot be mixed: those tracks go gapless */
         if (crossfade_status == CROSSFADE_INACTIVE &&
             pcmbuf_unplayed_bytes() >= DATA_LEVEL(2) &&
-            !low_latency_mode)
+            !low_latency_mode && !mixer_passthrough_on())
         {
             switch (crossfade_setting)
             {

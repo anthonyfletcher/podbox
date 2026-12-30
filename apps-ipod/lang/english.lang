@@ -34478,3 +34478,20 @@
     *: "Connected to computer"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_USB_DAC_DSD
+  desc: in System > USB > USB DAC Output: DSD tracks go to the DAC as DSD
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Send DSD to DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Send DSD to DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Send D S D to D A C"
+  </voice>
+</phrase>
