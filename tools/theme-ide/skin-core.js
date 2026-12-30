@@ -213,7 +213,7 @@ const CUSTOM = {
   Qkr:["","The button for the quickscreen's right side, as %Qkt"],
   Qkb:["","The button for the quickscreen's bottom side, as %Qkt"],
   Bt:["","Bluetooth: 0 off, 1 on, 2 connected, 3 streaming, 4 searching; always 0 on a player without it"],
-  tP:["[IP][IP][ip][ip]|s","Mark each radio station on the band, across the box (the FM screen only)",["x","y","width","height","image"]],
+  tP:["[IP][IP][ip][ip]|s*","Mark each radio station on the band, across or up the box, or along a ruler that scrolls past the needle (the FM screen only)",["x","y","width","height","image"]],
   prb:["","Time left in the playing audiobook, at Spoken Word Speed; empty for anything else"],
   pbp:["","How much of the playing audiobook is heard, 0–100; empty for anything else"],
   bsp:["","Sleep timer left, 0–100 of the length it started from"],
@@ -523,7 +523,7 @@ const ARG_HELP = {
   "Sb:5": "colour of the peak caps. Left out they take the viewport foreground, the same as the bars. Follows the dynamic-colour palette like any other skin colour; '!rrggbb' pins it.",
   "Sb:6": "segment height in pixels. Left out, or 0, the bars are continuous. Each bar shows whole segments counted up from the baseline (out from the middle when centred), so its top always lands on a segment boundary, and the caps snap to the same grid.",
   "Sb:7": "pixels between segments; 1 if left out. Nothing is drawn in the gaps, so what is behind the viewport shows through.",
-  "tP:4": "label of an %xl image, centred on each station's frequency: its first frame marks a station, a second frame the one tuned. Left out, each mark is a one-pixel line the box's height in the foreground colour.",
+  "tP:4": "label of an %xl image, centred on each station's frequency: its first frame marks a station, a second frame the one tuned. Left out, each mark is a one-pixel line across the box. After it, in any order: 'vertical' runs the band up the box, as a vertical %pb fills; 'ruler, N' places the marks N pixels per MHz either side of the needle, held at the box's middle, and cuts them at its ends; 'scale, label' scrolls that %xl image under them: the band at N pixels per MHz, with half the box's length before 87.5 and after 108.0 (above 108.0 and below 87.5 when vertical).",
 
   /* strings and arithmetic */
   "tw:0": "the text to measure.",

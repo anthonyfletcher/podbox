@@ -943,14 +943,21 @@ static int parse_viewporttextstyle(struct skin_element *element,
     return 0;
 }
 
-/* %tP: a box as %dr's, and the label of an %xl image to mark with */
+/* %tP: a box as %dr's, then in any order the label of an %xl image to mark
+ * with, "vertical", "ruler" with its pixels per MHz, and "scale" with the
+ * label of the image a ruler scrolls under its marks. A keyword wins
+ * over an image of the same name, and anything after the image that is not
+ * one is ignored, as %pb ignores it. */
 static int parse_station_marks(struct skin_element *element,
                                struct wps_token *token,
                                struct wps_data *wps_data)
 {
     (void)wps_data;
+    static const char * const options[] = { "vertical", "ruler", "scale",
+                                            NULL };
     struct skin_tag_parameter *param;
     struct station_marks *marks = skin_buffer_alloc(sizeof(*marks));
+    const char *label = NULL, *scale = NULL;
 
     if (!marks)
         return -1;
@@ -962,10 +969,38 @@ static int parse_station_marks(struct skin_element *element,
     param = get_param(element, 3);
     marks->height = isdefault(param) ? curr_vp->vp.height - marks->y
                     : percent_parse_param(param, curr_vp->vp.height);
-    marks->label = PTRTOSKINOFFSET(skin_buffer, NULL);
-    if (element->params_count > 4 && !isdefault(get_param(element, 4)))
-        marks->label = PTRTOSKINOFFSET(skin_buffer,
-                                       get_param_text(element, 4));
+    marks->vertical = false;
+    marks->ruler = 0;
+    for (int i = 4; i < element->params_count; i++)
+    {
+        const char *text;
+
+        if (isdefault(get_param(element, i)))
+            continue;
+        text = get_param_text(element, i);
+        switch (string_option(text, options, false))
+        {
+        case 0:
+            marks->vertical = true;
+            break;
+        case 1:
+            if (++i >= element->params_count
+                || (marks->ruler = atoi(get_param_text(element, i))) <= 0)
+                return WPS_ERROR_INVALID_PARAM;
+            break;
+        case 2:
+            if (++i >= element->params_count)
+                return WPS_ERROR_INVALID_PARAM;
+            scale = get_param_text(element, i);
+            break;
+        default:
+            if (label == NULL)
+                label = text;
+            break;
+        }
+    }
+    marks->label = PTRTOSKINOFFSET(skin_buffer, label);
+    marks->scale = PTRTOSKINOFFSET(skin_buffer, scale);
     token->value.data = PTRTOSKINOFFSET(skin_buffer, marks);
     return 0;
 }
