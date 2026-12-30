@@ -24,6 +24,9 @@ audio/remote_seek.c
 audio/spoken_speed.c
 audio/rbcodec_helpers.c
 audio/voice_thread.c
+#ifdef HAVE_USB_HOST_AUDIO
+audio/dsd_out.c
+#endif
 #ifndef HAVE_HARDWARE_BEEP
 audio/beep.c
 audio/hearing_tone.c
@@ -201,6 +204,9 @@ screens/system/photo_lab.c
 #endif
 #if defined(HAVE_ATA_POWER_OFF) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
 screens/system/wake_test.c
+#endif
+#ifdef HAVE_USB_HOST_AUDIO
+screens/system/dsd_output.c
 #endif
 #if NUM_CORES > 1 && (CONFIG_PLATFORM & PLATFORM_NATIVE)
 screens/system/codec_cop_check.c

@@ -78,6 +78,14 @@ static struct mixer_channel * active_channels[PCM_MIXER_NUM_CHANNELS+1] IBSS_ATT
 /* Number of silence frames to play after all data has played */
 static unsigned int idle_counter = 0;
 
+/* DSD to a DAC: the sink and rate the playback channel's samples are DSD
+ * for, passthrough_rate 0 for none. See mixer_set_passthrough(). */
+static enum pcm_sink_ids passthrough_sink;
+static unsigned long passthrough_rate;
+/* Whether the frame prepared last holds DSD */
+static bool frame_dsd;
+#define DSD_SILENCE 0x69
+
 #ifdef CONFIG_SAMPR_TYPES
 #define SAMPR_NUM(sampr) (sampr & ~SAMPR_TYPE_MASK)
 #else
@@ -123,6 +131,94 @@ static void NO_INLINE write_samples_ramp(void *out, const void *src,
 
 /** Private generic routines **/
 
+static void channel_stopped(struct mixer_channel *chan);
+static inline void chan_call_buffer_hook(struct mixer_channel *chan);
+
+/* Moves chan on by up to size bytes, writing them to out at unity unless
+   out is NULL; the bytes taken. A channel that runs dry is stopped. */
+static size_t passthrough_take(struct mixer_channel *chan, void *out,
+                               size_t size)
+{
+    size_t taken = 0;
+
+    while (taken < size)
+    {
+        size_t n;
+
+        chan->start += chan->last_size;
+        chan->size -= chan->last_size;
+        chan->last_size = 0;
+        if (chan->size == 0)
+        {
+            if (chan->play_cbs && chan->play_cbs->get_more)
+            {
+                chan->play_cbs->get_more(&chan->start, &chan->size);
+                ALIGN_AUDIOBUF(chan->start, chan->size);
+            }
+            if (!(chan->start && chan->size))
+            {
+                channel_stopped(chan);
+                break;
+            }
+            chan_call_buffer_hook(chan);
+        }
+        n = MIN(chan->size, size - taken);
+        if (out)
+            write_samples(out + taken, chan->start, MIX_AMP_UNITY, n);
+        chan->last_size = n;
+        chan->written_amp = chan->amplitude;
+        taken += n;
+    }
+    return taken;
+}
+
+/* DSD to a DAC, out of line and not in IRAM like the ramp above. While the
+   playback channel carries DSD for the sink playing, or plays at all with
+   passthrough set, this fills the frame instead of the mix: the playback
+   channel alone, at unity, or as zeros where the sink or rate are no longer
+   the ones it was for. The other channels are used up unheard at the same
+   pace, so a voice prompt still ends -- nothing is mixed with DSD, nor sent
+   as DSD in its place. Padding is DSD silence. False, having done nothing,
+   otherwise. */
+static bool NO_INLINE passthrough_fill(void *mixptr)
+{
+    struct mixer_channel *chan = &channels[PCM_MIXER_CHAN_PLAYBACK];
+    const bool dsd = mixer_passthrough_on();
+    size_t n = 0;
+
+    if (!dsd && chan->status != CHANNEL_PLAYING)
+        return false;
+    for (struct mixer_channel **p = active_channels; *p; )
+    {
+        struct mixer_channel *c = *p;
+
+        if (c != chan)
+            passthrough_take(c, NULL, mix_frame_size);
+        if (*p == c)                    /* still active: not stopped above */
+            p++;
+    }
+
+    if (chan->status == CHANNEL_PLAYING)
+    {
+        n = passthrough_take(chan, mixptr, mix_frame_size);
+        if (!dsd)
+            memset(mixptr, 0, n);
+        frame_dsd = dsd;
+        next_size = n;
+    }
+
+    if (n < mix_frame_size && idle_counter++ < max_idle_frames())
+    {
+        if (idle_counter <= 3)
+        {
+            memset(mixptr + n, dsd ? DSD_SILENCE : 0, mix_frame_size - n);
+            frame_dsd = dsd;
+        }
+        next_size = mix_frame_size;
+    }
+    return true;
+}
+
 /* Mark channel active to mix its data */
 static void mixer_activate_channel(struct mixer_channel *chan)
 {
@@ -153,6 +249,10 @@ static void channel_stopped(struct mixer_channel *chan)
 /* Main PCM callback - sends the current prepared frame to play */
 static void mixer_pcm_callback(const void **addr, size_t *size)
 {
+    /* A frame mixed as DSD before a sink switch goes out as silence on the
+     * new sink */
+    if (UNLIKELY(frame_dsd) && pcm_current_sink() != passthrough_sink)
+        memset(downmix_buf[downmix_index], 0, next_size);
     *addr = downmix_buf[downmix_index];
     *size = next_size;
 }
@@ -178,6 +278,10 @@ mixer_buffer_callback(enum pcm_dma_status status)
     struct mixer_channel **chan_p;
 
     next_size = 0;
+    frame_dsd = false;
+
+    if (UNLIKELY(passthrough_rate) && passthrough_fill(mixptr))
+        goto frame_done;
 
     /* "Loop" back here if one round wasn't enough to fill a frame */
 fill_frame:
@@ -299,6 +403,7 @@ fill_frame:
     }
     /* else silence period ran out - go to sleep */
 
+frame_done:
 #if FRAME_BOUNDARY_MARKERS != 0
     if (next_size)
         *downmix_buf[downmix_index] = downmix_index ? 0x7fff7fff : 0x80008000;
@@ -398,13 +503,15 @@ static  void mixer_handle_sampr_change(unsigned int sampr)
             chan->play_cbs->sampr_changed(sampr);
     }
 
-    /* Work out how much space we really need */
+    /* Work out how much space we really need, within downmix_buf: a sink
+     * can offer rates the target's own output does not */
     if (sampr > SAMPR_96)
         mix_frame_size = 4;
     else if (sampr > SAMPR_48)
         mix_frame_size = 2;
     else
         mix_frame_size = 1;
+    mix_frame_size = MIN(mix_frame_size, FRAME_SIZE_MULT);
 
     mix_frame_size *= MIX_FRAME_SAMPLES * 4;
 }
@@ -655,4 +762,18 @@ void mixer_set_frequency(unsigned int samplerate)
 unsigned int mixer_get_frequency(void)
 {
     return pcm_get_frequency();
+}
+
+void mixer_set_passthrough(enum pcm_sink_ids sink, unsigned long rate)
+{
+    pcm_play_lock();
+    passthrough_sink = sink;
+    passthrough_rate = rate;
+    pcm_play_unlock();
+}
+
+bool mixer_passthrough_on(void)
+{
+    return passthrough_rate && pcm_current_sink() == passthrough_sink &&
+           pcm_get_frequency() == passthrough_rate;
 }

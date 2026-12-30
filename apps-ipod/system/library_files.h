@@ -52,6 +52,8 @@
 #define LIB_PLAYER_NAME_FILE   LIB_USER_DIR "/player_name.txt"
 #define LIB_TRIM_FILE       LIB_USER_DIR "/trim.txt"
 #define LIB_BANNER_OFFSETS_FILE LIB_USER_DIR "/banners.dat"
+/* Each USB DAC's way of taking DSD, where it is not the rule's */
+#define LIB_USB_DACS_FILE   LIB_USER_DIR "/usb_dacs.dat"
 
 /* Export and Import Modifications: Rockbox's own name and place, which its
  * Import reads, so a copy goes to other firmware and comes back */
@@ -127,6 +129,8 @@
 #define LIB_BANNER_OFFSETS_MAGIC 0x46464f42u /* "BOFF" */
 #define LIB_BANNER_OFFSETS_VERSION 1
 #define LIB_NAMES_MAGIC     0x454d414eu     /* "NAME" */
+#define LIB_USB_DACS_MAGIC  0x43414455u     /* "UDAC" */
+#define LIB_USB_DACS_VERSION 1
 
 /* One line in logs/upgrade.log, for a carry-over made outside the steps */
 void library_files_log(const char *fmt, ...);

@@ -27,6 +27,7 @@
  *   - the interface the audio thread uses to drive all of the above
  ****************************************************************************/
 
+#include <string.h>
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
@@ -39,7 +40,10 @@
 #include "dsp_core.h"
 #include "dsp_sample_io.h"
 #include "metadata.h"
+#include "pcm.h"
+#include "pcm_mixer.h"
 #include "audio/codec_cop.h"
+#include "audio/dsd_out.h"
 #include "system/debug_log.h"
 #include "settings/settings.h"
 #include "playlist/playlist.h"
@@ -200,10 +204,44 @@ void codec_thread_do_callback(void (*fn)(void), unsigned int *id)
 
 #define CODEC_INSERT_STEP 1024
 
+/* The track running goes to a DAC as DSD (dsd_out.c): its frames are
+ * 16-bit interleaved DSD bits, which no stage of the DSP may touch */
+static bool codec_dsd;
+
+static void codec_insert_dsd(const int16_t *src, int count)
+{
+    while (count > 0 && (LIKELY(queue_empty(&codec_queue)) ||
+                         codec_check_queue__have_msg() >= 0))
+    {
+        int n = CODEC_INSERT_STEP;
+        int16_t *dst = pcmbuf_request_buffer(&n);
+
+        if (dst == NULL)
+        {
+            cancel_cpu_boost();
+            queue_wait_w_tmo(&codec_queue, NULL, HZ/20);
+            continue;
+        }
+        n = MIN(n, MIN(count, CODEC_INSERT_STEP));
+        memcpy(dst, src, n * 4);
+        pcmbuf_write_complete(n, ci.id3->elapsed, ci.id3->offset);
+        src += n * 2;
+        count -= n;
+        yield();
+    }
+}
+
 static void codec_pcmbuf_insert_callback(
         const void *ch1, const void *ch2, int count)
 {
     struct dsp_buffer src;
+
+    if (codec_dsd)
+    {
+        codec_insert_dsd(ch1, count);
+        return;
+    }
+
     src.remcount  = count;
     src.pin[0]    = ch1;
     src.pin[1]    = ch2;
@@ -617,6 +655,14 @@ static void run_codec(void)
 
     if (!encoder)
     {
+        /* Decided again at each run, as the track's rate was chosen: the
+           mixer then knows the samples are DSD before the first is made */
+        unsigned long dsd = dsd_out_rate(ci.id3);
+
+        codec_dsd = dsd && dsd == pcmbuf_get_frequency();
+        ci.id3->dsd_bits = codec_dsd;
+        mixer_set_passthrough(pcm_current_sink(), codec_dsd ? dsd : 0);
+
         /* This will be either the initial buffered offset or where it left off
            if it remained buffered and we're skipping back to it and it is best
            to have ci.curpos in sync with the handle's read position - it's the
@@ -629,12 +675,25 @@ static void run_codec(void)
         buf_pin_handle(ci.audio_hid, true);
     }
 
+#ifdef CPUFREQ_MID
+    /* DSD to a DAC moves several times PCM's data at the lowest clock, and
+       the codec's refills then hold up the UI; the middle clock carries it */
+    bool const mid = !encoder && codec_dsd;
+    if (mid)
+        cpu_boost_mid(true);
+#endif
+
 #ifdef HAVE_CODEC_COP
     status = encoder ? CODEC_COP_NOT_RUN : run_codec_on_cop();
     if (status == CODEC_COP_NOT_RUN)
         status = codec_run_proc();
 #else
     status = codec_run_proc();
+#endif
+
+#ifdef CPUFREQ_MID
+    if (mid)
+        cpu_boost_mid(false);
 #endif
 
     if (!encoder)
@@ -782,6 +841,11 @@ int codec_thread_set_priority(int priority)
 
 
 /** Functions for audio thread use **/
+
+bool codec_sends_dsd(void)
+{
+    return codec_dsd;
+}
 
 /* Load a decoder or encoder and set the format type */
 bool codec_load(int hid, int cod_spec)

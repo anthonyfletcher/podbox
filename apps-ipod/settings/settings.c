@@ -110,6 +110,7 @@ static long lasttime = 0;
 #include "valve.h"
 #include "vspeakers.h"
 #include "audio/playback.h"
+#include "audio/dsd_out.h"
 #include "screens/browse/browser.h"    /* browser_albumart_invalidate */
 #include "screens/covers/album_covers.h" /* the year sort carry-over */
 #include "metadata/book_resume.h"
@@ -1762,6 +1763,7 @@ void settings_apply(bool read_disk)
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
     usb_set_dac_output(global_settings.usb_dac_output);
+    dsd_out_set_mode(global_settings.usb_dac_dsd);
 #endif
 
     /* already called with THEME_STATUSBAR in settings_apply_skins() */

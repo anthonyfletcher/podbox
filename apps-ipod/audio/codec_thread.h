@@ -34,6 +34,8 @@ void codec_seek(long time);
 void codec_stop(void);
 void codec_unload(void);
 int codec_loaded(void);
+/* Whether the codec's run, or its last, sends DSD to a DAC */
+bool codec_sends_dsd(void);
 
 /* */
 

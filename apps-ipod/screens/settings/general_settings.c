@@ -640,6 +640,7 @@ MENUITEM_SETTING(usb_keypad_mode, &global_settings.usb_keypad_mode,
                  usb_keypad_mode_callback);
 #ifdef HAVE_USB_HOST_AUDIO
 MENUITEM_SETTING(usb_dac_output, &global_settings.usb_dac_output, NULL);
+MENUITEM_SETTING(usb_dac_dsd, &global_settings.usb_dac_dsd, NULL);
 
 /* Turn On searches for up to about two seconds; the splash for a DAC found
  * comes from the broadcast that playback moved. */
@@ -712,7 +713,7 @@ MENUITEM_FUNCTION_DYNTEXT(wps_usb_dac_item, 0, usb_dac_toggle,
                           wps_usb_dac_name, NULL, NULL,
                           usb_dac_toggle_callback, Icon_NOICON);
 MAKE_MENU(usb_dac_menu, ID2P(LANG_USB_DAC_OUTPUT), 0, Icon_NOICON,
-          &usb_dac_output, &usb_dac_toggle_item);
+          &usb_dac_output, &usb_dac_toggle_item, &usb_dac_dsd);
 #endif
 #ifdef USB_ENABLE_AUDIO
 /* The receive buffers are claimed at boot, from this setting -- the driver

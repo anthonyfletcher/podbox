@@ -71,6 +71,9 @@
 #if defined(HAVE_ATA_POWER_OFF) && (CONFIG_PLATFORM & PLATFORM_NATIVE)
 #include "screens/system/wake_test.h"
 #endif
+#ifdef HAVE_USB_HOST_AUDIO
+#include "screens/system/dsd_output.h"
+#endif
 #include "screens/system/codec_cop_check.h"
 #include "dircache.h"
 #include "draw/viewport.h"
@@ -1565,9 +1568,11 @@ static void usb_host_probe_dac_lines(void)
     simplelist_addline("  UAC%d IF%d.%d %dch %d/%d bit, clock %d", a->uac,
                        a->iface, a->alt,
                        a->channels, a->bits, a->subslot * 8, a->clock);
-    simplelist_addline("  Rate: set %lu, reads %lu",
+    simplelist_addline("  Rate: set %lu, reads %lu%s",
                        (unsigned long)a->rate_set,
-                       (unsigned long)a->rate_read);
+                       (unsigned long)a->rate_read,
+                       a->sending == USB_DSD_DOP ? ", DoP" :
+                       a->sending >= USB_DSD_NATIVE ? ", native DSD" : "");
     simplelist_addline("  Volume: %d dB", a->gain_cb / 10);
     if (a->dac_volume)
         simplelist_addline("  DAC volume %d dB, samples %d dB",
@@ -2261,6 +2266,9 @@ static const struct {
         { "USB info", dbg_usb_info, false, NULL },
         { "USB log", dbg_usb_log, false, NULL },
         { "USB host probe", dbg_usb_host_probe, false, NULL },
+#endif
+#ifdef HAVE_USB_HOST_AUDIO
+        { "DSD Output", dsd_output_screen, false, NULL },
 #endif
 #if defined(USB_ENABLE_AUDIO)
         { "USB sound card", dbg_usb_audio, false, NULL },

@@ -58,6 +58,7 @@
 #include "system/strutil.h"     /* skip_whitespace() */
 #include "system/debug_log.h"
 #include "audio/playback.h"
+#include "audio/dsd_out.h"
 #include "widgets/list.h"
 #include "rbunicode.h"
 #include "audio/peak_meter.h"
@@ -2990,6 +2991,9 @@ const struct settings_list settings[] = {
 #ifdef HAVE_USB_HOST_AUDIO
     CHOICE_SETTING(0, usb_dac_output, LANG_USB_DAC_AUTO, 1,
                    "usb dac output", "off,auto", usb_set_dac_output, 2,
+                   ID2P(LANG_OFF), ID2P(LANG_ON)),
+    CHOICE_SETTING(0, usb_dac_dsd, LANG_USB_DAC_DSD, 0,
+                   "usb dac dsd", "off,on", dsd_out_set_mode, 2,
                    ID2P(LANG_OFF), ID2P(LANG_ON)),
 #endif
 

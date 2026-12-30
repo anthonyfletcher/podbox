@@ -33,6 +33,13 @@ CODEC_HEADER
 #endif
 
 static int32_t pcm[PCM_FRAMES * 2] IBSS_ATTR;  /* 4KB */
+/* DSD over PCM (id3->dsd_bits): the same buffer as 16-bit stereo frames,
+ * each channel's next 16 DSD bits, the earliest bit highest */
+#define PACKED_FRAMES (PCM_FRAMES * 2)
+static int16_t * const packed = (int16_t *)pcm;
+static bool as_bits;
+/* Each byte with its bits in time order, the earliest highest */
+static unsigned char msb_first[256];
 /* DSF: a left block then a right block. DFF and ISO: bytes interleaved
  * left, right, read or gathered into here. */
 static unsigned char dsd_buf[DSF_BLOCK * 2];
@@ -103,6 +110,52 @@ static void init_cic_table(bool lsb_first)
         cic_table[value][1] = first;
         cic_table[value][2] = second;
         cic_table[value][3] = 0;
+    }
+}
+
+static void init_msb_first(bool lsb_first)
+{
+    for (int value = 0; value < 256; ++value)
+    {
+        int out = value;
+        if (lsb_first)
+        {
+            out = 0;
+            for (int bit = 0; bit < 8; ++bit)
+                if (value & (1 << bit))
+                    out |= 0x80 >> bit;
+        }
+        msb_first[value] = out;
+    }
+}
+
+/* Packed frames from one channel's bytes in each of left and right, two
+ * bytes a frame, into packed */
+static void pack_planar(const unsigned char *left, const unsigned char *right,
+                        int frames)
+{
+    int16_t *out = packed;
+    while (frames-- > 0)
+    {
+        out[0] = msb_first[left[0]] << 8 | msb_first[left[1]];
+        out[1] = msb_first[right[0]] << 8 | msb_first[right[1]];
+        left += 2;
+        right += 2;
+        out += 2;
+    }
+}
+
+/* Packed frames from bytes interleaved left, right, four bytes a frame,
+ * into packed from frame at */
+static void pack_interleaved(const unsigned char *src, int at, int frames)
+{
+    int16_t *out = packed + at * 2;
+    while (frames-- > 0)
+    {
+        out[0] = msb_first[src[0]] << 8 | msb_first[src[2]];
+        out[1] = msb_first[src[1]] << 8 | msb_first[src[3]];
+        src += 4;
+        out += 2;
     }
 }
 
@@ -202,6 +255,7 @@ static enum codec_status decode_dsf(void)
 
     reset_filter();
     init_cic_table(lsb_first);
+    init_msb_first(lsb_first);
 
     if (param) {
         action = CODEC_ACTION_SEEK_TIME;
@@ -231,10 +285,24 @@ static enum codec_status decode_dsf(void)
         if (!read_exact(dsd_buf, DSF_BLOCK * 2))
             break;
         int frames = MIN((uint64_t)PCM_FRAMES, total_frames - frames_done);
-        dsd_decimate(&left_cic, dsd_buf, 1, pcm, frames, cic_table);
-        dsd_decimate(&right_cic, dsd_buf + DSF_BLOCK, 1, pcm + 1, frames,
-                     cic_table);
-        ci->pcmbuf_insert(pcm, NULL, frames);
+        if (as_bits)
+        {
+            /* four packed frames to a PCM frame, two passes of packed */
+            for (int at = 0; at < frames * 4; at += PACKED_FRAMES)
+            {
+                int n = MIN(PACKED_FRAMES, frames * 4 - at);
+                pack_planar(dsd_buf + at * 2, dsd_buf + DSF_BLOCK + at * 2,
+                            n);
+                ci->pcmbuf_insert(packed, NULL, n);
+            }
+        }
+        else
+        {
+            dsd_decimate(&left_cic, dsd_buf, 1, pcm, frames, cic_table);
+            dsd_decimate(&right_cic, dsd_buf + DSF_BLOCK, 1, pcm + 1, frames,
+                         cic_table);
+            ci->pcmbuf_insert(pcm, NULL, frames);
+        }
         frames_done += frames;
         remaining -= DSF_BLOCK * 2;
         ci->set_elapsed(frames_done * 1000 / ci->id3->frequency);
@@ -298,6 +366,7 @@ static enum codec_status decode_dff(void)
 
     reset_filter();
     init_cic_table(false);
+    init_msb_first(false);
     uint64_t frames_done = 0;
 
     if (param) {
@@ -331,9 +400,21 @@ static enum codec_status decode_dff(void)
         if (!got)
             break;
         int frames = got / 16;
-        decimate_interleaved(dsd_buf, pcm, frames);
+        if (as_bits)
+        {
+            for (int at = 0; at < frames * 4; at += PACKED_FRAMES)
+            {
+                int n = MIN(PACKED_FRAMES, frames * 4 - at);
+                pack_interleaved(dsd_buf + at * 4, 0, n);
+                ci->pcmbuf_insert(packed, NULL, n);
+            }
+        }
+        else
+        {
+            decimate_interleaved(dsd_buf, pcm, frames);
+            ci->pcmbuf_insert(pcm, NULL, frames);
+        }
         data_size -= got;
-        ci->pcmbuf_insert(pcm, NULL, frames);
         frames_done += frames;
         ci->set_elapsed(frames_done * 1000 / pcm_rate);
         ci->set_offset((size_t) ci->curpos);
@@ -370,18 +451,25 @@ static bool find_iso_area(uint32_t *start, uint32_t *end,
     return false;
 }
 
-/* Decimates the whole 16-byte groups of data; returns the bytes used */
+/* Decimates, or packs, the whole 16-byte groups of data; returns
+ * the bytes used. *frames counts what waits in the buffer: PCM frames, or
+ * packed frames, four to a group. */
 static size_t output_dsd(const unsigned char *data, size_t size, int *frames)
 {
-    int left = size / 16;
+    const int group = as_bits ? 4 : 1;
+    const int most = as_bits ? PACKED_FRAMES : PCM_FRAMES;
+    int left = size / 16 * group;
     while (left > 0)
     {
-        int run = MIN(left, PCM_FRAMES - *frames);
-        decimate_interleaved(data, pcm + *frames * 2, run);
-        data += run * 16;
+        int run = MIN(left, most - *frames);
+        if (as_bits)
+            pack_interleaved(data, *frames, run);
+        else
+            decimate_interleaved(data, pcm + *frames * 2, run);
+        data += run * 16 / group;
         left -= run;
         *frames += run;
-        if (*frames == PCM_FRAMES)
+        if (*frames == most)
         {
             ci->pcmbuf_insert(pcm, NULL, *frames);
             *frames = 0;
@@ -416,6 +504,7 @@ static enum codec_status decode_iso(void)
     int dst_sectors = 0;
     reset_filter();
     init_cic_table(false);
+    init_msb_first(false);
     if (!ci->seek_buffer((size_t)start * ISO_SECTOR))
         return CODEC_ERROR;
 
@@ -543,6 +632,9 @@ enum codec_status codec_run(void)
     if (codec_init())
         return CODEC_ERROR;
     codec_set_replaygain(ci->id3);
+    /* Every run: the codec stays loaded across tracks, DSD to a DAC or not */
+    as_bits = ci->id3->dsd_bits;
+    ci->configure(DSP_SET_SAMPLE_DEPTH, as_bits ? 16 : 28);
     ci->configure(DSP_SET_FREQUENCY, ci->id3->frequency);
     ci->configure(DSP_SET_STEREO_MODE, STEREO_INTERLEAVED);
     if (!ci->seek_buffer(0) || !read_exact(magic, sizeof(magic)))
