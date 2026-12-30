@@ -154,13 +154,18 @@ struct progressbar {
 };
 
 /* %tP: where the radio's station marks go, and the %xl image to draw them
- * with, or none for a line */
+ * with, or none for a line. Vertical, the band runs up the box; ruler, in
+ * pixels per MHz, the scale moves past the needle held at the box's middle,
+ * drawn from the scale image if there is one. */
 struct station_marks {
     int16_t x;
     int16_t y;
     int16_t width;
     int16_t height;
+    int16_t ruler;
+    bool vertical;
     OFFSETTYPE(char *) label;
+    OFFSETTYPE(char *) scale;
 };
 
 struct draw_rectangle {

@@ -142,40 +142,122 @@ bool radio_skin_bar(int type, unsigned long *length, unsigned long *end)
     return true;
 }
 
+/* The %xl image a %tP names, ready to draw, or NULL */
+static struct gui_img *find_image(struct wps_data *data, const char *label)
+{
+    struct gui_img *img;
+
+    if (label == NULL)
+        return NULL;
+    img = skin_find_item(label, SKIN_FIND_IMAGE, data);
+    if (img == NULL || !img->loaded)
+        return NULL;
+    img->bm.data = core_get_data(img->buflib_handle);
+    return img;
+}
+
+/* A ruler's pixels from the band's end to frequency f: from the low end
+ * across, from the high end down */
+static int along(const struct station_marks *marks, int f)
+{
+    return (marks->vertical ? STATION_FREQ_HI - f : f - STATION_FREQ_LO)
+           * marks->ruler / 10;
+}
+
+/* A ruler's scale: the band at its pixels per MHz, from half a box before
+ * its first end to half a box past its other, so either end can reach the
+ * needle. The box's window of it, under the marks. */
+static void draw_scale(struct screen *display, struct gui_img *scale,
+                       const struct station_marks *marks, int freq, int len)
+{
+    int from = along(marks, freq);
+    int size = (marks->vertical ? scale->subimage_height : scale->bm.width)
+               - from;
+
+    size = MIN(size, len);
+    if (size <= 0)
+        return;
+    if (marks->vertical)
+        display->bmp_part(&scale->bm, 0, from, marks->x, marks->y,
+                          MIN(scale->bm.width, marks->width), size);
+    else
+        display->bmp_part(&scale->bm, from, 0, marks->x, marks->y,
+                          size, MIN(scale->subimage_height, marks->height));
+}
+
 void radio_skin_marks(struct gui_wps *gwps, struct wps_data *data,
                       const struct station_marks *marks)
 {
     const struct radio_dial *d = radio_tuner_dial();
     struct screen *display = gwps->display;
-    struct gui_img *img = NULL;
-    const char *label;
+    char *buf = get_skin_buffer(data);
+    struct gui_img *img, *scale;
+    int len;
 
-    if (d == NULL || marks->width < 1)
+    if (d == NULL || marks->width < 1 || marks->height < 1)
         return;
-    label = SKINOFFSETTOPTR(get_skin_buffer(data), marks->label);
-    if (label != NULL)
-        img = skin_find_item(label, SKIN_FIND_IMAGE, data);
-    if (img != NULL && !img->loaded)
-        img = NULL;
-    if (img != NULL)
-        img->bm.data = core_get_data(img->buflib_handle);
+    img = find_image(data, SKINOFFSETTOPTR(buf, marks->label));
+    scale = NULL;
+    if (marks->ruler)
+        scale = find_image(data, SKINOFFSETTOPTR(buf, marks->scale));
 
+    len = marks->vertical ? marks->height : marks->width;
     display->set_drawmode(DRMODE_SOLID);
+    if (scale != NULL)
+        draw_scale(display, scale, marks, d->freq, len);
     for (int i = 0; i < stations_count(); i++)
     {
-        int x = marks->x + (stations_freq(i) - STATION_FREQ_LO)
-                           * (marks->width - 1)
-                           / (STATION_FREQ_HI - STATION_FREQ_LO);
+        int f = stations_freq(i), pos;
+
+        /* Along the box: a ruler's stretch of the band around the needle,
+         * placed as its scale is, or the whole band. Vertical, the band runs
+         * upwards, as a vertical %pb fills. */
+        if (marks->ruler)
+            pos = (len - 1) / 2 + along(marks, f) - along(marks, d->freq);
+        else
+        {
+            pos = (f - STATION_FREQ_LO) * (len - 1)
+                  / (STATION_FREQ_HI - STATION_FREQ_LO);
+            if (marks->vertical)
+                pos = len - 1 - pos;
+        }
 
         /* An image is centred on the frequency; its second frame, if it
-         * has one, marks the station tuned */
+         * has one, marks the station tuned. A ruler cuts it at the box's
+         * ends, where it scrolls out. */
         if (img != NULL)
-            display->bmp_part(&img->bm, 0,
-                              i == d->station && img->num_subimages > 1
-                              ? img->subimage_height : 0,
-                              x - img->bm.width / 2, marks->y,
-                              img->bm.width, img->subimage_height);
+        {
+            int frame = i == d->station && img->num_subimages > 1
+                        ? img->subimage_height : 0;
+            int start = pos - (marks->vertical ? img->subimage_height
+                                               : img->bm.width) / 2;
+            int end = start + (marks->vertical ? img->subimage_height
+                                               : img->bm.width);
+            int cut = 0;
+
+            if (marks->ruler)
+            {
+                cut = MAX(0, -start);
+                end = MIN(end, len);
+                if (start + cut >= end)
+                    continue;
+            }
+            if (marks->vertical)
+                display->bmp_part(&img->bm, 0, frame + cut,
+                                  marks->x, marks->y + start + cut,
+                                  img->bm.width, end - start - cut);
+            else
+                display->bmp_part(&img->bm, cut, frame,
+                                  marks->x + start + cut, marks->y,
+                                  end - start - cut, img->subimage_height);
+        }
+        else if (marks->ruler && (pos < 0 || pos >= len))
+            continue;
+        else if (marks->vertical)
+            display->hline(marks->x, marks->x + marks->width - 1,
+                           marks->y + pos);
         else
-            display->vline(x, marks->y, marks->y + marks->height - 1);
+            display->vline(marks->x + pos, marks->y,
+                           marks->y + marks->height - 1);
     }
 }
