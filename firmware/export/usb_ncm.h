@@ -28,10 +28,11 @@
 
 #define USB_NCM_FRAME_MAX 1514  /* an Ethernet frame without its CRC */
 
-/* The device's IDs in network mode: pid.codes' test pair, which is for
- * private testing only and must not ship */
+/* The device's IDs in network mode. 1209:2D0D is PodBox's own, allocated by
+ * pid.codes to this network adapter. A project that presents something
+ * else takes its own from pid.codes, free for open-source work. */
 #define USB_VENDOR_ID_NCM       0x1209
-#define USB_PRODUCT_ID_NCM      0x0001
+#define USB_PRODUCT_ID_NCM      0x2D0D
 
 /* The adapter's MAC address string; after the iAP configuration's name */
 #define USB_STRING_INDEX_NCM_MAC (USB_STRING_INDEX_MAX + 1)
