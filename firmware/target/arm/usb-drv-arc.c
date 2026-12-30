@@ -498,6 +498,17 @@ static void init_endpoint(int ep, int type, int mps) {
         ctrl |= EPCTRL_RX_DATA_TOGGLE_RST | EPCTRL_RX_ENABLE | type << EPCTRL_RX_EP_TYPE_SHIFT;
         qh = &qh_array[ep_num * 2];
     }
+    /* A direction left unused must not stay control type: the controller
+     * then keeps the used direction's data toggle wrongly, and the host
+     * drops its packets as repeats. Bulk, as the manual asks. */
+    if(!(ctrl & EPCTRL_RX_ENABLE)) {
+        ctrl &= ~EPCTRL_RX_TYPE;
+        ctrl |= USB_ENDPOINT_XFER_BULK << EPCTRL_RX_EP_TYPE_SHIFT;
+    }
+    if(!(ctrl & EPCTRL_TX_ENABLE)) {
+        ctrl &= ~EPCTRL_TX_TYPE;
+        ctrl |= USB_ENDPOINT_XFER_BULK << EPCTRL_TX_EP_TYPE_SHIFT;
+    }
     REG_ENDPTCTRL(ep_num) = ctrl;
 
     if(mps == -1) {
@@ -1512,7 +1523,7 @@ static bool batch_resend_lost(unsigned int sts) {
                        DTD_STATUS_ACTIVE;
     qh->dtd.next_td_ptr  = (unsigned int)td;
     qh->dtd.size_ioc_sts = 0;
-    REG_ENDPTPRIME |= mask;
+    REG_ENDPTPRIME = mask;
 
     batch_resent_slot = batch_write_cursor;
     batch_resent_tries++;
@@ -1685,7 +1696,7 @@ static void sof_received(void) {
     if(filled == USB_BATCH_SLOTS)
         batch_ran_empty++;
     if(filled >= 0 && !(REG_ENDPTSTATUS & mask)) {
-        REG_ENDPTPRIME |= mask;
+        REG_ENDPTPRIME = mask;
     }
 }
 
@@ -1741,7 +1752,11 @@ static int prime_transfer(int ep_num, void* ptr, int len, bool send, bool wait)
     qh->dtd.next_td_ptr = (unsigned int)new_td;
     qh->dtd.size_ioc_sts &= ~(QH_STATUS_HALT | QH_STATUS_ACTIVE);
 
-    REG_ENDPTPRIME |= mask;
+    /* The endpoint's own bit alone. ENDPTPRIME is write-one-to-prime and
+     * the controller clears each bit as it takes it: OR-ing in reads back
+     * another endpoint's pending bit and, once the controller has taken
+     * it, primes that endpoint a second time over its running transfer. */
+    REG_ENDPTPRIME = mask;
 
     if(ep_num == EP_CONTROL && (REG_ENDPTSETUPSTAT & EPSETUP_STATUS_EP0)) {
         /* 32.14.3.2.2 */
@@ -1754,7 +1769,8 @@ static int prime_transfer(int ep_num, void* ptr, int len, bool send, bool wait)
      * timeout (at least 250ms) in microsecond delays instead. An isochronous
      * pipe waits at most 1ms, since a stream loses every packet meanwhile. */
     for (us = 0; (REG_ENDPTPRIME & mask); us++) {
-        if (REG_USBSTS & USBSTS_RESET) {
+        if ((REG_USBSTS & USBSTS_RESET) ||
+            !(REG_PORTSC1 & PORTSCX_CURRENT_CONNECT_STATUS)) {
             rc = -1;
             goto pt_error;
         }
