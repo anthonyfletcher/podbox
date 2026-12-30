@@ -12416,16 +12416,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_MASS_STORAGE
-  desc: in Settings -> General -> System -> USB Mode: Mass Storage
+  desc: When Connected value, and the choice when a computer connects: the disk, with the sound card and accessories
   user: core
   <source>
-    *: "Mass Storage"
+    *: "Disk Mode"
   </source>
   <dest>
-    *: "Mass Storage"
+    *: "Disk Mode"
   </dest>
   <voice>
-    *: "Mass Storage"
+    *: "Disk Mode"
   </voice>
 </phrase>
 <phrase>
@@ -12444,16 +12444,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_DRIVE_ONLY
-  desc: in Settings -> General -> System -> USB Mode: the disk and nothing else
+  desc: When Connected and In a Car value, and the choice when a car connects: the disk alone, as a plain USB stick
   user: core
   <source>
-    *: "Drive Only"
+    *: "USB Drive"
   </source>
   <dest>
-    *: "Drive Only"
+    *: "USB Drive"
   </dest>
   <voice>
-    *: "Drive Only"
+    *: "U S B Drive"
   </voice>
 </phrase>
 <phrase>
@@ -22633,7 +22633,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_AUTO
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22645,12 +22645,12 @@
   </dest>
   <voice>
     *: none
-    usb_host_audio: "Start automatically"
+    usb_host_audio: "Start Automatically"
   </voice>
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_ON
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22662,12 +22662,12 @@
   </dest>
   <voice>
     *: none
-    usb_host_audio: "Turn on"
+    usb_host_audio: "Turn On"
   </voice>
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_OFF
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22679,7 +22679,7 @@
   </dest>
   <voice>
     *: none
-    usb_host_audio: "Turn off"
+    usb_host_audio: "Turn Off"
   </voice>
 </phrase>
 <phrase>
@@ -34480,7 +34480,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_DSD
-  desc: in System > USB > USB DAC Output: DSD tracks go to the DAC as DSD
+  desc: in System > USB and Accessories: DSD tracks go to the DAC as DSD
   user: core
   <source>
     *: none
@@ -34493,5 +34493,106 @@
   <voice>
     *: none
     usb_host_audio: "Send D S D to D A C"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_WHEN_CONNECTED
+  desc: in Settings -> System -> USB and Accessories: what a computer connection becomes
+  user: core
+  <source>
+    *: "When Connected"
+  </source>
+  <dest>
+    *: "When Connected"
+  </dest>
+  <voice>
+    *: "When Connected"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IN_A_CAR
+  desc: in Settings -> System -> USB and Accessories: what a car connection becomes
+  user: core
+  <source>
+    *: "In a Car"
+  </source>
+  <dest>
+    *: "In a Car"
+  </dest>
+  <voice>
+    *: "In a Car"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAY_FROM_CAR
+  desc: In a Car value, and its choice when a car connects: the car plays from the player
+  user: core
+  <source>
+    *: "Play from Car"
+  </source>
+  <dest>
+    *: "Play from Car"
+  </dest>
+  <voice>
+    *: "Play from Car"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_AND_ACCESSORIES
+  desc: in Settings -> System: USB connections, and the menu of cars and docks
+  user: core
+  <source>
+    *: "USB and Accessories"
+  </source>
+  <dest>
+    *: "USB and Accessories"
+  </dest>
+  <voice>
+    *: "U S B and Accessories"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARS_AND_DOCKS
+  desc: in Settings -> System -> USB and Accessories: settings for cars, docks and other accessories
+  user: core
+  <source>
+    *: "Cars and Docks"
+  </source>
+  <dest>
+    *: "Cars and Docks"
+  </dest>
+  <voice>
+    *: "Cars and Docks"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTED_TO_CAR
+  desc: title of the choices shown when a car connects
+  user: core
+  <source>
+    *: "Connected to car"
+  </source>
+  <dest>
+    *: "Connected to car"
+  </dest>
+  <voice>
+    *: "Connected to car"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_HOST_PRESENT
+  desc: splash when Turn On is chosen for a USB DAC with a computer or a dock connected
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Not with a computer or dock connected"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Not with a computer or dock connected"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Not with a computer or dock connected"
   </voice>
 </phrase>

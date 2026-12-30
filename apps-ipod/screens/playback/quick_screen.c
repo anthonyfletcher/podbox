@@ -390,7 +390,9 @@ static bool gui_quickscreen_do_button(struct gui_quickscreen * qs, int button,
     if (qs->items[item] == NULL)
         return false;
 
-    option_select_next_val(qs->items[item], previous, true);
+    /* A setting applied on Select only is applied as the screen closes */
+    option_select_next_val(qs->items[item], previous,
+                           !(qs->items[item]->flags & F_CB_ON_SELECT_ONLY));
     talk_qs_option(qs->items[item], false);
     *item_out = item;
     return true;
@@ -526,7 +528,11 @@ int quick_screen_quick(int button_enter)
          * setting at the end, not per press, since each mark is a write. */
         for (int i = 0; i < QUICKSCREEN_ITEM_COUNT; ++i)
             if (qs.items[i] && option_value_as_int(qs.items[i]) != before[i])
+            {
                 settings_mark_user_tweak(qs.items[i]);
+                if (qs.items[i]->flags & F_CB_ON_SELECT_ONLY)
+                    option_select_apply(qs.items[i]);
+            }
         settings_save();
     }
     if (usb)

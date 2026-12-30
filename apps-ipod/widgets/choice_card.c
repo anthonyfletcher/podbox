@@ -425,6 +425,8 @@ static int card_on_action(struct dialog *d, int action, void *data)
             return DIALOG_CANCEL;
 
         case ACTION_NONE:
+            if (c->ops->tick && c->ops->tick(c->data))
+                return DIALOG_CANCEL;
             return DIALOG_CONTINUE;
     }
 
@@ -517,7 +519,7 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
     d.redraws_beneath = c.beneath != NULL;
     if (c.beneath)
         add_event_ex(GUI_EVENT_NEED_UI_UPDATE, false, ui_update, &c);
-    res = dialog_run(&d, TIMEOUT_BLOCK);
+    res = dialog_run(&d, ops->tick ? HZ : TIMEOUT_BLOCK);
     if (c.beneath)
     {
         remove_event_ex(GUI_EVENT_NEED_UI_UPDATE, ui_update, &c);

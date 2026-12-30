@@ -307,6 +307,34 @@ void option_select_next_val(const struct settings_list *setting,
     }
 }
 
+void option_select_apply(const struct settings_list *setting)
+{
+    int *value = setting->setting;
+
+    if (HASFLAG(setting, F_BOOL_SETTING))
+    {
+        if (setting->bool_setting->option_callback)
+            setting->bool_setting->option_callback(*(bool*)value);
+    }
+    else if (HASFLAG(setting, F_INT_SETTING))
+    {
+        if (setting->int_setting->option_callback)
+            setting->int_setting->option_callback(*value);
+    }
+    else if (HASFLAG(setting, F_T_SOUND))
+        sound_set(setting->sound_setting->setting, *value);
+    else if (HASFLAG(setting, F_CHOICE_SETTING))
+    {
+        if (setting->choice_setting->option_callback)
+            setting->choice_setting->option_callback(*value);
+    }
+    else if (HASFLAG(setting, F_TABLE_SETTING))
+    {
+        if (setting->table_setting->option_callback)
+            setting->table_setting->option_callback(*value);
+    }
+}
+
 static int selection_to_val(const struct settings_list *setting, int selection)
 {
     /* rockbox: comment 'set but unused' variables

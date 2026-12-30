@@ -245,6 +245,25 @@
 static const char off[] = "off";
 static const char off_on[] = "off,on";
 static const char off_on_ask[] = "off,on,ask";
+
+/* On/off settings whose callbacks take the value as an int */
+#ifdef USB_ENABLE_AUDIO
+static void usb_audio_set(bool on)
+{
+    usb_set_audio(on);
+}
+#endif
+#ifdef HAVE_USB_HOST_AUDIO
+static void usb_dac_dsd_set(bool on)
+{
+    dsd_out_set_mode(on);
+}
+
+static void usb_dac_output_set(bool on)
+{
+    usb_set_dac_output(on);
+}
+#endif
 static const char off_number_spell[] = "off,number,spell";
 /* Reading Backlight's: the player's own timeout, always on, then the
  * timeouts long enough to read a page by */
@@ -2989,17 +3008,18 @@ const struct settings_list settings[] = {
             , ID2P(LANG_MOUSE_MODE)
     ), /* CHOICE_SETTING( usb_keypad_mode ) */
 #ifdef HAVE_USB_HOST_AUDIO
-    CHOICE_SETTING(0, usb_dac_output, LANG_USB_DAC_AUTO, 1,
-                   "usb dac output", "off,auto", usb_set_dac_output, 2,
-                   ID2P(LANG_OFF), ID2P(LANG_ON)),
-    CHOICE_SETTING(0, usb_dac_dsd, LANG_USB_DAC_DSD, 0,
-                   "usb dac dsd", "off,on", dsd_out_set_mode, 2,
-                   ID2P(LANG_OFF), ID2P(LANG_ON)),
+    /* Saved as off or auto, as when it was a choice */
+    BOOL_SETTING(0, usb_dac_output, LANG_USB_DAC_AUTO, true, "usb dac output",
+                 "off,auto", LANG_SET_BOOL_YES, LANG_SET_BOOL_NO,
+                 usb_dac_output_set),
+    OFFON_SETTING(0, usb_dac_dsd, LANG_USB_DAC_DSD, false, "usb dac dsd",
+                  usb_dac_dsd_set),
 #endif
 
 #ifdef USB_ENABLE_AUDIO
-    CHOICE_SETTING(0, usb_audio, LANG_USB_DAC, 0, "usb-dac", "never,always", usb_set_audio, 2,
-        ID2P(LANG_OFF), ID2P(LANG_ON)),
+    /* Saved as never or always, as when it was a choice */
+    BOOL_SETTING(0, usb_audio, LANG_USB_DAC, false, "usb-dac", "never,always",
+                 LANG_SET_BOOL_YES, LANG_SET_BOOL_NO, usb_audio_set),
 #endif
 #ifdef HAVE_USBSTACK
     /* Diagnostics: keep .rockbox/logs/usb.log current without the debug
@@ -3100,18 +3120,19 @@ const struct settings_list settings[] = {
 
     CHOICE_SETTING(F_CB_ON_SELECT_ONLY,
                    usb_mode,
-                   LANG_USB_MODE,
+                   LANG_WHEN_CONNECTED,
                    USBMODE_DEFAULT,
                    "usb mode",
 #ifdef USB_ENABLE_NCM
-                   "mass storage,charge,drive only,network,auto",
+                   "mass storage,charge,drive only,network,auto,ask",
                    usb_set_mode_now,
-                   5,
+                   6,
                    ID2P(LANG_USB_MODE_MASS_STORAGE),
                    ID2P(LANG_USB_MODE_CHARGE),
                    ID2P(LANG_USB_MODE_DRIVE_ONLY),
                    ID2P(LANG_USB_MODE_NETWORK),
-                   ID2P(LANG_AUTO)
+                   ID2P(LANG_AUTO),
+                   ID2P(LANG_ASK)
 #else
                    "mass storage,charge,drive only",
                    usb_set_mode_now,
@@ -3121,6 +3142,12 @@ const struct settings_list settings[] = {
                    ID2P(LANG_USB_MODE_DRIVE_ONLY)
 #endif
         ),
+#if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
+    CHOICE_SETTING(0, car_connect, LANG_IN_A_CAR, CAR_CONNECT_PLAY,
+                   "in a car", "ask,play from car,usb drive,charge", NULL, 4,
+                   ID2P(LANG_ASK), ID2P(LANG_PLAY_FROM_CAR),
+                   ID2P(LANG_USB_MODE_DRIVE_ONLY), ID2P(LANG_USB_MODE_CHARGE)),
+#endif
     CHOICE_SETTING(0, playback_log, LANG_LOGGING, 1, "play log",
                    "off,on,last.fm", NULL, 3,
                    ID2P(LANG_OFF), ID2P(LANG_ON), ID2P(LANG_AUDIOSCROBBLER)),

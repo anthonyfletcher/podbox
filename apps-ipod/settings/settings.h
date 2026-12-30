@@ -233,6 +233,15 @@ enum
     CAR_ARTWORK_CACHE
 };
 
+/* In a Car: what a car that announces itself gets */
+enum
+{
+    CAR_CONNECT_ASK = 0,
+    CAR_CONNECT_PLAY,       /* the player, with its accessory protocols */
+    CAR_CONNECT_DRIVE,      /* Drive Only */
+    CAR_CONNECT_CHARGE
+};
+
 /* Which picture the now-playing screen shows. The artwork cache holds both,
  * keyed by folder, so this only chooses which folder to ask it about -- see
  * load_cached_albumart() in audio/playback.c.
@@ -1171,12 +1180,12 @@ struct user_settings
     bool usb_hid;
     int usb_keypad_mode;
 #ifdef HAVE_USB_HOST_AUDIO
-    int usb_dac_output;         /* 0 off, 1 auto */
-    int usb_dac_dsd;            /* DSD to a USB DAC unconverted: 0 off, 1 on */
+    bool usb_dac_output;        /* a USB DAC taken up when plugged in */
+    bool usb_dac_dsd;           /* DSD to a USB DAC unconverted */
 #endif
 
 #ifdef USB_ENABLE_AUDIO
-    int usb_audio;
+    bool usb_audio;
 #endif
 #ifdef HAVE_USBSTACK
     bool debug_log_usb;         /* keep the USB log's file current */
@@ -1274,6 +1283,7 @@ struct user_settings
     int afr_enabled;
 
     int usb_mode;
+    int car_connect;    /* CAR_CONNECT_* */
     int playback_log; /* 0=off, 1=generic (ROCKBOX_DIR/playback.log),
                          2=Audioscrobbler (/.scrobbler.log) */
 };

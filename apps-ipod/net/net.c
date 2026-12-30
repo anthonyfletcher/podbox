@@ -27,6 +27,8 @@
 #include "kernel.h"
 #include "thread.h"
 #include "usb_ncm.h"
+#include "usb.h"
+#include "settings/settings.h"
 #include "lwip/init.h"
 #include "lwip/netif.h"
 #include "lwip/pbuf.h"
@@ -174,7 +176,10 @@ static void link_up(void)
     usb_ncm_device_mac(ncm_netif.hwaddr);
     netif_set_up(&ncm_netif);
     netif_set_link_up(&ncm_netif);
-    web_ui_post(WEB_UI_SPLASH, NULL, NULL);
+    /* On Ask the question comes first, and this after it if the network
+     * stays; screens/system/usb_choice.c */
+    if(global_settings.usb_mode != USB_MODE_ASK)
+        web_ui_post(WEB_UI_SPLASH, NULL, NULL);
 }
 
 static void link_down(void)

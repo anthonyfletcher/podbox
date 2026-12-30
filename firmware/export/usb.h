@@ -136,6 +136,9 @@ enum
     USB_NETWORK_AUTO_END,    /* Event - Auto: nothing asked for an address */
 #endif
 #ifdef HAVE_USB_POWER
+    USB_CHOICE,              /* Event - data: the USB_CHOICE_* for this session */
+#endif
+#ifdef HAVE_USB_POWER
     USB_MODE_CHANGED,        /* Event - the USB Mode setting stood a second */
 #endif
 #endif
@@ -158,8 +161,19 @@ enum
     USB_MODE_CHARGE,
     USB_MODE_ADB,
     USB_MODE_NETWORK,   /* the network adapter in place of the disk */
-    USB_MODE_AUTO       /* Network, or Mass Storage when nothing at the
+    USB_MODE_AUTO,      /* Network, or Mass Storage when nothing at the
                          * other end asks it for an address */
+    USB_MODE_ASK        /* Auto, and the player asks which, once it knows
+                         * a computer or a car is at the other end */
+};
+
+/* What this connection becomes, chosen once the host is known, until the
+ * cable comes out; the setting stays as it is */
+enum
+{
+    USB_CHOICE_DISK,    /* the disk, ejected to the player as Mass Storage's */
+    USB_CHOICE_CHARGE,  /* charging only */
+    USB_CHOICE_DRIVE,   /* Drive Only */
 };
 
 #ifndef HAVE_USB_ADB
@@ -413,6 +427,11 @@ void usb_network_answered(void);
  * a phone does and no computer: a session plugged in as Auto goes back at
  * once, as the player is shown to a car. Any context. */
 void usb_network_vendor_request(int request);
+#endif
+#ifdef HAVE_USB_POWER
+/* This connection as a USB_CHOICE_*, leaving the bus and enumerating anew;
+ * nothing with the disk handed over. Any thread. */
+void usb_choose(int choice);
 #endif
 #endif /* HAVE_USBSTACK */
 

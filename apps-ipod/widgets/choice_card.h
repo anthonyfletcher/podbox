@@ -32,6 +32,10 @@ struct choice_card_ops
 
     /* Optional. Speak `item`; without it the card speaks its text. */
     void (*speak)(int item, void *data);
+
+    /* Optional. Called about once a second while the card is open, as the
+     * title is drawn again; true closes the card as Menu does. */
+    bool (*tick)(void *data);
 };
 
 /* Pick one of `count` choices, the cursor and a dot starting on `selected`.

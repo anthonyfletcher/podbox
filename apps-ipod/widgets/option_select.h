@@ -26,6 +26,9 @@ bool option_screen(const struct settings_list *setting,
 
 void option_select_next_val(const struct settings_list *setting,
                             bool previous, bool apply);
+/* The setting's callback with its value now, as a step with `apply` runs it:
+ * for a value stepped without */
+void option_select_apply(const struct settings_list *setting);
 const char *option_get_valuestring(const struct settings_list *setting,
                              char *buffer, int buf_len,
                              intptr_t temp_var);

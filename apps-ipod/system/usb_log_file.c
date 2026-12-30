@@ -322,6 +322,14 @@ static void usb_log_format_ncm(const struct usb_log_entry *e, char *p,
                          "%lu ms (link %s): as mass storage",
                          (unsigned long)e->c, e->d ? "opened" : "never opened");
             break;
+        case USB_LOG_NCM_ASK:
+            if(e->b == 2)
+                snprintf(p, size, "ask: %s answered, row %ld",
+                         e->c ? "car" : "computer", (long)(int32_t)e->d);
+            else
+                snprintf(p, size, "ask: %s %s", e->c ? "car" : "computer",
+                         e->b ? "at the screen" : "reported");
+            break;
         case USB_LOG_NCM_RX_FAIL:
             if(e->b)
                 snprintf(p, size, "network: RECEIVE NOT STARTED, %ld",

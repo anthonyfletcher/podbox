@@ -281,6 +281,9 @@ static inline void usb_log_iap_error_args(int unused, ...)
                                * (b = 0), the request (b = 2) */
 #define USB_LOG_NCM_NOTIFY  7 /* a notification sent: b = 0 the speed, 1 the
                                * connection; c = status, d = bytes */
+#define USB_LOG_NCM_ASK     9 /* the question: b = 0 a computer or (c = 1) a
+                               * car reported, 1 it reached the screen, 2
+                               * answered with row d (-1 none) */
 #define USB_LOG_NCM_RX_FAIL 8 /* a receive failed: b = 0 it ended with c =
                                * status, d = bytes; 1 it could not start, c
                                * = the driver's code */

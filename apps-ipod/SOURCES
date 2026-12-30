@@ -208,6 +208,9 @@ screens/system/wake_test.c
 #ifdef HAVE_USB_HOST_AUDIO
 screens/system/dsd_output.c
 #endif
+#if defined(HAVE_USB_POWER) && (defined(USB_ENABLE_NCM) || defined(USB_ENABLE_IAP))
+screens/system/usb_choice.c
+#endif
 #if NUM_CORES > 1 && (CONFIG_PLATFORM & PLATFORM_NATIVE)
 screens/system/codec_cop_check.c
 #endif
