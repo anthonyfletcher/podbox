@@ -696,10 +696,10 @@ static int wpsscrn(void* param)
     if (audstatus)
     {
         talk_shutup();
-        /* A station on air is the radio's to show; paused, Now Playing's,
-         * which can play it again. Party Mode keeps the radio shut. */
-        if (stations_playing() >= 0 && !(audstatus & AUDIO_STATUS_PAUSE)
-            && !global_settings.party_mode)
+        /* A station, playing or paused, is the radio's to show: its Play
+         * rejoins it live, where Now Playing's would resume the track where
+         * it stopped. Party Mode keeps the radio shut. */
+        if (stations_playing() >= 0 && !global_settings.party_mode)
             ret_val = radio_tuner();
         else
             ret_val = gui_wps_show();
