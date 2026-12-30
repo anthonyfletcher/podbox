@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PodBox</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%23FE5000' fill-rule='evenodd' d='M76 16H180A60 60 0 0 1 240 76V180A60 60 0 0 1 180 240H76A60 60 0 0 1 16 180V76A60 60 0 0 1 76 16ZM44 128A84 84 0 1 0 212 128A84 84 0 1 0 44 128Z'/%3E%3Cpath fill='%23FE5000' d='M106 106H150V150H106Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="bd" id="bd"></div>
+
+<header class="apphead">
+  <a class="brand" href="#albums" aria-label="PodBox">
+    <svg viewBox="0 0 987 256" class="logo"><path fill-rule="evenodd" d="M76 16H180A60 60 0 0 1 240 76V180A60 60 0 0 1 180 240H76A60 60 0 0 1 16 180V76A60 60 0 0 1 76 16ZM44 128A84 84 0 1 0 212 128A84 84 0 1 0 44 128Z"/><path d="M106 106H150V150H106Z"/><g transform="translate(300 18)"><path d="M0 60H20V210H0Z"/><path fill-rule="evenodd" d="M0 110A51.5 51.5 0 1 0 103 110A51.5 51.5 0 1 0 0 110ZM20 110A31.5 31.5 0 1 0 83 110A31.5 31.5 0 1 0 20 110Z"/><path fill-rule="evenodd" d="M115.5 110A51.5 51.5 0 1 0 218.5 110A51.5 51.5 0 1 0 115.5 110ZM135.5 110A31.5 31.5 0 1 0 198.5 110A31.5 31.5 0 1 0 135.5 110Z"/><path fill-rule="evenodd" d="M232 110A51.5 51.5 0 1 0 335 110A51.5 51.5 0 1 0 232 110ZM252 110A31.5 31.5 0 1 0 315 110A31.5 31.5 0 1 0 252 110Z"/><path d="M315 10H335V160H315Z"/><path d="M357 10H377V160H357Z"/><path fill-rule="evenodd" d="M357 60H457V160H357ZM377 80H437V140H377Z"/><path fill-rule="evenodd" d="M473 60H573V160H473ZM493 80H553V140H493Z"/><path d="M587 60H602L687 145V160H672L587 75Z"/><path d="M687 60V75L602 160H587V145L672 60Z"/></g></svg>
+  </a>
+  <span class="st">
+    <span id="model"></span>
+    <span class="batt" id="batt" title=""><i></i></span>
+    <button class="ib" id="npopen" title="Show Now Playing" hidden></button>
+    <button class="ib" id="gear" title="Page settings"></button>
+  </span>
+</header>
+
+<div class="body" id="body">
+  <aside class="side">
+    <label class="search"><span id="searchicon"></span><input id="q" type="search" placeholder="Search albums, artists, songs" autocomplete="off"></label>
+    <nav class="nav" id="nav">
+      <a href="#albums" data-v="albums"><i data-ic="disc"></i>Albums<span class="n" id="n-albums"></span></a>
+      <a href="#artists" data-v="artists"><i data-ic="person"></i>Artists<span class="n" id="n-artists"></span></a>
+      <a href="#songs" data-v="songs"><i data-ic="note"></i>Songs<span class="n" id="n-songs"></span></a>
+      <a href="#queue" data-v="queue"><i data-ic="queue"></i>Queue<span class="n" id="n-queue"></span></a>
+      <a href="#playlists" data-v="playlists"><i data-ic="list"></i>Playlists</a>
+    </nav>
+    <div class="dev">
+      <div class="row"><span class="dot" id="dot"></span><span id="devname">iPod</span></div>
+      <div class="meta" id="devmeta">podbox.local</div>
+      <button class="btn wide" id="disk"><i data-ic="usb"></i>Disk Mode</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="banner" id="banner" hidden><span class="dot w"></span><span id="bannertext"></span><button class="btn" id="retry"><i data-ic="retry"></i>Try now</button></div>
+    <div id="view"></div>
+  </main>
+
+  <aside class="np" id="np">
+    <div class="nph"><span class="eyebrow" id="npeyebrow">Now playing</span>
+      <button class="ib" id="pip" title="Mini player, on top of other windows" hidden><i data-ic="popout"></i></button>
+      <button class="ib" id="nphide" title="Hide"><i data-ic="x"></i></button>
+    </div>
+    <div class="art big" id="npart"></div>
+    <h3 id="nptitle">Nothing playing</h3>
+    <div class="ar" id="npartist"></div>
+    <div class="al" id="npalbum"></div>
+    <div class="prog"><div class="track" id="seek"><i id="npbar"></i></div>
+      <div class="times"><span id="nppos">0:00</span><span id="nplen">0:00</span></div></div>
+    <div class="ctl">
+      <button class="ib" id="shuffle" title="Shuffle"><i data-ic="shuf"></i></button>
+      <button class="ib" id="prev" title="Previous"><i data-ic="prev"></i></button>
+      <button class="pp" id="pp" title="Play or pause"></button>
+      <button class="ib" id="next" title="Next"><i data-ic="next"></i></button>
+      <button class="ib" id="repeat" title="Repeat"><i data-ic="rep"></i></button>
+    </div>
+    <div class="vol"><i data-ic="vol"></i><input type="range" id="vol" min="0" max="1000" step="10" aria-label="Volume"><span id="voldb"></span></div>
+    <div class="next"><div class="hd"><span class="eyebrow">Up next</span><span id="qcount"></span></div><div id="upnext"></div></div>
+  </aside>
+</div>
+
+<!-- Narrow windows: the views as chips, Now Playing as a bar that opens a sheet -->
+<nav class="chips" id="chips">
+  <a href="#albums" data-v="albums">Albums</a><a href="#artists" data-v="artists">Artists</a><a href="#songs" data-v="songs">Songs</a><a href="#queue" data-v="queue">Queue</a><a href="#playlists" data-v="playlists">Playlists</a>
+</nav>
+<div class="mini" id="minibar"><div class="art" id="miniart"></div><div class="tx"><b id="minititle"></b><small id="miniartist"></small></div><button class="pp" id="minipp"></button><div class="line"><i id="minibarpos"></i></div></div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="pop" id="settings" hidden></div>
+<div class="veil" id="veil" hidden><div class="card"><div class="spin"></div><h3 id="veiltitle">The iPod is in Disk Mode</h3><p id="veiltext">Copy what you need, then eject the iPod on this computer. This page comes back by itself.</p></div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
