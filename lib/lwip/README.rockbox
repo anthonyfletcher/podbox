@@ -1,0 +1,16 @@
+Upstream release
+  lwIP 2.2.1 (lwip-2.2.1.zip from download.savannah.nongnu.org/releases/lwip)
+  sha256 7b622662dba2383d71f874f2e494b54ae948531559c17acbe75797966d646878
+  https://savannah.nongnu.org/projects/lwip/
+
+Only the parts the USB network link builds are kept: src/include, and from
+src/ the core, IPv4 (ARP, ICMP, IP) and Ethernet sources lwip.make names.
+They are unmodified; COPYING is the licence (BSD-3-Clause).
+
+Rockbox-specific files:
+
+- lwip.make
+  Target build system integration.
+
+- port/lwipopts.h, port/arch/cc.h
+  The stack's options and the platform definitions.

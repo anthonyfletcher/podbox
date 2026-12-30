@@ -118,6 +118,11 @@ ifeq (,$(findstring checkwps,$(APP_TYPE))$(findstring database,$(APP_TYPE))$(fin
   include $(ROOTDIR)/lib/h264bp/h264bp.make
 endif
 
+# The USB network link's TCP/IP stack: the player's firmware only
+ifeq (,$(APP_TYPE)$(findstring bootloader,$(APPSDIR)))
+  include $(ROOTDIR)/lib/lwip/lwip.make
+endif
+
 ifneq (,$(findstring bootloader,$(APPSDIR)))
   ifneq (,$(findstring sonynwz,$(APP_TYPE)))
     include $(ROOTDIR)/firmware/target/hosted/sonynwz/sonynwz.make
