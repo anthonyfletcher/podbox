@@ -12562,16 +12562,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_MASS_STORAGE
-  desc: in Settings -> General -> System -> USB Mode: Mass Storage
+  desc: When Connected value, and the choice when a computer connects: the disk, with the sound card and accessories
   user: core
   <source>
-    *: "Mass Storage"
+    *: "Disk Mode"
   </source>
   <dest>
-    *: "Almacenamiento masivo"
+    *: "Modo disco"
   </dest>
   <voice>
-    *: "Almacenamiento masivo"
+    *: "Modo disco"
   </voice>
 </phrase>
 <phrase>
@@ -17083,16 +17083,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_DRIVE_ONLY
-  desc: in Settings -> General -> System -> USB Mode: the disk and nothing else
+  desc: When Connected and In a Car value, and the choice when a car connects: the disk alone, as a plain USB stick
   user: core
   <source>
-    *: "Drive Only"
+    *: "USB Drive"
   </source>
   <dest>
-    *: "Solo disco"
+    *: "Unidad USB"
   </dest>
   <voice>
-    *: "Solo disco"
+    *: "Unidad U S B"
   </voice>
 </phrase>
 <phrase>
@@ -22531,7 +22531,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_AUTO
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22548,7 +22548,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_ON
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22565,7 +22565,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_OFF
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -34374,5 +34374,151 @@
   <voice>
     *: none
     usb_host_audio: "Desactivar DAC U S B"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_MODE_NETWORK
+  desc: in Settings -> General -> System -> USB Mode: a network adapter in place of the disk
+  user: core
+  <source>
+    *: "Network"
+  </source>
+  <dest>
+    *: "Red"
+  </dest>
+  <voice>
+    *: "Red"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NETWORK_CONNECTED
+  desc: splash when USB Mode Network links to a computer; the page's address shows under it
+  user: core
+  <source>
+    *: "Connected to computer"
+  </source>
+  <dest>
+    *: "Conectado al ordenador"
+  </dest>
+  <voice>
+    *: "Conectado al ordenador"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_WHEN_CONNECTED
+  desc: in Settings -> System -> USB and Accessories: what a computer connection becomes
+  user: core
+  <source>
+    *: "When Connected"
+  </source>
+  <dest>
+    *: "Al conectar"
+  </dest>
+  <voice>
+    *: "Al conectar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_AND_ACCESSORIES
+  desc: in Settings -> System: USB connections, and the menu of cars and docks
+  user: core
+  <source>
+    *: "USB and Accessories"
+  </source>
+  <dest>
+    *: "USB y accesorios"
+  </dest>
+  <voice>
+    *: "U S B y accesorios"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARS_AND_DOCKS
+  desc: in Settings -> System -> USB and Accessories: settings for cars, docks and other accessories
+  user: core
+  <source>
+    *: "Cars and Docks"
+  </source>
+  <dest>
+    *: "Coches y bases"
+  </dest>
+  <voice>
+    *: "Coches y bases"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IN_A_CAR
+  desc: in Settings -> System -> USB and Accessories: what a car connection becomes
+  user: core
+  <source>
+    *: "In a Car"
+  </source>
+  <dest>
+    *: "En el coche"
+  </dest>
+  <voice>
+    *: "En el coche"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAY_FROM_CAR
+  desc: In a Car value, and its choice when a car connects: the car plays from the player
+  user: core
+  <source>
+    *: "Play from Car"
+  </source>
+  <dest>
+    *: "Reproducir desde el coche"
+  </dest>
+  <voice>
+    *: "Reproducir desde el coche"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTED_TO_CAR
+  desc: title of the choices shown when a car connects
+  user: core
+  <source>
+    *: "Connected to car"
+  </source>
+  <dest>
+    *: "Conectado al coche"
+  </dest>
+  <voice>
+    *: "Conectado al coche"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_HOST_PRESENT
+  desc: splash when Turn On is chosen for a USB DAC with a computer or a dock connected
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Not with a computer or dock connected"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "No con un ordenador o una base conectados"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "No con un ordenador o una base conectados"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_DSD
+  desc: in System > USB and Accessories: DSD tracks go to the DAC as DSD
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Send DSD to DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Enviar DSD al DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Enviar D S D al DAC"
   </voice>
 </phrase>

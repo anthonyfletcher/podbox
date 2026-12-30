@@ -12177,16 +12177,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_MASS_STORAGE
-  desc: in Settings -> General -> System -> USB Mode: Mass Storage
+  desc: When Connected value, and the choice when a computer connects: the disk, with the sound card and accessories
   user: core
   <source>
-    *: "Mass Storage"
+    *: "Disk Mode"
   </source>
   <dest>
-    *: "Armazenamento"
+    *: "Modo Disco"
   </dest>
   <voice>
-    *: "Armazenamento"
+    *: "Modo Disco"
   </voice>
 </phrase>
 <phrase>
@@ -17048,16 +17048,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_DRIVE_ONLY
-  desc: in Settings -> General -> System -> USB Mode: the disk and nothing else
+  desc: When Connected and In a Car value, and the choice when a car connects: the disk alone, as a plain USB stick
   user: core
   <source>
-    *: "Drive Only"
+    *: "USB Drive"
   </source>
   <dest>
-    *: "Somente Disco"
+    *: "Unidade USB"
   </dest>
   <voice>
-    *: "Somente Disco"
+    *: "Unidade U S B"
   </voice>
 </phrase>
 <phrase>
@@ -22524,7 +22524,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_AUTO
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22541,7 +22541,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_ON
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22558,7 +22558,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_OFF
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -34367,5 +34367,151 @@
   <voice>
     *: none
     usb_host_audio: "Desativar DAC U S B"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_MODE_NETWORK
+  desc: in Settings -> General -> System -> USB Mode: a network adapter in place of the disk
+  user: core
+  <source>
+    *: "Network"
+  </source>
+  <dest>
+    *: "Rede"
+  </dest>
+  <voice>
+    *: "Rede"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NETWORK_CONNECTED
+  desc: splash when USB Mode Network links to a computer; the page's address shows under it
+  user: core
+  <source>
+    *: "Connected to computer"
+  </source>
+  <dest>
+    *: "Conectado ao computador"
+  </dest>
+  <voice>
+    *: "Conectado ao computador"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_WHEN_CONNECTED
+  desc: in Settings -> System -> USB and Accessories: what a computer connection becomes
+  user: core
+  <source>
+    *: "When Connected"
+  </source>
+  <dest>
+    *: "Ao Conectar"
+  </dest>
+  <voice>
+    *: "Ao Conectar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_AND_ACCESSORIES
+  desc: in Settings -> System: USB connections, and the menu of cars and docks
+  user: core
+  <source>
+    *: "USB and Accessories"
+  </source>
+  <dest>
+    *: "USB e Acessórios"
+  </dest>
+  <voice>
+    *: "U S B e Acessórios"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARS_AND_DOCKS
+  desc: in Settings -> System -> USB and Accessories: settings for cars, docks and other accessories
+  user: core
+  <source>
+    *: "Cars and Docks"
+  </source>
+  <dest>
+    *: "Carros e Docks"
+  </dest>
+  <voice>
+    *: "Carros e Docks"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IN_A_CAR
+  desc: in Settings -> System -> USB and Accessories: what a car connection becomes
+  user: core
+  <source>
+    *: "In a Car"
+  </source>
+  <dest>
+    *: "No Carro"
+  </dest>
+  <voice>
+    *: "No Carro"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAY_FROM_CAR
+  desc: In a Car value, and its choice when a car connects: the car plays from the player
+  user: core
+  <source>
+    *: "Play from Car"
+  </source>
+  <dest>
+    *: "Tocar pelo Carro"
+  </dest>
+  <voice>
+    *: "Tocar pelo Carro"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTED_TO_CAR
+  desc: title of the choices shown when a car connects
+  user: core
+  <source>
+    *: "Connected to car"
+  </source>
+  <dest>
+    *: "Conectado ao carro"
+  </dest>
+  <voice>
+    *: "Conectado ao carro"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_HOST_PRESENT
+  desc: splash when Turn On is chosen for a USB DAC with a computer or a dock connected
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Not with a computer or dock connected"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Não com um computador ou dock conectado"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Não com um computador ou dock conectado"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_DSD
+  desc: in System > USB and Accessories: DSD tracks go to the DAC as DSD
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Send DSD to DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Enviar DSD ao DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Enviar D S D ao DAC"
   </voice>
 </phrase>

@@ -11716,16 +11716,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_MASS_STORAGE
-  desc: in Settings -> General -> System -> USB Mode: Mass Storage
+  desc: When Connected value, and the choice when a computer connects: the disk, with the sound card and accessories
   user: core
   <source>
-    *: "Mass Storage"
+    *: "Disk Mode"
   </source>
   <dest>
-    *: "大容量存储"
+    *: "磁盘模式"
   </dest>
   <voice>
-    *: "大容量存储"
+    *: "磁盘模式"
   </voice>
 </phrase>
 <phrase>
@@ -17099,16 +17099,16 @@
 </phrase>
 <phrase>
   id: LANG_USB_MODE_DRIVE_ONLY
-  desc: in Settings -> General -> System -> USB Mode: the disk and nothing else
+  desc: When Connected and In a Car value, and the choice when a car connects: the disk alone, as a plain USB stick
   user: core
   <source>
-    *: "Drive Only"
+    *: "USB Drive"
   </source>
   <dest>
-    *: "仅磁盘"
+    *: "USB驱动器"
   </dest>
   <voice>
-    *: "仅磁盘"
+    *: "USB驱动器"
   </voice>
 </phrase>
 <phrase>
@@ -22530,7 +22530,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_AUTO
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22547,7 +22547,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_ON
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -22564,7 +22564,7 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_TURN_OFF
-  desc: in System > USB > USB DAC Output
+  desc: in System > USB and Accessories > USB DAC Output
   user: core
   <source>
     *: none
@@ -34373,5 +34373,151 @@
   <voice>
     *: none
     usb_host_audio: "关闭USB DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_MODE_NETWORK
+  desc: in Settings -> General -> System -> USB Mode: a network adapter in place of the disk
+  user: core
+  <source>
+    *: "Network"
+  </source>
+  <dest>
+    *: "网络"
+  </dest>
+  <voice>
+    *: "网络"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_NETWORK_CONNECTED
+  desc: splash when USB Mode Network links to a computer; the page's address shows under it
+  user: core
+  <source>
+    *: "Connected to computer"
+  </source>
+  <dest>
+    *: "已连接到电脑"
+  </dest>
+  <voice>
+    *: "已连接到电脑"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_WHEN_CONNECTED
+  desc: in Settings -> System -> USB and Accessories: what a computer connection becomes
+  user: core
+  <source>
+    *: "When Connected"
+  </source>
+  <dest>
+    *: "连接时"
+  </dest>
+  <voice>
+    *: "连接时"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_AND_ACCESSORIES
+  desc: in Settings -> System: USB connections, and the menu of cars and docks
+  user: core
+  <source>
+    *: "USB and Accessories"
+  </source>
+  <dest>
+    *: "USB与配件"
+  </dest>
+  <voice>
+    *: "USB与配件"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CARS_AND_DOCKS
+  desc: in Settings -> System -> USB and Accessories: settings for cars, docks and other accessories
+  user: core
+  <source>
+    *: "Cars and Docks"
+  </source>
+  <dest>
+    *: "汽车与底座"
+  </dest>
+  <voice>
+    *: "汽车与底座"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_IN_A_CAR
+  desc: in Settings -> System -> USB and Accessories: what a car connection becomes
+  user: core
+  <source>
+    *: "In a Car"
+  </source>
+  <dest>
+    *: "在车上"
+  </dest>
+  <voice>
+    *: "在车上"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAY_FROM_CAR
+  desc: In a Car value, and its choice when a car connects: the car plays from the player
+  user: core
+  <source>
+    *: "Play from Car"
+  </source>
+  <dest>
+    *: "由汽车播放"
+  </dest>
+  <voice>
+    *: "由汽车播放"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTED_TO_CAR
+  desc: title of the choices shown when a car connects
+  user: core
+  <source>
+    *: "Connected to car"
+  </source>
+  <dest>
+    *: "已连接到汽车"
+  </dest>
+  <voice>
+    *: "已连接到汽车"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_HOST_PRESENT
+  desc: splash when Turn On is chosen for a USB DAC with a computer or a dock connected
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Not with a computer or dock connected"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "连接电脑或底座时不可用"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "连接电脑或底座时不可用"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_DSD
+  desc: in System > USB and Accessories: DSD tracks go to the DAC as DSD
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Send DSD to DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "将DSD发送到DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "将DSD发送到DAC"
   </voice>
 </phrase>
