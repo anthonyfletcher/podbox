@@ -137,7 +137,14 @@ void usb_dw_target_enable_clocks()
     udelay(10);
     OPHYUNK1 = 1;
     OPHYUNK2 = 0xe3f;
+#ifdef USB_DW_RESET_AT_EXIT
+    /* All three resets, as Apple's start does: the stop asserts only the
+       first, and without the others a full-speed device that follows a
+       high-speed session never answers */
+    ORSTCON = 7;  /* PHY: Assert Software Reset */
+#else
     ORSTCON = 1;  /* PHY: Assert Software Reset */
+#endif
     udelay(10);
     ORSTCON = 0;  /* PHY: Deassert Software Reset */
     udelay(10);
