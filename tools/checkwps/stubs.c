@@ -364,6 +364,7 @@ void hearing_pbe_set(int value) { (void)value; }
 void hearing_surround_set(int value) { (void)value; }
 void hearing_valve_set(int value) { (void)value; }
 void idle_sleep_set_deep(bool on) { (void)on; }
+void dsd_out_set_mode(int mode) { (void)mode; }
 void dsp_room_set_preset(int preset) { (void)preset; }
 void dsp_room_set_level(int percent) { (void)percent; }
 void dsp_room_set_reflections(int choice) { (void)choice; }
