@@ -121,7 +121,7 @@ bool builder_set_values(struct builder_playlist *pl, struct builder_rule *r,
 {
     static char pool[BUILDER_POOL];
     static uint16_t start[BUILDER_LIST_MAX * (1 + BUILDER_GROUPS)];
-    struct builder_rule *rules[BUILDER_LIST_MAX * (1 + BUILDER_GROUPS)];
+    static struct builder_rule *rules[BUILDER_LIST_MAX * (1 + BUILDER_GROUPS)];
     int count = all_rules(pl, rules), used = 0, i, j;
 
     if (n > BUILDER_VALUES_MAX)
@@ -650,9 +650,20 @@ static void lock(void)
     mutex_lock(&br_mutex);
 }
 
-/* Each matching track's idx_id to 'each'; how many matched, or -1 */
-static int walk(const struct builder_playlist *pl,
-                void (*each)(int idx_id, uint64_t key, int n))
+static struct bg_task update_task;
+/* Set, under br_mutex, while the update saves: only then does a stop request
+ * end the walk and the save */
+static bool walk_stops;
+#define STOPPED (-2)
+
+static bool stopping(void)
+{
+    return walk_stops && bg_task_should_stop(&update_task);
+}
+
+/* Each matching track's idx_id to 'each'; how many matched, -1 when the
+ * library cannot be read, or STOPPED */
+static int walk(const struct builder_playlist *pl, void (*each)(int idx_id))
 {
     int slots, n, idx_id, found = 0;
     uint64_t key;
@@ -664,13 +675,20 @@ static int walk(const struct builder_playlist *pl,
     for (n = 0; n < slots; n++)
     {
         if ((n & 255) == 0)
+        {
             yield();
+            if (stopping())
+            {
+                found = STOPPED;
+                break;
+            }
+        }
         if (!tagcache_path_slot(n, &key, &idx_id) || idx_id < 0)
             continue;
         if (!track_match(pl, idx_id))
             continue;
         if (each)
-            each(idx_id, key, found);
+            each(idx_id);
         found++;
     }
     cpu_boost(false);
@@ -867,14 +885,82 @@ static void set_taken(int idx_id)
 /* Where the drawn tracks start in chosen[]: after any kept ones */
 static int base;
 
-/* Each match offered to the reservoir: every one while there is room, then
- * each replacing a drawn one at random with falling odds */
-static void offer(int idx_id, uint64_t key, int n)
+static int sort_choose;
+/* chosen[]'s sort keys while a sorted playlist is drawn */
+static uint64_t chosen_key[TRACKS_MAX];
+
+/* A track's place in a sorted order as one number, the larger first */
+static uint64_t sort_key(int idx_id)
 {
-    (void)key;
-    (void)n;
+    switch (sort_choose)
+    {
+    case BUILDER_MOST_PLAYED:
+        return (uint64_t)(uint32_t)numeric(idx_id, tag_playcount) << 32
+               | (uint32_t)numeric(idx_id, tag_lastplayed);
+    case BUILDER_LEAST_RECENT:
+        return (uint32_t)~(uint32_t)numeric(idx_id, tag_lastplayed);
+    case BUILDER_RECENTLY_ADDED:
+        return (uint32_t)numeric(idx_id, tag_mtime);
+    default:
+        return (uint64_t)(uint32_t)numeric(idx_id, tag_rating) << 32
+               | (uint32_t)numeric(idx_id, tag_playcount);
+    }
+}
+
+/* chosen[] as a heap with its smallest key at the root */
+static void sift_down(int i)
+{
+    for (;;)
+    {
+        int c = 2 * i + 1;
+        uint64_t k;
+        int32_t id;
+
+        if (c >= n_chosen)
+            return;
+        if (c + 1 < n_chosen && chosen_key[c + 1] < chosen_key[c])
+            c++;
+        if (chosen_key[c] >= chosen_key[i])
+            return;
+        k = chosen_key[i];
+        chosen_key[i] = chosen_key[c];
+        chosen_key[c] = k;
+        id = chosen[i];
+        chosen[i] = chosen[c];
+        chosen[c] = id;
+        i = c;
+    }
+}
+
+/* Each match offered to chosen[]. A random playlist draws a reservoir: every
+ * one while there is room, then each replacing a drawn one at random with
+ * falling odds. A sorted one keeps the best 'cap', and once full, a match
+ * better than the worst kept replaces it. */
+static void offer(int idx_id)
+{
     if (is_taken(idx_id))
         return;
+    if (sort_choose != BUILDER_RANDOM)
+    {
+        uint64_t k = sort_key(idx_id);
+        int i;
+
+        if (n_chosen < cap)
+        {
+            chosen_key[n_chosen] = k;
+            chosen[n_chosen++] = idx_id;
+            if (n_chosen == cap)
+                for (i = cap / 2 - 1; i >= 0; i--)
+                    sift_down(i);
+        }
+        else if (k > chosen_key[0])
+        {
+            chosen_key[0] = k;
+            chosen[0] = idx_id;
+            sift_down(0);
+        }
+        return;
+    }
     n_seen++;
     if (n_chosen < cap)
         chosen[n_chosen++] = idx_id;
@@ -887,43 +973,12 @@ static void offer(int idx_id, uint64_t key, int n)
     }
 }
 
-static int sort_choose;
-
 static int compare_chosen(const void *a, const void *b)
 {
-    int x = *(const int32_t *)a, y = *(const int32_t *)b;
-    long vx, vy;
+    uint64_t x = sort_key(*(const int32_t *)a);
+    uint64_t y = sort_key(*(const int32_t *)b);
 
-    switch (sort_choose)
-    {
-    case BUILDER_MOST_PLAYED:
-        vx = numeric(y, tag_playcount);
-        vy = numeric(x, tag_playcount);
-        if (vx == vy)
-        {
-            vx = numeric(y, tag_lastplayed);
-            vy = numeric(x, tag_lastplayed);
-        }
-        break;
-    case BUILDER_LEAST_RECENT:
-        vx = numeric(x, tag_lastplayed);
-        vy = numeric(y, tag_lastplayed);
-        break;
-    case BUILDER_RECENTLY_ADDED:
-        vx = numeric(y, tag_mtime);
-        vy = numeric(x, tag_mtime);
-        break;
-    default:
-        vx = numeric(y, tag_rating);
-        vy = numeric(x, tag_rating);
-        if (vx == vy)
-        {
-            vx = numeric(y, tag_playcount);
-            vy = numeric(x, tag_playcount);
-        }
-        break;
-    }
-    return vx < vy ? -1 : vx > vy;
+    return x > y ? -1 : x < y;
 }
 
 static void shuffle(int32_t *a, int n)
@@ -1030,7 +1085,7 @@ static bool write_tracks(const struct builder_playlist *pl, const char *file)
 static int save_held(const struct builder_playlist *pl, const char *file,
                      bool update)
 {
-    int kept, i;
+    int kept, i, found;
 
     if (!tagcache_is_in_ram() || !prepare(pl))
         return -1;
@@ -1039,21 +1094,20 @@ static int save_held(const struct builder_playlist *pl, const char *file,
     cap = MIN(TRACKS_MAX, MAX(global_settings.max_files_in_playlist, 1));
     n_chosen = n_seen = 0;
     memset(taken, 0, sizeof(taken));
+    sort_choose = pl->choose;
 
     /* A random playlist worked out again keeps what still matches, so it
      * does not reshuffle because an album was added */
     if (update && pl->choose == BUILDER_RANDOM)
         read_old(pl, file);
     kept = base = n_chosen;
-    if (walk(pl, offer) < 0)
-        return -1;
+    found = walk(pl, offer);
+    if (found < 0)
+        return found;
     if (pl->choose == BUILDER_RANDOM)
         shuffle(chosen + kept, n_chosen - kept);
     else
-    {
-        sort_choose = pl->choose;
         qsort(chosen, n_chosen, sizeof(chosen[0]), compare_chosen);
-    }
     apply_limit(pl);
 
     /* A fresh random list of a mix's length is chained by how it sounds,
@@ -1077,24 +1131,38 @@ static int save_held(const struct builder_playlist *pl, const char *file,
         n_chosen = n;
     }
 
+    if (stopping())
+        return STOPPED;
     return write_tracks(pl, file) ? n_chosen : -1;
+}
+
+static int save(const struct builder_playlist *pl, const char *file,
+                bool update, bool stops)
+{
+    int n;
+
+    lock();
+    walk_stops = stops;
+    n = save_held(pl, file, update);
+    walk_stops = false;
+    mutex_unlock(&br_mutex);
+    return n;
 }
 
 int builder_save(const struct builder_playlist *pl, const char *file,
                  bool update)
 {
-    int n;
-
-    lock();
-    n = save_held(pl, file, update);
-    mutex_unlock(&br_mutex);
-    return n;
+    return save(pl, file, update, false);
 }
 
 /** The file's header **/
 
 #define HEADER_MAGIC "#PODBOX-BUILD"
 #define HEADER_VERSION 1
+/* A hand-edited header's numbers are held to these, so that a length in
+ * milliseconds or an age in seconds worked out from them fits a long */
+#define RULE_NUMBER_MAX 9999
+#define LIMIT_HOURS_MAX 500
 
 static bool put_value(int fd, const char *v)
 {
@@ -1241,9 +1309,9 @@ static bool parse_rule(struct builder_playlist *pl, struct builder_list *l,
     }
     if ((w = next_word(&p)) == NULL)
         return false;
-    r->a = atoi(w);
+    r->a = MIN(MAX(atoi(w), 0), RULE_NUMBER_MAX);
     if ((w = next_word(&p)) != NULL)
-        r->b = atoi(w);
+        r->b = MIN(MAX(atoi(w), 0), RULE_NUMBER_MAX);
     return true;
 }
 
@@ -1306,6 +1374,8 @@ static bool parse_header(struct builder_playlist *pl, int fd)
             pl->limit_n = w ? (uint16_t)atoi(w) : 0;
             if (pl->limit_n == 0)
                 pl->limit = BUILDER_ALL;
+            else if (pl->limit == BUILDER_HOURS)
+                pl->limit_n = MIN(pl->limit_n, LIMIT_HOURS_MAX);
         }
         else if (!strcmp(w, "#CHOOSE"))
         {
@@ -1405,10 +1475,33 @@ bool builder_ask_hand_edit(const char *file)
 /* The database every built playlist was last found worked out against:
  * until it moves, the catalogue is not read again */
 static int32_t done_commit = -1;
+/* The pass towards a commit, and how many stale playlists it has passed
+ * over as unwritable or playing: each is tried once a commit */
+static int32_t pass_commit = -1;
+static int passed;
+/* The playing playlist, passed over: once another plays, the pass is made
+ * again */
+static char held[MAX_PATH];
 
-/* The first playlist of the catalogue kept up to date and worked out against
- * an older database than 'commit', its path into 'file'; false for none */
-static bool find_stale(int32_t commit, char *file, size_t size,
+/* Whether 'file' is the current playlist's. Its name is read under the
+ * playlist's lock, as the control file's writer cuts it short meanwhile. */
+static bool is_current(const char *file)
+{
+    static char name[MAX_PATH];
+    struct playlist_info *cur = playlist_get_current();
+    bool same;
+
+    mutex_lock(&cur->mutex);
+    same = playlist_get_name(cur, name, sizeof(name)) != NULL
+           && path_key(name) == path_key(file);
+    mutex_unlock(&cur->mutex);
+    return same;
+}
+
+/* The playlist of the catalogue, after 'skip' others, kept up to date and
+ * worked out against an older database than 'commit', its path into 'file';
+ * false for none */
+static bool find_stale(int32_t commit, int skip, char *file, size_t size,
                        struct builder_playlist *pl)
 {
     static char dir[MAX_PATH];
@@ -1430,7 +1523,8 @@ static bool find_stale(int32_t commit, char *file, size_t size,
         if (!ext || strcasecmp(ext, ".m3u8"))
             continue;
         snprintf(file, size, "%s/%s", dir, e->d_name);
-        found = builder_load(pl, file) && pl->update && pl->made != commit;
+        found = builder_load(pl, file) && pl->update && pl->made != commit
+                && skip-- == 0;
     }
     closedir(d);
     return found;
@@ -1443,17 +1537,41 @@ static void update_tick(void)
     static char file[MAX_PATH];
     static struct builder_playlist pl;
     int32_t commit;
+    int n;
 
     if (!tagcache_is_in_ram() || tagcache_is_busy())
         return;
     commit = tagcache_commit_id();
     if (commit == done_commit)
-        return;
-    /* One that cannot be written is left until the database moves again,
-     * rather than tried every turn */
-    if (!find_stale(commit, file, sizeof(file), &pl)
-        || builder_save(&pl, file, true) < 0)
+    {
+        if (held[0] == '\0' || is_current(held))
+            return;
+        done_commit = pass_commit = -1;
+    }
+    if (commit != pass_commit)
+    {
+        pass_commit = commit;
+        passed = 0;
+        held[0] = '\0';
+    }
+    if (!find_stale(commit, passed, file, sizeof(file), &pl))
+    {
         done_commit = commit;
+        return;
+    }
+    /* A playing playlist resumes by offsets into its file, so it is left as
+     * it is while it is the current one */
+    if (is_current(file))
+    {
+        strlcpy(held, file, sizeof(held));
+        passed++;
+        return;
+    }
+    /* One that cannot be written waits for the database to move again; one
+     * stopped short is tried again next turn */
+    n = save(&pl, file, true, true);
+    if (n < 0 && n != STOPPED)
+        passed++;
 }
 
 static void update_request(bool rebuild)

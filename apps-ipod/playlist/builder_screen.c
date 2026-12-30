@@ -718,9 +718,8 @@ static void rules_refresh(struct plain *p)
     const struct rules_ctx *c = p->data;
 
     p->count = rules_rows(c);
-    count_text(c->group < 0 ? builder_count(&pl)
-                            : builder_count_group(&pl, c->group),
-               p->right, sizeof(p->right));
+    count_text(builder_count_group(&pl, c->group), p->right,
+               sizeof(p->right));
 }
 
 static int rules_screen(struct builder_list *l, int group, const char *title);

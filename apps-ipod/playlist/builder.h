@@ -106,11 +106,6 @@ struct builder_playlist
 /* A new playlist: no rules, the options at their defaults */
 void builder_clear(struct builder_playlist *pl);
 
-/* Rule n of list l: the list, or a group's */
-static inline bool builder_is_text(int field)
-{
-    return field <= BUILDER_GROUPING;
-}
 static inline bool builder_has_values(int field)
 {
     return field <= BUILDER_DECADE;
