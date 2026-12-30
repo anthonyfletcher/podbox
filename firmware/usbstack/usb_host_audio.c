@@ -358,7 +358,8 @@ static bool dac_volume_range(int ch, struct vol_range *r)
     return found;
 }
 
-/* SET_CUR of a volume on one channel, read back */
+/* SET_CUR of a volume on one channel, read back. A DAC may round it to a step
+ * it does not report: half a dB is let pass. */
 static bool dac_set_channel_volume(int ch, int value)
 {
     int index = (fu_unit << 8) | status.ac_iface;
@@ -367,13 +368,15 @@ static bool dac_set_channel_volume(int ch, int value)
     uint8_t b[2] = { (unsigned)value & 0xff, ((unsigned)value >> 8) & 0xff };
     uint8_t actual[2];
 
-    return usb_drv_host_control(dev_addr, USB_DIR_OUT | USB_TYPE_CLASS |
-                                USB_RECIP_INTERFACE, UAC2_CUR, selector,
-                                index, b, 2) == 2 &&
-           usb_drv_host_control(dev_addr, USB_DIR_IN | USB_TYPE_CLASS |
-                                USB_RECIP_INTERFACE, get_cur, selector,
-                                index, actual, 2) == 2 &&
-           memcmp(b, actual, 2) == 0;
+    if (usb_drv_host_control(dev_addr, USB_DIR_OUT | USB_TYPE_CLASS |
+                             USB_RECIP_INTERFACE, UAC2_CUR, selector,
+                             index, b, 2) != 2 ||
+        usb_drv_host_control(dev_addr, USB_DIR_IN | USB_TYPE_CLASS |
+                             USB_RECIP_INTERFACE, get_cur, selector,
+                             index, actual, 2) != 2)
+        return false;
+    int off = get_le16s(actual) - value;
+    return off >= -128 && off <= 128;
 }
 
 /* A feature unit can start muted or low: unmute it and set its volume to
