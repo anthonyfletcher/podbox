@@ -727,7 +727,9 @@ static int open_locked(const char *path, struct mp4v_demux_res *d,
         if (a->sample_size)
         {
             d->audio_byte_rate = a->bytes_per_sec;
-            if (!d->audio_byte_rate)
+            /* a52.codec divides by the frame's size in bytes */
+            if (!d->audio_byte_rate || (a->tag == 0x2000 &&
+                (uint64_t)a->bytes_per_sec * 1536 / a->samples_per_sec == 0))
                 d->audio_unsupported = true;
         }
         d->audio_num_samples = d->audio_num_stco = c->audio_count;

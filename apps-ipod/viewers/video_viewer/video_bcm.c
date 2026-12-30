@@ -237,13 +237,6 @@ static int vb_put_sample(const uint8_t *p, uint32_t size)
     return pos == size ? 0 : -1;
 }
 
-static const uint8_t *vb_unpack_read(void *ctx, uint32_t offset,
-                                     uint32_t size)
-{
-    (void)ctx;
-    return vb.src->read(vb.src->ctx, offset, size);
-}
-
 /* Sample i into the FIFO. Pushes come in order, so an AVI's packed
  * B-frames are split here; every other look at a sample sees its chunk. */
 static int vb_push(uint32_t i, bool params)
@@ -256,8 +249,8 @@ static int vb_push(uint32_t i, bool params)
 
     if (vb.src->sample(vb.src->ctx, i, &offset, &size, &pts, &key) < 0 ||
         (vb.unpacking &&
-         avi_unpack(&vb.unpack, i, &offset, &size, vb_unpack_read,
-                    NULL) < 0) ||
+         avi_unpack(&vb.unpack, i, &offset, &size, vb.src->read,
+                    vb.src->ctx) < 0) ||
         !(p = vb.src->read(vb.src->ctx, offset, size)))
         return -1;
     rc = bvp_pkt_begin(&vb.bvp, size + (params ? vb.params_len : 0));
