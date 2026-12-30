@@ -501,6 +501,35 @@ static void progress_load(void)
     close(fd);
 }
 
+bool pv_badges_read_saved(bool *unlocked_out, unsigned long *when_out,
+                          int max)
+{
+    struct libfile_header h;
+    struct badge_rec rec;
+    int fd, rows;
+
+    memset(unlocked_out, 0, max * sizeof(*unlocked_out));
+    memset(when_out, 0, max * sizeof(*when_out));
+    fd = libfile_open(PV_BADGES_PATH, PV_BADGES_MAGIC, PV_BADGES_VERSION,
+                      sizeof(rec), &h, NULL);
+    if (fd < 0)
+        return false;
+    rows = max < PV_N_BADGES ? max : PV_N_BADGES;
+    if ((int)h.count < rows)
+        rows = (int)h.count;
+    for (int i = 0; i < rows; i++)
+    {
+        if (read(fd, &rec, sizeof(rec)) != (ssize_t)sizeof(rec))
+            break;
+        /* A date is stamped as a badge unlocks; seen with none is one
+         * earned before records began */
+        unlocked_out[i] = rec.seen || rec.when;
+        when_out[i] = rec.when;
+    }
+    close(fd);
+    return true;
+}
+
 /* Written whole and renamed over the old file, so a save cut short leaves
  * the previous progress rather than a truncated one */
 void pv_badges_save(void)

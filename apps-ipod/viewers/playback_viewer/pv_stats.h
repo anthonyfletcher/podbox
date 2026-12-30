@@ -230,6 +230,22 @@ enum pv_build_result
 enum pv_build_result pv_stats_build(void *buf, size_t bufsz,
                                     struct pv_totals *out, int year);
 
+/* The saved index, for a reader that does not build: the year it was
+ * scored for, its totals for that year and the lifetime, its tables' sizes
+ * and where each starts in `fd`, which the caller closes. As of the last
+ * build, so it can be behind the log. Any thread: it reads its own file and
+ * touches nothing a build holds. False when there is no index of this
+ * shape. */
+struct pv_saved
+{
+    int fd;
+    int year;
+    struct pv_totals totals, lifetime;
+    int n_artist, n_title, n_album, n_days;
+    long at_artist, at_title, at_album, at_days;
+};
+bool pv_stats_saved_open(struct pv_saved *s);
+
 /* The same figures over the whole log, whatever year was asked for. This is
  * what the badges were scored against, and what the year switch offers from;
  * a tile wants 'out' instead. */

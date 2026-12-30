@@ -52,6 +52,11 @@ bool decade_genre_track(int idx_id, int *decade, int *genre);
  * from any thread. */
 int decade_genre_station(int kind, int which, int want,
                          struct sound_mix_out *out);
+
+/* What the list slot 'which' of 'kind' plays when chosen in its list, into
+ * keys[SOUND_MIX_MAX] in running order, its artists into who[SOUND_MIX_MAX]:
+ * how many. Callable from any thread. */
+int decade_genre_keys(int kind, int which, uint64_t *keys, uint32_t *who);
 /* The same from the tracks whose keys are in set[], sorted ascending: a
  * playlist's, every one of them, whatever its length or genre */
 int decade_genre_station_set(const uint64_t *set, int set_count, int want,

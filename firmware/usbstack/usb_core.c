@@ -1040,10 +1040,15 @@ static void request_handler_device_get_descriptor(struct usb_ctrlrequest* req, u
             if(drivers[USB_DRIVER_AUDIO]->enabled)
                 device_descriptor.idProduct = USB_PRODUCT_ID_AUDIO;
 #endif
-#if defined(USB_ENABLE_NCM) && defined(USB_PRODUCT_ID_AUDIO)
-            /* The same driver claims the network adapter and fails it */
+#ifdef USB_ENABLE_NCM
+            /* Not Apple's: iTunes' driver claims the player's own ID and
+             * fails the network adapter, and macOS sends a device with
+             * Apple's vendor ID private requests and gives up on it */
             if(drivers[USB_DRIVER_NCM]->enabled)
-                device_descriptor.idProduct = USB_PRODUCT_ID_AUDIO;
+            {
+                device_descriptor.idVendor = USB_VENDOR_ID_NCM;
+                device_descriptor.idProduct = USB_PRODUCT_ID_NCM;
+            }
 #endif
             /* Drive Only is a common USB stick (a SanDisk Cruzer Blade):
              * some car stereos stop at Apple's IDs and never configure */
@@ -1350,6 +1355,10 @@ static void usb_core_do_clear_feature(int recip, int recip_nr, int feature)
 
 static void request_handler_device(struct usb_ctrlrequest* req, uint8_t* reqdata, size_t reqdata_size)
 {
+#ifdef USB_ENABLE_NCM
+    if((req->bRequestType & USB_TYPE_MASK) == USB_TYPE_VENDOR)
+        usb_network_vendor_request(req->bRequest);
+#endif
     switch(req->bRequest) {
         case USB_REQ_GET_CONFIGURATION:
             logf("usb_core: GET_CONFIG");

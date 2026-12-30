@@ -83,6 +83,7 @@
 #include "audio/pcmbuf.h"
 #include "widgets/option_select.h"
 #include "playlist/viewer.h"
+#include "playlist/stations.h"
 #include "wps.h"
 #include "skin/statusbar_skinned.h"
 #include "database/sound_mix.h"
@@ -912,6 +913,7 @@ long gui_wps_show(void)
     bool theme_enabled = true;
     long last_left = 0, last_right = 0;
     struct wps_state *state = get_wps_state();
+    int station = stations_playing();
 
     ab_reset_markers();
 
@@ -987,6 +989,17 @@ long gui_wps_show(void)
            playlist or if using the sleep timer. */
         if (!(audio_status() & AUDIO_STATUS_PLAY))
             exit = true;
+
+        /* A station tuned from elsewhere while this is open, as the web page
+         * tunes one, is the radio's to show, as on the way in; a paused
+         * station played again here stays here */
+        if (stations_playing() >= 0 && stations_playing() != station
+            && !(audio_status() & AUDIO_STATUS_PAUSE)
+            && !global_settings.party_mode)
+        {
+            gwps_leave_wps(true);
+            return GO_TO_WPS;
+        }
         button = do_party_mode(button); /* block select actions in party mode */
 
         button = action_wpsab_single(button); /* iPods/X5/M5 */

@@ -52,6 +52,9 @@
 #include "games/arcade/shell.h"   /* shell_power_off */
 #endif
 #include "metadata/book_resume.h"
+#ifdef USB_ENABLE_NCM
+#include "net/web_ui.h"
+#endif
 #include "screens/playback/wps.h"      /* pause_action, unpause_action */
 #include "screens/browse/browser.h"  /* browser_flush, browser_restore */
 #include "audio/voice_thread.h" /* voice_wait */
@@ -585,6 +588,12 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
         case SYS_THEME_IDE:
             theme_ide_event(button_get_data());
             return SYS_THEME_IDE;
+#endif
+#ifdef USB_ENABLE_NCM
+        /* A change the web page asked for; net/web_ui.c */
+        case SYS_WEB_CALL:
+            web_ui_event(button_get_data());
+            return SYS_WEB_CALL;
 #endif
         /* An iAP accessory -- a dock, a car kit -- has identified itself */
         case SYS_ACCESSORY_CONNECTED:

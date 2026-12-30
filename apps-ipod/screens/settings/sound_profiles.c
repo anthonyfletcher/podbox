@@ -97,8 +97,7 @@ static void set_current(const char *name)
     settings_save();
 }
 
-/* Loads the profile and says its name, or that it failed. UI thread. */
-static void load(const char *name)
+bool sound_profile_load_quiet(const char *name)
 {
     static char path[MAX_PATH];     /* off the stack under the config's */
     /* An older profile carries these two, and changing either remakes the
@@ -108,16 +107,22 @@ static void load(const char *name)
 
     profile_path(path, sizeof path, name);
     if (!settings_load_config(path, false))
-    {
-        splash(HZ, ID2P(LANG_FAILED));
-        return;
-    }
+        return false;
     global_settings.crossfade = crossfade;
     global_settings.play_frequency = play_frequency;
     sound_settings_apply();
     settings_apply_dsp();
     set_current(name);
-    splashf(HZ, "%s", name);
+    return true;
+}
+
+/* Loads the profile and says its name, or that it failed. UI thread. */
+static void load(const char *name)
+{
+    if (sound_profile_load_quiet(name))
+        splashf(HZ, "%s", name);
+    else
+        splash(HZ, ID2P(LANG_FAILED));
 }
 
 /* Asks before replacing a file when `ask` */

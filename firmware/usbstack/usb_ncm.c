@@ -34,6 +34,7 @@
  ****************************************************************************/
 #include "string.h"
 #include "system.h"
+#include "usb_class_driver.h"
 #include "usb_core.h"
 #include "usb_drv.h"
 #include "usb_log.h"
@@ -213,16 +214,27 @@ static int data_alt;
 static bool link_up;
 static void (*notify_cb)(void);
 
-static unsigned char rx_ntb[NTB_MAX]
-    USB_DEVBSS_ATTR __attribute__((aligned(32)));
+/* The frame buffers. PortalPlayer puts USB buffers in IRAM, which has no
+ * room for these: there they are in SDRAM, used through the uncached alias
+ * as usb_storage's are. */
+#ifdef CPU_PP
+#define NCM_DMA_ATTR    __attribute__((aligned(32)))
+#define NCM_DMA(buf)    UNCACHED_ADDR(&(buf)[0])
+#else
+#define NCM_DMA_ATTR    USB_DEVBSS_ATTR __attribute__((aligned(32)))
+#define NCM_DMA(buf)    (&(buf)[0])
+#endif
+
+static unsigned char rx_ntb_mem[NTB_MAX] NCM_DMA_ATTR;
+#define rx_ntb          NCM_DMA(rx_ntb_mem)
 static bool rx_primed;
 static uint8_t rx_frame[RX_SLOTS][USB_NCM_FRAME_MAX];
 static uint16_t rx_len[RX_SLOTS];
 static volatile unsigned rx_head, rx_tail;  /* head written, tail read */
 static unsigned long rx_dropped;
 
-static unsigned char tx_ntb[TX_SLOTS][TX_SLOT_SIZE]
-    USB_DEVBSS_ATTR __attribute__((aligned(32)));
+static unsigned char tx_ntb_mem[TX_SLOTS][TX_SLOT_SIZE] NCM_DMA_ATTR;
+#define tx_ntb          NCM_DMA(tx_ntb_mem)
 static uint16_t tx_len[TX_SLOTS];
 static volatile unsigned tx_head, tx_tail;  /* head queued, tail in flight */
 static bool tx_busy;
@@ -232,6 +244,11 @@ static uint16_t tx_sequence;
 static unsigned char notification[16]
     USB_DEVBSS_ATTR __attribute__((aligned(32)));
 static int notify_step;
+/* Frames go out once the host has sent one, or a second after the link
+ * opens: one sent while the host is still taking in the connection
+ * notification makes macOS abort its reads and close the interface */
+static bool tx_open;
+static struct timeout tx_open_tmo;
 
 static inline uint16_t get16(const uint8_t *p)
 {
@@ -310,8 +327,11 @@ const struct usb_string_descriptor *usb_ncm_mac_string(void)
 static void rx_prime(void)
 {
     if(!rx_primed && link_up) {
-        rx_primed = true;
-        usb_drv_recv_nonblocking(EP_OUT, rx_ntb, NTB_MAX);
+        int rc = usb_drv_recv_nonblocking(EP_OUT, rx_ntb, NTB_MAX);
+
+        rx_primed = rc >= 0;
+        if(rc < 0)
+            usb_log(USB_LOG_NCM, USB_LOG_NCM_RX_FAIL, 1, rc, 0);
     }
 }
 
@@ -336,6 +356,8 @@ static void rx_ntb_in(int length)
     const uint8_t *p = rx_ntb;
     unsigned block, ndp;
     int ndps;
+
+    tx_open = true;
 
     if(length < NTH16_LEN || get32(p) != NTH16_SIGNATURE
        || get16(p + 4) != NTH16_LEN) {
@@ -393,7 +415,7 @@ static void tx_start(void)
 {
     unsigned slot;
 
-    if(tx_busy || tx_head == tx_tail || !link_up)
+    if(tx_busy || tx_head == tx_tail || !link_up || !tx_open)
         return;
     slot = tx_tail % TX_SLOTS;
     tx_busy = true;
@@ -477,6 +499,14 @@ static void link_reset(void)
     link_flush();
 }
 
+static int tx_open_cb(struct timeout *tmo)
+{
+    (void)tmo;
+    tx_open = true;
+    tx_start();
+    return 0;
+}
+
 static void link_set(bool up)
 {
     if(up == link_up)
@@ -486,8 +516,15 @@ static void link_set(bool up)
     link_up = up;
     usb_log(USB_LOG_NCM, USB_LOG_NCM_LINK, up, usb_drv_port_speed(), 0);
     if(up) {
+#ifdef CPU_PP
+        /* Lines of the frame buffers the cache holds dirty, from zeroing
+         * them at boot, would land on frames written uncached */
+        commit_discard_dcache();
+#endif
         rx_prime();
         notify_step = 0;
+        tx_open = false;
+        timeout_register(&tx_open_tmo, tx_open_cb, HZ, 0);
         notify_send();
     }
     if(notify_cb)
@@ -560,26 +597,30 @@ static bool usb_ncm_control_request(struct usb_ctrlrequest *req,
                                     uint8_t *reqdata, size_t reqdata_size)
 {
     bool handled = true;
-    uint8_t buf[4];
 
-    (void)reqdata_size;
     if(req->wIndex != control_interface
        || (req->bRequestType & USB_TYPE_MASK) != USB_TYPE_CLASS)
         return false;
 
     switch(req->bRequest) {
+    /* Answers are written into reqdata, the core's buffer, which every
+     * controller can read: on PortalPlayer, data elsewhere in SDRAM is at a
+     * cached address the controller does not see */
     case GET_NTB_PARAMETERS:
-        usb_core_control_response(USB_CONTROL_ACK, &ntb_parameters,
+        if(reqdata_size < sizeof(ntb_parameters))
+            return false;
+        memcpy(reqdata, &ntb_parameters, sizeof(ntb_parameters));
+        usb_core_control_response(USB_CONTROL_ACK, reqdata,
                                   MIN(req->wLength, sizeof(ntb_parameters)));
         break;
     case GET_NTB_FORMAT:
-        put16(buf, 0);                      /* NTB16 */
-        usb_core_control_response(USB_CONTROL_ACK, buf,
+        put16(reqdata, 0);                  /* NTB16 */
+        usb_core_control_response(USB_CONTROL_ACK, reqdata,
                                   MIN(req->wLength, 2));
         break;
     case GET_NTB_INPUT_SIZE:
-        put32(buf, NTB_MAX);
-        usb_core_control_response(USB_CONTROL_ACK, buf,
+        put32(reqdata, NTB_MAX);
+        usb_core_control_response(USB_CONTROL_ACK, reqdata,
                                   MIN(req->wLength, 4));
         break;
     case SET_NTB_FORMAT:
@@ -610,6 +651,13 @@ static int usb_ncm_set_interface(int interface, int alt)
     if(interface != data_interface || alt > 1)
         return -1;
     data_alt = alt;
+#ifdef CPU_PP
+    /* SET_INTERFACE starts the host's bulk pipes at DATA0, so ours do too:
+     * left where they were, every packet either way is taken as a repeat
+     * and dropped */
+    usb_drv_stall(EP_IN, false, true);
+    usb_drv_stall(EP_OUT, false, false);
+#endif
     link_set(alt == 1);
     return 0;
 }
@@ -631,6 +679,10 @@ static void usb_ncm_transfer_complete(int ep, int dir, int status, int length)
             rx_ntb_in(length);
             if(rx_head != before && notify_cb)
                 notify_cb();
+            tx_start();
+
+        } else {
+            usb_log(USB_LOG_NCM, USB_LOG_NCM_RX_FAIL, 0, status, length);
         }
         rx_prime();
     } else if(ep == EP_NUM(EP_IN) && dir == USB_DIR_IN) {
@@ -641,6 +693,7 @@ static void usb_ncm_transfer_complete(int ep, int dir, int status, int length)
         }
         tx_start();
     } else if(ep == EP_NUM(EP_INT) && dir == USB_DIR_IN) {
+        usb_log(USB_LOG_NCM, USB_LOG_NCM_NOTIFY, notify_step, status, length);
         if(++notify_step < 2)
             notify_send();
     }
@@ -668,7 +721,14 @@ static void usb_ncm_disconnect(void)
 
 struct usb_class_driver usb_cdrv_ncm = {
     .needs_exclusive_storage = false,
+    /* PortalPlayer's controller loses transfers while the clock changes,
+     * and at the unboosted clock: boosted for the whole session, as the
+     * disk is. Elsewhere the network thread boosts on traffic. */
+#ifdef CPU_PP
+    .needs_cpu_boost = true,
+#else
     .needs_cpu_boost = false,
+#endif
     .config = 1,
     .ep_allocs_size = ARRAYLEN(ep_allocs),
     .ep_allocs = ep_allocs,

@@ -271,6 +271,19 @@ static inline void usb_log_iap_error_args(int unused, ...)
                                * datagram; c, d = the values at fault */
 #define USB_LOG_NCM_REQUEST 4 /* a class request: b = bRequest, c = wValue,
                                * d = 1 handled */
+#define USB_LOG_NCM_HTTP    5 /* the web server answered: b = status, c, d =
+                               * the path's first 8 bytes past /api/v1, none
+                               * for a connection refused */
+#define USB_LOG_NCM_AUTO    6 /* Auto decided: b = 1 an address was asked
+                               * for, 0 none and back as Mass Storage, 2 a
+                               * vendor request and back as a car is shown
+                               * it; c = ms since plugged in, d = link opened
+                               * (b = 0), the request (b = 2) */
+#define USB_LOG_NCM_NOTIFY  7 /* a notification sent: b = 0 the speed, 1 the
+                               * connection; c = status, d = bytes */
+#define USB_LOG_NCM_RX_FAIL 8 /* a receive failed: b = 0 it ended with c =
+                               * status, d = bytes; 1 it could not start, c
+                               * = the driver's code */
 
 #define USB_LOG_HOST_PORT_READ 0x80
 

@@ -131,6 +131,13 @@ enum
     USB_CAR_RECONNECT,       /* Event - a car: again without the sound card */
     USB_CAR_SETTINGS,        /* Event - a car setting changed: again with it */
 #endif
+#ifdef USB_ENABLE_NCM
+    USB_NETWORK_SWITCH,      /* Event - data: the network again, or the disk */
+    USB_NETWORK_AUTO_END,    /* Event - Auto: nothing asked for an address */
+#endif
+#ifdef HAVE_USB_POWER
+    USB_MODE_CHANGED,        /* Event - the USB Mode setting stood a second */
+#endif
 #endif
 #ifdef USB_FIREWIRE_HANDLING
     USB_REQUEST_REBOOT,      /* Event */
@@ -150,7 +157,9 @@ enum
     USB_MODE_MASS_STORAGE,
     USB_MODE_CHARGE,
     USB_MODE_ADB,
-    USB_MODE_NETWORK    /* the network adapter in place of the disk */
+    USB_MODE_NETWORK,   /* the network adapter in place of the disk */
+    USB_MODE_AUTO       /* Network, or Mass Storage when nothing at the
+                         * other end asks it for an address */
 };
 
 #ifndef HAVE_USB_ADB
@@ -362,6 +371,7 @@ void usb_charging_maxcurrent_change(int maxcurrent);
 int usb_charging_maxcurrent(void);
 #endif /* HAVE_USB_CHARGING_ENABLE */
 void usb_set_mode(int mode);
+void usb_set_mode_now(int mode);
 #endif /* HAVE_USB_POWER */
 #ifdef HAVE_USBSTACK
 /* USB driver call this function to notify that a transfer has completed */
@@ -390,6 +400,20 @@ bool usb_driver_enabled(int driver);
 bool usb_exclusive_storage(void);
 /* the host ejected the disk: give it back to the player until unplug */
 void usb_storage_ejected(void);
+#ifdef USB_ENABLE_NCM
+/* A session plugged in as Network offers the disk in its place (false), or
+ * the network again (true), by leaving the bus and enumerating anew. Any
+ * thread; nothing in any other session. Ejecting the disk in such a session
+ * brings the network back by itself. */
+void usb_network_switch(bool network);
+/* A DHCP client asked the player for an address: a computer, so a session
+ * plugged in as Auto stays the network. The network's thread. */
+void usb_network_answered(void);
+/* The host sent the network adapter a vendor request, as a car probing for
+ * a phone does and no computer: a session plugged in as Auto goes back at
+ * once, as the player is shown to a car. Any context. */
+void usb_network_vendor_request(int request);
+#endif
 #endif /* HAVE_USBSTACK */
 
 /* broadcast usb insertion event to enable exclusive storage */

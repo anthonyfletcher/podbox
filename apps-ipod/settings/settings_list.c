@@ -3094,22 +3094,23 @@ const struct settings_list settings[] = {
                   root_menu_load_from_cfg, root_menu_write_to_cfg,
                   root_menu_is_changed, root_menu_set_default),
 
-    CHOICE_SETTING(0,
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY,
                    usb_mode,
                    LANG_USB_MODE,
                    USBMODE_DEFAULT,
                    "usb mode",
 #ifdef USB_ENABLE_NCM
-                   "mass storage,charge,drive only,network",
-                   usb_set_mode,
-                   4,
+                   "mass storage,charge,drive only,network,auto",
+                   usb_set_mode_now,
+                   5,
                    ID2P(LANG_USB_MODE_MASS_STORAGE),
                    ID2P(LANG_USB_MODE_CHARGE),
                    ID2P(LANG_USB_MODE_DRIVE_ONLY),
-                   ID2P(LANG_USB_MODE_NETWORK)
+                   ID2P(LANG_USB_MODE_NETWORK),
+                   ID2P(LANG_AUTO)
 #else
                    "mass storage,charge,drive only",
-                   usb_set_mode,
+                   usb_set_mode_now,
                    3,
                    ID2P(LANG_USB_MODE_MASS_STORAGE),
                    ID2P(LANG_USB_MODE_CHARGE),

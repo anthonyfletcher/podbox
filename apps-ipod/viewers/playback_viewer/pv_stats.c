@@ -662,6 +662,43 @@ static void index_save(const struct pv_totals *out, unsigned long covered)
         pv_index_write_abort();
 }
 
+bool pv_stats_saved_open(struct pv_saved *s)
+{
+    struct pv_index_id shape, id;
+    long at;
+
+    memset(&shape, 0, sizeof(shape));
+    shape.agg_size    = sizeof(struct pv_agg);
+    shape.day_size    = sizeof(struct pv_day);
+    shape.totals_size = sizeof(struct pv_totals);
+    shape.state_size  = sizeof(struct pv_badge_state);
+    s->fd = pv_index_open_saved(&shape, &id);
+    if (s->fd < 0)
+        return false;
+    /* In index_save()'s order */
+    if (read(s->fd, &s->totals, sizeof(s->totals)) != sizeof(s->totals)
+        || read(s->fd, &s->lifetime, sizeof(s->lifetime))
+           != sizeof(s->lifetime)
+        || read(s->fd, &s->n_artist, sizeof(int)) != sizeof(int)
+        || read(s->fd, &s->n_title, sizeof(int)) != sizeof(int)
+        || read(s->fd, &s->n_album, sizeof(int)) != sizeof(int)
+        || read(s->fd, &s->n_days, sizeof(int)) != sizeof(int)
+        || s->n_artist < 0 || s->n_title < 0 || s->n_album < 0
+        || s->n_days < 0)
+    {
+        close(s->fd);
+        s->fd = -1;
+        return false;
+    }
+    s->year = (int)id.year;
+    at = lseek(s->fd, 0, SEEK_CUR) + (long)sizeof(struct pv_badge_state);
+    s->at_artist = at;
+    s->at_title  = s->at_artist + (long)s->n_artist * sizeof(struct pv_agg);
+    s->at_album  = s->at_title + (long)s->n_title * sizeof(struct pv_agg);
+    s->at_days   = s->at_album + (long)s->n_album * sizeof(struct pv_agg);
+    return true;
+}
+
 /* How far a long read of the log has got, from 'from' to 'size', so whatever
  * splash came before -- often the moved-folder search -- is not left up over
  * it. Not before half a second, so a short tail of new plays does not flash.

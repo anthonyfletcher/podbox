@@ -298,6 +298,44 @@ static void usb_log_format_ncm(const struct usb_log_entry *e, char *p,
             snprintf(p, size, "network: request %02x value %lu%s", e->b,
                      (unsigned long)e->c, e->d ? "" : ", STALLED");
             break;
+        case USB_LOG_NCM_HTTP:
+        {
+            char path[9];
+
+            memcpy(path, &e->c, 4);
+            memcpy(path + 4, &e->d, 4);
+            path[8] = '\0';
+            snprintf(p, size, "network: http %d %s", e->b,
+                     path[0] ? path : "(no free connection)");
+            break;
+        }
+        case USB_LOG_NCM_AUTO:
+            if(e->b == 2)
+                snprintf(p, size, "network: auto, vendor request %02lx after "
+                         "%lu ms, a car: as mass storage, for a car",
+                         (unsigned long)e->d, (unsigned long)e->c);
+            else if(e->b)
+                snprintf(p, size, "network: auto, an address asked for "
+                         "after %lu ms", (unsigned long)e->c);
+            else
+                snprintf(p, size, "network: auto, no address asked for in "
+                         "%lu ms (link %s): as mass storage",
+                         (unsigned long)e->c, e->d ? "opened" : "never opened");
+            break;
+        case USB_LOG_NCM_RX_FAIL:
+            if(e->b)
+                snprintf(p, size, "network: RECEIVE NOT STARTED, %ld",
+                         (long)(int32_t)e->c);
+            else
+                snprintf(p, size, "network: RECEIVE FAILED, status %ld, "
+                         "%lu bytes", (long)(int32_t)e->c,
+                         (unsigned long)e->d);
+            break;
+        case USB_LOG_NCM_NOTIFY:
+            snprintf(p, size, "network: %s notification sent, status %ld, "
+                     "%lu bytes", e->b ? "connection" : "speed",
+                     (long)(int32_t)e->c, (unsigned long)e->d);
+            break;
         default:
             snprintf(p, size, "network: event %d", e->a);
             break;

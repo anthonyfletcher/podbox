@@ -1828,7 +1828,7 @@ static void track_goal(struct mix_goal *g, const struct sound_axes *seed)
     g->steps = 1;
 }
 
-int sound_mix_from_track(const char *path, int want)
+static int track_mix(const char *path, int want, bool ask)
 {
     struct sound_axes sa;
     struct mix_goal g;
@@ -1844,7 +1844,26 @@ int sound_mix_from_track(const char *path, int want)
     track_goal(&g, &sa);
 
     return mix_build(&g, seed_key, path, want,
-                     global_settings.track_playlist, false, true);
+                     global_settings.track_playlist, false, ask);
+}
+
+int sound_mix_from_track(const char *path, int want)
+{
+    return track_mix(path, want, true);
+}
+
+int sound_mix_from_track_unasked(const char *path, int want,
+                                 const volatile bool *stop)
+{
+    int added;
+
+    /* Recursive, so mix_build() takes it again inside */
+    mix_lock();
+    mix_stop = stop;
+    added = track_mix(path, want, false);
+    mix_stop = NULL;
+    mutex_unlock(&mix_mutex);
+    return added;
 }
 
 /* A mood is a journey that goes nowhere */
@@ -2374,7 +2393,7 @@ int sound_mix_from_album(const struct sound_axes *mean, const char *one_track,
  * length itself is filled from the tracks' real lengths. */
 #define WINDDOWN_TRACK_MS  (240 * 1000L)
 
-int sound_mix_winddown(const char *path, int want, long target_ms)
+static int winddown(const char *path, int want, long target_ms, bool ask)
 {
     int added;
     struct sound_axes a;
@@ -2444,8 +2463,26 @@ int sound_mix_winddown(const char *path, int want, long target_ms)
     mix_lock();
     added = mix_build_held(&g, path_key(path), path,
                            target_ms > 0 ? SOUND_MIX_MAX : want,
-                           global_settings.mood_playlist, false, true,
+                           global_settings.mood_playlist, false, ask,
                            target_ms);
+    mutex_unlock(&mix_mutex);
+    return added;
+}
+
+int sound_mix_winddown(const char *path, int want, long target_ms)
+{
+    return winddown(path, want, target_ms, true);
+}
+
+int sound_mix_winddown_unasked(const char *path, int want, long target_ms,
+                               const volatile bool *stop)
+{
+    int added;
+
+    mix_lock();
+    mix_stop = stop;
+    added = winddown(path, want, target_ms, false);
+    mix_stop = NULL;
     mutex_unlock(&mix_mutex);
     return added;
 }

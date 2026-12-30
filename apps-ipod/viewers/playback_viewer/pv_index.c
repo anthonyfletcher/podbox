@@ -100,6 +100,29 @@ bool pv_index_read_begin(const struct pv_index_id *id, unsigned long log_size,
     return true;
 }
 
+int pv_index_open_saved(const struct pv_index_id *shape,
+                        struct pv_index_id *id)
+{
+    struct pv_index_hdr hdr;
+    int fd = open(PV_INDEX_PATH, O_RDONLY);
+
+    if (fd < 0)
+        return -1;
+    if (read(fd, &hdr, sizeof(hdr)) != (ssize_t)sizeof(hdr)
+        || hdr.magic != PV_INDEX_MAGIC
+        || hdr.version != PV_INDEX_VERSION
+        || hdr.id.agg_size != shape->agg_size
+        || hdr.id.day_size != shape->day_size
+        || hdr.id.totals_size != shape->totals_size
+        || hdr.id.state_size != shape->state_size)
+    {
+        close(fd);
+        return -1;
+    }
+    *id = hdr.id;
+    return fd;
+}
+
 bool pv_index_read(void *dst, size_t bytes)
 {
     if (rd_fd < 0)

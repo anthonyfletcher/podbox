@@ -537,6 +537,32 @@ iap/iap-chapters.c
 iap/iap-library.c
 #endif
 
+#ifdef USB_ENABLE_NCM
+net/net.c
+net/dhcp_server.c
+net/mdns.c
+net/http.c
+net/web.c
+net/web_page.c
+net/json.c
+net/api.c
+net/api_player.c
+net/api_library.c
+net/api_art.c
+net/api_db.c
+net/api_source.c
+net/api_queue.c
+net/api_playlists.c
+net/web_worker.c
+net/api_books.c
+net/api_mixes.c
+net/api_media.c
+net/api_report.c
+net/web_ui.c
+net/api_files.c
+net/api_device.c
+#endif
+
 #ifdef HAVE_BLUETOOTH
 bluetooth/bt.c
 bluetooth/hfp_at.c

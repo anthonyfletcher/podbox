@@ -95,6 +95,9 @@
 #include "iap.h"
 #include "iap/iap-library.h"
 #include "system/usb_log_file.h"
+#ifdef USB_ENABLE_NCM
+#include "net/net.h"
+#endif
 #include "system/battery_log.h"
 #include "system/debug_log.h"
 
@@ -911,6 +914,9 @@ static void init(void)
 #endif
 #ifdef HAVE_USBSTACK
     usb_log_file_init();
+#endif
+#ifdef USB_ENABLE_NCM
+    net_init();
 #endif
     battery_log_init();
 #ifdef HAVE_ACCESSORY_SUPPLY

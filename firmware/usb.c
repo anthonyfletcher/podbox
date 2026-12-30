@@ -42,6 +42,9 @@
 #include "usbstack/usb_iap.h"
 #endif
 #include "usb_log.h"
+#ifdef USB_ENABLE_NCM
+#include "usb_ncm.h"
+#endif
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
 #include "usb_drv.h"
@@ -99,6 +102,11 @@ static bool usb_power_only = false;
 static bool usb_drive_only_now = false;
 #ifdef USB_ENABLE_NCM
 static bool usb_network_now = false;
+/* Plugged in as Network: Disk Mode and its eject switch within it */
+static bool usb_network_session = false;
+/* Plugged in as Auto, and nothing has asked for an address yet */
+static volatile bool usb_auto_waiting = false;
+static long usb_auto_since;
 #endif
 
 static bool usb_mode_drive_only(void)
@@ -108,6 +116,12 @@ static bool usb_mode_drive_only(void)
 #else
     return false;
 #endif
+}
+
+/* Network, or Auto, which begins as it */
+static bool usb_mode_network(void)
+{
+    return usb_mode == USB_MODE_NETWORK || usb_mode == USB_MODE_AUTO;
 }
 #endif
 
@@ -326,6 +340,28 @@ static bool usb_audio_wanted(void)
         return false;
 #endif
     return usb_audio != 0 && usb_audio_buffers_ready();
+}
+#endif
+
+#if defined(USB_ENABLE_NCM) && defined(USB_FULL_INIT)
+/* How long Auto waits for the host to open the link, and then to ask for an
+ * address. A computer does both within seconds; a car opens nothing, or,
+ * with a network driver of its own, asks for nothing. */
+#define USB_AUTO_OPEN_WAIT      (6 * HZ)
+#define USB_AUTO_ANSWER_WAIT    (20 * HZ)
+static struct timeout usb_auto_tmo;
+
+static int usb_auto_tmo_cb(struct timeout *tmo)
+{
+    long left = usb_auto_since + USB_AUTO_ANSWER_WAIT - current_tick;
+
+    (void)tmo;
+    if(!usb_auto_waiting)
+        return 0;
+    if(usb_ncm_link_up() && left > 0)
+        return left;
+    queue_post(&usb_queue, USB_NETWORK_AUTO_END, 0);
+    return 0;
 }
 #endif
 
@@ -629,6 +665,10 @@ static void usb_extract(void)
     usb_disk_ejected = false;
 #ifdef USB_ENABLE_IAP
     usb_car_settings_pending = false;   /* a post lost to a full queue */
+#endif
+#if defined(USB_ENABLE_NCM) && defined(USB_FULL_INIT)
+    usb_network_session = false;
+    usb_auto_waiting = false;
 #endif
     usb_set_host_present(false);
 }
@@ -945,13 +985,20 @@ static void NORETURN_ATTR usb_thread(void)
             /* Power (charging-only) button */
             usb_power_only = usb_mode != USB_MODE_MASS_STORAGE
                              && !usb_mode_drive_only()
-                             && usb_mode != USB_MODE_NETWORK;
-            if(button_status() & ~USBPOWER_BTN_IGNORE) {
+                             && !usb_mode_network();
+            if(!ev.data && (button_status() & ~USBPOWER_BTN_IGNORE)) {
                 usb_power_only = !usb_power_only;
             }
             usb_drive_only_now = usb_mode_drive_only() && !usb_power_only;
 #ifdef USB_ENABLE_NCM
-            usb_network_now = usb_mode == USB_MODE_NETWORK && !usb_power_only;
+            usb_network_now = usb_mode_network() && !usb_power_only;
+            usb_network_session = usb_network_now;
+            usb_auto_waiting = usb_network_now && usb_mode == USB_MODE_AUTO;
+            if(usb_auto_waiting) {
+                usb_auto_since = current_tick;
+                timeout_register(&usb_auto_tmo, usb_auto_tmo_cb,
+                                 USB_AUTO_OPEN_WAIT, 0);
+            }
 #endif
 #endif
 
@@ -1050,6 +1097,77 @@ static void NORETURN_ATTR usb_thread(void)
             usb_log(USB_LOG_IAP2_EVENT, USB_LOG_IAP2_RECONNECT, 1, 0, 0);
             usb_reenumerate();
             break;
+#endif
+
+#if defined(USB_ENABLE_NCM) && defined(USB_FULL_INIT)
+        /* Off the bus for half a second, as a reconnect for a car is, and
+         * back with the disk or the network in the other's place */
+        case USB_NETWORK_SWITCH:
+            if(usb_state != USB_INSERTED || !usb_network_session ||
+               usb_network_now == (bool)ev.data)
+                break;
+            usb_network_now = ev.data;
+            usb_disk_ejected = false;
+            usb_stack_enable(false);
+            sleep(HZ / 2);
+            usb_stack_enable(true);
+            usb_configure_drivers(USB_INSERTED);
+            break;
+
+        /* Auto, and nothing asked for an address: back as the player
+         * itself, with the disk, the car's protocols and its own IDs, as
+         * Mass Storage would have been. Not when the setting has moved to
+         * Network meanwhile. */
+        /* data: 1 when a vendor request proved a car, which is then shown
+         * the player without the sound card, as a car is */
+        case USB_NETWORK_AUTO_END:
+            if(usb_state != USB_INSERTED || (!ev.data && !usb_auto_waiting))
+                break;
+            usb_auto_waiting = false;
+            if(usb_mode != USB_MODE_AUTO)
+                break;
+            if(!ev.data)
+                usb_log(USB_LOG_NCM, USB_LOG_NCM_AUTO, 0,
+                        (current_tick - usb_auto_since) * (1000 / HZ),
+                        usb_ncm_link_up());
+#ifdef USB_ENABLE_IAP
+            else
+                usb_car_no_audio = true;
+#endif
+            usb_network_now = false;
+            usb_network_session = false;
+            usb_disk_ejected = false;
+            usb_stack_enable(false);
+            sleep(HZ / 2);
+            usb_stack_enable(true);
+            usb_configure_drivers(USB_INSERTED);
+            break;
+#endif
+
+#if defined(HAVE_USB_POWER) && defined(USB_FULL_INIT) && !defined(BOOTLOADER)
+        /* The USB Mode the menu settled on: off the bus long enough for the
+         * host to see the player go, and back in it, as a replug would be.
+         * Not when the player is in that mode already, nor with the disk
+         * handed over. */
+        case USB_MODE_CHANGED:
+        {
+            bool power = usb_mode != USB_MODE_MASS_STORAGE
+                         && !usb_mode_drive_only()
+                         && !usb_mode_network();
+
+            if(usb_state != USB_INSERTED || exclusive_storage_enabled
+               || (power == usb_power_only
+                   && (usb_mode_drive_only() && !power) == usb_drive_only_now
+#ifdef USB_ENABLE_NCM
+                   && usb_mode_network() == usb_network_session
+#endif
+                   ))
+                break;
+            usb_extract();
+            sleep(HZ / 2);
+            queue_post(&usb_queue, USB_INSERTED, 1);
+            break;
+        }
 #endif
 
 #if defined(HAVE_USBSTACK) && !defined(BOOTLOADER)
@@ -1527,7 +1645,64 @@ void usb_storage_ejected(void)
 #if defined(USB_ENABLE_STORAGE) && !defined(BOOTLOADER)
     usb_core_storage_ejected();
 #endif
+#if defined(USB_ENABLE_NCM) && defined(USB_FULL_INIT)
+    /* Disk Mode from a Network session ends at the eject */
+    if(usb_network_session && !usb_network_now)
+        queue_post(&usb_queue, USB_NETWORK_SWITCH, true);
+#endif
 }
+
+#if defined(USB_ENABLE_NCM) && defined(USB_FULL_INIT)
+void usb_network_switch(bool network)
+{
+    queue_post(&usb_queue, USB_NETWORK_SWITCH, network);
+}
+
+void usb_network_answered(void)
+{
+    if(!usb_auto_waiting)
+        return;
+    usb_auto_waiting = false;
+    timeout_cancel(&usb_auto_tmo);
+    usb_log(USB_LOG_NCM, USB_LOG_NCM_AUTO, 1,
+            (current_tick - usb_auto_since) * (1000 / HZ), 1);
+}
+
+void usb_network_vendor_request(int request)
+{
+    if(!usb_auto_waiting)
+        return;
+    usb_auto_waiting = false;
+    timeout_cancel(&usb_auto_tmo);
+    usb_log(USB_LOG_NCM, USB_LOG_NCM_AUTO, 2,
+            (current_tick - usb_auto_since) * (1000 / HZ), request);
+    queue_post(&usb_queue, USB_NETWORK_AUTO_END, 1);
+}
+#endif
+
+#ifdef HAVE_USB_POWER
+#if defined(USB_FULL_INIT) && !defined(BOOTLOADER)
+static struct timeout usb_mode_tmo;
+
+static int usb_mode_tmo_cb(struct timeout *tmo)
+{
+    (void)tmo;
+    queue_post(&usb_queue, USB_MODE_CHANGED, 0);
+    return 0;
+}
+#endif
+
+/* The USB Mode setting as its menu sets it, at every step through the
+ * values: once a choice has stood a second, a connected player changes to
+ * it */
+void usb_set_mode_now(int mode)
+{
+    usb_set_mode(mode);
+#if defined(USB_FULL_INIT) && !defined(BOOTLOADER)
+    timeout_register(&usb_mode_tmo, usb_mode_tmo_cb, HZ, 0);
+#endif
+}
+#endif
 
 bool usb_storage_is_ejected(void)
 {

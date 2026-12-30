@@ -69,6 +69,14 @@ bool pv_index_read_begin(const struct pv_index_id *id, unsigned long log_size,
 bool pv_index_read(void *dst, size_t bytes);
 void pv_index_read_end(void);
 
+/* The saved index as it stands, for a reader that wants only what it says:
+ * checked for its shape -- magic, version and `shape`'s record sizes -- but
+ * not for whether it still matches the log, so it may be behind it. Its own
+ * file, positioned at the first block, which the caller closes; the id it
+ * was saved under in `id`. -1 when there is none of this shape. */
+int pv_index_open_saved(const struct pv_index_id *shape,
+                        struct pv_index_id *id);
+
 /* Write a new index. Blocks are written in the order given, and the file is
  * only put in place once all of them succeeded, so an interrupted write
  * leaves the previous index rather than a half-written one. */

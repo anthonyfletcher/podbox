@@ -614,11 +614,8 @@ static bool start(const uint64_t *keys, int n)
     return true;
 }
 
-/* The list slot 'which' of 'kind' plays, into keys[SOUND_MIX_MAX] in
- * running order: how many */
-static int build(int kind, int which, uint64_t *keys)
+int decade_genre_keys(int kind, int which, uint64_t *keys, uint32_t *who)
 {
-    static uint32_t who[SOUND_MIX_MAX];
     int want = MIN(MAX(global_settings.decade_genre_length, 1),
                    SOUND_MIX_MAX);
     int n;
@@ -631,6 +628,15 @@ static int build(int kind, int which, uint64_t *keys)
     if (n > 1 && global_settings.playlist_engine && sound_index_exists())
         sound_mix_order_keys(keys, who, n);
     return n;
+}
+
+/* The list slot 'which' of 'kind' plays, into keys[SOUND_MIX_MAX] in
+ * running order: how many */
+static int build(int kind, int which, uint64_t *keys)
+{
+    static uint32_t who[SOUND_MIX_MAX];
+
+    return decade_genre_keys(kind, which, keys, who);
 }
 
 /* Build slot 'which' of 'kind' and start it. False, having said why, when it

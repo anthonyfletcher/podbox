@@ -20,7 +20,6 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "usb_class_driver.h"
 #include "usb_core.h"
 
 /* The player as a USB network adapter (CDC-NCM). The driver ends at
@@ -29,9 +28,15 @@
 
 #define USB_NCM_FRAME_MAX 1514  /* an Ethernet frame without its CRC */
 
+/* The device's IDs in network mode: pid.codes' test pair, which is for
+ * private testing only and must not ship */
+#define USB_VENDOR_ID_NCM       0x1209
+#define USB_PRODUCT_ID_NCM      0x0001
+
 /* The adapter's MAC address string; after the iAP configuration's name */
 #define USB_STRING_INDEX_NCM_MAC (USB_STRING_INDEX_MAX + 1)
 
+struct usb_class_driver;
 extern struct usb_class_driver usb_cdrv_ncm;
 
 const struct usb_string_descriptor *usb_ncm_mac_string(void);

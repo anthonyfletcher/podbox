@@ -135,6 +135,11 @@ int sound_mix_distance(const struct sound_axes *a, const struct sound_axes *b);
  * the audio buffer, and taking that stops playback to get it. A feature
  * reached from the playing screen must not stop the music to answer. */
 int sound_mix_from_track(const char *path, int want);
+/* The same for a caller with no screen to ask on: the playlist is replaced
+ * without the erase warning and with no progress shown, and the build stops,
+ * leaving the playlist alone, once *stop turns true (stop may be NULL) */
+int sound_mix_from_track_unasked(const char *path, int want,
+                                 const volatile bool *stop);
 
 /* The same, around the mean of an album rather than one track -- see
  * sound_props_album_result(), which is where that mean comes from.
@@ -213,6 +218,9 @@ int sound_mix_mood_unasked(int from, int to, int want,
  * target_ms above zero fills the playlist to that much music, by the tracks'
  * own lengths, and 'want' is then ignored; otherwise it holds 'want' tracks. */
 int sound_mix_winddown(const char *path, int want, long target_ms);
+/* The same unasked, as sound_mix_from_track_unasked() is */
+int sound_mix_winddown_unasked(const char *path, int want, long target_ms,
+                               const volatile bool *stop);
 
 /* Extend the playlist now playing with more of the same. Stopped, it plays on
  * from the first added track; playing, the added tracks follow the last one

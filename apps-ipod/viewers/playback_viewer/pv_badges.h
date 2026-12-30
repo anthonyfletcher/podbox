@@ -183,6 +183,12 @@ unsigned long pv_badges_when(int i);   /* 0 = earned before records began */
 int  pv_badges_new_count(void);
 int  pv_badges_new_index(int k);       /* the k'th new badge, or -1 */
 
+/* What the badges' saved progress says, without evaluating anything: for
+ * each table row from 0 to `max` - 1, whether it is unlocked and when (0 for
+ * before records began). As of the last time the report was worked out.
+ * Any thread: it reads its own file. False when there is none. */
+bool pv_badges_read_saved(bool *unlocked, unsigned long *when, int max);
+
 /* Persist what has been seen and when. Worth doing once the user has
  * actually looked, so "NEW" survives until then. */
 void pv_badges_save(void);

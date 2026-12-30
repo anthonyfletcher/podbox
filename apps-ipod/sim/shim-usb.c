@@ -80,6 +80,11 @@ void usb_set_mode(int mode)
     (void)mode;
 }
 
+void usb_set_mode_now(int mode)
+{
+    (void)mode;
+}
+
 #ifdef HAVE_USB_CHARGING_ENABLE
 /* Declared under HAVE_USB_CHARGING_ENABLE, which the target config sets and
  * sim.h leaves alone -- but implemented in the stack, which is gone. */
