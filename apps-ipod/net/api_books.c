@@ -32,8 +32,8 @@
 #include "metadata/book_marks.h"
 #include "metadata/listen_stats.h"
 /* /videos: on a player with the Videos shelf, as SOURCES builds it */
-#if defined(HAVE_VIDEO_DECODER) || defined(HAVE_BCMFW_VIDEO)     || (defined(SIMULATOR) && (defined(IPOD_VIDEO) || defined(IPOD_6G)))
-#define API_VIDEOS
+#include "files/videos.h"
+#ifdef HAVE_VIDEO_SHELF
 #include "files/video_index.h"
 #include "files/video_marks.h"
 #endif
@@ -335,7 +335,7 @@ struct index_walk {
     uint64_t key;               /* or found by this key */
 };
 
-#ifdef API_VIDEOS
+#ifdef HAVE_VIDEO_SHELF
 static struct video_mark vmarks[VIDEO_MARKS_MAX];
 static int vmark_count;
 
@@ -425,7 +425,7 @@ static bool index_entry(int what, int want, uint64_t key, bool write)
     static struct book_index_text btext;
     struct index_walk w = { want, 0, write, false, key };
 
-#ifdef API_VIDEOS
+#ifdef HAVE_VIDEO_SHELF
     static struct video_index_text vtext;
 
     if(what == LIST_VIDEOS) {
@@ -711,7 +711,7 @@ bool api_books(struct http_conn *c, const struct http_req *r,
 {
     const char *what = p->seg[0];
 
-#ifdef API_VIDEOS
+#ifdef HAVE_VIDEO_SHELF
     if(strcmp(what, "videos") == 0) {
         index_route(c, r, p, LIST_VIDEOS);
         return true;

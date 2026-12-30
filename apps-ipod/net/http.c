@@ -319,6 +319,13 @@ static int request(struct http_conn *c)
         body_len = 0;
         body[0] = '\0';
     } else {
+        if(head_len + body_len > REQ_MAX) {
+            /* It would never fit the buffer to be answered */
+            c->close_after = true;
+            c->state = C_WRITE;
+            http_reply(c, 413, NULL, NULL, NULL, 0);
+            return c->req_len;
+        }
         if(c->req_len < head_len + body_len)
             return 0;
         memcpy(body, c->req + head_len, body_len);
@@ -593,18 +600,27 @@ static err_t http_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p,
         pbuf_free(p);
         return err;
     }
-    if(c->state == C_UPLOAD) {
-        for(struct pbuf *q = p; q && c->state == C_UPLOAD; q = q->next)
-            upload_feed(c, q->payload, q->len);
-    } else if(c->state != C_STREAM && c->req_len < REQ_MAX) {
-        /* Past the buffer is dropped: such a request is refused anyway */
-        c->req_len += pbuf_copy_partial(p, c->req + c->req_len,
-                                        REQ_MAX - c->req_len, 0);
+    int used = 0;
+
+    if(c->state != C_UPLOAD && c->state != C_STREAM && c->req_len < REQ_MAX) {
+        used = pbuf_copy_partial(p, c->req + c->req_len,
+                                 REQ_MAX - c->req_len, 0);
+        c->req_len += used;
     }
     tcp_recved(pcb, p->tot_len);
-    pbuf_free(p);
     c->active = current_tick;
     process(c);
+    /* What did not fit the buffer goes to an upload its headers began;
+     * past the buffer otherwise is dropped, as such a request is refused */
+    for(struct pbuf *q = p; q && c->state == C_UPLOAD; q = q->next) {
+        if(used >= q->len) {
+            used -= q->len;
+            continue;
+        }
+        upload_feed(c, (char *)q->payload + used, q->len - used);
+        used = 0;
+    }
+    pbuf_free(p);
     return aborted_pcb == pcb ? ERR_ABRT : ERR_OK;
 }
 

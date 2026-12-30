@@ -18,12 +18,12 @@
 #include "kernel.h"
 #include "button.h"
 #include "powermgmt.h"
-#include "sound.h"
 #include "lang.h"
 #include "rbpaths.h"
 #include "settings.h"
 #include "settings/settings_list.h"
 #include "widgets/splash.h"
+#include "widgets/option_select.h"
 #include "screens/settings/sound_profiles.h"
 #include "net/web_ui.h"
 
@@ -58,21 +58,7 @@ static void apply_setting(void)
     if(!s || !string_to_cfg(call_name, call_value, &theme))
         return;
     flags = s->flags;
-    if((flags & F_BOOL_SETTING) == F_BOOL_SETTING) {
-        if(s->bool_setting->option_callback)
-            s->bool_setting->option_callback(*(bool *)s->setting);
-    } else if(flags & F_CHOICE_SETTING) {
-        if(s->choice_setting->option_callback)
-            s->choice_setting->option_callback(*(int *)s->setting);
-    } else if(flags & F_INT_SETTING) {
-        if(s->int_setting->option_callback)
-            s->int_setting->option_callback(*(int *)s->setting);
-    } else if(flags & F_TABLE_SETTING) {
-        if(s->table_setting->option_callback)
-            s->table_setting->option_callback(*(int *)s->setting);
-    }
-    if(flags & F_T_SOUND)
-        sound_set(s->sound_setting->setting, *(int *)s->setting);
+    option_select_apply(s);
     if(flags & (F_SOUNDSETTING | F_EQSETTING)) {
         sound_settings_apply();
         settings_apply_dsp();

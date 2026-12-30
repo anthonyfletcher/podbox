@@ -42,18 +42,47 @@ static bool upload_replaces;
 
 /* Paths */
 
-/* The disk path a request names, into path[]: decoded, absolute, with no
- * part that climbs out. False for one that is not. */
+/* `p` in place as the file system walks it: absolute, each separator
+ * single, no "." part and no trailing slash but the root's. False for a
+ * path that is not absolute or has a ".." part. writable() reads the
+ * result, so no spelling of /.rockbox slips past it. */
+static bool clean_path(char *p)
+{
+    char *out = p;
+    const char *in = p;
+
+    if(*in != '/')
+        return false;
+    while(*in) {
+        const char *part;
+        size_t len;
+
+        while(*in == '/')
+            in++;
+        part = in;
+        while(*in && *in != '/')
+            in++;
+        len = in - part;
+        if(len == 0 || (len == 1 && part[0] == '.'))
+            continue;
+        if(len == 2 && part[0] == '.' && part[1] == '.')
+            return false;
+        *out++ = '/';
+        memmove(out, part, len);
+        out += len;
+    }
+    if(out == p)
+        *out++ = '/';
+    *out = '\0';
+    return true;
+}
+
+/* The disk path a request names, into path[]: decoded and cleaned. False
+ * for one that is not absolute or climbs out. */
 static bool disk_path(const char *rest)
 {
-    if(!api_url_decode(rest[0] ? rest : "/", path, sizeof(path))
-       || path[0] != '/' || strstr(path, "/../") || strcmp(path, "/..") == 0
-       || (strlen(path) >= 3 && strcmp(path + strlen(path) - 3, "/..") == 0))
-        return false;
-    /* No trailing slash but the root's */
-    while(strlen(path) > 1 && path[strlen(path) - 1] == '/')
-        path[strlen(path) - 1] = '\0';
-    return true;
+    return api_url_decode(rest[0] ? rest : "/", path, sizeof(path))
+           && clean_path(path);
 }
 
 /* Whether `p` may be written: anywhere but /.rockbox, and there only the
@@ -321,7 +350,7 @@ static void move(struct http_conn *c, const struct http_req *r)
     for(v++; *v && *v != '"' && n < (int)sizeof(to) - 1; v++)
         to[n++] = *v;
     to[n] = '\0';
-    if(to[0] != '/' || strstr(to, "/..")) {
+    if(!clean_path(to)) {
         api_problem(c, 400, "bad-request", "The new path must be absolute.");
         return;
     }
@@ -368,9 +397,23 @@ int web_upload_begin(struct http_conn *c, const struct http_req *r,
 
 void web_upload_end(struct http_conn *c, bool ok)
 {
+    static char old[MAX_PATH + 8];
+
+    /* The file replaced is moved aside, not removed, until the new one has
+     * its name: a rename that fails puts it back */
+    if(ok && upload_replaces) {
+        snprintf(old, sizeof(old), "%s.old", upload_path);
+        remove(old);
+        ok = rename(upload_path, old) >= 0;
+    }
+    if(ok && rename(upload_part, upload_path) < 0) {
+        if(upload_replaces)
+            rename(old, upload_path);
+        ok = false;
+    }
     if(ok && upload_replaces)
-        remove(upload_path);
-    if(!ok || rename(upload_part, upload_path) < 0) {
+        remove(old);
+    if(!ok) {
         remove(upload_part);
         if(c)
             api_problem(c, 507, "disk-full", "The file could not be written.");
