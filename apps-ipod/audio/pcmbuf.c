@@ -1508,12 +1508,29 @@ void pcmbuf_fade(bool fade, bool in)
     }
 }
 
+/* Whether the crossfade setting fades a manual skip, as
+   pcmbuf_start_track_change() decides it */
+static bool manual_skip_crossfades(void)
+{
+    switch (crossfade_setting)
+    {
+    case CROSSFADE_ENABLE_MANSKIP:
+    case CROSSFADE_ENABLE_SHUFFLE_OR_MANSKIP:
+    case CROSSFADE_ENABLE_ALWAYS:
+        return true;
+    case CROSSFADE_ENABLE_SHUFFLE:
+        return global_settings.playlist_shuffle;
+    default:
+        return false;
+    }
+}
+
 /* Silence the channel from a skip's request until the old track's data is
    discarded, which waits for the next file to open: a second or more through
-   a disk spin-up. With crossfade the old track has to go on. */
+   a disk spin-up. A skip that crossfades has the old track go on. */
 void pcmbuf_skip_mute(bool mute)
 {
-    if (mute && crossfade_setting != CROSSFADE_ENABLE_OFF)
+    if (mute && manual_skip_crossfades())
         return;
     if (skip_mute == mute)
         return;
