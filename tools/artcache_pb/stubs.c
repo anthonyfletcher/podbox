@@ -625,3 +625,16 @@ bool volume_present(int volume)
     return volume == 0;
 }
 #endif
+
+#ifdef HAVE_SDL_THREADS
+/* A macOS simulator build has SDL threads, and its file layer sends every
+ * read and write through here; the tool has one thread, so straight on. */
+#include <unistd.h>
+#undef read
+#undef write
+
+ssize_t os_sdl_readwrite(int osfd, void *buf, size_t nbyte, bool dowrite)
+{
+    return dowrite ? write(osfd, buf, nbyte) : read(osfd, buf, nbyte);
+}
+#endif
