@@ -415,6 +415,10 @@ discographies made from your library**
 - Write your own pages as Markdown files in `/Notes`, or beside the music as `bio.md` and
   `notes.md`
   - A name in square brackets, such as `[Steve Gadd]`, becomes a link, however it is spelt
+  - `{{lyrics}}` under a track's heading links to its lyrics, and
+    `Settings > Library > Music > Liner Notes and Biographies > Lyrics in Track Lists` adds a
+    Lyrics link to every track in an album's track list. `Lyrics Links` chooses whether the
+    playing track's link opens the lyrics screen, in time with the song
 - Fetch pages for your whole library from Wikipedia and MusicBrainz with
   [`fetch_pb notes`](tools/fetch/notes_fetch.md)
   - It never changes a page you wrote. See [Liner Notes and Biographies](#liner-notes-and-biographies)
@@ -512,11 +516,12 @@ to 640x480 on both players**
 <summary>Details</summary>
 
 - `Videos` on the main menu, once the first video is found
-  - H.264 and MPEG-4 up to 640x480 in `.m4v`, `.mov`, `.mp4` or `.mkv`, with the sound in
-    AAC, MP3, AC-3, FLAC, Opus or uncompressed
-  - The picture must be H.264 Baseline or MPEG-4 Simple Profile, as Apple's own firmware
-    required: most downloads need converting first, and DivX and Xvid files usually do too.
-    The [Video guide](docs/podbox/video-guide.md) has the conversion
+  - H.264 and MPEG-4 up to 640x480 in `.m4v`, `.mov`, `.mp4`, `.mkv` or `.avi`, with the
+    sound in AAC, MP3, AC-3, FLAC, Opus or uncompressed
+  - Phone and camera video in `.3gp` (H.263, up to 352x288); AMR sound does not play
+  - The picture must be H.264 Baseline, as Apple's own firmware required, or MPEG-4 with
+    or without B-frames, as DivX and Xvid write it: most H.264 downloads need converting
+    first. The [Video guide](docs/podbox/video-guide.md) has the commands
   - [Setting up your library](#setting-up-your-library) says where to put videos and their posters
 - `Search`, at the top of Videos, finds shows by name and videos by title or artist
 - Click `Menu` to leave a video; it opens where you left it next time
@@ -591,8 +596,11 @@ where each track leads into the next.
 Radio puts it all on an FM dial. Turn the wheel to tune through the static between stations
 drawn from what your library has most of; they never stop, and play on while you are away.
 
+Or build your own from rules - Jazz or Soul, from 1965 to 1979, rated 4 or more - and it keeps
+itself up to date as your library grows.
+
 Features include: **Radio, mood stations and Around the Clock, moods and journeys, Decades and
-Genres, On Repeat, Play Similar, Wind Down, music that keeps going when a list runs out, and
+Genres, On Repeat, Build a Playlist, Play Similar, Wind Down, music that keeps going when a list runs out, and
 what a track, an album or your whole library sounds like**
 
 <details>
@@ -601,7 +609,7 @@ what a track, an album or your whole library sounds like**
 - Turn the Playlist Engine on with `Settings > Library > Playlist Engine > Enabled`, which starts
   the analysis. This takes a long time on the player; `soundscan.exe` does it much faster from
   a Windows PC (see [First run](#first-run))
-  - Radio, Decades, Genres and On Repeat play without it. With it, Radio gains its mood
+  - Radio, Decades, Genres, On Repeat and Build a Playlist work without it. With it, Radio gains its mood
     stations and Around the Clock, and Decades and Genres an order where each track leads into
     the next; everything else below needs it
 - Listen to your library as radio: `Radio` on the Playlists screen
@@ -623,7 +631,7 @@ what a track, an album or your whole library sounds like**
     counted as plays
   - A track that goes silent with half a minute or more still to come, as a CD rip does before
     a hidden track, moves on to the next after ten seconds of quiet
-  - While a station is on, Now Playing opens the radio
+  - While a station is on, playing or paused, Now Playing opens the radio
   - In the list that holding `Select` opens, `Add Station` at the top adds a genre, decade or mood,
     or one of your own playlists, shuffled; holding `Select` on a station removes it, and
     `Reset Stations` puts back the ones chosen for you. Delete a playlist and its station goes
@@ -656,6 +664,16 @@ what a track, an album or your whole library sounds like**
   - `Settings > Playback > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
     tracks it holds, 30 by default
   - It counts the plays `Settings > Playback > Logging` records
+- Build a playlist from rules: `Playlists > Build a Playlist`
+  - Match by genre, artist, album artist, album, composer, work, decade, year, rating, play
+    count, length or when it was added; all the rules or any of them, with groups to mix the
+    two. The title counts the songs that match as you change them
+  - Limit it in songs or hours, and fill it at random, by most played, least recently played,
+    recently added or highest rated. Audiobooks and podcasts are left out unless you choose
+  - `Keep Up to Date`, on by default, works it out again after each library update
+  - `Save and Add to Radio` puts it on the dial as a station
+  - Hold `Select` on it in Playlists and select `Edit Rules` to change it. The
+    [Build a Playlist guide](docs/podbox/playlist-builder-guide.md) has every rule and option
 - A saved playlist keeps each removal, move or shuffle made in the playlist viewer as you make it
   - Hold `Select` in the playlist viewer and select `More... > Remove Missing Tracks` to take out
     every track whose file has been moved, renamed or deleted
@@ -856,7 +874,8 @@ of settings you have changed, and an explanation of every setting**
 - Read what a setting does
   - Hold `Select` on it and select `Explain`
 - Sleep, shut down or restart from the menu
-  - `System > Power` on the main menu, or hold `Select` on the Now Playing screen and select `Power`
+  - `System > Power & Sleep` on the main menu, or hold `Select` on the Now Playing screen and
+    select `Power & Sleep`
 
 </details>
 
@@ -1242,13 +1261,34 @@ testing, please follow [this guide](docs/podbox/connectivity-testing-guide.md).
 The USB and accessory settings below are under `Settings > System`, and some are shown only with
 `Settings > Settings Mode` set to `Everything`.
 
+### Web App
+
+<img src="docs/podbox/images/ss_web_app.png" alt="The PodBox web app in a browser: albums in a grid, with Now Playing and Up Next beside them"/>
+
+Plug your iPod into a computer and open [podbox.local](http://podbox.local) in a browser: your
+library and what is playing, on the computer's screen, while the iPod carries on playing and
+charging.
+- `Settings > System > USB and Accessories > When Connected` set to `Network`, `Auto` or `Ask` -
+  `Ask` on a new installation; an updated iPod keeps `Disk Mode` until you change it. `Auto`
+  joins the network for a computer and goes to Disk Mode for anything else; `Ask` does the same,
+  then asks on the iPod's screen whether you want the network, Disk Mode or Charge Only
+- Albums, artists, songs, playlists and search; play anything, or add it to the queue
+- Now Playing with the controls, the volume and what is up next, which you can jump to or remove from
+- Liner notes and biographies under an album or artist, where you have them
+- A mini player that stays on top of other windows, and a pop-up when the track changes
+- `Disk Mode` in the corner hands the iPod over as a disk without unplugging it
+- Nothing to install, and no internet needed: the computer's own traffic never goes through the
+  iPod. Use [192.168.77.1](http://192.168.77.1) where `podbox.local` does not open
+- Developers can build their own apps and pages on the [web API](docs/podbox/web-api.md)
+- Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
+
 ### Sound Card
 
 <img src="docs/podbox/images/conn_sound_card.svg" alt="The iPod as a USB sound card for a laptop or an iPhone"/>
 
 Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays through the iPod, out of its headphone socket, using the iPod's hardware.
 - Tested on Windows, macOS, Ubuntu and iOS
-- `Settings > System > USB > USB Sound Card` - off by default; turning it on can need a restart
+- `Settings > System > USB and Accessories > USB Sound Card` - off by default; turning it on can need a restart
 - The click wheel sets the iPod's volume while the computer plays through it
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
@@ -1258,7 +1298,7 @@ Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays throu
 
 Your iPod can output to a USB DAC - the iPod sends its audio digitally over USB to a
 headphone amp or DAC, which does the conversion instead of the iPod.
-- `Settings > System > USB > USB DAC Output > Start Automatically` - on by default - or `Turn On`
+- `Settings > System > USB and Accessories > USB DAC Output > Start Automatically` - on by default - or `Turn On`
   for a DAC with its own power supply that doesn't power the iPod
 - The iPod supplies no power over USB, so the DAC needs its own supply - or you can use a
   USB splitter with a charger connected
@@ -1266,6 +1306,9 @@ headphone amp or DAC, which does the conversion instead of the iPod.
 - A DAC also works through a USB hub; the iPod uses the first device it finds on the hub
 - Where the DAC has its own volume control, the iPod's volume sets it, so the music reaches
   the DAC bit for bit at any volume
+- DSD can go to the DAC as DSD, natively or as DSD over PCM (DoP), instead of being converted
+  on the iPod: `Settings > System > USB and Accessories > USB DAC Output > Send DSD to DAC`, off by default
+- Turn the DAC on or off from Now Playing too: hold `Select` and select `Turn On USB DAC`
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
 ### Docks and Receivers
@@ -1274,24 +1317,24 @@ headphone amp or DAC, which does the conversion instead of the iPod.
 
 Your iPod can send digital audio to a dock that takes it over the USB pins of the dock
 connector.
-- On by default, through `Settings > System > Accessories > Accessory Protocol`
-- Works with `Settings > System > USB > USB Mode` set to either `Mass Storage` or `Charge Only`
+- On by default, through `Settings > System > USB and Accessories > Cars and Docks > Accessory Protocol`
+- Works with `Settings > System > USB and Accessories > When Connected` set to `Disk Mode`, `Charge Only`, `Auto` or `Ask`
 - A dock's remote does what the click wheel would
 - If an accessory takes control but plays nothing, try another model under
-  `Settings > System > Accessories > Identify As` - some judge what a player can do by its model
+  `Settings > System > USB and Accessories > Cars and Docks > Identify As` - some judge what a player can do by its model
 
 A receiver or dock that browses an iPod shows what is playing, and lets you browse and play
 your library from its own screen and remote:
 - Artist, album and title of the playing track
 - Playlists (On Repeat among them), Artists, Albums, Genres, Composers and Songs, as far as
   the accessory offers them, sorted the way the Music menu sorts them
-- `Settings > System > Accessories > Accessory Browsing` sets how many songs a list can hold -
+- `Settings > System > USB and Accessories > Cars and Docks > Accessory Browsing` sets how many songs a list can hold -
   10,000 by default
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, and the
   HiFi Walker H2 on a receiver's USB socket
 
 Your iPod can mirror its screen on a TV - through a dock with a video output
-- `Settings > System > Accessories > TV Out > Turn On` - always off after a restart
+- `Settings > System > USB and Accessories > Cars and Docks > TV Out > Turn On` - always off after a restart
 - `Size` - `1x` (sharp, in the middle of the TV) or `2x` (fills most of it)
 - `Standard` - PAL or NTSC, iPod Video only
 - On an iPod Video, the iPod's own screen goes black while TV out is on
@@ -1308,19 +1351,22 @@ speaks iAP2, the protocol an iPhone uses, and the car plays it as a USB media so
 - Title, artist, album, cover art and a moving progress bar on the car's screen
 - Your whole library in the car's own browser - pick an artist, album, playlist or song there and the iPod
   plays it
-- `Settings > System > Accessories > Support iPhone Accessories` - `Auto` by default. Auto recognises a car,
+- `Settings > System > USB and Accessories > Cars and Docks > Support iPhone Accessories` - `Auto` by default. Auto recognises a car,
   and a computer still mounts the iPod as a disk, about a second later than it otherwise would.
   Shown only while `Accessory Protocol` is on
-- `Settings > System > Accessories > Accessory Artwork` specifies where the cover comes from.
+- `Settings > System > USB and Accessories > Cars and Docks > Accessory Artwork` specifies where the cover comes from.
   `Prefer Cache` by default, which appears almost at once. `As Album Art`, `Prefer Embedded` and
   `Prefer Image File` send the original image - sharper, but slower to appear and more work for an iPod Video.
   Only JPEGs under 512 KB are sent as they are. A dock or older car gets the art cache's cover
   whichever is chosen; `Off` sends no cover to anything
+- `Settings > System > USB and Accessories > In a Car` chooses what the car gets: `Play from Car`,
+  `USB Drive` for the car's own player to read the files, `Charge Only`, or `Ask` - on a new
+  installation - which starts playing from the car and asks on the iPod's screen
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini,
   HiFi Walker H2
 
 A car stereo that plays music from USB drives, but does not see the iPod, may read it with
-`Settings > System > USB > USB Mode` set to `Drive Only`. Docks and cars that play from the iPod
+`Settings > System > USB and Accessories > When Connected` set to `USB Drive`. Docks and cars that play from the iPod
 over USB do not work until it is set back.
 
 ### Headphones
@@ -1331,7 +1377,7 @@ Some iPod Classic models can be controlled from an earphone remote.
 - Works with any headphones that have a remote, not just Apple's EarPods
 - Click for play/pause, two clicks for the next track, three for the previous
   one, and the volume buttons
-- Always on. The multi-click skips are `Settings > System > Accessories > Remote Track Skip`, on
+- Always on. The multi-click skips are `Settings > System > USB and Accessories > Cars and Docks > Remote Track Skip`, on
   by default; turning it off makes play/pause react quicker
 - Compatible with: iPod Classic 120GB (Late 2008) and 160GB (Late 2009)
 
@@ -1504,7 +1550,8 @@ numbers, layouts and behaviour - that the iAP2 support is built on. Which fact c
 - FFmpeg (https://ffmpeg.org)
   - Copyright Fabrice Bellard and Michael Niedermayer
   - Licensed under the GNU Lesser General Public License v2.1 or later — [full text](docs/LICENSES)
-  - The MPEG-4 decoder's tables and inverse DCT
+  - The MPEG-4 and H.263 decoder's tables and inverse DCT, and the way DivX's packed
+    B-frames are split (its `mpeg4_unpack_bframes`)
 - The Independent JPEG Group's software, through FFmpeg
   - Copyright Thomas G. Lane
   - Licensed under the IJG licence — [full text](docs/LICENSES)
@@ -1531,6 +1578,13 @@ numbers, layouts and behaviour - that the iAP2 support is built on. Which fact c
   (https://github.com/bluez/bluez)
   - Copyright CSR Ltd.
   - Licensed under the MIT License — [full text](docs/LICENSES)
+
+### USB network
+
+- lwIP, the lightweight TCP/IP stack (https://savannah.nongnu.org/projects/lwip/)
+  - Copyright Swedish Institute of Computer Science
+  - Licensed under the BSD 3-Clause License — [full text](lib/lwip/COPYING)
+  - The network stack behind When Connected's Network choice, in `lib/lwip/`
 
 ### The Arcade IDE and the Theme IDE
 
@@ -1620,6 +1674,8 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - Playback, decoding, Opus, HE-AAC, equalizer, carousel, database, memory, damaged-file,
     file system, USB, car iAP and volume fixes
   - Idle sleep, and the deep sleep at a 32 kHz clock on the iPod Video and Classic
+  - The iPod Video's video held after a start or a seek until what was sent has reached
+    the VideoCore's memory
   - The iPod Classic's USB controller and PHY shut down the way Apple's firmware does it
   - MP3's decoding thread on the iPod Video's second processor, and AAC's spectral
     decoding in ARM assembly
@@ -1669,6 +1725,9 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - A selected title in Scrim scrolling on every row
 - Spielbox by Zeyphers (https://github.com/Zeyphers/spielbox), a fork of PodBox, GPL v2
   - The Classic's audio chip powered up when a game's sound starts
+- PodBox for the FiiO X5 by Nioctris (https://github.com/Nioctris/podbox-fiio-x5), GPL v2
+  - The old track silenced as soon as a skip is pressed, and a USB DAC's volume accepted
+    when the DAC rounds it
 - LZO by Markus F.X.J. Oberhumer (https://www.oberhumer.com/opensource/lzo/), GPL v2 or later
   - The decompressor in `h2_btfile`, which reads the H2's Bluetooth file from its flash
 - Rockbox-radio by [@BrankovS](https://github.com/BrankovS)
@@ -1680,7 +1739,7 @@ licences of everything inside it in full, in `LICENSES.txt`.
 
 - Angine de Poitrine - Vol.II - [Website](https://anginedepoitrine.com/)
   - Artwork: Arielle Corbeau - [Website](https://www.instagram.com/ariellecorbeau)
-- Battles - Glass Drop - [Website](https://battles.warp.net/)
+- Battles - Gloss Drop - [Website](https://battles.warp.net/)
   - Artwork: Lesley Unruh - [Website](http://www.unruhphoto.com)
 - Everything Everything - Get To Heaven - [Website](https://everything-everything.co.uk/)
   - Artwork: Andrew Archer - [Website](https://www.andrewarcher.com)

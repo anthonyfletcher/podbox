@@ -102,7 +102,7 @@ The built-in album layout:
 <<personnel>>
 
 ## Tracks
-{{tracks|group=disc}}
+{{tracks|group=disc|show=lyrics}}
 
 <<tracks_page>>
 

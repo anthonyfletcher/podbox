@@ -490,8 +490,8 @@ scratch build's `Makefile`; for whole routes, the instrumented simulator in
 the git-ignored `.build/stack/`, whose `README.md` has the recipe.
 
 **Core IRAM is 48 KB on the five iPods, and the stack sits at its top.**
-With the sleep at 32 kHz's `sleep32_iram` in it, 408 B is spare on the 5G,
-1112 B on the 4G, 536 B on the photo, 304 B on the mini and 688 B on the
+With the sleep at 32 kHz's `sleep32_iram` in it, 336 B is spare on the 5G,
+1008 B on the 4G, 432 B on the photo, 200 B on the mini and 688 B on the
 6G, read
 from `arm-elf-eabi-objdump -h rockbox.elf` as the gap between `.stack`'s
 end and 0x4000c000 (0xc000 on the 6G). Every `ICODE_ATTR` or `IBSS_ATTR`
@@ -837,7 +837,9 @@ pushes them from this computer. Those repositories are outputs: change
 `arcade/builder` and `arcade/template`, never them. The WebAssembly engine
 and the text font come from the release's tree on the build server.
 The same publish puts the Theme IDE on `gh-pages` as `theme-ide/`, built
-there by `tools/theme-ide/build.sh`. Each publish replaces the whole branch,
+there by `tools/theme-ide/build.sh`, and the web API's reference as `api/`,
+from `docs/podbox/web-api.html` and `web-api.yaml`. Each publish replaces the
+whole branch,
 so a page meant for `gh-pages` goes in through this script or is deleted
 by the next release.
 

@@ -4,7 +4,7 @@
 plays: an H.264 decoder, the picture's colour conversion and scaling, and
 the panel driver. It is ProkBox5g's merged video image,
 `bcmfw/video/bcmvideo-jobs.bin` at ProkBox5g commit `d8685854` (0.9.0),
-with `podbox.patch` applied: 217,912 bytes, FNV-1a `d2a3cc36`.
+with `podbox.patch` applied: 218,296 bytes, FNV-1a `75546649`.
 
 The patch is what lets 640x480 keep up on the 5G. Each picture is decoded
 in internal SRAM and copied to its frame in SDRAM in bands while the next
@@ -13,16 +13,20 @@ copied into SRAM ahead of it; each packet is copied into SRAM before it is
 decoded; and a dropped picture is passed over in the FIFO instead of
 restarting the session. The player asks for all of it at `OPEN`
 (`HP_OPEN_SRAM_WORK`, `HP_OPEN_REFWIN`, `HP_OPEN_STAGE`, `HP_FEED_DROP` in
-`hostproto.h`). The image is GPL version 2 or later, Copyright (C) 2026
+`hostproto.h`). In `HP_MODE_FIT` the patch also shows a picture as large
+as the screen takes it, keeping its shape, as the Classic does: by the 2:1
+box at exactly twice the screen's size, otherwise by the nearest pixel. The image is GPL version 2 or later, Copyright (C) 2026
 prokopto-dev; its source is ProkBox5g's `bcmfw/` directory at that commit,
 <https://github.com/prokbox/prokbox5g/tree/d8685854/bcmfw>, with this
 patch.
 
 `bcmvideo-mp4v.bin` is the same image with PodBox's MPEG-4 Part 2 decoder,
-`lib/mp4v`, in the H.264 decoder's place: 173,208 bytes, FNV-1a
-`9d9f6270`. The player loads it for an MPEG-4 video, and asks it with
+`lib/mp4v`, in the H.264 decoder's place: 185,192 bytes, FNV-1a
+`7fee23f1`. The player loads it for an MPEG-4 or H.263 video, and asks it with
 `HP_OPEN_HALF` to decode a picture larger than the screen at half size,
-which fits the SRAM and keeps up at 640x480.
+which fits the SRAM and keeps up at 640x480. A video with B-frames is
+opened with `HP_OPEN_BVOPS`: the decoder gets a third frame and outputs
+each reference when the next is decoded, and the last at the end.
 
 ## Building it
 

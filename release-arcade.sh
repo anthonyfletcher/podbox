@@ -8,8 +8,9 @@
 #                          firmware's does, so @latest builds for it
 #   podbox-game            the template repository: arcade/template, and
 #                          the Arcade skill (arcade/builder/template.mjs)
-#   this repo's gh-pages   the IDE as ide/index.html, and the Theme IDE as
-#                          theme-ide/, for GitHub Pages
+#   this repo's gh-pages   the IDE as ide/index.html, the Theme IDE as
+#                          theme-ide/, and the web API's reference as api/,
+#                          for GitHub Pages
 #
 # Those repositories are outputs: change arcade/builder and arcade/template
 # here, never them. release.sh runs this after the firmware releases are
@@ -58,7 +59,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 say "The Arcade at $SHORT"
 mkdir -p "$WORK/src"
-git -c core.autocrlf=false -c core.eol=lf archive "$SHA" arcade apps-ipod/games/arcade |
+git -c core.autocrlf=false -c core.eol=lf archive "$SHA" arcade apps-ipod/games/arcade     docs/podbox/web-api.html docs/podbox/web-api.yaml |
     tar x -C "$WORK/src"
 (cd "$WORK/src/arcade/sdk" && npm ci --no-audit --no-fund --loglevel=error)
 
@@ -127,6 +128,9 @@ publish() {
 
 mkdir -p "$WORK/pages/ide"
 cp "$WORK/src/arcade/sdk/ide/dist/arcade-ide.html" "$WORK/pages/ide/index.html"
+mkdir -p "$WORK/pages/api"
+cp "$WORK/src/docs/podbox/web-api.html" "$WORK/pages/api/index.html"
+cp "$WORK/src/docs/podbox/web-api.yaml" "$WORK/pages/api/web-api.yaml"
 touch "$WORK/pages/.nojekyll"
 
 say "What changes"
@@ -148,3 +152,4 @@ echo "  https://github.com/$OWNER/podbox-arcade-builder"
 echo "  https://github.com/$OWNER/podbox-game"
 echo "  https://$OWNER.github.io/podbox/ide/"
 echo "  https://$OWNER.github.io/podbox/theme-ide/"
+echo "  https://$OWNER.github.io/podbox/api/"

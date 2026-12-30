@@ -142,7 +142,7 @@ iPods. On the H2 it is the same PodBox, with these differences.
 
 **Cars:** over USB a car or dock sees the player as an iPod Classic. If one
 takes control but plays nothing, try another model under
-**System > Accessories > Identify As**.
+**System > USB and Accessories > Cars and Docks > Identify As**.
 
 ## Updating
 

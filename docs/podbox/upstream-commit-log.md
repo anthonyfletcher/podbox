@@ -9,7 +9,7 @@ by-file question instead: which files differ from upstream, and why.
 | Tree | Baseline | Parent |
 | --- | --- | --- |
 | `apps-ipod/` | **`dd21a1d1d9`**, 2026-02-10 | [RockPod](https://github.com/nuxcodes/rockpod.git), which was already ~5 months behind Rockbox. Merges from Rockbox never update this tree, and RockPod's later fixes are tracked in their own table below. |
-| Everything else | **`89965bdd1f`**, merged 2026-12-18 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
+| Everything else | **`fca9fbb4c5`**, merged 2026-12-29 | Rockbox. Everything at or before it is **Inherited**. Moves with each merge. |
 
 ## Status
 
@@ -69,7 +69,7 @@ upstream reverses itself (`git log --oneline <base>..rockbox/master --
 | 2026-04-07 | `5ac105c837` | tagtree: add "Show in Files" | **Adopted** | With the context-menu rework. |
 | 2026-04-07 | `e405858b9e` | wps: replace "Open With"/"Delete" with "Show in Files" | **Adopted** | Same. `HOTKEY_OPEN_WITH` removed with the plugin system. |
 | 2026-04-09 | `27ebdfcb25` | settings: fix mismatched resume setting variable types | **Adopted** | `last_screen` and `resume_modified` are `int`. `.resume.cfg` is text, so nothing migrates. Upstream's `(char)` cast in `root_menu.c` is dropped. |
-| 2026-04-13 | `719f0f1a3b` | settings: move USB settings to their own submenu | **Adopted (independently)** | They are in **System > USB** already. |
+| 2026-04-13 | `719f0f1a3b` | settings: move USB settings to their own submenu | **Adopted (independently)** | They are in **System > USB and Accessories** already. |
 | 2026-04-13 | `e85f120190` | playlist_viewer: character-based Now Playing indicator | **Adopted** | |
 | 2026-04-15 | `f4dc4d89dc` | imageviewer: hide info by default when loading | **Adopted (in part)** | Taken: the 250 ms grace before the decode progress dialog. Not taken: the `hide_info` setting; this viewer shows nothing during a slideshow already. |
 | 2026-04-16 | `a1ccb79727` | pitchscreen: adjust keymaps for ipod and fiiom3k | **N/A** | No pitch screen. |
@@ -423,7 +423,31 @@ upstream reverses itself (`git log --oneline <base>..rockbox/master --
 | 2026-12-16 | `564e04dd5f` `ba7a55aa15` | translation updates | **N/A** | Translation. |
 | 2026-12-16 | the h264_player, SDL plugins, sdmmc_host, iriver E150, rk27xx, as3525v2, RBVP, mkinfo, nano 4G, jz47xx, stm32, Creative ZEN, isp1583, Android, cRSID and manual commits | other targets and plugins | **N/A** | |
 
-Complete through `89965bdd1f` (2026-12-18), merged as `4d2234a9c8`.
+| 2026-12-20 | `93226104e2` `66a8d633ce` `28b2a2f4d2` `55ab13a20d` | mpa: a whole-frame start skip, zeroed guard bytes, 576-sample MPEG-2/2.5 frames, `sbsample_prev` in IRAM on the PP5020 | **Adopted (in part)** | The skip fix was ours, from RockWheel. Our decode thread on the COP has no `sbsample_prev`, and `stream_buffer` stays in IRAM, where the COP reads the guarded tail by its own address. |
+| 2026-12-24 | `4fd76c75f3` | fat: seek a FAT sector at a time | **Adopted (independently)** | Ours also keeps seek marks. |
+| 2026-12-24 | `bd6a06586f` | unicode: plain ASCII is not normalised | **Adopted (independently)** | Our `nfc.c` returns after one pass for a string with nothing to compose. |
+| 2026-12-19 | `83527df11d` | powermgmt: custom battery curves copied whole | **Adopted** | The same fix as ours, which goes. |
+| 2026-12-19 | `3e7f766d03` | ipod6g ATA: CE-ATA timeout and return type, no deadlock on a failed reset | **Adopted** | The mutex fixes were ours; a CE-ATA command's failure now reaches the retry and reset path. |
+| 2026-12-14 | `c0329b90b5` | s5l8702: `INIT_ATTR` code in the codec buffer | **Adopted** | 70 KB of RAM back on the 6G. |
+| 2026-12-24 | `cd7a6c107f` `42275e6b98` | metadata: Vorbis comments through a buffer; file: names found in dircache in place | **Adopted** | Our 501-byte value buffer stays. |
+| 2026-12-22 | `5dac005fc1` `9448ef8d12` | tlsf: the first area inside the pool; a new pool every time | **Adopted** | |
+| 2026-10-21 | `44173f7d9a` `bec5991919` `fe80f6b7ae` `ef11fab463` | libfaad: ARMv4 multiply order, PS buffers, SBR window in assembly | **Adopted** | |
+| 2026-12-23 | `e5df7d49a4` `e1b1af4e27` | erosqnative: hw1-3 blue light; 20 ms after display on | **Adopted** | The H2. |
+| 2026-12-23 | `591be24631` `3911cef8da` `26d1c2a6bc` `8d61df1bdd` `7ace738be6` `44a822e592` | voice: Piper 1.9, started when needed, `PIPER_HTTP_PORT` | **Adopted** | `build-voices.sh` asks for 1.9; our paths in `voice.pl` stay. |
+| 2026-12-26 | `421bbfe321` `6b021a4d6c` `21996a99bf` `f2e916feb2` | BSD strtol; Clang syntax and naked trampolines; IRAM declarations | **Adopted** | Our `panicf()` stores SP through memory, in the assembly-only form. |
+| 2026-12-14 | `406411b1e4` `fca9fbb4c5` `f5694dd630` `d277ba5d7b` | tagcache: buffer size checked first, the RAM load's fd, duplicates through a hash table, unused tags checked a batch at a time | **Adopted** | Ported. Our RAM unload never frees the buffer, so the load race is not here. The batch is flushed by every pass that deletes and before every merge, and blanks the RAM copy too. |
+| 2026-12-23 | `8d107fbde4` `5f8a7d10e5` | tagcache: new ids at the list head; no commit for an empty update | **Adopted (independently)** | |
+| 2026-12-23 | `2b364410d7` `a6f05c2f44` | tagcache: Quick load to RAM; filename CRCs while scanning | **N/A** | Our path index does both jobs. |
+| 2026-12-27 | `14f97d8f35` `fccba592af` | settings: no callback for an unchanged on/off value from a .cfg | **Adopted** | Ported. |
+| 2026-12-20 | `eb6dc4286f` | shortcuts: the audio icon | **Adopted** | Ported. |
+| 2026-12-23 | `ee65e6a114` | Romanian and Moldovan translations | **Adopted (in part)** | The phrases whose English is upstream's. |
+| 2026-12-20 | `88a8669cbd` `802843aaaa` `a0dfa1a97e` | `%px` overflow; `%strip` on special entries; battery time unknown | **Adopted (independently)** | |
+| 2026-12-25 | `8cf4fa12aa` | list: a row at least as high as its icon | **Declined** | A row is its font's height; themes lay out art rows by it. |
+| 2026-12-20 | `79d880ee43` `a9472d3a46` `5aa8510e8f` `e4ec3cf1da` | icon: `NOICON` and `ICON` removed; shortcuts tidied | **Declined** | Clean-ups; nothing merged depends on them. |
+| 2026-12-22 | `02b4172236` `a1cae5cae2` `176f2d273a` `51bc5a915a` | pictureflow progress bar, text viewer, `<HOME>` playlists, Italian | **N/A** | No such code or string here. |
+| 2026-12-28 | the nano 4G FTL, iriver E150, Agptek Rocker, HiBy, x1000/x1600 bootloader, rbutil, builds, hosted LCD, rgnano, jz4760, atj213x, lua and manual commits | other targets and plugins | **N/A** | |
+
+Complete through `fca9fbb4c5` (2026-12-29), merged as `89f8036339`.
 
 ---
 

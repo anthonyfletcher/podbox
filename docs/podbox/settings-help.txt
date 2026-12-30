@@ -1098,6 +1098,18 @@ What happens when you play a track or album from a page. Go to Now Playing
 shows the now-playing screen. Stay on Page starts the music and leaves you on
 the page, where you were.
 
+[liner notes lyrics]
+What a link to a track's lyrics opens. Lyrics Viewer When Playing opens the
+lyrics screen, in time with the song, for the track that is playing, and the
+lyrics as a page for any other. Always a Page opens every track's lyrics as a
+page. Left comes back to where you were.
+
+[liner notes track list lyrics]
+Puts a Lyrics link after each track in an album page's track list, written
+pages and made-up ones alike. Once the library and the folder list have
+loaded after the player starts, only tracks with a lyrics file of their own
+name beside them get one; before then every track does.
+
 [art cache album source]
 Where covers of albums, books and podcasts come from: the image in the folder,
 the art embedded in the files, or both, the first named taking precedence. An
@@ -1933,21 +1945,25 @@ that much later.
 Off, every click is play/pause and acts at once.
 
 [usb mode]
-What a USB connection does: present the disk to the computer, or charge only.
-Charge only suits a plug that would otherwise take the disk and interrupt
-playback. Docks and cars that play from the player over USB still work.
+What a computer connection becomes. Disk Mode presents the disk, with the
+sound card and accessories; Charge Only charges and leaves playback alone;
+Network presents a network adapter in place of the disk, and the player stays
+in use. Auto is Network for a computer and Disk Mode for anything that does
+not take the network within a few seconds. Ask connects as Auto does and,
+once a computer is found, asks which, keeping the network if nothing is
+chosen.
 
-Drive Only presents the disk and nothing else, as an ordinary USB stick
-rather than an iPod, for a car stereo that does not see the player or says
-it is not supported. It overrides Accessory
-Protocol, Support iPhone Accessories, Identify As, USB Sound Card, USB HID and
-USB DAC Output without changing them, so cars and docks that play from the
-player over USB do not work until it is switched back. Docks on the dock
-connector still do.
+USB Drive presents the disk alone, as a plain USB stick rather than an iPod,
+for a car stereo that will not take the player; cars and docks that play over
+USB do not work while it is set. Every choice charges. A change takes effect
+at once.
 
-Network presents a network adapter in place of the disk, and the player
-stays in use while it is connected.
-A change takes effect at the next connection.
+[in a car]
+What a car that asks for an iPhone gets. Play from Car lets the car browse
+and play from the player, with covers. USB Drive shows it the disk alone, for
+the car's own player to read the files. Charge Only gives it nothing but
+power. Ask starts as Play from Car and asks, so the music starts with nothing
+pressed. Needs Accessory Protocol and Support iPhone Accessories on.
 
 [usb hid]
 Presents the player as a keyboard or remote control to the computer, so its
@@ -1976,8 +1992,21 @@ only when no computer answers within two seconds, and not while a dock is
 talking to the player.
 
 The check needs a charger's power, such as a USB-C splitter with a charger in
-it. A DAC on its own supply with nothing else on the cable goes unnoticed: use
-Turn On beside this. Off leaves every cable to the computer and charging.
+it. A DAC that goes unnoticed, such as one on its own supply with nothing else
+on the cable, starts with Turn On, below this, once no computer or dock is
+connected. Off leaves every cable to the computer and charging.
+
+[usb dac dsd]
+On, a DSD track playing to a USB DAC goes to it as DSD, instead of being
+converted to PCM on the player: natively where the DAC has a DSD setting,
+otherwise by DSD over PCM (DoP). A DAC that plays static does not take DSD
+that way: choose another way in System > Debug > DSD Output (Show Debug Menu
+on), which the player then keeps for that DAC.
+
+Where the DAC has no volume control the player can set, the player's volume
+does not apply: use the DAC's own knob. While DSD plays, keyclicks and spoken
+menus are silent and the sound settings do not apply. It needs the DAC
+connected without a hub, and a change restarts a DAC that is playing.
 
 [debug log usb]
 Writes every USB connection step to usb.log in the .rockbox/logs folder,

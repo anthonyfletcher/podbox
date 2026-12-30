@@ -336,6 +336,8 @@ under **Power & Sleep** on the main menu's **System** screen.
 | Liner Notes and Biographies ▸ Pull Line Colour | The colour of the line beside a pull line, written > like this, under Custom. Auto is the link colour. Chosen Colour opens the colour picker. | Auto |  |
 | Liner Notes and Biographies ▸ Banners | Shows a picture at the top of each page: your own, or a band of the artist's picture or the album's cover. Off, every page starts with its name, and opens a little faster. | Yes |  |
 | Liner Notes and Biographies ▸ Progress Line | Shows how far the playing track has got, as a thin line along the foot of each page. | Yes |  |
+| Liner Notes and Biographies ▸ Lyrics in Track Lists | Puts a Lyrics link after each track in an album page's track list, written pages and made-up ones alike. Once the library and the folder list have loaded after the player starts, only tracks with a lyrics file of their own name beside them get one; before then every track does. | Off |  |
+| Liner Notes and Biographies ▸ Lyrics Links | What a link to a track's lyrics opens. Lyrics Viewer When Playing opens the lyrics screen, in time with the song, for the track that is playing, and the lyrics as a page for any other. Always a Page opens every track's lyrics as a page. Left comes back to where you were. | Lyrics Viewer When Playing |  |
 | Liner Notes and Biographies ▸ Subheadings | How a page's lesser headings (## and deeper) are set: underlined, or bold at the size of the text with no line under them. | Underlined |  |
 | Liner Notes and Biographies ▸ Open At | Where Liner Notes opens from Now Playing. Playing Track opens at the playing track's write-up, or its row in the album's track list. Top of Album Page always opens at the top of the album's page. | Playing Track |  |
 | Liner Notes and Biographies ▸ When Playing | What happens when you play a track or album from a page. Go to Now Playing shows the now-playing screen. Stay on Page starts the music and leaves you on the page, where you were. | Go to Now Playing |  |
@@ -726,14 +728,6 @@ and **Reset to Default**. Holding Select on a row in the menu itself offers
 | Turn Off After Sleep | How long the player may sleep on battery before it switches itself off. Turn Off After Using may switch it off sooner. On a charger it never switches off, and below 20 % it does after 10 minutes, whatever this says. | 24 hours | **Adv** |
 | Turn Off After Using | Switches the player off once a sleep has used this much of the battery, as the battery reads from the sleep's first half hour on, if Turn Off After Sleep has not already. Off leaves it to Turn Off After Sleep alone. | 5 % | **Adv** |
 | Deep Sleep | Lets a sleep go deeper, the processor's clocks stopped, so that days asleep cost little battery; any button still wakes it where it was. Off keeps a lighter sleep that drains the battery much faster. Switch it off if the player will not wake from sleep, as with some kits wired to the battery. | On | **Adv** |
-| Charge During USB Connection | Whether the player charges from a USB connection. Force charges even from a port that does not advertise enough current, which not every port tolerates. On an iPod Classic, Force also tops up a nearly full battery from a plain charger, which it otherwise leaves alone. | Yes (iPod Classic), Force (iPod Video) |  |
-
-### Battery & Power — Car Adapter
-
-| Setting | What it does | Default | |
-|---|---|---|---|
-| Car Adapter Mode | Pauses when external power is cut and resumes when it returns, so the player follows the car's ignition. | No | **Adv** |
-| Delay Before Resume | How long to wait after power returns before resuming, so a stall or a restart does not start the music. | 5 s | **Adv** |
 
 ### System
 
@@ -745,36 +739,25 @@ and **Reset to Default**. Holding Select on a row in the menu itself offers
 | Number of Volume Steps | How many steps Perceptual mode divides the range into, up to Maximum Volume Limit. More steps mean finer control and more presses to cross the range. Used only in Perceptual mode. | 50 | **Adv** |
 | Show Debug Menu | Reveals the debug screens under System. They read hardware and internal state; nothing there is needed in normal use. | No | **Adv** |
 
-### System — USB
+### System — USB and Accessories
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| USB Mode | What a USB connection does: present the disk to the computer, or charge only. Charge only suits a plug that would otherwise take the disk and interrupt playback. Docks and cars that play from the player over USB still work. Drive Only presents the disk and nothing else, as an ordinary USB stick rather than an iPod, for a car stereo that does not see the player or says it is not supported. It overrides Accessory Protocol, Support iPhone Accessories, Identify As, USB Sound Card, USB HID and USB DAC Output without changing them, so cars and docks that play from the player over USB do not work until it is switched back. Docks on the dock connector still do. A change takes effect at the next connection. | Mass Storage |  |
+| When Connected | What a computer connection becomes. Disk Mode presents the disk, with the sound card and accessories; Charge Only charges and leaves playback alone; Network presents a network adapter in place of the disk, and the player stays in use. Auto is Network for a computer and Disk Mode for anything that does not take the network within a few seconds. Ask connects as Auto does and, once a computer is found, asks which, keeping the network if nothing is chosen. USB Drive presents the disk alone, as a plain USB stick rather than an iPod, for a car stereo that will not take the player; cars and docks that play over USB do not work while it is set. Every choice charges. A change takes effect at once. | Disk Mode (Ask on a new player) |  |
+| In a Car | What a car that asks for an iPhone gets. Play from Car lets the car browse and play from the player, with covers. USB Drive shows it the disk alone, for the car's own player to read the files. Charge Only gives it nothing but power. Ask starts as Play from Car and asks, so the music starts with nothing pressed. Needs Accessory Protocol and Support iPhone Accessories on. | Play from Car (Ask on a new player) |  |
+| Charge During USB Connection | Whether the player charges from a USB connection. Force charges even from a port that does not advertise enough current, which not every port tolerates. On an iPod Classic, Force also tops up a nearly full battery from a plain charger, which it otherwise leaves alone. | Yes (iPod Classic), Force (iPod Video) |  |
 | USB HID | Presents the player as a keyboard or remote control to the computer, so its buttons can drive playback there. On an iPod Video in mass-storage mode, USB Sound Card takes its place when both are on. | No | **Adv** |
 | USB Keypad Mode | What the buttons send while acting as a USB device: media keys, a mouse, or presentation controls. | Multimedia | **Adv** |
-| USB Sound Card | Lets a computer play through the player: it shows up as a sound card, and what the computer plays comes out of the headphone socket. The wheel sets the player's volume, and so does the computer's volume control where it asks the player rather than turning the sound down itself. Takes effect at the next restart, and while on it keeps about 130K of memory back from playback. On an iPod Video in mass-storage mode it takes USB HID's place, as there is room for only one of the two beside the disk. | Off |  |
+| USB Sound Card | Lets a computer play through the player: it shows up as a sound card, and what the computer plays comes out of the headphone socket. The wheel sets the player's volume, and so does the computer's volume control where it asks the player rather than turning the sound down itself. Takes effect at the next restart, and while on it keeps about 130K of memory back from playback. On an iPod Video in mass-storage mode it takes USB HID's place, as there is room for only one of the two beside the disk. | No |  |
 
-### System — USB — USB DAC Output
-
-| Setting | What it does | Default | |
-|---|---|---|---|
-| Start Automatically | On, a USB DAC plugged into the dock connector takes over playback, and unplugging it hands playback back to the headphone socket, paused as Pause on Unplug says. It is looked for only when no computer answers within two seconds, and not while a dock is talking to the player. The check needs a charger's power, such as a USB-C splitter with a charger in it. A DAC on its own supply with nothing else on the cable goes unnoticed: use Turn On beside this. Off leaves every cable to the computer and charging. | On |  |
-
-### System — Bluetooth
-
-On the HiFi Walker H2.
+### System — USB and Accessories — USB DAC Output
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Bluetooth | Turns the Bluetooth radio on and connects the headphones or speaker last used. Playback moves to them once they connect, and back to the headphone socket, paused, when they go. The radio costs battery while it is on. It needs the radio's patch from the player's own firmware, copied to the .rockbox/bluetooth folder; without it Bluetooth stays off. For now it works on the newest hardware revision only. | Off |  |
-| Enable on Startup | Turns Bluetooth on at every startup and connects the headphones or speaker last used. It happens in the background, so startup does not wait for it. | Off |  |
-| Auto Off When Idle | Turns Bluetooth off after this long with nothing connected, to save the battery. Off keeps it on until it is turned off by hand. | 10 min |  |
-| Preferred Codec | The codec tried first when headphones connect. If they do not take it, the others are tried from the best down to SBC, which every pair takes; Auto starts from the best. LDAC and aptX cost more processing, and so more battery, than SBC. | Auto | **Adv** |
-| LDAC Quality | LDAC's bit rate. Adaptive lowers it when the link struggles and raises it again when it recovers. A fixed rate sounds the same throughout, but can drop out at a distance or through a pocket. | Adaptive | **Adv** |
+| Start Automatically | On, a USB DAC plugged into the dock connector takes over playback, and unplugging it hands playback back to the headphone socket, paused as Pause on Unplug says. It is looked for only when no computer answers within two seconds, and not while a dock is talking to the player. The check needs a charger's power, such as a USB-C splitter with a charger in it. A DAC that goes unnoticed, such as one on its own supply with nothing else on the cable, starts with Turn On, below this, once no computer or dock is connected. Off leaves every cable to the computer and charging. | Yes |  |
+| Send DSD to DAC | On, a DSD track playing to a USB DAC goes to it as DSD, instead of being converted to PCM on the player: natively where the DAC has a DSD setting, otherwise by DSD over PCM (DoP). A DAC that plays static does not take DSD that way: choose another way in System > Debug > DSD Output (Show Debug Menu on), which the player then keeps for that DAC. Where the DAC has no volume control the player can set, the player's volume does not apply: use the DAC's own knob. While DSD plays, keyclicks and spoken menus are silent and the sound settings do not apply. It needs the DAC connected without a hub, and a change restarts a DAC that is playing. | No | **Adv** |
 
-**Devices** turns Bluetooth on and searches for headphones and speakers nearby, listed below the ones already paired. Select one to connect to it, pairing first if it is new; hold Select on the one connected to disconnect it. **Forget Devices** lists the paired headphones and speakers. Select one to remove its pairing, so it has to pair again before it can connect.
-
-### System — Accessories
+### System — USB and Accessories — Cars and Docks
 
 | Setting | What it does | Default | |
 |---|---|---|---|
@@ -793,7 +776,7 @@ A car is not offered Playlist Engine moods through **Accessory Browsing**.
 Support iPhone Accessories, Identify As, Accessory Browsing, Accessory Artwork and Serial
 Bitrate are listed only while Accessory Protocol is On.
 
-### System — Accessories — TV Out
+### System — USB and Accessories — Cars and Docks — TV Out
 
 **Turn On** shows the screen on a TV through a dock's video output, and
 **Turn Off** stops it. On an iPod Video the player's own screen goes black
@@ -807,6 +790,29 @@ restart, which costs battery life: restart the player afterwards.
 |---|---|---|---|
 | Size | How large the screen is on the TV. 1x shows it pixel for pixel, sharp but small in the middle. 2x fills most of the TV; on an iPod Video it is slower to follow the screen, and on an iPod Classic it is softer. | 1x |  |
 | Standard | The video standard the TV expects. Most TVs take either; use the one that looks steadier. iPod Video only: an iPod Classic always sends NTSC. | NTSC | **Adv** |
+
+### System — USB and Accessories — Cars and Docks — Car Adapter
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Car Adapter Mode | Pauses when external power is cut and resumes when it returns, so the player follows the car's ignition. | No | **Adv** |
+| Delay Before Resume | How long to wait after power returns before resuming, so a stall or a restart does not start the music. | 5 s | **Adv** |
+
+### System — Bluetooth
+
+On the HiFi Walker H2.
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Bluetooth | Turns the Bluetooth radio on and connects the headphones or speaker last used. Playback moves to them once they connect, and back to the headphone socket, paused, when they go. The radio costs battery while it is on. It needs the radio's patch from the player's own firmware, copied to the .rockbox/bluetooth folder; without it Bluetooth stays off. For now it works on the newest hardware revision only. | Off |  |
+| Enable on Startup | Turns Bluetooth on at every startup and connects the headphones or speaker last used. It happens in the background, so startup does not wait for it. | Off |  |
+| Auto Off When Idle | Turns Bluetooth off after this long with nothing connected, to save the battery. Off keeps it on until it is turned off by hand. | 10 min |  |
+| Preferred Codec | The codec tried first when headphones connect. If they do not take it, the others are tried from the best down to SBC, which every pair takes; Auto starts from the best. LDAC and aptX cost more processing, and so more battery, than SBC. | Auto | **Adv** |
+| LDAC Quality | LDAC's bit rate. Adaptive lowers it when the link struggles and raises it again when it recovers. A fixed rate sounds the same throughout, but can drop out at a distance or through a pocket. | Adaptive | **Adv** |
+
+**Devices** turns Bluetooth on and searches for headphones and speakers nearby, listed below the ones already paired. Select one to connect to it, pairing first if it is new; hold Select on the one connected to disconnect it. **Forget Devices** lists the paired headphones and speakers. Select one to remove its pairing, so it has to pair again before it can connect.
+
+
 
 ### System — Keyclick
 

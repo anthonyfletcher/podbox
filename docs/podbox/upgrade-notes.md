@@ -1,0 +1,5 @@
+- **An `.mp4` film** opens in the video player when chosen in Files on the Classic and the Video, rather than playing only its sound. An `.mp4` of music still plays as music.
+- **DivX and Xvid video with B-frames** plays on the Classic and the Video from an `.avi`, `.mp4`, `.m4v` or `.mkv`. An `.avi` appears in Videos, and its sound plays when it is MP3, MP2 or AC-3.
+- **On the iPod Video, a video smaller than the screen now fills it**, keeping its shape, as on the Classic, rather than playing small in the middle.
+- **AC-3 sound in an `.mkv`** plays on the Classic and the Video.
+- **USB and accessory settings are on one screen**, System > USB and Accessories. USB Mode is now **When Connected**, its Mass Storage and Drive Only now **Disk Mode** and **USB Drive**, with a new **Ask** value, and a new **In a Car** setting chooses what a car gets. Charge During USB Connection and Car Adapter Mode have moved there from Battery & Power, and the Accessories screen is now Cars and Docks inside it. Your settings keep their values.

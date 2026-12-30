@@ -1,0 +1,2831 @@
+openapi: 3.1.0
+info:
+  title: PodBox web API
+  version: "1"
+  summary: The player's library, playback, playlists and files, over its USB network link.
+  description: |
+    The API a PodBox player serves while it is plugged in with USB Mode set
+    to Network or Auto. The
+    [guide](https://github.com/anthonyfletcher/podbox/blob/master/docs/podbox/web-api.md)
+    covers what an endpoint list cannot: connecting, the two request rules,
+    how bodies are read, jobs, the event stream, limits and Disk Mode. Read
+    it first.
+
+    Every field with no value is left out of an answer rather than sent as
+    null. Times are milliseconds (`_ms`) or seconds (`_s`), dates Unix
+    seconds (`_at`), levels dB (`_db`).
+  license:
+    name: GPL-2.0-or-later
+    url: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+servers:
+  - url: http://podbox.local/api/v1
+  - url: http://192.168.77.1/api/v1
+security:
+  - {}
+tags:
+  - name: Library
+  - name: Art and notes
+  - name: Player
+  - name: Queue
+  - name: Playlists
+  - name: Mixes and radio
+  - name: Books and media
+  - name: Report
+  - name: Device
+  - name: Files
+  - name: Jobs and events
+
+paths:
+  /library:
+    get:
+      tags: [Library]
+      summary: The library's state
+      description: Answers while the library loads, unlike the lists.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Library" }
+
+  /albums:
+    get:
+      tags: [Library]
+      summary: Albums
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/kind"
+        - $ref: "#/components/parameters/artistFilter"
+        - $ref: "#/components/parameters/genreFilter"
+        - $ref: "#/components/parameters/yearFilter"
+        - $ref: "#/components/parameters/decadeFilter"
+        - $ref: "#/components/parameters/albumSort"
+        - $ref: "#/components/parameters/order"
+      responses:
+        "200":
+          description: Albums. `genre` keeps an album when any of its tracks has that genre.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlbumList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "501": { $ref: "#/components/responses/TooManyToSort" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /albums/{album}:
+    parameters: [ { $ref: "#/components/parameters/album" } ]
+    get:
+      tags: [Library]
+      summary: An album and its tracks
+      description: |
+        `tracks` stops short, with no sign, when the answer would pass 4 KB.
+        Compare its length with `track_count`, and read `tracks_href` for
+        the rest.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlbumFull" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /albums/{album}/tracks:
+    parameters: [ { $ref: "#/components/parameters/album" } ]
+    get:
+      tags: [Library]
+      summary: An album's tracks, in disc and track order
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/order"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackList" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /albums/{album}/art:
+    parameters: [ { $ref: "#/components/parameters/album" } ]
+    get:
+      tags: [Art and notes]
+      summary: Redirect to the album's cover
+      description: The query, such as `?size=large`, is passed on.
+      responses:
+        "302": { $ref: "#/components/responses/ToArt" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /albums/{album}/notes:
+    parameters: [ { $ref: "#/components/parameters/album" } ]
+    get:
+      tags: [Art and notes]
+      summary: Redirect to the album's notes page
+      responses:
+        "302": { $ref: "#/components/responses/ToNote" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /artists:
+    get:
+      tags: [Library]
+      summary: Album artists
+      description: Only artists with at least one album of the `kind` asked for.
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/kind"
+        - name: sort
+          in: query
+          schema: { type: string, enum: [name, plays, played], default: name }
+        - $ref: "#/components/parameters/order"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ArtistList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "501": { $ref: "#/components/responses/TooManyToSort" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /artists/{artist}:
+    parameters: [ { $ref: "#/components/parameters/artist" } ]
+    get:
+      tags: [Library]
+      summary: An artist
+      parameters: [ { $ref: "#/components/parameters/kind" } ]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ArtistFull" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /artists/{artist}/albums:
+    parameters: [ { $ref: "#/components/parameters/artist" } ]
+    get:
+      tags: [Library]
+      summary: An artist's albums
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/kind"
+        - $ref: "#/components/parameters/albumSort"
+        - $ref: "#/components/parameters/order"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlbumList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /artists/{artist}/art:
+    parameters: [ { $ref: "#/components/parameters/artist" } ]
+    get:
+      tags: [Art and notes]
+      summary: Redirect to the artist's cover, or portrait
+      parameters:
+        - name: of
+          in: query
+          description: "`portrait` for the artist's own picture, else the cover the player shows for them."
+          schema: { type: string, enum: [portrait] }
+      responses:
+        "302": { $ref: "#/components/responses/ToArt" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /artists/{artist}/bio:
+    parameters: [ { $ref: "#/components/parameters/artist" } ]
+    get:
+      tags: [Art and notes]
+      summary: Redirect to the artist's notes page
+      responses:
+        "302": { $ref: "#/components/responses/ToNote" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /tracks:
+    get:
+      tags: [Library]
+      summary: Tracks, album by album
+      description: |
+        In album order, and within each album in disc and track order. A
+        track in no album is not listed. `artist` and `kind` test the track's
+        album; `genre`, `year` and `decade` test the track itself.
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/kind"
+        - $ref: "#/components/parameters/artistFilter"
+        - $ref: "#/components/parameters/genreFilter"
+        - $ref: "#/components/parameters/yearFilter"
+        - $ref: "#/components/parameters/decadeFilter"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /tracks/{track}:
+    parameters: [ { $ref: "#/components/parameters/track" } ]
+    get:
+      tags: [Library]
+      summary: A track
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackFull" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /tracks/{track}/art:
+    parameters: [ { $ref: "#/components/parameters/track" } ]
+    get:
+      tags: [Art and notes]
+      summary: Redirect to the track's album cover
+      responses:
+        "302": { $ref: "#/components/responses/ToArt" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tracks/{track}/lyrics:
+    parameters: [ { $ref: "#/components/parameters/track" } ]
+    get:
+      tags: [Art and notes]
+      summary: The track's lyrics file
+      description: |
+        The `.lrc`, `.lrc8` or `.snc` file of the track's name, looked for
+        beside the track and then in each folder above it. Sent as it is on
+        the disk.
+      responses:
+        "200":
+          description: The file
+          headers:
+            X-Lyrics-Format:
+              schema: { type: string, enum: [lrc, snc] }
+          content:
+            text/plain:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Busy" }
+
+  /genres:
+    get:
+      tags: [Library]
+      summary: Genres, by name
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/order"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Genre" } }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /genres/{genre}:
+    parameters: [ { $ref: "#/components/parameters/genre" } ]
+    get:
+      tags: [Library]
+      summary: A genre
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Genre" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /years:
+    get:
+      tags: [Library]
+      summary: Years albums came out in, oldest first
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/order"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Year" } }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /years/{year}:
+    get:
+      tags: [Library]
+      summary: A year
+      parameters:
+        - { name: year, in: path, required: true, schema: { type: integer, example: 1997 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Year" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /decades:
+    get:
+      tags: [Library]
+      summary: Decades, oldest first
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+        - $ref: "#/components/parameters/order"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Decade" } }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /decades/{decade}:
+    get:
+      tags: [Library]
+      summary: A decade
+      parameters:
+        - { name: decade, in: path, required: true, description: Its first year., schema: { type: integer, example: 1990 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Decade" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+
+  /search:
+    get:
+      tags: [Library]
+      summary: Artists, albums and tracks whose names hold the text
+      description: |
+        Artists by name, albums by title and tracks by title. `total` counts
+        every match and `items` holds the first `limit`, in library order.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: 2 to 31 bytes once decoded; `+` is a space.
+          schema: { type: string, minLength: 2 }
+        - name: types
+          in: query
+          description: Any of `artist`, `album`, `track`, comma separated. All three when left out.
+          schema: { type: string, example: "album,track" }
+        - name: limit
+          in: query
+          description: For each kind.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+
+  /charts/{chart}:
+    get:
+      tags: [Library]
+      summary: Most played, recently played, or long unplayed
+      description: |
+        Only albums and artists played at least once; `forgotten` needs three
+        plays and puts the longest unplayed first.
+      parameters:
+        - name: chart
+          in: path
+          required: true
+          schema: { type: string, enum: [most-played, recently-played, forgotten] }
+        - name: type
+          in: query
+          schema: { type: string, enum: [album, artist], default: album }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Albums or artists, best first
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items:
+                        type: array
+                        items:
+                          oneOf:
+                            - $ref: "#/components/schemas/Album"
+                            - $ref: "#/components/schemas/Artist"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+
+  /art/{key}:
+    get:
+      tags: [Art and notes]
+      summary: A cover or portrait, as a BMP
+      description: |
+        A 16-bit RGB565 BMP (BI_BITFIELDS, rows top down), square unless the
+        picture was too long to crop. Cached for a year: once the player
+        remakes its art, `art_generation` in `/library` changes, and a client
+        that caches should add it to the URL as `&g=` to tell the new from
+        the old. Answers while the library loads.
+      parameters:
+        - { name: key, in: path, required: true, schema: { $ref: "#/components/schemas/Id8" } }
+        - name: size
+          in: query
+          description: |
+            `small` is a list row's (44 px on a 320x240 player), `medium` the
+            carousel's (128 px), `large` Now Playing's (300 px).
+          schema: { type: string, enum: [small, medium, large], default: medium }
+      responses:
+        "200":
+          description: The picture
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "max-age=31536000, immutable" }
+          content:
+            image/bmp:
+              schema: { type: string, format: binary }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /notes:
+    get:
+      tags: [Art and notes]
+      summary: Notes pages
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Note" } }
+  /notes/{note}:
+    parameters: [ { name: note, in: path, required: true, schema: { $ref: "#/components/schemas/Id8" } } ]
+    get:
+      tags: [Art and notes]
+      summary: A notes page
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /notes/{note}/text:
+    parameters: [ { name: note, in: path, required: true, schema: { $ref: "#/components/schemas/Id8" } } ]
+    get:
+      tags: [Art and notes]
+      summary: The page's Markdown, as written
+      responses:
+        "200":
+          description: OK
+          content:
+            text/markdown:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /player:
+    get:
+      tags: [Player]
+      summary: What is playing, and how
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Player" }
+    patch:
+      tags: [Player]
+      summary: Play, pause, seek, set the volume, shuffle, repeat or jump
+      description: |
+        Give one or more fields. A seek or volume past the ends is held to
+        them. `position_ms` does nothing when no track is loaded. A change
+        to `shuffle` or `repeat` is a job, answered 202; anything else is
+        done at once, answered 204.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                state: { type: string, enum: [playing, paused, stopped] }
+                position_ms: { type: integer, minimum: 0 }
+                volume_db: { type: integer }
+                shuffle: { type: boolean }
+                repeat: { type: string, enum: ["off", all, one, ab] }
+                queue_position:
+                  type: integer
+                  minimum: 0
+                  description: Play the queue's track at this place from its start.
+            example: { state: playing, volume_db: -20 }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "204": { $ref: "#/components/responses/Done" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "501":
+          description: "`speed` cannot be set yet."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /player/next:
+    post:
+      tags: [Player]
+      summary: The next track
+      security: [ { podbox: [] } ]
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+  /player/previous:
+    post:
+      tags: [Player]
+      summary: The previous track, or the start of this one after 3 seconds
+      security: [ { podbox: [] } ]
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+  /player/art:
+    get:
+      tags: [Player]
+      summary: Redirect to the playing track's cover
+      responses:
+        "302": { $ref: "#/components/responses/ToArt" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /queue:
+    get:
+      tags: [Queue]
+      summary: The queue's length and place
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Queue" }
+    put:
+      tags: [Queue]
+      summary: Replace the queue with a source, and play it
+      description: |
+        Playback starts once the first few tracks are in, while the rest are
+        added. A station, mix or wind-down plays only this way. Refused in
+        Party Mode while something is playing.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source]
+              properties:
+                source: { $ref: "#/components/schemas/Source" }
+                start:
+                  type: object
+                  description: The track to start on.
+                  properties:
+                    track: { $ref: "#/components/schemas/Id16" }
+                shuffle:
+                  type: boolean
+                  description: Shuffle it and start at the top.
+            example: { source: { type: album, id: 9f3e01aa }, start: { track: 00a1b2c3d4e5f607 } }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/PartyMode" }
+        "503": { $ref: "#/components/responses/BusyOrLoading" }
+    patch:
+      tags: [Queue]
+      summary: Shuffle or sort the queue
+      description: Leaves the Shuffle setting as it is; `PATCH /player` with `shuffle` changes that.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order]
+              properties:
+                order: { type: string, enum: [shuffled, sorted] }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /queue/items:
+    get:
+      tags: [Queue]
+      summary: The queue's tracks, from its start
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/QueueItem" } }
+    post:
+      tags: [Queue]
+      summary: Add a source to the queue
+      description: |
+        With nothing playing, or an empty queue, this replaces the queue and
+        plays it, as `PUT /queue` does.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source]
+              properties:
+                source: { $ref: "#/components/schemas/Source" }
+                position:
+                  type: string
+                  enum: [next, last, shuffled]
+                  default: last
+                  description: After the playing track, at the end, or spread through what is left.
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/PartyMode" }
+        "503": { $ref: "#/components/responses/BusyOrLoading" }
+    delete:
+      tags: [Queue]
+      summary: Clear the queue but for the playing track
+      security: [ { podbox: [] } ]
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /queue/items/{position}:
+    parameters:
+      - { name: position, in: path, required: true, description: Counted from 0 at the queue's start., schema: { type: integer, minimum: 0 } }
+    get:
+      tags: [Queue]
+      summary: One place in the queue
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueItem" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Queue]
+      summary: Move it to another place
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position]
+              properties:
+                position: { type: integer, minimum: 0 }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Busy" }
+    delete:
+      tags: [Queue]
+      summary: Take it out of the queue
+      security: [ { podbox: [] } ]
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Busy" }
+
+  /playlists:
+    get:
+      tags: [Playlists]
+      summary: The playlists in the player's playlist folder
+      description: In the folder's order, not sorted.
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Playlist" } }
+    post:
+      tags: [Playlists]
+      summary: Make a playlist from a source
+      description: |
+        Written as `<name>.m3u8`. The job's `result` is the new playlist's
+        href.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, source]
+              properties:
+                name: { type: string, maxLength: 127, description: "No quotes, backslashes or slashes, and not starting with a dot." }
+                source: { $ref: "#/components/schemas/Source" }
+            example: { name: Road Trip, source: { type: tracks, ids: [00a1b2c3d4e5f607, 00a1b2c3d4e5f608] } }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/BusyOrLoading" }
+  /playlists/{playlist}:
+    parameters: [ { $ref: "#/components/parameters/playlist" } ]
+    get:
+      tags: [Playlists]
+      summary: A playlist, with its rules if it was built from them
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlaylistFull" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Playlists]
+      summary: Rename it
+      description: It keeps its extension. The answer carries its new id.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 127 }
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Playlists]
+      summary: Delete it
+      security: [ { podbox: [] } ]
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /playlists/{playlist}/tracks:
+    parameters: [ { $ref: "#/components/parameters/playlist" } ]
+    get:
+      tags: [Playlists]
+      summary: Its tracks, in order
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/PlaylistItem" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Playlists]
+      summary: Add a source's tracks to its end
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source]
+              properties:
+                source: { $ref: "#/components/schemas/Source" }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/BusyOrLoading" }
+  /playlists/{playlist}/tracks/{position}:
+    parameters:
+      - $ref: "#/components/parameters/playlist"
+      - { name: position, in: path, required: true, schema: { type: integer, minimum: 0 } }
+    patch:
+      tags: [Playlists]
+      summary: Move a track to another place
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [position]
+              properties:
+                position: { type: integer, minimum: 0 }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Busy" }
+    delete:
+      tags: [Playlists]
+      summary: Take a track out
+      security: [ { podbox: [] } ]
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Busy" }
+
+  /mixes:
+    get:
+      tags: [Mixes and radio]
+      summary: The rows of the player's Playlists screen that it offers now
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/MixRow" } }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /mixes/decades:
+    get:
+      tags: [Mixes and radio]
+      summary: Decade playlists
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MixList" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /mixes/decades/{decade}:
+    get:
+      tags: [Mixes and radio]
+      summary: A decade playlist
+      parameters:
+        - { name: decade, in: path, required: true, schema: { type: string, example: "1980" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mix" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /mixes/genres:
+    get:
+      tags: [Mixes and radio]
+      summary: Genre playlists
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MixList" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /mixes/genres/{genre}:
+    get:
+      tags: [Mixes and radio]
+      summary: A genre playlist
+      parameters: [ { $ref: "#/components/parameters/genre" } ]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mix" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /moods:
+    get:
+      tags: [Mixes and radio]
+      summary: The sixteen moods
+      responses:
+        "200":
+          description: "`available` is false until the library's sound is scanned."
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      available: { type: boolean }
+                      items: { type: array, items: { $ref: "#/components/schemas/Mood" } }
+  /moods/{mood}:
+    get:
+      tags: [Mixes and radio]
+      summary: A mood
+      parameters: [ { $ref: "#/components/parameters/mood" } ]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mood" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /moods/{mood}/tracks:
+    get:
+      tags: [Mixes and radio]
+      summary: What the mood would play now, without touching the queue
+      parameters:
+        - $ref: "#/components/parameters/mood"
+        - $ref: "#/components/parameters/previewLimit"
+      responses:
+        "200": { $ref: "#/components/responses/Preview" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/NotScanned" }
+        "503": { $ref: "#/components/responses/BusyOrLoading" }
+  /journeys:
+    get:
+      tags: [Mixes and radio]
+      summary: Journeys, from one mood to another
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      available: { type: boolean }
+                      items: { type: array, items: { $ref: "#/components/schemas/Journey" } }
+  /journeys/{journey}:
+    get:
+      tags: [Mixes and radio]
+      summary: A journey
+      parameters: [ { $ref: "#/components/parameters/journey" } ]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Journey" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /journeys/{journey}/tracks:
+    get:
+      tags: [Mixes and radio]
+      summary: What the journey would play now
+      parameters:
+        - $ref: "#/components/parameters/journey"
+        - $ref: "#/components/parameters/previewLimit"
+      responses:
+        "200": { $ref: "#/components/responses/Preview" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/NotScanned" }
+        "503": { $ref: "#/components/responses/BusyOrLoading" }
+  /stations:
+    get:
+      tags: [Mixes and radio]
+      summary: The radio band's presets
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Station" } }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+    post:
+      tags: [Mixes and radio]
+      summary: Add a station from those available
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [available]
+              properties:
+                available: { type: integer, minimum: 0, description: An id from /stations/available. }
+      responses:
+        "201": { description: Added }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+    delete:
+      tags: [Mixes and radio]
+      summary: Put the band back as the player first made it
+      security: [ { podbox: [] } ]
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /stations/available:
+    get:
+      tags: [Mixes and radio]
+      summary: Stations that could be added
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string, example: "0" }
+                            type: { const: available_station }
+                            name: { type: string }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /stations/{frequency}:
+    parameters:
+      - { name: frequency, in: path, required: true, description: In tenths of a MHz., schema: { type: integer, example: 985 } }
+    get:
+      tags: [Mixes and radio]
+      summary: A station
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Station" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+    delete:
+      tags: [Mixes and radio]
+      summary: Remove a station
+      security: [ { podbox: [] } ]
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /books:
+    get:
+      tags: [Books and media]
+      summary: Audiobooks
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Book" } }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /books/{book}:
+    parameters: [ { $ref: "#/components/parameters/book" } ]
+    get:
+      tags: [Books and media]
+      summary: An audiobook, with where it was left
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookFull" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+    patch:
+      tags: [Books and media]
+      summary: Mark it finished, not started, or in progress from the beginning
+      description: Marking the book that is playing can stop it.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { type: string, enum: [finished, unstarted, partway] }
+      responses:
+        "202": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/BusyOrLoading" }
+  /books/{book}/bookmarks:
+    parameters: [ { $ref: "#/components/parameters/book" } ]
+    get:
+      tags: [Books and media]
+      summary: Its bookmarks
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  items: { type: array, items: { $ref: "#/components/schemas/Bookmark" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Books and media]
+      summary: Bookmark where the playing book is now
+      security: [ { podbox: [] } ]
+      responses:
+        "201": { description: Saved }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /books/{book}/bookmarks/{position}:
+    parameters:
+      - $ref: "#/components/parameters/book"
+      - { name: position, in: path, required: true, schema: { type: integer, minimum: 0 } }
+    delete:
+      tags: [Books and media]
+      summary: Delete a bookmark
+      security: [ { podbox: [] } ]
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+  /podcasts:
+    get:
+      tags: [Books and media]
+      summary: Podcast shows
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Podcast" } }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /podcasts/{podcast}:
+    parameters: [ { $ref: "#/components/parameters/podcast" } ]
+    get:
+      tags: [Books and media]
+      summary: A show
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Podcast" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /podcasts/{podcast}/episodes:
+    parameters: [ { $ref: "#/components/parameters/podcast" } ]
+    get:
+      tags: [Books and media]
+      summary: Its episodes, newest first
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Episode" } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /podcasts/{podcast}/episodes/{track}:
+    parameters:
+      - $ref: "#/components/parameters/podcast"
+      - $ref: "#/components/parameters/track"
+    get:
+      tags: [Books and media]
+      summary: An episode, with its description
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EpisodeFull" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+    patch:
+      tags: [Books and media]
+      summary: Mark it played or not
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { type: string, enum: [finished, unstarted] }
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /listening:
+    get:
+      tags: [Books and media]
+      summary: Listening totals for books and podcasts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Listening" }
+        "503": { $ref: "#/components/responses/LibraryLoading" }
+  /videos:
+    get:
+      tags: [Books and media]
+      summary: Videos
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Video" } }
+  /videos/{video}:
+    get:
+      tags: [Books and media]
+      summary: A video
+      parameters:
+        - { name: video, in: path, required: true, schema: { $ref: "#/components/schemas/Id16" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Video" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /ebooks:
+    get:
+      tags: [Books and media]
+      summary: Ebooks
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Ebook" } }
+  /ebooks/{ebook}:
+    get:
+      tags: [Books and media]
+      summary: An ebook
+      parameters:
+        - { name: ebook, in: path, required: true, schema: { $ref: "#/components/schemas/Id16" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Ebook" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /report:
+    get:
+      tags: [Report]
+      summary: The year's listening, as Spun last saved it
+      description: Open Spun on the player once to save a report.
+      parameters:
+        - name: year
+          in: query
+          description: Must be the year Spun saved; the saved year when left out.
+          schema: { type: integer }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+        "409": { $ref: "#/components/responses/NoReport" }
+  /report/top/{table}:
+    get:
+      tags: [Report]
+      summary: The year's top artists, albums or tracks
+      parameters:
+        - name: table
+          in: path
+          required: true
+          schema: { type: string, enum: [artists, albums, tracks] }
+        - name: rank
+          in: query
+          description: |
+            `plays`, `time` listened, `skips`, `loyal` (played and never
+            skipped), `forgotten` (not played lately) or `night` plays.
+          schema: { type: string, enum: [plays, time, skips, loyal, forgotten, night], default: plays }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      type: { const: ranking }
+                      rank: { type: string }
+                      items: { type: array, items: { $ref: "#/components/schemas/RankItem" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/NoReport" }
+  /report/days:
+    get:
+      tags: [Report]
+      summary: Each day's listening
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            date_at: { type: integer, description: Midnight UTC. }
+                            plays: { type: integer }
+                            listened_s: { type: integer }
+                            skips: { type: integer }
+        "409": { $ref: "#/components/responses/NoReport" }
+  /report/weeks:
+    get:
+      tags: [Report]
+      summary: Each week's listening, weeks starting on Monday
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            start_at: { type: integer, description: Monday, midnight UTC. }
+                            plays: { type: integer }
+                            listened_s: { type: integer }
+                            skips: { type: integer }
+        "409": { $ref: "#/components/responses/NoReport" }
+  /badges:
+    get:
+      tags: [Report]
+      summary: Badges, won and not yet
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      unlocked: { type: integer, description: How many are won. }
+                      items: { type: array, items: { $ref: "#/components/schemas/Badge" } }
+  /badges/{badge}:
+    get:
+      tags: [Report]
+      summary: A badge
+      parameters:
+        - { name: badge, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Badge" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /playback-log:
+    get:
+      tags: [Report]
+      summary: The player's playback log, as it is on the disk
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /device:
+    get:
+      tags: [Device]
+      summary: The player, its battery, disk and screen
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Device" }
+  /device/mode:
+    put:
+      tags: [Device]
+      summary: Go into Disk Mode
+      description: |
+        A `mode` event goes out on the event stream, and a moment later the
+        player leaves the network and comes back as a disk. Ejecting the disk
+        on the computer brings the network back.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { const: disk }
+      responses:
+        "202": { description: Going }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /device/power:
+    post:
+      tags: [Device]
+      summary: Turn the player off, or restart it
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: ["off", reboot] }
+      responses:
+        "202": { description: Going }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /device/screen:
+    get:
+      tags: [Device]
+      summary: What the screen shows now, as a BMP
+      responses:
+        "200":
+          description: A 16-bit RGB565 BMP, rows top down
+          content:
+            image/bmp:
+              schema: { type: string, format: binary }
+  /device/backlight:
+    put:
+      tags: [Device]
+      summary: Turn the backlight on or off
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: ["on"]
+              properties:
+                "on": { type: boolean }
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /device/buttons:
+    post:
+      tags: [Device]
+      summary: Press a button
+      description: Each 100 ms of `hold_ms` repeats the press once, up to 3 seconds.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [button]
+              properties:
+                button: { type: string, enum: [menu, play, select, previous, next, scroll_forward, scroll_back] }
+                hold_ms: { type: integer, minimum: 0, maximum: 3000 }
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /device/logs:
+    get:
+      tags: [Device]
+      summary: The player's log folder, as /files lists it
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderList" }
+  /device/logs/{name}:
+    get:
+      tags: [Device]
+      summary: A log file, as /files sends it
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string, example: usb.log } }
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /settings:
+    get:
+      tags: [Device]
+      summary: Settings
+      parameters:
+        - name: topic
+          in: query
+          schema:
+            type: string
+            enum: [sound, playback, playlist, library, database, artwork, appearance, scrolling, theme, battery, system, usb, voice]
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Setting" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /settings/{setting}:
+    parameters:
+      - { name: setting, in: path, required: true, description: "Its name in a .cfg file.", schema: { type: string, example: shuffle } }
+    get:
+      tags: [Device]
+      summary: A setting, with its explanation
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Setting"
+                  - properties:
+                      help: { type: string, description: The setting's Explain text. }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Device]
+      summary: Change a setting
+      description: |
+        Applied and saved on the player a moment later. A value the player
+        rejects is ignored without an error, so read the setting back to be
+        sure.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  description: As a .cfg file writes it, such as "on" or "-12".
+                  oneOf: [ { type: string }, { type: number }, { type: boolean } ]
+      responses:
+        "202": { description: Going }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /sound:
+    get:
+      tags: [Device]
+      summary: The sound settings
+      parameters:
+        - $ref: "#/components/parameters/offset"
+        - $ref: "#/components/parameters/limit"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Collection"
+                  - properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Setting" } }
+  /sound/eq-presets:
+    get:
+      tags: [Device]
+      summary: Saved EQ presets
+      responses:
+        "200": { $ref: "#/components/responses/SoundFiles" }
+  /sound/headphones:
+    get:
+      tags: [Device]
+      summary: Headphone corrections
+      responses:
+        "200": { $ref: "#/components/responses/SoundFiles" }
+  /sound/profiles:
+    get:
+      tags: [Device]
+      summary: Sound profiles
+      responses:
+        "200": { $ref: "#/components/responses/SoundFiles" }
+  /sound/eq:
+    put:
+      tags: [Device]
+      summary: Load an EQ preset
+      description: A name that does not exist is ignored without an error.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preset]
+              properties:
+                preset: { type: string }
+      responses:
+        "202": { description: Going }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /sound/profile:
+    put:
+      tags: [Device]
+      summary: Load a sound profile
+      description: A name that does not exist is ignored without an error.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "202": { description: Going }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { $ref: "#/components/responses/Busy" }
+  /tasks:
+    get:
+      tags: [Device]
+      summary: The player's background work
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  items: { type: array, items: { $ref: "#/components/schemas/Task" } }
+  /tasks/{task}:
+    parameters:
+      - { name: task, in: path, required: true, schema: { type: string, enum: [database, art, covers, files] } }
+    get:
+      tags: [Device]
+      summary: A background task
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tasks/{task}/runs:
+    parameters:
+      - { name: task, in: path, required: true, schema: { type: string, enum: [database, art, covers, files] } }
+    post:
+      tags: [Device]
+      summary: Run it now
+      security: [ { podbox: [] } ]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rebuild: { type: boolean, description: Start again from nothing, rather than update. }
+      responses:
+        "202": { description: Started }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /games:
+    get:
+      tags: [Device]
+      summary: Arcade games played, with their scores
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type: { const: game }
+                        name: { type: string }
+                        plays: { type: integer }
+                        played_s: { type: integer }
+                        boards: { type: integer }
+                        achievements: { type: integer }
+
+  /files/{path}:
+    parameters:
+      - name: path
+        in: path
+        required: true
+        description: |
+          A path on the player's disk, each part percent-encoded and the
+          slashes kept. `/files` alone is the disk's top folder.
+        schema: { type: string, example: Music/Album/01%20Track.mp3 }
+        x-podbox-slashes: true
+    get:
+      tags: [Files]
+      summary: A folder's contents, or a file
+      description: "A file takes `Range: bytes=N-` or `bytes=N-M`, and answers 206."
+      parameters:
+        - { name: offset, in: query, description: For a folder., schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: limit, in: query, description: For a folder., schema: { type: integer, minimum: 1, maximum: 1000, default: 200 } }
+        - { name: Range, in: header, schema: { type: string, example: "bytes=0-65535" } }
+      responses:
+        "200":
+          description: The folder's listing, or the whole file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderList" }
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "206":
+          description: Part of the file
+          headers:
+            Content-Range: { schema: { type: string, example: "bytes 0-65535/4823112" } }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "416":
+          description: The range is outside the file. No body.
+          headers:
+            Content-Range: { schema: { type: string, example: "bytes */4823112" } }
+    put:
+      tags: [Files]
+      summary: Write a file, making it or replacing it
+      description: |
+        The body is the file's bytes, of any size. A file over 1 KB is
+        written beside its place and moved there once it is all in; one
+        upload at a time. The folder must exist.
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201": { description: Made }
+        "204": { $ref: "#/components/responses/Done" }
+        "403": { $ref: "#/components/responses/ReadOnly" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Busy" }
+        "507": { $ref: "#/components/responses/DiskFull" }
+    post:
+      tags: [Files]
+      summary: Make a folder inside this one
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, name]
+              properties:
+                type: { const: folder }
+                name: { type: string, maxLength: 127 }
+      responses:
+        "201": { description: Made }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/ReadOnly" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    patch:
+      tags: [Files]
+      summary: Move or rename it
+      security: [ { podbox: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path: { type: string, description: "The new path, from the disk's top, not encoded.", example: /Music/Renamed.mp3 }
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/ReadOnly" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Files]
+      summary: Delete a file, or an empty folder
+      security: [ { podbox: [] } ]
+      responses:
+        "204": { $ref: "#/components/responses/Done" }
+        "403": { $ref: "#/components/responses/ReadOnly" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /jobs/{job}:
+    get:
+      tags: [Jobs and events]
+      summary: A job's state
+      description: The last four jobs are kept.
+      parameters:
+        - { name: job, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /events:
+    get:
+      tags: [Jobs and events]
+      summary: The event stream
+      description: |
+        Server-Sent Events. `player` carries the whole Player object, sent
+        when the stream opens and whenever what is playing, its place, the
+        queue, shuffle, repeat or the volume changes, or a seek moves it.
+        `job` carries a finished Job. `mode` (`{"mode":"disk"}`) says the
+        player is leaving for Disk Mode. A `: ping` comment comes every 5
+        seconds when nothing else has. Four streams at once; a fifth is
+        answered 503 with no body.
+      responses:
+        "200":
+          description: The stream, which stays open
+          content:
+            text/event-stream:
+              schema: { type: string }
+              example: |
+                event: player
+                data: {"type":"player","href":"/api/v1/player","state":"paused",...}
+
+                : ping
+
+                event: job
+                data: {"id":"3","type":"job","href":"/api/v1/jobs/3","kind":"queue","state":"done"}
+
+components:
+  securitySchemes:
+    podbox:
+      type: apiKey
+      in: header
+      name: X-PodBox
+      description: "Every request but GET and HEAD carries `X-PodBox: 1`. It is not a secret."
+
+  parameters:
+    offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+    previewLimit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    kind:
+      name: kind
+      in: query
+      description: |
+        What to include. Left out, music and whatever the player's own lists
+        show beside it: books and podcasts are left out when the player keeps
+        them apart.
+      schema: { type: string, enum: [all, music, book, podcast] }
+    order:
+      name: order
+      in: query
+      description: Ascending by default; descending for the `plays` and `played` sorts.
+      schema: { type: string, enum: [asc, desc] }
+    albumSort:
+      name: sort
+      in: query
+      description: |
+        `name` is the library's own order. `plays` is most played and
+        `played` most recently played; both put the most first.
+      schema: { type: string, enum: [name, artist, year, plays, played], default: name }
+    artistFilter:
+      name: artist
+      in: query
+      description: The album artist's id.
+      schema: { $ref: "#/components/schemas/Id8" }
+    genreFilter:
+      name: genre
+      in: query
+      schema: { $ref: "#/components/schemas/Id8" }
+    yearFilter:
+      name: year
+      in: query
+      schema: { type: integer }
+    decadeFilter:
+      name: decade
+      in: query
+      description: The decade's first year.
+      schema: { type: integer, example: 1990 }
+    album:
+      name: album
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id8" }
+    book:
+      name: book
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id8" }
+    podcast:
+      name: podcast
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id8" }
+    artist:
+      name: artist
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id8" }
+    genre:
+      name: genre
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id8" }
+    track:
+      name: track
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id16" }
+    playlist:
+      name: playlist
+      in: path
+      required: true
+      description: Its file name with the extension, percent-encoded.
+      schema: { type: string, example: Road%20Trip.m3u8 }
+    mood:
+      name: mood
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/MoodSlug" }
+    journey:
+      name: journey
+      in: path
+      required: true
+      description: Two mood slugs joined by a hyphen, as /journeys lists them.
+      schema: { type: string, example: calm-energetic }
+
+  responses:
+    Accepted:
+      description: A job has started. Watch for its `job` event, or read Location.
+      headers:
+        Location: { schema: { type: string, example: /api/v1/jobs/7 } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Job" }
+    Done:
+      description: Done. No body.
+    ToArt:
+      description: The picture's address in /art.
+      headers:
+        Location: { schema: { type: string, example: /api/v1/art/9f3e01aa?size=large } }
+    ToNote:
+      description: The notes page's address. Read its `text_href` for the Markdown.
+      headers:
+        Location: { schema: { type: string, example: /api/v1/notes/c0ffee12 } }
+    Preview:
+      description: Tracks, in the order they would play
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/TrackList" }
+    SoundFiles:
+      description: The files, in the folder's order
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              total: { type: integer }
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    type: { type: string, enum: [eq_preset, headphone, sound_profile] }
+                    name: { type: string }
+                    current: { type: boolean, description: The one in use; only sent when true. }
+    BadRequest:
+      description: The request is not one this endpoint takes. `detail` says what it wants.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: Nothing of that id or path.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: The request cannot be done as things stand.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    PartyMode:
+      description: "`party-mode`: Party Mode is on and something is playing."
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotScanned:
+      description: The library's sound has not been scanned yet.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NoReport:
+      description: Spun has saved no report, or one for another year.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ReadOnly:
+      description: "`read-only-path`: under /.rockbox only web-own, Playlists, eqs and sound may change."
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    DiskFull:
+      description: "`disk-full`: the file could not be written."
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    ServerError:
+      description: The player could not do it.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Busy:
+      description: "`busy`: another change is still being made. Try again shortly."
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    LibraryLoading:
+      description: "`library-loading`: the library is still loading."
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    BusyOrLoading:
+      description: "`busy` or `library-loading`."
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyToSort:
+      description: More than 8192 to sort; use the `name` order.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Id8:
+      type: string
+      pattern: "^[0-9a-f]{8}$"
+      description: Eight lowercase hex digits. Survives a library rebuild.
+      example: 9f3e01aa
+    Id16:
+      type: string
+      pattern: "^[0-9a-f]{16}$"
+      description: Sixteen lowercase hex digits, from the file's path. Survives a rebuild while the file stays where it is.
+      example: 00a1b2c3d4e5f607
+    MoodSlug:
+      type: string
+      enum: [calm, energetic, dark, bright, warm, raw, lush, punchy, smooth, sparse, dense, hypnotic, slow, fast, melancholy, uplifting]
+    ArtUrl:
+      type: string
+      description: An /art address; add `?size=`.
+      example: /api/v1/art/9f3e01aa
+
+    Problem:
+      type: object
+      description: RFC 9457. `type` is one of a fixed set of words, listed in web-api.md.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          enum: [bad-request, not-found, forbidden, read-only-path, conflict, party-mode, busy, library-loading, disk-full, server-error, too-large]
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string, description: A sentence for a person. }
+      example: { type: not-found, title: Not found, status: 404, detail: No such album. }
+
+    Job:
+      type: object
+      required: [id, type, href, kind, state]
+      properties:
+        id: { type: string, example: "7" }
+        type: { const: job }
+        href: { type: string }
+        kind: { type: string, enum: [queue, player, playlist, book] }
+        state: { type: string, enum: [running, done, failed] }
+        status: { type: integer, description: When it failed, the HTTP status that says why. }
+        detail: { type: string }
+        result: { type: string, description: The href of what it made, when it made something. }
+
+    Collection:
+      type: object
+      required: [total, offset, limit, items]
+      properties:
+        total: { type: integer, description: How many there are in all. }
+        offset: { type: integer }
+        limit: { type: integer }
+        items: { type: array, items: {} }
+
+    Ref:
+      type: object
+      description: Another object, named.
+      required: [type]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        name: { type: string }
+        href: { type: string }
+
+    Library:
+      type: object
+      properties:
+        type: { const: library }
+        href: { type: string }
+        state: { type: string, enum: [ready, loading] }
+        commit: { type: integer, description: Changes when the library is updated. }
+        album_count: { type: integer }
+        artist_count: { type: integer }
+        art_generation: { type: integer, description: Changes when the player remakes its art. }
+
+    Album:
+      type: object
+      required: [id, type, href, title, track_count]
+      properties:
+        id: { $ref: "#/components/schemas/Id8" }
+        type: { type: string, enum: [album, book, podcast] }
+        href: { type: string }
+        title: { type: string }
+        artist: { $ref: "#/components/schemas/Ref" }
+        year: { type: integer }
+        track_count: { type: integer }
+        play_count: { type: integer }
+        art: { $ref: "#/components/schemas/ArtUrl" }
+    AlbumFull:
+      allOf:
+        - $ref: "#/components/schemas/Album"
+        - properties:
+            tracks: { type: array, items: { $ref: "#/components/schemas/Track" } }
+            tracks_href: { type: string }
+    AlbumList:
+      allOf:
+        - $ref: "#/components/schemas/Collection"
+        - properties:
+            items: { type: array, items: { $ref: "#/components/schemas/Album" } }
+
+    Artist:
+      type: object
+      required: [id, type, href, name, album_count]
+      properties:
+        id: { $ref: "#/components/schemas/Id8" }
+        type: { const: artist }
+        href: { type: string }
+        name: { type: string }
+        album_count: { type: integer, description: Of the `kind` asked for. }
+        play_count: { type: integer }
+        art: { $ref: "#/components/schemas/ArtUrl" }
+        portrait: { $ref: "#/components/schemas/ArtUrl" }
+    ArtistFull:
+      allOf:
+        - $ref: "#/components/schemas/Artist"
+        - properties:
+            albums_href: { type: string }
+            tracks_href: { type: string }
+    ArtistList:
+      allOf:
+        - $ref: "#/components/schemas/Collection"
+        - properties:
+            items: { type: array, items: { $ref: "#/components/schemas/Artist" } }
+
+    Track:
+      type: object
+      required: [id, type, href, title]
+      properties:
+        id: { $ref: "#/components/schemas/Id16" }
+        type: { const: track }
+        href: { type: string }
+        title: { type: string }
+        artist:
+          allOf: [ { $ref: "#/components/schemas/Ref" } ]
+          description: |
+            The track's own artist. Its href answers only when they are also
+            an album artist.
+        album: { $ref: "#/components/schemas/Ref" }
+        disc: { type: integer }
+        number: { type: integer }
+        duration_ms: { type: integer }
+        art: { $ref: "#/components/schemas/ArtUrl" }
+        path:
+          type: string
+          description: Only for a file the library does not hold, which then has no id or href.
+    TrackFull:
+      allOf:
+        - $ref: "#/components/schemas/Track"
+        - properties:
+            year: { type: integer }
+            genre: { $ref: "#/components/schemas/Ref" }
+            composer: { type: string }
+            bitrate_kbps: { type: integer }
+            rating: { type: integer }
+            play_count: { type: integer }
+            play_time_ms: { type: integer }
+            last_position_ms: { type: integer, description: Where it was left, for resuming. }
+    TrackList:
+      allOf:
+        - $ref: "#/components/schemas/Collection"
+        - properties:
+            items: { type: array, items: { $ref: "#/components/schemas/Track" } }
+
+    Genre:
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/Id8" }
+        type: { const: genre }
+        href: { type: string }
+        name: { type: string }
+        track_count: { type: integer }
+        albums_href: { type: string }
+        tracks_href: { type: string }
+    Year:
+      type: object
+      properties:
+        id: { type: string, example: "1997" }
+        type: { const: year }
+        href: { type: string }
+        year: { type: integer }
+        album_count: { type: integer }
+        track_count: { type: integer }
+        albums_href: { type: string }
+    Decade:
+      type: object
+      properties:
+        id: { type: string, example: "1990" }
+        type: { const: decade }
+        href: { type: string }
+        decade: { type: integer }
+        album_count: { type: integer }
+        track_count: { type: integer }
+        albums_href: { type: string }
+
+    SearchResult:
+      type: object
+      description: Only the kinds asked for are present.
+      properties:
+        type: { const: search }
+        q: { type: string }
+        artists: { $ref: "#/components/schemas/SearchPart" }
+        albums: { $ref: "#/components/schemas/SearchPart" }
+        tracks: { $ref: "#/components/schemas/SearchPart" }
+    SearchPart:
+      type: object
+      properties:
+        limit: { type: integer }
+        total: { type: integer }
+        items:
+          type: array
+          items:
+            oneOf:
+              - $ref: "#/components/schemas/Artist"
+              - $ref: "#/components/schemas/Album"
+              - $ref: "#/components/schemas/Track"
+
+    Note:
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/Id8" }
+        type: { const: note }
+        href: { type: string }
+        kind: { type: string, enum: [person, album, other] }
+        path: { type: string, example: /Notes/People/Radiohead.md }
+        name: { type: string }
+        text_href: { type: string }
+
+    Player:
+      type: object
+      required: [type, href, state, queue, shuffle, repeat, volume]
+      properties:
+        type: { const: player }
+        href: { type: string }
+        state: { type: string, enum: [playing, paused, stopped] }
+        position_ms:
+          type: integer
+          description: When not stopped.
+        at_ms:
+          type: integer
+          description: |
+            The player's clock, in ms since it started, when `position_ms`
+            was read. While playing, the position now is `position_ms` plus
+            the time since.
+        track: { $ref: "#/components/schemas/PlayingTrack" }
+        palette:
+          type: object
+          description: Colours from the cover, as the player's own screens use them.
+          properties:
+            accent: { type: string, example: "#c83a2e" }
+            dominant: { type: string }
+            vivid: { type: string }
+        queue:
+          type: object
+          properties:
+            position: { type: integer }
+            length: { type: integer }
+            href: { type: string }
+        shuffle: { type: boolean }
+        repeat:
+          type: string
+          enum: ["off", all, one, shuffle, ab]
+          description: "`shuffle` is read here but cannot be set."
+        station:
+          type: object
+          description: When a radio station is playing.
+          properties:
+            id: { type: string }
+            type: { const: station }
+            href: { type: string }
+            name: { type: string }
+        volume:
+          type: object
+          properties:
+            db: { type: integer }
+            min_db: { type: integer }
+            max_db: { type: integer, description: The owner's volume limit, when lower than the player's own. }
+            step_db: { type: integer }
+    PlayingTrack:
+      type: object
+      description: |
+        The playing file. `id` and `href` only when the library holds it;
+        `album` has no id when the library does not.
+      properties:
+        id: { $ref: "#/components/schemas/Id16" }
+        type: { const: track }
+        href: { type: string }
+        title: { type: string }
+        artist: { $ref: "#/components/schemas/Ref" }
+        album: { $ref: "#/components/schemas/Ref" }
+        year: { type: integer }
+        duration_ms: { type: integer }
+        art: { $ref: "#/components/schemas/ArtUrl" }
+
+    Queue:
+      type: object
+      properties:
+        type: { const: queue }
+        href: { type: string }
+        position: { type: integer, description: The playing track's place. }
+        length: { type: integer }
+        items_href: { type: string }
+    QueueItem:
+      type: object
+      properties:
+        type: { const: queue_item }
+        position: { type: integer }
+        href: { type: string }
+        queued: { type: boolean, description: Added to play once, rather than part of the playlist; only in the list, and only when true. }
+        track: { $ref: "#/components/schemas/Track" }
+
+    Source:
+      type: object
+      description: |
+        What to play or add. Which fields it takes depends on its type:
+
+        | type | fields |
+        |---|---|
+        | `album`, `artist`, `genre`, `genre_mix` | `id`, 8 hex digits |
+        | `track` | `id`, 16 hex digits |
+        | `tracks` | `ids`, up to 256 track ids |
+        | `year`, `decade` | `id`, a number; a decade's first year |
+        | `playlist` | `id`, its file name |
+        | `library`, `on_repeat` | none |
+        | `mood` | `id`, a mood; `to`, a second mood, for a journey |
+        | `journey` | `id`, as /journeys lists it |
+        | `decade_mix` | `id`, the decade's first year as a string |
+        | `station` | `id`, the frequency in tenths of a MHz, as a string |
+        | `mix` | `seed`, a track id |
+        | `wind_down` | `minutes`; `seed`, a track id, else what is playing |
+
+        | `queue` | none: the queue as it stands |
+
+        `station`, `mix` and `wind_down` can only be played, with `PUT
+        /queue`. `queue` can only be saved, with `POST /playlists` or by
+        adding it to a playlist.
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [album, artist, genre, year, decade, track, tracks, playlist, library, queue, mood, journey, station, on_repeat, mix, wind_down, decade_mix, genre_mix]
+        id:
+          oneOf: [ { type: string }, { type: integer } ]
+        ids:
+          type: array
+          maxItems: 256
+          items: { $ref: "#/components/schemas/Id16" }
+        to: { $ref: "#/components/schemas/MoodSlug" }
+        seed: { $ref: "#/components/schemas/Id16" }
+        minutes: { type: integer, minimum: 1 }
+      example: { type: album, id: 9f3e01aa }
+
+    Playlist:
+      type: object
+      properties:
+        type: { const: playlist }
+        id: { type: string, description: Its file name, with the extension., example: Road Trip.m3u8 }
+        href: { type: string, example: /api/v1/playlists/Road%20Trip.m3u8 }
+        name: { type: string, example: Road Trip }
+        tracks_href: { type: string }
+        built: { type: boolean, description: Made with Build a Playlist; only sent when true. }
+        kept_up_to_date: { type: boolean, description: For a built playlist, whether the player keeps it up to date. }
+    PlaylistFull:
+      allOf:
+        - $ref: "#/components/schemas/Playlist"
+        - properties:
+            rules: { type: string, description: A built playlist's rules, as a sentence. }
+            track_count: { type: integer }
+    PlaylistItem:
+      type: object
+      properties:
+        type: { const: playlist_item }
+        position: { type: integer }
+        track: { $ref: "#/components/schemas/Track" }
+
+    MixRow:
+      type: object
+      description: A row to open with `href`, or to play with `source`.
+      properties:
+        id: { type: string, enum: [on_repeat, radio, moods, journeys, decades, genres] }
+        type: { const: playlists_row }
+        name: { type: string }
+        href: { type: string }
+        source: { $ref: "#/components/schemas/Source" }
+    Mix:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [decade_mix, genre_mix] }
+        href: { type: string }
+        name: { type: string }
+        source: { $ref: "#/components/schemas/Source" }
+    MixList:
+      allOf:
+        - $ref: "#/components/schemas/Collection"
+        - properties:
+            items: { type: array, items: { $ref: "#/components/schemas/Mix" } }
+    Mood:
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/MoodSlug" }
+        type: { const: mood }
+        href: { type: string }
+        name: { type: string }
+        tracks_href: { type: string }
+    Journey:
+      type: object
+      properties:
+        id: { type: string, example: calm-energetic }
+        type: { const: journey }
+        href: { type: string }
+        name: { type: string }
+        from: { $ref: "#/components/schemas/Ref" }
+        to: { $ref: "#/components/schemas/Ref" }
+        tracks_href: { type: string }
+    Station:
+      type: object
+      properties:
+        id: { type: string, example: "985" }
+        type: { const: station }
+        href: { type: string }
+        frequency_mhz: { type: string, example: "98.5" }
+        name: { type: string }
+        playing: { type: boolean, description: Only sent when true. }
+
+    Book:
+      allOf:
+        - $ref: "#/components/schemas/Album"
+        - properties:
+            state: { type: string, enum: [unstarted, partway, finished] }
+            position:
+              type: object
+              description: Where it was left, when partway.
+              properties:
+                track: { $ref: "#/components/schemas/Ref" }
+                position_ms: { type: integer }
+            duration_ms: { type: integer }
+            remaining_ms: { type: integer }
+            series_part: { type: integer }
+    BookFull:
+      allOf:
+        - $ref: "#/components/schemas/Book"
+        - properties:
+            listening:
+              type: object
+              properties:
+                listened_s: { type: integer }
+                days: { type: integer }
+            tracks_href: { type: string }
+            bookmarks_href: { type: string }
+    Bookmark:
+      type: object
+      properties:
+        type: { const: bookmark }
+        position: { type: integer, description: Its place in the list, which is its address. }
+        href: { type: string }
+        label: { type: string }
+        position_ms: { type: integer }
+        track: { $ref: "#/components/schemas/Track" }
+    Podcast:
+      allOf:
+        - $ref: "#/components/schemas/Album"
+        - properties:
+            episodes:
+              type: object
+              properties:
+                unstarted: { type: integer }
+                partway: { type: integer }
+                finished: { type: integer }
+                href: { type: string }
+    Episode:
+      allOf:
+        - $ref: "#/components/schemas/Track"
+        - properties:
+            state: { type: string, enum: [unstarted, partway, finished] }
+            episode_href: { type: string }
+    EpisodeFull:
+      allOf:
+        - $ref: "#/components/schemas/TrackFull"
+        - properties:
+            state: { type: string, enum: [unstarted, partway, finished] }
+            description: { type: string }
+    Listening:
+      type: object
+      properties:
+        type: { const: listening }
+        href: { type: string }
+        books: { $ref: "#/components/schemas/ListeningPart" }
+        podcasts: { $ref: "#/components/schemas/ListeningPart" }
+    ListeningPart:
+      type: object
+      properties:
+        count: { type: integer }
+        finished: { type: integer }
+        listened_s: { type: integer }
+        days: { type: integer }
+        best_streak_days: { type: integer }
+        longest_play_s: { type: integer }
+    Video:
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/Id16" }
+        type: { const: video }
+        href: { type: string }
+        kind: { type: string, enum: [video, movie, tv, music_video, podcast] }
+        title: { type: string }
+        show: { type: string }
+        artist: { type: string }
+        season: { type: integer }
+        episode: { type: integer }
+        year: { type: integer }
+        duration_ms: { type: integer }
+        state: { type: string, enum: [unstarted, partway, finished] }
+        progress_permille: { type: integer, description: How far in, in thousandths, when partway. }
+        path: { type: string }
+    Ebook:
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/Id16" }
+        type: { const: ebook }
+        href: { type: string }
+        title: { type: string }
+        author: { type: string }
+        series: { type: string }
+        series_position: { type: integer }
+        parts: { type: integer }
+        path: { type: string }
+
+    Report:
+      type: object
+      properties:
+        type: { const: report }
+        href: { type: string }
+        year: { type: integer }
+        totals: { $ref: "#/components/schemas/ReportTotals" }
+        lifetime: { $ref: "#/components/schemas/ReportTotals" }
+        top_href: { type: string }
+        days_href: { type: string }
+        weeks_href: { type: string }
+        badges_href: { type: string }
+    ReportTotals:
+      type: object
+      properties:
+        plays: { type: integer }
+        skips: { type: integer }
+        listened_s: { type: integer }
+        night_plays: { type: integer }
+        artists: { type: integer }
+        tracks: { type: integer }
+        albums: { type: integer }
+        days: { type: integer }
+        longest_streak_days: { type: integer }
+        first_at: { type: integer }
+        last_at: { type: integer }
+        hours: { type: array, minItems: 24, maxItems: 24, items: { type: integer }, description: Plays in each hour of the day. }
+        best_week:
+          type: object
+          properties:
+            start_at: { type: integer }
+            listened_s: { type: integer }
+        previous_year:
+          type: object
+          properties:
+            plays: { type: integer }
+            listened_s: { type: integer }
+    RankItem:
+      type: object
+      properties:
+        position: { type: integer }
+        name: { type: string }
+        plays: { type: integer }
+        listened_s: { type: integer }
+        skips: { type: integer }
+        night_plays: { type: integer }
+        last_played_at: { type: integer }
+        previous_year:
+          type: object
+          properties:
+            plays: { type: integer }
+            listened_s: { type: integer }
+        artist: { $ref: "#/components/schemas/Ref" }
+        album: { $ref: "#/components/schemas/Ref" }
+        track: { $ref: "#/components/schemas/Ref" }
+        art: { $ref: "#/components/schemas/ArtUrl" }
+    Badge:
+      type: object
+      description: A secret badge not yet won shows only its id, tier and that it is secret.
+      properties:
+        id: { type: string }
+        type: { const: badge }
+        href: { type: string }
+        tier: { type: string, enum: [gold, ice, violet, ember, omega, pink] }
+        unlocked: { type: boolean }
+        secret: { type: boolean }
+        name: { type: string }
+        description: { type: string }
+        unlocked_at: { type: integer }
+
+    Device:
+      type: object
+      properties:
+        type: { const: device }
+        href: { type: string }
+        model: { type: string }
+        firmware: { type: string }
+        battery:
+          type: object
+          properties:
+            level: { type: integer, description: Per cent. }
+            charging: { type: boolean }
+            minutes: { type: integer, description: Estimated time left. }
+            voltage_mv: { type: integer }
+        disk:
+          type: object
+          properties:
+            size_kib: { type: integer }
+            free_kib: { type: integer }
+        uptime_ms: { type: integer }
+        mode: { const: network }
+        screen:
+          type: object
+          properties:
+            width: { type: integer }
+            height: { type: integer }
+            backlight: { type: boolean }
+            href: { type: string }
+    Setting:
+      type: object
+      properties:
+        id: { type: string, description: Its name in a .cfg file. }
+        type: { const: setting }
+        href: { type: string }
+        name: { type: string, description: As the player shows it. }
+        kind: { type: string, enum: [bool, colour, choice, table, int, text, custom] }
+        value: { type: string, description: As a .cfg file writes it. }
+        choices: { type: array, items: { type: string } }
+        min: { type: integer }
+        max: { type: integer }
+        step: { type: integer }
+        advanced: { type: boolean }
+        topics: { type: array, items: { type: string } }
+    Task:
+      type: object
+      properties:
+        id: { type: string, enum: [database, art, covers, files] }
+        type: { const: task }
+        href: { type: string }
+        state: { type: string, enum: [Running, Waiting, Failed, Backing off, Idle] }
+        runs_href: { type: string }
+    FolderList:
+      allOf:
+        - $ref: "#/components/schemas/Collection"
+        - properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  type: { type: string, enum: [folder, file] }
+                  name: { type: string }
+                  href: { type: string }
+                  size: { type: integer, description: Files only, in bytes. }
+                  modified_at: { type: integer }

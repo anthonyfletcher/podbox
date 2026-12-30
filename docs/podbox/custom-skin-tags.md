@@ -56,7 +56,7 @@ preceding group repeats.
 | [`%ms`](#ms--scrubbing) | the wheel is moving the play position |
 | [`%Bt`](#bt--bluetooth) | Bluetooth off, on, connected, streaming or searching |
 | [`%Qkt`, `%Qkl`, `%Qkr`, `%Qkb`](#qkt--qkl--qkr--qkb--the-button-for-each-quickscreen-side) | the button for each quickscreen side |
-| [`%tP(x, y, width, height[, image])`](#tpx-y-width-height-image--the-radios-station-marks) | a mark at each radio station |
+| [`%tP(x, y, width, height[, image][, vertical][, ruler, N][, scale, image])`](#tpx-y-width-height-image-vertical-ruler-n-scale-image--the-radios-station-marks) | a mark at each radio station |
 | [`%lb`](#lb--background-index-building) | background work running |
 | [`%lw`](#lw--foreground-work-in-progress) | foreground work running |
 | [`%la`](#la--animated-spinner-frame) | spinner frame |
@@ -540,21 +540,54 @@ ones the earlier H2 Bluetooth builds used, so their themes still work.
 %?Bt<|%xd(BtOn)|%xd(BtLinked)|%xd(BtLinked)|%xd(BtSearch)>
 ```
 
-### `%tP(x, y, width, height[, image])` — the radio's station marks
+### `%tP(x, y, width, height[, image][, vertical][, ruler, N][, scale, image])` — the radio's station marks
 
 On the `.fms`, a mark at each station across the box, placed by its
 frequency on the 87.5–108.0 band, as `%pb` places the needle. With no image
-each mark is a one-pixel line the box's height in the foreground colour.
+each mark is a one-pixel line across the box in the foreground colour.
 With the label of an `%xl` image, its first frame is centred on each
 station, and a second frame, if it has one, marks the station tuned. It
 draws nothing on any other screen.
 
+Words after the box, in any order and with or without an image, change
+where the marks go:
+
+- `vertical` runs the band up the box, low frequencies at the bottom, as a
+  vertical `%pb` fills, and each line mark runs across the box's width.
+- `ruler, N` is for a scale that moves past a fixed needle: the needle is
+  the middle of the box, and each station sits N pixels per MHz from it,
+  so the marks move as the wheel turns and are cut off at the box's ends.
+  With `vertical` too, higher frequencies are above the middle.
+- `scale, image` goes with `ruler`: the label of an `%xl` image that
+  scrolls under the marks, drawn first so the marks sit on it. Draw it as
+  the band at N pixels per MHz, with half the box's length added before
+  87.5 and after 108.0, so either end can reach the middle: at 40 pixels
+  per MHz in a box 280 wide, 820 + 280 = 1100 pixels. Vertical, it runs
+  from half a box above 108.0 at the top to half a box below 87.5. It is
+  only as tall as the box, or as wide when vertical, and its first frame is
+  used.
+
 `%pb` clears its box each time the needle moves, so put `%tP` after the
-`%pb` it marks, in the same viewport, and it is drawn again with it.
+`%pb` it marks, in the same viewport, and it is drawn again with it. A
+ruler's marks move with every turn, so without a scale they need a `%pb`
+under them too, or the old marks stay behind: `noborder,nofill` clears its
+box and draws nothing else. A scale covers the box each time, and needs
+none.
 
 ```
 %V(5,140,230,38,-)%Vf(vivid>60:ffffff)
 %pb(0,0,228,38,nobar,noborder,slider,needle)%tP(1,0,228,3)
+```
+
+A slide-rule dial whose needle runs up a 100-pixel box; a ruler showing
+10 MHz across 200 pixels; and the same ruler over a scale image, 610
+pixels wide (20.5 MHz at 20 pixels, plus 200):
+
+```
+%pb(0,0,12,100,vertical,nobar,noborder,slider,needle)%tP(0,0,12,100,vertical)
+%pb(0,0,200,8,noborder,nofill)%tP(0,0,200,8,ruler,20)
+%xl(Scale,scale.bmp,0,0)
+%tP(0,0,200,8,ruler,20,scale,Scale)
 ```
 
 ### `%Qkt`, `%Qkl`, `%Qkr`, `%Qkb` — the button for each quickscreen side
