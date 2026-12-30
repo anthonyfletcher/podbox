@@ -555,7 +555,10 @@ static void usb_set_host_present(bool present)
         usb_iap_end_reset_hold(true);
 #endif
         usb_configure_drivers(USB_EXTRACTED);
+        /* The boost a configuration took is the thread's, and the thread
+         * goes on to host a DAC: dropped here, as no SET_CONFIG follows */
         thread_set_priority(thread_self(), PRIORITY_SYSTEM);
+        cancel_cpu_boost();
         return;
     }
 
