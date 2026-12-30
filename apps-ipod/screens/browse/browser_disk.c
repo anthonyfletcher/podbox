@@ -384,8 +384,10 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
     bool search_rows = !tempdir && c->dirlevel == 0 && c->browse
                        && (c->browse->flags & BROWSE_SEARCH_ROW);
     bool on_repeat = false, decades = false, genres = false, radio = false;
+    bool builder = false;
     if (search_rows && *c->dirfilter == SHOW_M3U)
     {
+        builder = builder_offered();
         if (!on_repeat_known())
             splash(0, ID2P(LANG_WAIT));
         on_repeat = on_repeat_offered(true);
@@ -432,7 +434,7 @@ int browser_disk_load(struct browser_context* c, const char* tempdir)
          * that can fill a playlist. Radio plays the generated playlists as
          * stations, and Build a Playlist reads the database's tags too. */
         const bool have[ARRAYLEN(playlists_rows)] = {
-            true, builder_offered(), on_repeat, radio, engine, engine,
+            true, builder, on_repeat, radio, engine, engine,
             decades, genres,
         };
 
