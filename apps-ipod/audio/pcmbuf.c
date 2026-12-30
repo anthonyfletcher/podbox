@@ -150,6 +150,9 @@ static enum
 } fade_state = PCM_NOT_FADING;
 static bool fade_out_complete = false;
 
+/* A manual skip was asked for: what is left of the old track is not heard */
+static volatile bool skip_mute = false;
+
 /* Voice */
 static bool soft_mode = false;
 
@@ -906,6 +909,7 @@ void pcmbuf_play_stop(void)
 
     /* Reset buffer */
     init_buffer_state();
+    pcmbuf_skip_mute(false);
 
     /* Revert to position updates by PCM */
     pcmbuf_sync_position = false;
@@ -1441,7 +1445,7 @@ unsigned int pcmbuf_lookahead_ms(void)
 /* Sync the channel amplitude to all states */
 static void pcmbuf_update_volume(void)
 {
-    unsigned int vol = fade_vol;
+    unsigned int vol = skip_mute ? MIX_AMP_MUTE : fade_vol;
 
     if (soft_mode)
         vol >>= 2;
@@ -1502,6 +1506,26 @@ void pcmbuf_fade(bool fade, bool in)
         fade_state = in ? PCM_FADING_IN : PCM_FADING_OUT;
         tick_add_task(pcmbuf_fade_tick);
     }
+}
+
+/* Silence the channel from a skip's request until the old track's data is
+   discarded, which waits for the next file to open: a second or more through
+   a disk spin-up. With crossfade the old track has to go on. */
+void pcmbuf_skip_mute(bool mute)
+{
+    if (mute && crossfade_setting != CROSSFADE_ENABLE_OFF)
+        return;
+    if (skip_mute == mute)
+        return;
+
+    int res = fade_state != PCM_NOT_FADING ?
+                tick_remove_task(pcmbuf_fade_tick) : -1;
+
+    skip_mute = mute;
+    pcmbuf_update_volume();
+
+    if (res == 0)
+        tick_add_task(pcmbuf_fade_tick);
 }
 
 /* Return 'true' if fade is in progress */
