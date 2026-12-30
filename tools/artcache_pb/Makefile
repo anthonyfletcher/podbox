@@ -85,7 +85,7 @@ SRC := artcache_pb.c stubs.c \
        $(FIRM)/buflib_mempool.c \
        $(ROOT)/lib/fixedpoint/fixedpoint.c \
        $(wildcard $(RBC)/metadata/*.c) \
-       $(ROOT)/uisimulator/common/filesystem-sim.c \
+       $(ROOT)/tools/filesystem_tool.c \
        $(FIRM)/common/pathfuncs.c \
        $(FIRM)/common/strlcpy.c \
        $(FIRM)/common/strmemccpy.c \
@@ -115,7 +115,8 @@ DEPS := $(wildcard *.h $(APPS)/*.h $(APPS)/*/*.h $(APPS)/sim/include/*.h \
                    $(RBC)/*.h $(RBC)/*/*.h $(FIRM)/export/*.h \
                    $(FIRM)/include/*.h) Makefile
 DEPS += $(ROOT)/tools/player_mount.h $(ROOT)/tools/mingw_mktime.h \
-        $(APPS)/system/strutil.c
+        $(APPS)/system/strutil.c \
+        $(ROOT)/uisimulator/common/filesystem-sim.c
 
 all: native
 
