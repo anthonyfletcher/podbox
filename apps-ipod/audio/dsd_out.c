@@ -99,15 +99,24 @@ static void load_saved(void)
     usb_host_audio_set_dsd_choices(tried, tried_count);
 }
 
+/* Where the DAC connected now is in table, count for nowhere */
+static int dac_index(const struct usb_dsd_choice *table, int count)
+{
+    const struct usb_host_audio_status *a = usb_host_audio_get_status();
+    int i;
+
+    for (i = 0; i < count; i++)
+        if (table[i].vid == a->vid && table[i].pid == a->pid)
+            break;
+    return i;
+}
+
 /* The way the DAC connected now has in table, -1 for none */
 static int way_in(const struct usb_dsd_choice *table, int count)
 {
-    const struct usb_host_audio_status *a = usb_host_audio_get_status();
+    int i = dac_index(table, count);
 
-    for (int i = 0; i < count; i++)
-        if (table[i].vid == a->vid && table[i].pid == a->pid)
-            return table[i].mode;
-    return -1;
+    return i < count ? table[i].mode : -1;
 }
 
 void dsd_out_set_mode(int mode)
@@ -127,11 +136,7 @@ void dsd_out_set_mode(int mode)
 bool dsd_out_try(int mode)
 {
     const struct usb_host_audio_status *a = usb_host_audio_get_status();
-    int i;
-
-    for (i = 0; i < tried_count; i++)
-        if (tried[i].vid == a->vid && tried[i].pid == a->pid)
-            break;
+    int i = dac_index(tried, tried_count);
     if (mode < 0)
     {
         if (i < tried_count)

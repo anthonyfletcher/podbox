@@ -751,6 +751,9 @@ void mixer_set_frequency(unsigned int samplerate)
 
     pcm_play_stop();
     idle_counter = 0;
+    /* DSD for the old rate is over; a DSD track at the new one sets it
+     * again as its codec starts */
+    passthrough_rate = 0;
 
     pcm_set_frequency(samplerate);
     mixer_handle_sampr_change(SAMPR_NUM(pcm_get_frequency()));

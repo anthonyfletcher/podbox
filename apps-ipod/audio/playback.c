@@ -4237,6 +4237,10 @@ static void audio_stop_playback(bool allow_fade)
     halt_decoding_track(true);
     pcmbuf_play_stop();
 
+    /* Nothing plays as DSD once stopped: the mixer's other channels, a
+     * video's sound among them, are heard again */
+    mixer_set_passthrough(PCM_SINK_BUILTIN, 0);
+
     /* The codec marks a track's end automatic as it decodes it, seconds
      * before the end sounds: a stop then, short of the playlist's end, cuts
      * the track short, and must not count it as played through */

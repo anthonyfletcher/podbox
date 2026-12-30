@@ -828,7 +828,7 @@ static void sink_set_freq(uint16_t freq)
     }
     mutex_lock(&rate_mutex);
     /* A DSD rate change goes through the idle setting too */
-    if (to_raw != native || to_raw)
+    if (to_raw || native)
         ok = switch_setting(to_raw, dac_rate);
     else
     {
