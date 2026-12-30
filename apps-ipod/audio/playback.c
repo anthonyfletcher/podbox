@@ -4444,6 +4444,7 @@ static void audio_on_dir_skip(int direction)
     {
         /* The day the music died - finish-off whatever is playing and call it
            quits */
+        pcmbuf_skip_mute(false);
         audio_monitor_end_of_playlist();
         return;
     }
@@ -5324,6 +5325,10 @@ void audio_skip(int offset)
            processed one */
         skip_offset = accum;
 
+        /* The audio thread may be busy, or need a while for the next file */
+        if (play_status == PLAY_PLAYING)
+            pcmbuf_skip_mute(true);
+
         system_sound_play(SOUND_TRACK_SKIP);
 
         LOGFQUEUE("audio > audio Q_AUDIO_SKIP %d", offset);
@@ -5363,6 +5368,8 @@ void audio_prev(void)
 /* Move one directory forward */
 void audio_next_dir(void)
 {
+    if (play_status == PLAY_PLAYING)
+        pcmbuf_skip_mute(true);
     LOGFQUEUE("audio > audio Q_AUDIO_DIR_SKIP 1");
     audio_queue_post(Q_AUDIO_DIR_SKIP, 1);
 }
@@ -5370,6 +5377,8 @@ void audio_next_dir(void)
 /* Move one directory backward */
 void audio_prev_dir(void)
 {
+    if (play_status == PLAY_PLAYING)
+        pcmbuf_skip_mute(true);
     LOGFQUEUE("audio > audio Q_AUDIO_DIR_SKIP -1");
     audio_queue_post(Q_AUDIO_DIR_SKIP, -1);
 }
