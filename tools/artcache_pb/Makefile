@@ -81,7 +81,7 @@ SRC := artcache_pb.c stubs.c \
        $(APPS)/database/db_episode.c \
        $(APPS)/database/unreadable.c \
        $(APPS)/system/collate.c \
-       $(APPS)/system/strutil.c \
+       $(ROOT)/tools/strutil_tool.c \
        $(FIRM)/buflib_mempool.c \
        $(ROOT)/lib/fixedpoint/fixedpoint.c \
        $(wildcard $(RBC)/metadata/*.c) \
@@ -111,14 +111,11 @@ WINWARN := $(WARN) -Wno-format
 
 OPT  ?= -O2
 
-# strutil.c and the metadata readers each carry the same string_option(); on
-# the player the readers are an archive, here they are linked whole.
-LDFLAGS := -Wl,--allow-multiple-definition
-
 DEPS := $(wildcard *.h $(APPS)/*.h $(APPS)/*/*.h $(APPS)/sim/include/*.h \
                    $(RBC)/*.h $(RBC)/*/*.h $(FIRM)/export/*.h \
                    $(FIRM)/include/*.h) Makefile
-DEPS += $(ROOT)/tools/player_mount.h $(ROOT)/tools/mingw_mktime.h
+DEPS += $(ROOT)/tools/player_mount.h $(ROOT)/tools/mingw_mktime.h \
+        $(APPS)/system/strutil.c
 
 all: native
 
