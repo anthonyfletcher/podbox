@@ -35,6 +35,7 @@
 #include "settings.h"
 #include "settings/settings_list.h"
 #include "settings/settings_tags.h"
+#include "system/debug_log.h"
 #include "screens/settings/settings_help.h"
 #include "system/bg_task.h"
 #include "system/library_files.h"
@@ -665,7 +666,9 @@ static void device_route(struct http_conn *c, const struct http_req *r,
     } else if(strcmp(what, "logs") == 0) {
         static char rest[MAX_PATH];
 
-        /* The logs folder, through /files */
+        /* The logs folder, through /files, with the lines held in memory
+         * written out first */
+        debug_log_flush();
         snprintf(rest, sizeof(rest), LIB_LOGS_DIR "%s%s", p->n == 3 ? "/" : "",
                  p->n == 3 ? p->seg[2] : "");
         if(p->n > 3)

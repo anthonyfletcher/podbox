@@ -61,6 +61,10 @@ void http_reply_gen(struct http_conn *c, int status, const char *type,
  * False, having answered 503, when there are already enough. */
 bool http_reply_stream(struct http_conn *c);
 
+/* Why the request was answered as it was, beside its status in the Network
+ * Log; before the answer */
+void http_log_note(struct http_conn *c, const char *note);
+
 /* Writes to every open event stream; a stream too far behind to take it is
  * closed, and the page reopens it */
 void http_stream_send(const char *data, int len);

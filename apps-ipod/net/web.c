@@ -111,13 +111,18 @@ static bool host_ok(const char *host)
 
 bool web_request_allowed(struct http_conn *c, const struct http_req *r)
 {
+    static char note[48];
+
     if(!host_ok(r->host)) {
+        snprintf(note, sizeof(note), "Host \"%s\"", r->host);
+        http_log_note(c, note);
         api_problem(c, 403, "forbidden",
                     "Open the player's page as http://podbox.local/.");
         return false;
     }
     if(r->method != HTTP_GET && r->method != HTTP_HEAD
        && !r->podbox_header) {
+        http_log_note(c, "no X-PodBox header");
         api_problem(c, 403, "forbidden",
                     "A change needs the X-PodBox: 1 header.");
         return false;

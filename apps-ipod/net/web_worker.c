@@ -17,6 +17,7 @@
 #include "system.h"
 #include "kernel.h"
 #include "thread.h"
+#include "system/debug_log.h"
 #include "net/web_worker.h"
 
 #define WORKER_STACK_SIZE       (DEFAULT_STACK_SIZE + 0x1800)
@@ -32,6 +33,7 @@ static struct web_job job;
 static bool running;
 static int next_id = 1;
 static int finished_id;
+static long job_start;
 static struct web_job_state states[STATES_KEPT];
 
 /* The jobs' states */
@@ -53,6 +55,7 @@ int web_worker_start(const struct web_job *j)
     memset(s, 0, sizeof(*s));
     s->id = next_id;
     s->kind = job.kind;
+    job_start = current_tick;
     running = true;
     queue_post(&worker_queue, Q_JOB, next_id);
     return next_id++;
@@ -96,6 +99,11 @@ static void NORETURN_ATTR worker(void)
         if(!status)
             strlcpy(s->result, job.result, sizeof(s->result));
         s->done = true;
+        debug_log(DEBUG_LOG_NETWORK, "job %ld (%s) ended in %ld ms, "
+                  "status %d%s%s", (long)ev.data, job.kind,
+                  (current_tick - job_start) * 1000 / HZ, status,
+                  status && job.detail ? ": " : "",
+                  status && job.detail ? job.detail : "");
         running = false;
         finished_id = ev.data;
     }

@@ -21,7 +21,12 @@
  * lwIP's memory is a fixed array, not a buflib allocation: taking one while
  * music plays would stop and rebuffer it. lwIP starts with the thread, at
  * boot, and stays for the rest of it.
+ *
+ * The Network Log's lines for the link are here: up, down with the
+ * session's totals (net_counts, which http.c also counts into), and frames
+ * dropped either way.
  ****************************************************************************/
+#include <string.h>
 #include "config.h"
 #include "system.h"
 #include "kernel.h"
@@ -29,6 +34,7 @@
 #include "usb_ncm.h"
 #include "usb.h"
 #include "settings/settings.h"
+#include "system/debug_log.h"
 #include "lwip/init.h"
 #include "lwip/netif.h"
 #include "lwip/pbuf.h"
@@ -43,7 +49,9 @@
 #include "net/web_worker.h"
 #include "net/web_ui.h"
 
-#define NET_STACK_SIZE          (DEFAULT_STACK_SIZE + 0x1400)
+/* With room for a Network Log line, about 600 bytes, at the depth of
+ * lwIP's callbacks */
+#define NET_STACK_SIZE          (DEFAULT_STACK_SIZE + 0x1800)
 #define Q_NET_WAKE              1
 #define TX_FULL_YIELDS          50
 #define BOOST_HOLD              HZ
@@ -58,6 +66,9 @@ static volatile bool wake_posted;
 
 static struct netif ncm_netif;
 static bool link_live;
+static long link_since;
+static unsigned long tx_told;   /* frames out dropped, logged so far */
+struct net_counts net_counts;
 #ifdef HAVE_ADJUSTABLE_CPU_FREQ
 static bool boosted;
 static long last_frame;
@@ -92,6 +103,7 @@ static err_t ncm_linkoutput(struct netif *netif, struct pbuf *p)
             break;
         yield();
     }
+    net_counts.tx_dropped++;
     return ERR_MEM;
 }
 
@@ -140,10 +152,18 @@ static void frames_in(void)
         if(link_live) {
             struct pbuf *p = pbuf_alloc(PBUF_RAW, len, PBUF_POOL);
 
-            if(p) {
+            if(!p) {
+                net_counts.rx_dropped++;
+                debug_log(DEBUG_LOG_NETWORK, "frame of %d B dropped: no "
+                          "buffer free", len);
+            } else {
                 pbuf_take(p, frame, len);
-                if(ncm_netif.input(p, &ncm_netif) != ERR_OK)
+                if(ncm_netif.input(p, &ncm_netif) != ERR_OK) {
                     pbuf_free(p);
+                    net_counts.rx_dropped++;
+                    debug_log(DEBUG_LOG_NETWORK, "frame of %d B dropped: "
+                              "refused by the stack", len);
+                }
             }
         }
         usb_ncm_rx_done();
@@ -174,6 +194,13 @@ static void link_up(void)
 {
     /* The address follows the serial number, set at enumeration */
     usb_ncm_device_mac(ncm_netif.hwaddr);
+    memset(&net_counts, 0, sizeof(net_counts));
+    tx_told = 0;
+    link_since = current_tick;
+    debug_log(DEBUG_LOG_NETWORK, "link up, the player's MAC "
+              "%02x:%02x:%02x:%02x:%02x:%02x", ncm_netif.hwaddr[0],
+              ncm_netif.hwaddr[1], ncm_netif.hwaddr[2], ncm_netif.hwaddr[3],
+              ncm_netif.hwaddr[4], ncm_netif.hwaddr[5]);
     netif_set_up(&ncm_netif);
     netif_set_link_up(&ncm_netif);
     /* On Ask the question comes first, and this after it if the network
@@ -184,9 +211,31 @@ static void link_up(void)
 
 static void link_down(void)
 {
+    const struct net_counts *n = &net_counts;
+
     http_abort_all();
     netif_set_link_down(&ncm_netif);
     netif_set_down(&ncm_netif);
+    debug_log(DEBUG_LOG_NETWORK, "link down after %ld s: %lu answered "
+              "(%lu 1xx-3xx, %lu 4xx, %lu 5xx), %lu KB out, %lu refused busy, "
+              "peak %d connections, send queue full %lu times, frames "
+              "dropped %lu in and %lu out",
+              (current_tick - link_since) / HZ,
+              n->answered[0] + n->answered[1] + n->answered[2],
+              n->answered[0], n->answered[1], n->answered[2],
+              n->bytes_out / 1024, n->busy, n->conns_peak, n->send_full,
+              n->rx_dropped, n->tx_dropped);
+}
+
+/* Frames out dropped, told as they mount up: ncm_linkoutput() is too deep
+ * in lwIP to log from */
+static void tell_tx_dropped(void)
+{
+    if(net_counts.tx_dropped != tx_told) {
+        debug_log(DEBUG_LOG_NETWORK, "%lu frames out dropped: the USB "
+                  "driver stayed full", net_counts.tx_dropped - tx_told);
+        tx_told = net_counts.tx_dropped;
+    }
 }
 
 /* The thread */
@@ -218,6 +267,7 @@ static void NORETURN_ATTR net_thread(void)
                 link_down();
         }
         frames_in();
+        tell_tx_dropped();
         if(link_live) {
             sys_check_timeouts();
             web_tick();

@@ -34521,3 +34521,17 @@
     usb_host_audio: "将DSD发送到DAC"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_NETWORK
+  desc: in Debug Logs: the network log's switch
+  user: core
+  <source>
+    *: "Network Log"
+  </source>
+  <dest>
+    *: "网络日志"
+  </dest>
+  <voice>
+    *: "网络日志"
+  </voice>
+</phrase>

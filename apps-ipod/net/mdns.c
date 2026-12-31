@@ -17,6 +17,9 @@
  ****************************************************************************/
 #include <stdbool.h>
 #include <string.h>
+#include "config.h"
+#include "system.h"
+#include "system/debug_log.h"
 #include "lwip/udp.h"
 #include "lwip/pbuf.h"
 #include "lwip/ip_addr.h"
@@ -214,6 +217,11 @@ static void mdns_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p,
         if((get16(&msg[at + 2]) & ~CLASS_FLUSH) == CLASS_IN
            && (type == TYPE_A || type == TYPE_ANY || type == TYPE_AAAA)
            && strcmp(name, host_name) == 0) {
+            debug_log(DEBUG_LOG_NETWORK, "mdns %s asked by %s, answered%s",
+                      type == TYPE_A ? "A" : type == TYPE_AAAA ? "AAAA"
+                                                              : "ANY",
+                      ipaddr_ntoa(addr),
+                      port != MDNS_PORT ? " to its own port" : "");
             send_answer(netif, addr, port, get16(&msg[0]),
                         port != MDNS_PORT, type);
             return;

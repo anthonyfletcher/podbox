@@ -32,6 +32,7 @@ enum debug_log_id {
     DEBUG_LOG_TASKS,
     DEBUG_LOG_BLUETOOTH,
     DEBUG_LOG_VIDEO,
+    DEBUG_LOG_NETWORK,
     DEBUG_LOG_COUNT,
 };
 
@@ -98,6 +99,10 @@ unsigned long debug_log_files_size(void);
 /* From the root menu: the splash for logs that have just switched themselves
  * off */
 void debug_log_notice(void);
+
+/* Every log's held lines to its file now, as before the disk sleeps: for
+ * a reader about to open one */
+void debug_log_flush(void);
 
 /* After settings_load(), before anything logs. */
 void debug_log_init(void);

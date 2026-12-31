@@ -13,9 +13,13 @@
  * after a few seconds, or at once when a new connection needs its place. An event stream keeps its
  * connection for good and is written to by http_stream_send().
  *
- * Parts: connections, opened and closed; output, pumped into TCP; the
- * request, read and handed to web.c; the answers web.c calls; lwIP's
- * callbacks.
+ * Each request is one line in the Network Log, written once its answer is
+ * with TCP or its connection ends: the request line, kept from before
+ * request() cuts it, the status, the bytes and the time.
+ *
+ * Parts: the Network Log's lines; connections, opened and closed; output,
+ * pumped into TCP; the request, read and handed to web.c; the answers web.c
+ * calls; lwIP's callbacks.
  ****************************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,7 +31,9 @@
 #include "file.h"
 #include "lwip/tcp.h"
 #include "net/http.h"
+#include "net/net.h"
 #include "net/web.h"
+#include "system/debug_log.h"
 #include "usb_log.h"
 
 #define HTTP_PORT               80
@@ -41,6 +47,8 @@
 #define IDLE_TIMEOUT            (5 * HZ)
 #define POLL_INTERVAL           2       /* in TCP's 500 ms ticks */
 #define CHUNK_HEAD              6       /* "xxxx\r\n" */
+#define LOG_REQ_MAX             96      /* of the request line logged */
+#define LOG_NOTE_MAX            48
 
 enum conn_state { C_FREE, C_IDLE, C_WRITE, C_STREAM, C_UPLOAD };
 
@@ -63,6 +71,13 @@ struct http_conn {
     int out_len, out_at;
     char req[REQ_MAX + 1];
     char out[OUT_MAX];
+    /* The request's line to come in the Network Log */
+    bool log_open;
+    int log_status;
+    long log_start;
+    unsigned long log_out;      /* bytes given to TCP */
+    char log_req[LOG_REQ_MAX + 4];      /* "GET /path?query", "..." if cut */
+    char log_note[LOG_NOTE_MAX];        /* why, beside the status */
 };
 
 static struct http_conn conns[CONNS];
@@ -74,6 +89,65 @@ static struct tcp_pcb *aborted_pcb;
 static const char busy_reply[] =
     "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n"
     "Retry-After: 1\r\nConnection: close\r\n\r\n";
+
+/* The Network Log's lines */
+
+static int slot(const struct http_conn *c)
+{
+    return c - conns;
+}
+
+/* A whole request is in: its line kept before request() cuts it */
+static void log_begin(struct http_conn *c)
+{
+    const char *end = strstr(c->req, "\r\n");
+    int n = end ? end - c->req : c->req_len;
+
+    c->log_open = true;
+    c->log_status = 0;
+    c->log_start = current_tick;
+    c->log_out = 0;
+    c->log_note[0] = '\0';
+    if(n > 9 && strncmp(c->req + n - 9, " HTTP/1.", 8) == 0)
+        n -= 9;
+    if(n > LOG_REQ_MAX) {
+        memcpy(c->log_req, c->req, LOG_REQ_MAX);
+        strcpy(c->log_req + LOG_REQ_MAX, "...");
+    } else {
+        memcpy(c->log_req, c->req, n);
+        c->log_req[n] = '\0';
+    }
+}
+
+/* The request's line, once: its answer is all with TCP (`why` NULL), or
+ * its connection ended first, and why */
+static void log_end(struct http_conn *c, const char *why)
+{
+    char status[12];
+
+    if(!c->log_open)
+        return;
+    c->log_open = false;
+    if(c->log_status)
+        net_counts.answered[c->log_status < 400 ? 0
+                            : c->log_status < 500 ? 1 : 2]++;
+    if(!debug_log_enabled(DEBUG_LOG_NETWORK))
+        return;
+    if(c->log_status)
+        snprintf(status, sizeof(status), "%d", c->log_status);
+    else
+        strcpy(status, "no answer");
+    debug_log(DEBUG_LOG_NETWORK, "#%d %s %s, %lu B, %ld ms%s%s%s%s%s",
+              slot(c), c->log_req, status, c->log_out,
+              (current_tick - c->log_start) * 1000 / HZ,
+              c->log_note[0] ? " (" : "", c->log_note,
+              c->log_note[0] ? ")" : "", why ? ", " : "", why ? why : "");
+}
+
+void http_log_note(struct http_conn *c, const char *note)
+{
+    strlcpy(c->log_note, note, sizeof(c->log_note));
+}
 
 /* A reply in the USB log: its status and the first 8 bytes of its path,
  * past the API's prefix; none for a connection refused */
@@ -102,8 +176,17 @@ static void log_reply(const struct http_conn *c, int status)
 
 /* Connections */
 
-static void conn_free(struct http_conn *c)
+/* `why` the connection ends, for the Network Log; NULL when its last
+ * answer is done */
+static void conn_free(struct http_conn *c, const char *why)
 {
+    if(c->state == C_STREAM)
+        debug_log(DEBUG_LOG_NETWORK, "#%d event stream closed after %ld s%s%s",
+                  slot(c), (current_tick - c->log_start) / HZ,
+                  why ? ", " : "", why ? why : "");
+    else
+        log_end(c, why);
+    net_counts.conns--;
     if(c->state == C_UPLOAD) {
         close(c->up_fd);
         web_upload_end(NULL, false);
@@ -126,7 +209,7 @@ static void conn_detach(struct tcp_pcb *pcb)
     tcp_poll(pcb, NULL, 0);
 }
 
-static void conn_close(struct http_conn *c)
+static void conn_close(struct http_conn *c, const char *why)
 {
     struct tcp_pcb *pcb = c->pcb;
 
@@ -135,7 +218,7 @@ static void conn_close(struct http_conn *c)
         tcp_abort(pcb);
         aborted_pcb = pcb;
     }
-    conn_free(c);
+    conn_free(c, why);
 }
 
 static struct http_conn *conn_slot(void)
@@ -151,8 +234,11 @@ static struct http_conn *conn_slot(void)
            && (!idle || TIME_BEFORE(c->active, idle->active)))
             idle = c;
     }
-    if(idle)
-        conn_close(idle);
+    if(idle) {
+        debug_log(DEBUG_LOG_NETWORK, "#%d idle, closed for a new connection",
+                  slot(idle));
+        conn_close(idle, NULL);
+    }
     return idle;
 }
 
@@ -212,10 +298,16 @@ static void pump(struct http_conn *c)
             c->left -= n;
         }
         n = MIN((int)tcp_sndbuf(c->pcb), c->out_len - c->out_at);
-        if(n <= 0 || tcp_write(c->pcb, c->out + c->out_at, n,
-                               TCP_WRITE_FLAG_COPY) != ERR_OK)
+        if(n <= 0)
             break;
+        if(tcp_write(c->pcb, c->out + c->out_at, n,
+                     TCP_WRITE_FLAG_COPY) != ERR_OK) {
+            net_counts.send_full++;
+            break;
+        }
         c->out_at += n;
+        c->log_out += n;
+        net_counts.bytes_out += n;
         wrote = true;
     }
     if(wrote)
@@ -232,8 +324,9 @@ static void finish_if_done(struct http_conn *c)
         close(c->fd);
         c->fd = -1;
     }
+    log_end(c, NULL);
     if(c->close_after) {
-        conn_close(c);
+        conn_close(c, NULL);
     } else {
         c->state = C_IDLE;
         c->active = current_tick;
@@ -292,12 +385,17 @@ static int request(struct http_conn *c)
     if(!end) {
         if(c->req_len < REQ_MAX)
             return 0;
+        log_begin(c);
+        http_log_note(c, "headers too long");
         c->close_after = true;
         c->state = C_WRITE;
         http_reply(c, 431, NULL, NULL, NULL, 0);
         return c->req_len;
     }
     head_len = end - c->req + 4;
+    /* Asked again while a short body comes in */
+    if(!c->log_open)
+        log_begin(c);
 
     for(line = strstr(c->req, "\r\n") + 2; line < end; line = next) {
         const char *v;
@@ -307,6 +405,7 @@ static int request(struct http_conn *c)
             body_len = strtol(v, NULL, 10);
     }
     if(body_len < 0) {
+        http_log_note(c, "bad Content-Length");
         c->close_after = true;
         c->state = C_WRITE;
         http_reply(c, 400, NULL, NULL, NULL, 0);
@@ -321,6 +420,7 @@ static int request(struct http_conn *c)
     } else {
         if(head_len + body_len > REQ_MAX) {
             /* It would never fit the buffer to be answered */
+            http_log_note(c, "body too long, not an upload");
             c->close_after = true;
             c->state = C_WRITE;
             http_reply(c, 413, NULL, NULL, NULL, 0);
@@ -374,6 +474,7 @@ static int request(struct http_conn *c)
     c->answered = false;
     c->head_only = false;
     if(!sp || strncmp(sp + 1, "HTTP/1.", 7) != 0) {
+        http_log_note(c, "not an HTTP/1 request line");
         c->close_after = true;
         http_reply(c, 400, NULL, NULL, NULL, 0);
         return head_len + body_len;
@@ -402,6 +503,8 @@ static int request(struct http_conn *c)
                 http_reply(c, 413, NULL, NULL, NULL, 0);
             return c->req_len;
         }
+        snprintf(c->log_note, sizeof(c->log_note), "upload of %ld B",
+                 upload_length);
         c->state = C_UPLOAD;
         c->up_left = upload_length;
         c->up_ok = true;
@@ -465,6 +568,7 @@ static int head(struct http_conn *c, int status, const char *type,
     int n;
 
     log_reply(c, status);
+    c->log_status = status;
     n = snprintf(c->out, OUT_MAX, "HTTP/1.1 %d %s\r\n", status,
                  status_text(status));
 
@@ -555,6 +659,7 @@ bool http_reply_stream(struct http_conn *c)
                       "Cache-Control: no-store\r\n", -1);
     c->state = C_STREAM;
     pump(c);
+    log_end(c, "event stream open");
     return true;
 }
 
@@ -575,7 +680,7 @@ void http_stream_send(const char *data, int len)
         if(c->state != C_STREAM)
             continue;
         if(OUT_MAX - c->out_len < len) {
-            conn_close(c);
+            conn_close(c, "fell behind");
             continue;
         }
         memcpy(c->out + c->out_len, data, len);
@@ -593,7 +698,7 @@ static err_t http_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p,
 
     aborted_pcb = NULL;
     if(!p) {
-        conn_close(c);
+        conn_close(c, "closed by the computer");
         return aborted_pcb == pcb ? ERR_ABRT : ERR_OK;
     }
     if(err != ERR_OK) {
@@ -645,7 +750,7 @@ static err_t http_poll(void *arg, struct tcp_pcb *pcb)
     aborted_pcb = NULL;
     if(c->state == C_IDLE
        && TIME_AFTER(current_tick, c->active + IDLE_TIMEOUT)) {
-        conn_close(c);
+        conn_close(c, NULL);
     } else {
         pump(c);
         finish_if_done(c);
@@ -656,8 +761,10 @@ static err_t http_poll(void *arg, struct tcp_pcb *pcb)
 /* The pcb is already gone */
 static void http_err(void *arg, err_t err)
 {
-    (void)err;
-    conn_free(arg);
+    static char why[32];
+
+    snprintf(why, sizeof(why), "reset, lwIP error %d", err);
+    conn_free(arg, why);
 }
 
 static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err)
@@ -669,6 +776,15 @@ static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err)
         return ERR_VAL;
     c = conn_slot();
     if(!c) {
+        int n[C_UPLOAD + 1] = { 0 };
+
+        for(int i = 0; i < CONNS; i++)
+            n[conns[i].state]++;
+        net_counts.busy++;
+        /* conn_slot() takes an idle one, so these are all mid-request */
+        debug_log(DEBUG_LOG_NETWORK, "503 no free connection: %d reading, "
+                  "%d writing, %d event streams, %d uploads", n[C_IDLE],
+                  n[C_WRITE], n[C_STREAM], n[C_UPLOAD]);
         log_reply(NULL, 503);
         tcp_write(pcb, busy_reply, sizeof(busy_reply) - 1, 0);
         if(tcp_close(pcb) != ERR_OK) {
@@ -679,6 +795,9 @@ static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err)
     }
     c->pcb = pcb;
     c->state = C_IDLE;
+    c->log_open = false;
+    if(++net_counts.conns > net_counts.conns_peak)
+        net_counts.conns_peak = net_counts.conns;
     c->close_after = false;
     c->fd = -1;
     c->left = 0;
@@ -723,6 +842,6 @@ void http_abort_all(void)
             continue;
         conn_detach(c->pcb);
         tcp_abort(c->pcb);
-        conn_free(c);
+        conn_free(c, "link down");
     }
 }

@@ -86,6 +86,9 @@ static char tagcache_held[HELD_SIZE];
 static char art_held[HELD_SIZE];
 static char playback_held[HELD_SIZE];
 static char tasks_held[HELD_SIZE];
+#ifdef USB_ENABLE_NCM
+static char network_held[HELD_SIZE];
+#endif
 
 static const struct debug_log_info {
     const char *path;
@@ -140,6 +143,11 @@ static const struct debug_log_info {
     [DEBUG_LOG_VIDEO]    = { LIB_VIDEO_LOG, "video", "==",
                              &global_settings.debug_log_video,
                              NULL, NULL, NULL },
+#endif
+#ifdef USB_ENABLE_NCM
+    [DEBUG_LOG_NETWORK]  = { LIB_NETWORK_LOG, "network", "==",
+                             &global_settings.debug_log_network,
+                             NULL, NULL, network_held },
 #endif
 };
 
@@ -353,6 +361,12 @@ static void disk_idle_cb(unsigned short id, void *data)
     (void)id;
     (void)data;
     flush_all();
+}
+
+void debug_log_flush(void)
+{
+    if (ready)
+        flush_all();
 }
 
 /* One line, stamped and ended, in `line`; its length, or -1 */
@@ -806,4 +820,6 @@ void debug_log_init(void)
         debug_log_header(DEBUG_LOG_SKIN, "started");
     if (debug_log_enabled(DEBUG_LOG_TASKS))
         debug_log_header(DEBUG_LOG_TASKS, "started");
+    if (debug_log_enabled(DEBUG_LOG_NETWORK))
+        debug_log_header(DEBUG_LOG_NETWORK, "started");
 }

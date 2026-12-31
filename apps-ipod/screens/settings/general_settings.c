@@ -751,6 +751,9 @@ MENUITEM_SETTING(debug_log_artcache, &global_settings.debug_log_artcache, NULL);
 #ifdef HAVE_USBSTACK
 MENUITEM_SETTING(debug_log_usb, &global_settings.debug_log_usb, NULL);
 #endif
+#ifdef USB_ENABLE_NCM
+MENUITEM_SETTING(debug_log_network, &global_settings.debug_log_network, NULL);
+#endif
 #ifdef HAVE_BLUETOOTH
 MENUITEM_SETTING(debug_log_bluetooth, &global_settings.debug_log_bluetooth,
                  NULL);
@@ -836,6 +839,9 @@ MAKE_MENU(debug_logs_menu, ID2P(LANG_DEBUG_LOG), debug_logs_menu_callback,
             &debug_log_artcache,
 #ifdef HAVE_USBSTACK
             &debug_log_usb,
+#endif
+#ifdef USB_ENABLE_NCM
+            &debug_log_network,
 #endif
 #ifdef HAVE_BLUETOOTH
             &debug_log_bluetooth,

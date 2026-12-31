@@ -858,6 +858,7 @@ struct user_settings
     bool debug_log_skin;       /* a line per skin file a theme loads */
     bool debug_log_tasks;      /* background passes started and finished */
     bool debug_log_video;      /* each video's start, timings and drops */
+    bool debug_log_network;    /* the web server's requests and the link */
     int  album_covers_view_mode;  /* CAROUSEL_VIEW_*: tilted, or flat piles */
     /* Flat view only: how far the two piles are blended toward the background,
      * so the cover in the middle stands out. Per cent; 0 leaves them solid. */

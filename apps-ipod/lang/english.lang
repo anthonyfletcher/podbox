@@ -34596,3 +34596,17 @@
     usb_host_audio: "Not with a computer or dock connected"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_NETWORK
+  desc: in Debug Logs: the network log's switch
+  user: core
+  <source>
+    *: "Network Log"
+  </source>
+  <dest>
+    *: "Network Log"
+  </dest>
+  <voice>
+    *: "Network Log"
+  </voice>
+</phrase>

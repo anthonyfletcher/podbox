@@ -34522,3 +34522,17 @@
     usb_host_audio: "D S D naar DAC sturen"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_NETWORK
+  desc: in Debug Logs: the network log's switch
+  user: core
+  <source>
+    *: "Network Log"
+  </source>
+  <dest>
+    *: "Netwerklog"
+  </dest>
+  <voice>
+    *: "Netwerklog"
+  </voice>
+</phrase>

@@ -88,6 +88,7 @@
 #define LIB_METADATA_LOG    LIB_LOGS_DIR "/metadata.log"
 #define LIB_SKIN_LOG        LIB_LOGS_DIR "/theme.log"
 #define LIB_TASKS_LOG       LIB_LOGS_DIR "/tasks.log"
+#define LIB_NETWORK_LOG     LIB_LOGS_DIR "/network.log"
 #define LIB_VIDEO_LOG       LIB_LOGS_DIR "/video.log"
 
 /* The libfile magic of each .dat, and the version of its records where the

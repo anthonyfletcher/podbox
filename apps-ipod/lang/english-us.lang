@@ -34510,3 +34510,17 @@
     usb_host_audio: "Send D S D to D A C"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_DEBUG_LOG_NETWORK
+  desc: in Debug Logs: the network log's switch
+  user: core
+  <source>
+    *: "Network Log"
+  </source>
+  <dest>
+    *: "Network Log"
+  </dest>
+  <voice>
+    *: "Network Log"
+  </voice>
+</phrase>

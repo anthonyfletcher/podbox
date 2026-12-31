@@ -3028,6 +3028,11 @@ const struct settings_list settings[] = {
                   debug_log_usb, LANG_DEBUG_LOG_USB, false,
                   "debug log usb", debug_log_callback),
 #endif
+#ifdef USB_ENABLE_NCM
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
+                  debug_log_network, LANG_DEBUG_LOG_NETWORK, false,
+                  "debug log network", debug_log_callback),
+#endif
 #ifdef HAVE_BLUETOOTH
     OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED,
                   debug_log_bluetooth, LANG_DEBUG_LOG_BLUETOOTH, false,

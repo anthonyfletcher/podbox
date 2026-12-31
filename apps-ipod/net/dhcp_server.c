@@ -15,7 +15,10 @@
  ****************************************************************************/
 #include <stdbool.h>
 #include <string.h>
+#include "config.h"
+#include "system.h"
 #include "usb.h"
+#include "system/debug_log.h"
 #include "lwip/udp.h"
 #include "lwip/pbuf.h"
 #include "lwip/ip_addr.h"
@@ -66,6 +69,15 @@ static ip4_addr_t server_ip, client_ip, subnet_mask;
 static uint8_t msg[MSG_MAX];
 
 /* The request */
+
+/* A message and its answer in the Network Log, with the client's MAC */
+static void log_message(const char *message, const char *answer)
+{
+    const uint8_t *m = &msg[AT_CHADDR];
+
+    debug_log(DEBUG_LOG_NETWORK, "dhcp %s from %02x:%02x:%02x:%02x:%02x:%02x"
+              ": %s", message, m[0], m[1], m[2], m[3], m[4], m[5], answer);
+}
 
 /* The option's value and its length, or NULL when it is absent */
 static const uint8_t *option(int len, int code, int *optlen)
@@ -174,6 +186,7 @@ static void dhcp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p,
 
     switch(*type) {
     case DHCPDISCOVER:
+        log_message("DISCOVER", "OFFER");
         reply(netif, DHCPOFFER, true);
         break;
     case DHCPREQUEST: {
@@ -182,18 +195,24 @@ static void dhcp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p,
 
         /* Answering another server's offer is not ours to refuse */
         if(option(len, OPT_SERVER_ID, &idlen)
-           && !option_is_ip(len, OPT_SERVER_ID, &server_ip))
+           && !option_is_ip(len, OPT_SERVER_ID, &server_ip)) {
+            log_message("REQUEST", "another server's offer, left");
             break;
+        }
         /* Selecting or renewing: the address is in option 50 or ciaddr */
         memcpy(&asked.addr, &msg[AT_CIADDR], 4);
         if(option_is_ip(len, OPT_REQUESTED_IP, &client_ip)
-           || ip4_addr_eq(&asked, &client_ip))
+           || ip4_addr_eq(&asked, &client_ip)) {
+            log_message("REQUEST", "ACK");
             reply(netif, DHCPACK, true);
-        else
+        } else {
+            log_message("REQUEST", "NAK, not the address it is given");
             reply(netif, DHCPNAK, false);
+        }
         break;
     }
     case DHCPINFORM:
+        log_message("INFORM", "ACK");
         reply(netif, DHCPACK, false);
         break;
     default:
