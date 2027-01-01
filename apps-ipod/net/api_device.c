@@ -206,8 +206,7 @@ static void reply_settings(struct http_conn *c, const struct http_req *r,
         }
     }
     list = get_settings_list(&count);
-    s.offset = MAX(api_query_num(r->query, "offset", 0), 0);
-    s.limit = MIN(MAX(api_query_num(r->query, "limit", 100), 1), LIMIT_MAX);
+    api_query_page(r->query, 100, LIMIT_MAX, &s.offset, &s.limit);
     s.at = count;
     for(int i = 0; i < count; i++) {
         if(!setting_listed(&list[i], s.topic))

@@ -26,6 +26,10 @@
 #include "file.h"
 #include "dir.h"
 #include "rbpaths.h"
+#include "mv.h"
+#ifdef HAVE_MULTIVOLUME
+#include "pathfuncs.h"
+#endif
 #include "files/file_index.h"
 #include "system/bg_task.h"
 #include "net/json.h"
@@ -34,6 +38,7 @@
 
 #define LIMIT_DEFAULT           200
 #define LIMIT_MAX               1000
+#define UPLOAD_KEEP_KIB         1024    /* free space an upload leaves */
 
 static char path[MAX_PATH];
 static char upload_path[MAX_PATH];
@@ -95,6 +100,14 @@ static bool writable(const char *p)
     };
     size_t n = strlen(ROCKBOX_DIR);
 
+#ifdef HAVE_MULTIVOLUME
+    /* "/<0>/.rockbox" opens what "/.rockbox" does: the file system strips
+     * a leading volume, so this does too, as often as one is there */
+    const char *rest;
+
+    while(path_strip_volume(p, &rest, false) >= 0 && rest != p)
+        p = rest;
+#endif
     if(strncasecmp(p, ROCKBOX_DIR, n) != 0 || (p[n] && p[n] != '/'))
         return true;
     for(unsigned i = 0; i < ARRAYLEN(open); i++) {
@@ -247,9 +260,7 @@ static void list_folder(struct http_conn *c, const struct http_req *r)
     closedir(d);
     strlcpy(folder, path, sizeof(folder));
     s.gen = ++folder_gen;
-    s.offset = MAX(api_query_num(r->query, "offset", 0), 0);
-    s.limit = MIN(MAX(api_query_num(r->query, "limit", LIMIT_DEFAULT), 1),
-                  LIMIT_MAX);
+    api_query_page(r->query, LIMIT_DEFAULT, LIMIT_MAX, &s.offset, &s.limit);
     s.at = s.offset;
     s.left = MIN(s.limit, MAX(s.total - s.offset, 0));
     http_reply_gen(c, 200, "application/json", NO_STORE, list_piece, &s,
@@ -368,9 +379,9 @@ int web_upload_begin(struct http_conn *c, const struct http_req *r,
                      long length)
 {
     const char *rest = r->path + strlen(API_BASE "/files");
+    sector_t size = 0, free_kib = 0;
     int fd;
 
-    (void)length;
     if(!web_request_allowed(c, r))
         return -1;
     if(strncmp(r->path, API_BASE "/files/", strlen(API_BASE "/files/")) != 0
@@ -382,6 +393,15 @@ int web_upload_begin(struct http_conn *c, const struct http_req *r,
         return -1;
     if(upload_path[0]) {
         api_problem(c, 503, "busy", "Another upload is on its way.");
+        return -1;
+    }
+    /* Refused before a byte is written, with a megabyte left over for the
+     * player's own files: a disk filled would fail its settings and
+     * database writes while the upload ran */
+    volume_size(IF_MV(0,) &size, &free_kib);
+    if((unsigned long long)length / 1024 + 1 + UPLOAD_KEEP_KIB
+       > (unsigned long long)free_kib) {
+        api_problem(c, 507, "disk-full", "There is not room for the file.");
         return -1;
     }
     strlcpy(upload_path, path, sizeof(upload_path));

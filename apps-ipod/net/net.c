@@ -80,7 +80,9 @@ static long last_frame;
 
 u32_t sys_now(void)
 {
-    return current_tick * (1000 / HZ);
+    /* Unsigned, so the milliseconds wrap as lwIP expects rather than
+     * overflow a long after some 25 days of ticks */
+    return (u32_t)current_tick * (1000 / HZ);
 }
 
 /* The interface */
@@ -215,6 +217,7 @@ static void link_down(void)
     const struct net_counts *n = &net_counts;
 
     http_abort_all();
+    web_ui_forget();
     netif_set_link_down(&ncm_netif);
     netif_set_down(&ncm_netif);
     debug_log(DEBUG_LOG_NETWORK, "link down after %ld s: %lu answered "

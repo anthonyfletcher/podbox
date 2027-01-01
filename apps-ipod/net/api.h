@@ -88,6 +88,10 @@ bool api_method(struct http_conn *c, const struct http_req *r,
 bool api_library_ready(struct http_conn *c);
 
 long api_query_num(const char *query, const char *key, long def);
+/* A list's page from offset= and limit=: from 0, and 1 to `max` long,
+ * `def` when absent */
+void api_query_page(const char *query, int def, int max, int *offset,
+                    int *limit);
 /* The value of key= in a query, copied into `out`; false when absent */
 bool api_query_str(const char *query, const char *key, char *out, int size);
 

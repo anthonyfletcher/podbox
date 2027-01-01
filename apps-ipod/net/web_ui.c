@@ -46,6 +46,11 @@ bool web_ui_post(enum web_ui_call call, const char *name, const char *value)
     return true;
 }
 
+void web_ui_forget(void)
+{
+    pending = false;
+}
+
 /* Settings */
 
 /* Set as a .cfg line sets it, then its callback run as the menu runs it */

@@ -342,9 +342,7 @@ static void get_items(struct http_conn *c, const struct http_req *r)
 
     memset(&s, 0, sizeof(s));
     s.total = playlist_amount();
-    s.offset = MAX(api_query_num(r->query, "offset", 0), 0);
-    s.limit = MIN(MAX(api_query_num(r->query, "limit", LIMIT_DEFAULT), 1),
-                  LIMIT_MAX);
+    api_query_page(r->query, LIMIT_DEFAULT, LIMIT_MAX, &s.offset, &s.limit);
     s.row = s.offset;
     s.left = MIN(s.limit, MAX(s.total - s.offset, 0));
     http_reply_gen(c, 200, "application/json", NO_STORE, items_piece, &s,

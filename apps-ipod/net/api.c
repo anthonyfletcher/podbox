@@ -193,6 +193,13 @@ long api_query_num(const char *query, const char *key, long def)
     return v ? strtol(v, NULL, 10) : def;
 }
 
+void api_query_page(const char *query, int def, int max, int *offset,
+                    int *limit)
+{
+    *offset = MAX(api_query_num(query, "offset", 0), 0);
+    *limit = MIN(MAX(api_query_num(query, "limit", def), 1), max);
+}
+
 bool api_query_str(const char *query, const char *key, char *out, int size)
 {
     const char *v = query_find(query, key);

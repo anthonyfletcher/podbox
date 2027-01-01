@@ -56,13 +56,6 @@ static char book_id[BOOK_ID_MAX];
 static char text[DESCRIPTION_MAX];
 static struct web_job req_job;
 
-static void query_page(const struct http_req *r, int *offset, int *limit)
-{
-    *offset = MAX(api_query_num(r->query, "offset", 0), 0);
-    *limit = MIN(MAX(api_query_num(r->query, "limit", LIMIT_DEFAULT), 1),
-                 LIMIT_MAX);
-}
-
 /* Books */
 
 static const char *const left_names[] = {
@@ -536,7 +529,8 @@ static void reply_list(struct http_conn *c, const struct http_req *r,
     int rows_n;
 
     s->db = tagcache_commit_id();
-    query_page(r, &s->offset, &s->limit);
+    api_query_page(r->query, LIMIT_DEFAULT, LIMIT_MAX, &s->offset,
+                   &s->limit);
     if(s->what >= LIST_VIDEOS) {
         s->total = index_count(s->what);
         s->row = s->offset;

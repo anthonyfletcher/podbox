@@ -337,8 +337,7 @@ static void reply_days(struct http_conn *c, const struct http_req *r,
     memset(&s, 0, sizeof(s));
     s.weeks = weeks;
     s.total = weeks ? make_weeks(&saved) : saved.n_days;
-    s.offset = MAX(api_query_num(r->query, "offset", 0), 0);
-    s.limit = MIN(MAX(api_query_num(r->query, "limit", 100), 1), 500);
+    api_query_page(r->query, 100, 500, &s.offset, &s.limit);
     s.at = s.offset;
     s.left = MIN(s.limit, MAX(s.total - s.offset, 0));
     http_reply_gen(c, 200, "application/json", NO_STORE, days_piece, &s,
@@ -428,8 +427,7 @@ static void badges_route(struct http_conn *c, const struct http_req *r,
     if(p->n == 1) {
         memset(&s, 0, sizeof(s));
         s.total = total;
-        s.offset = MAX(api_query_num(r->query, "offset", 0), 0);
-        s.limit = MIN(MAX(api_query_num(r->query, "limit", 100), 1), 500);
+        api_query_page(r->query, 100, 500, &s.offset, &s.limit);
         s.at = s.offset;
         s.left = MIN(s.limit, MAX(total - s.offset, 0));
         http_reply_gen(c, 200, "application/json", NO_STORE, badges_piece,

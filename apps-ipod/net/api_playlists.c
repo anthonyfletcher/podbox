@@ -314,9 +314,7 @@ static void reply_list(struct http_conn *c, const struct http_req *r,
     else
         while(nth_file(s.total, name, sizeof(name)))
             s.total++;
-    s.offset = MAX(api_query_num(r->query, "offset", 0), 0);
-    s.limit = MIN(MAX(api_query_num(r->query, "limit", LIMIT_DEFAULT), 1),
-                  LIMIT_MAX);
+    api_query_page(r->query, LIMIT_DEFAULT, LIMIT_MAX, &s.offset, &s.limit);
     s.row = s.offset;
     s.left = MIN(s.limit, MAX(s.total - s.offset, 0));
     http_reply_gen(c, 200, "application/json", NO_STORE, list_piece, &s,

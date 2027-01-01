@@ -45,6 +45,9 @@
 /* The largest JSON answer, API_JSON_MAX, with its headers */
 #define OUT_MAX                 (4096 + 1024)
 #define IDLE_TIMEOUT            (5 * HZ)
+/* An upload that receives nothing this long is dropped, freeing the one
+ * upload there may be */
+#define UPLOAD_STALL            (30 * HZ)
 #define POLL_INTERVAL           2       /* in TCP's 500 ms ticks */
 #define CHUNK_HEAD              6       /* "xxxx\r\n" */
 #define LOG_REQ_MAX             96      /* of the request line logged */
@@ -751,6 +754,9 @@ static err_t http_poll(void *arg, struct tcp_pcb *pcb)
     if(c->state == C_IDLE
        && TIME_AFTER(current_tick, c->active + IDLE_TIMEOUT)) {
         conn_close(c, NULL);
+    } else if(c->state == C_UPLOAD
+              && TIME_AFTER(current_tick, c->active + UPLOAD_STALL)) {
+        conn_close(c, "upload stalled");
     } else {
         pump(c);
         finish_if_done(c);

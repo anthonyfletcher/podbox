@@ -29,4 +29,8 @@ bool web_ui_post(enum web_ui_call call, const char *name, const char *value);
 /* On the UI thread, from default_event_handler(): does what was asked */
 void web_ui_event(intptr_t call);
 
+/* On the stack's thread, at link down: a call asked for and never done --
+ * its event lost in a full queue -- no longer refuses the next session's */
+void web_ui_forget(void);
+
 #endif

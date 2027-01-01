@@ -499,13 +499,6 @@ static int list_piece(char *buf, int max, void *state)
     return json_length();
 }
 
-static void query_page(const struct http_req *r, int *offset, int *limit)
-{
-    *offset = MAX(api_query_num(r->query, "offset", 0), 0);
-    *limit = MIN(MAX(api_query_num(r->query, "limit", LIMIT_DEFAULT), 1),
-                 LIMIT_MAX);
-}
-
 /* A collection's page: its sort and filters read, the rows in it counted,
  * and the first sent found */
 static void reply_list(struct http_conn *c, const struct http_req *r,
@@ -515,7 +508,8 @@ static void reply_list(struct http_conn *c, const struct http_req *r,
     int rows_n;
 
     s->db = tagcache_commit_id();
-    query_page(r, &s->offset, &s->limit);
+    api_query_page(r->query, LIMIT_DEFAULT, LIMIT_MAX, &s->offset,
+                   &s->limit);
     s->sort = -1;
     s->desc = api_query_str(r->query, "order", v, sizeof(v))
               && strcmp(v, "desc") == 0;
@@ -657,7 +651,7 @@ static void reply_tracks(struct http_conn *c, const struct http_req *r)
     if(!query_filter(c, r, &s.f))
         return;
     s.db = tagcache_commit_id();
-    query_page(r, &s.offset, &s.limit);
+    api_query_page(r->query, LIMIT_DEFAULT, LIMIT_MAX, &s.offset, &s.limit);
     tracks_walk(&s, track_count);
     s.album = s.at = 0;
     tracks_walk(&s, track_skip);
