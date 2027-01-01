@@ -313,7 +313,7 @@ static void usb_log_format_ncm(const struct usb_log_entry *e, char *p,
         {
             static const char * const as[] = {
                 "disk", "sound card", "charge only", "disk alone",
-                "network", "HID alone", "car",
+                "network", "HID alone", "car", "off the bus",
             };
             const char *shown = e->c < ARRAYLEN(as) ? as[e->c] : "?";
 

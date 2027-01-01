@@ -34618,19 +34618,19 @@
 </phrase>
 <phrase>
   id: LANG_USB_DAC_WPS_ON
-  desc: Change Connection: start playing through a USB DAC
+  desc: Ask's card and Change Connection: the row that starts playing through a USB DAC, beside Disk Mode and Sound Card
   user: core
   <source>
     *: none
-    usb_host_audio: "Turn On USB DAC"
+    usb_host_audio: "DAC"
   </source>
   <dest>
     *: none
-    usb_host_audio: "Turn On USB DAC"
+    usb_host_audio: "DAC"
   </dest>
   <voice>
     *: none
-    usb_host_audio: "Turn on U S B DAC"
+    usb_host_audio: "DAC"
   </voice>
 </phrase>
 <phrase>

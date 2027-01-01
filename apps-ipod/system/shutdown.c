@@ -601,7 +601,7 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
             return SYS_WEB_CALL;
 #endif
 #if defined(HAVE_USB_POWER) && defined(HAVE_USBSTACK)
-        /* When Connected is Ask, and a host has answered */
+        /* When Connected is Ask, and a cable has gone in */
         case SYS_USB_ASK:
             usb_choice_event(event, (intptr_t)button_get_data());
             return event;

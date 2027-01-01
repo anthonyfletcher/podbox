@@ -847,13 +847,11 @@ static int driver_rank(int i)
 #ifdef USB_ENABLE_NCM
     case USB_DRIVER_NCM: return 3;  /* never enabled beside storage */
 #endif
-    /* The keyboard is on only when asked for, the sound card with the disk
-     * by default: where the two do not fit, the keyboard stays */
-#ifdef USB_ENABLE_HID
-    case USB_DRIVER_HID: return 2;
-#endif
 #ifdef USB_ENABLE_AUDIO
-    case USB_DRIVER_AUDIO: return 1;
+    case USB_DRIVER_AUDIO: return 2;
+#endif
+#ifdef USB_ENABLE_HID
+    case USB_DRIVER_HID: return 1;
 #endif
     default: return 0;
     }

@@ -173,7 +173,8 @@ enum
 enum
 {
     USB_CONNECT_AUTO,   /* a car gets In a Car's, any other host USB Mode's */
-    USB_CONNECT_ASK,    /* HID alone, and a card asks what to connect as */
+    USB_CONNECT_ASK,    /* off the bus while a card asks what to connect
+                         * as */
     USB_CONNECT_CHARGE, /* HID alone, whatever the host */
 };
 
@@ -195,7 +196,7 @@ enum
     USB_CHOICE_SOUND_CARD,
     USB_CHOICE_NETWORK,
     USB_CHOICE_DRIVE,   /* Drive Only */
-    USB_CHOICE_CHARGE,  /* HID alone, as the card had it */
+    USB_CHOICE_CHARGE,  /* HID alone */
 };
 
 /* What a host used of what it was offered, which ends a step of Automatic */

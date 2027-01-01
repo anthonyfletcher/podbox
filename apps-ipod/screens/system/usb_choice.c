@@ -2,14 +2,15 @@
  * GNU General Public License (version 2+)
  *
  * The card of ways to connect over USB, over whatever is on screen. When
- * Connected's Ask raises it once a host answers, while the player shows the
- * host HID alone: the cursor starts on the way answered last time, and left
- * alone the card takes it after CHOICE_WAIT; Menu leaves HID alone, which
- * only charges. A video or a game holds it until it ends. Change Connection
- * opens the same card on the connection as it is, and adds turning a USB DAC
- * on or off; it chooses nothing by itself. An answer is for the insertion it
- * was asked about. Any choice card open holds the question too, since the
- * card's state is one static copy.
+ * Connected's Ask raises it at the cable's insertion, with the player off
+ * the bus until it is answered: the cursor starts on the way answered last
+ * time, and left alone the card takes it after CHOICE_WAIT; Menu charges,
+ * not remembered as an answer. Its last row, a USB DAC, is never the one
+ * remembered. A video or a game holds it until it ends. Change Connection
+ * opens the same card on the connection as it is, with the USB DAC's row
+ * turning it on or off; it chooses nothing by itself. An answer is for the
+ * insertion it was asked about. Any choice card open holds the question
+ * too, since the card's state is one static copy.
  *
  * Parts: the rows, the card, the USB DAC, Ask, Change Connection.
  ****************************************************************************/
@@ -159,8 +160,8 @@ static void choose(int choice, int insertion)
 /* ---- The USB DAC -------------------------------------------------------- */
 
 #ifdef HAVE_USB_HOST_AUDIO
-/* Turn On searches for up to about two seconds; the splash for a DAC found
- * comes from the broadcast that playback moved. */
+/* Turn On searches for up to about five seconds, with a device on the port;
+ * the splash for a DAC found comes from the broadcast that playback moved. */
 int usb_dac_switch(void)
 {
     long end;
@@ -180,7 +181,7 @@ int usb_dac_switch(void)
     }
     usb_set_dac_active(true);
     splash(0, ID2P(LANG_WAIT));
-    end = current_tick + 5*HZ;
+    end = current_tick + 6*HZ;
     while(usb_dac_searching() && TIME_BEFORE(current_tick, end))
         sleep(HZ/10);
     if(!usb_dac_playing())
@@ -205,12 +206,32 @@ static void ask(int insertion)
     a.cursor = 0;
     a.timed = true;
     add_rows(&a, global_status.usb_last_choice);
+#ifdef HAVE_USB_HOST_AUDIO
+    /* Off the bus until answered, the cable is free for a DAC; one with a
+     * serial accessory on the dock connector is refused */
+#ifdef IPOD_ACCESSORY_PROTOCOL
+    if(!iap_accessory_present())
+#endif
+    {
+        dac_row.lang = LANG_USB_DAC_WPS_ON;
+        a.rows[a.count++] = &dac_row;
+    }
+#endif
     usb_log(USB_LOG_NCM, USB_LOG_NCM_ASK, 1, 0, 0);
     choice = run_card(&a, LANG_CONNECTED_OVER_USB);
     asking = false;
     usb_log(USB_LOG_NCM, USB_LOG_NCM_ASK, 2, a.left_alone, choice);
+#ifdef HAVE_USB_HOST_AUDIO
+    if(choice == CHOICE_DAC) {
+        usb_dac_switch();
+        return;
+    }
+#endif
+    /* Closed with no choice, the player charges, not remembered as one */
     if(choice >= 0)
         choose(choice, insertion);
+    else
+        usb_choose(USB_CHOICE_CHARGE, insertion);
 }
 
 static int held;        /* holds open: a card inside a video nests */

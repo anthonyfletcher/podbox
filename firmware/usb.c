@@ -124,9 +124,10 @@ enum
     USB_AS_CHARGE,      /* Charge Only: HID and iAP, no disk */
     USB_AS_DRIVE,       /* Drive Only: the disk alone */
     USB_AS_NETWORK,     /* the network adapter in the disk's place */
-    USB_AS_HID,         /* HID alone: Ask's question, and only charging */
+    USB_AS_HID,         /* HID alone: Charge Only chosen */
     USB_AS_CAR,         /* Play from Car: HID and iAP, iAP2 answered from
                          * the start, so no disk and no sound card */
+    USB_AS_NONE,        /* off the bus: Ask's question, until it is answered */
 };
 static int usb_as = USB_AS_DISK;
 /* What the next USB_INSERTED of this insertion shows, or -1 */
@@ -138,7 +139,9 @@ static int usb_chain = USB_CHAIN_NONE;
 static volatile int usb_heard;
 /* Counts cable insertions, so an answer reaches only the one it was for */
 static int usb_insertion;
-static bool usb_asked;      /* Ask's card has been raised this insertion */
+/* Ask waits this long off the bus for an answer, the card's own wait with
+ * the wheel turned, or a card held shut, before charging as Charge Only */
+#define USB_ASK_WAIT    (30 * HZ)
 static bool usb_car_known;  /* this insertion's host has proved a car */
 /* The settings this insertion was decided by */
 static int usb_ins_connect, usb_ins_mode;
@@ -211,6 +214,8 @@ static bool usb_host_probe_on = false;
 #define USB_DAC_WAIT        (2*HZ)
 #define USB_DAC_POLL        (HZ/10)
 #define USB_DAC_MAX_POLLS   15
+/* A device on the port, still starting up, gets this long to answer */
+#define USB_DAC_MAX_POLLS_CONNECTED 50
 static bool usb_dac_auto = true;
 static bool usb_dac_tried = false;
 static int usb_dac_polls = 0;           /* >0 while a try is polling */
@@ -674,17 +679,26 @@ static void usb_set_host_present(bool present)
 #endif
 }
 
-static void usb_extract(void)
+/* Off the bus; `cable_out` when the cable is, not a presentation shown
+ * again, which leaves a serial dock's session alone */
+static void usb_extract_ex(bool cable_out)
 {
     if(usb_state == USB_EXTRACTED)
         return;
 
-    if(usb_state == USB_POWERED || usb_state == USB_INSERTED)
+    /* Ask's wait off the bus never started the stack */
+    if((usb_state == USB_POWERED || usb_state == USB_INSERTED)
+#if defined(HAVE_USB_POWER) && defined(USB_FULL_INIT)
+       && usb_as != USB_AS_NONE
+#endif
+      )
         usb_stack_enable(false);
 
 #ifdef IPOD_ACCESSORY_PROTOCOL
-    iap_power_reset();
+    if(cable_out)
+        iap_power_reset();
 #endif
+    (void)cable_out;
 
     usb_state = USB_EXTRACTED;
 #ifndef BOOTLOADER
@@ -701,6 +715,11 @@ static void usb_extract(void)
     timeout_cancel(&usb_step_tmo);
 #endif
     usb_set_host_present(false);
+}
+
+static void usb_extract(void)
+{
+    usb_extract_ex(true);
 }
 
 #if defined(HAVE_USBSTACK) && !defined(BOOTLOADER)
@@ -911,7 +930,8 @@ static void usb_dac_auto_step(void)
     else if(iap_accessory_present())
         usb_dac_note("stopped: serial accessory");
 #endif
-    else if(usb_dac_polls >= USB_DAC_MAX_POLLS)
+    else if(usb_dac_polls >= (st.connected ? USB_DAC_MAX_POLLS_CONNECTED
+                                           : USB_DAC_MAX_POLLS))
         usb_dac_note("no device");
     else if(!usb_dac_turned_on && usb_detect() == USB_EXTRACTED)
         usb_dac_note("cable out");
@@ -964,7 +984,8 @@ static void usb_network_rejoin(void)
 /* No disk: what a key held at insertion swaps for Disk Mode */
 static bool usb_power_only_as(int as)
 {
-    return as == USB_AS_CHARGE || as == USB_AS_HID || as == USB_AS_AUDIO;
+    return as == USB_AS_CHARGE || as == USB_AS_HID || as == USB_AS_AUDIO ||
+           as == USB_AS_NONE;
 }
 
 /* The drivers usb_set_host_present() enables until the next presentation */
@@ -994,7 +1015,6 @@ static void usb_decide(bool key_held)
     int car = 0;
 
     usb_insertion++;
-    usb_asked = false;
     usb_car_known = false;
     usb_chain = USB_CHAIN_NONE;
     usb_ins_connect = usb_connect;
@@ -1033,9 +1053,26 @@ static void usb_decide(bool key_held)
             break;
         }
     }
-    /* A key held swaps the disk and charging; charging keeps a dock's iAP */
+#ifndef BOOTLOADER
+    /* Ask shows a host nothing until the card is answered: a car shown an
+     * Apple device tries to authenticate it, and reports the failure. A
+     * dock on the serial pins is not asked, and charges. */
+    else if(usb_connect == USB_CONNECT_ASK && !key_held
+#ifdef IPOD_ACCESSORY_PROTOCOL
+            && !iap_accessory_present()
+#endif
+           )
+        as = USB_AS_NONE;
+#endif
+    /* A key held swaps the disk and charging; charging keeps a dock's iAP,
+     * and the sound card where it would have come with the disk */
     if(key_held) {
-        as = usb_power_only_as(as) ? USB_AS_DISK : USB_AS_CHARGE;
+        int charge = USB_AS_CHARGE;
+#ifdef USB_ENABLE_AUDIO
+        if(usb_disk_audio)
+            charge = USB_AS_AUDIO;
+#endif
+        as = usb_power_only_as(as) ? USB_AS_DISK : charge;
         usb_chain = USB_CHAIN_NONE;
     }
     usb_log(USB_LOG_NCM, USB_LOG_NCM_CONNECT, 4, as,
@@ -1104,9 +1141,22 @@ static int usb_choice_as(int choice)
 static void usb_show_again(int as)
 {
     usb_pending_as = as;
-    usb_extract();
+    usb_extract_ex(false);
     sleep(HZ / 2);
     queue_post(&usb_queue, USB_INSERTED, 1);
+}
+
+/* Ask's card, for this insertion */
+static void usb_ask_raise(void)
+{
+    usb_log(USB_LOG_NCM, USB_LOG_NCM_ASK, 0, 0, usb_insertion);
+    queue_broadcast(SYS_USB_ASK, usb_insertion & 0xffff);
+}
+
+/* Held off the bus for Ask's answer */
+static bool usb_off_bus(void)
+{
+    return usb_state == USB_POWERED && usb_as == USB_AS_NONE;
 }
 
 /* Whether a fresh decision would come out as this insertion's did */
@@ -1128,16 +1178,11 @@ static bool usb_settings_unchanged(void)
     return usb_mode == usb_ins_mode;
 }
 
-/* A host has spoken: Ask's card goes up, once an insertion, and a step's
- * time starts, to start again when the host chooses a configuration. A
- * host with no driver for what it is shown chooses none. */
+/* A host has spoken: a step's time starts, to start again when the host
+ * chooses a configuration. A host with no driver for what it is shown
+ * chooses none. */
 static void usb_host_arrived(void)
 {
-    if(usb_connect == USB_CONNECT_ASK && usb_as == USB_AS_HID && !usb_asked) {
-        usb_asked = true;
-        usb_log(USB_LOG_NCM, USB_LOG_NCM_ASK, 0, 0, usb_insertion);
-        queue_broadcast(SYS_USB_ASK, usb_insertion & 0xffff);
-    }
     if(usb_chain != USB_CHAIN_NONE)
         timeout_register(&usb_step_tmo, usb_step_tmo_cb,
                          usb_step_wait + 2 * HZ, 0);
@@ -1195,10 +1240,18 @@ static void NORETURN_ATTR usb_thread(void)
         case USB_INSERTED:
             if(usb_state != USB_EXTRACTED || usb_host_probe_on)
                 break;
-            /* data 1 is the return a choice or a USB Mode change posts:
-             * a cable pulled meanwhile has had its extraction already */
-            if(ev.data && usb_detect() != USB_INSERTED)
+            /* data 1 is the return a choice or a USB Mode change posts: a
+             * cable pulled meanwhile was extracted as a presentation shown
+             * again, and gets the cable's iAP reset here */
+            if(ev.data && usb_detect() != USB_INSERTED) {
+#ifdef IPOD_ACCESSORY_PROTOCOL
+                iap_power_reset();
+#endif
+#ifdef HAVE_USB_POWER
+                usb_pending_as = -1;
+#endif
                 break;
+            }
 
             if(usb_do_screendump())
             {
@@ -1208,13 +1261,6 @@ static void NORETURN_ATTR usb_thread(void)
 
             usb_state = USB_POWERED;
 
-            usb_stack_enable(true);
-#ifndef BOOTLOADER
-#ifndef HAVE_USB_POWER
-            int usb_mode = -1;
-#endif
-            send_event(SYS_EVENT_USB_INSERTED, &usb_mode);
-#endif
 #ifdef HAVE_USB_POWER
             /* data 1 is this insertion shown again as something else; else
              * the cable or a setting, and it is decided afresh */
@@ -1224,7 +1270,19 @@ static void NORETURN_ATTR usb_thread(void)
                 usb_decide(ev.data == 0 &&
                            (button_status() & ~USBPOWER_BTN_IGNORE));
             usb_pending_as = -1;
+            /* Off the bus no host can want anything: the stack and the
+             * event wait for the presentation Ask's answer brings */
+            if(usb_as != USB_AS_NONE)
 #endif
+            {
+                usb_stack_enable(true);
+#ifndef BOOTLOADER
+#ifndef HAVE_USB_POWER
+                int usb_mode = -1;
+#endif
+                send_event(SYS_EVENT_USB_INSERTED, &usb_mode);
+#endif
+            }
 
 #ifndef BOOTLOADER
             /* Zero the counters first: a reading has to describe this
@@ -1245,12 +1303,30 @@ static void NORETURN_ATTR usb_thread(void)
 #endif
 #endif
 
+#if defined(HAVE_USB_POWER) && defined(USB_FULL_INIT) && !defined(BOOTLOADER)
+            /* Off the bus until Ask's card is answered, a DAC among its
+             * rows */
+            if(usb_as == USB_AS_NONE) {
+#ifdef HAVE_USB_CHARGING_ENABLE
+                /* 100 mA, with no host to allow more: the DAC search's
+                 * 500 stays otherwise, with the stack not started */
+                usb_charging_maxcurrent_change(usb_charging_maxcurrent());
+#endif
+                usb_ask_raise();
+                timeout_register(&usb_step_tmo, usb_step_tmo_cb,
+                                 USB_ASK_WAIT, 0);
+                break;
+            }
+#endif
 #ifndef USB_DETECT_BY_REQUEST
             usb_state = USB_INSERTED;
             usb_set_host_present(true);
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
-            if(usb_dac_auto && !usb_dac_tried && !usb_drive_only())
+            /* At the cable's insertion only, never for a presentation
+             * shown again; an Ask insertion is off the bus by then */
+            if(usb_dac_auto && !usb_dac_tried && !usb_drive_only() &&
+               ev.data == 0)
             {
                 timeout_register(&usb_dac_tmo, usb_dac_tmo_cb,
                                  USB_DAC_WAIT, 0);
@@ -1343,12 +1419,23 @@ static void NORETURN_ATTR usb_thread(void)
         {
             int as = usb_choice_as(ev.data & 0xff);
 
-            if(usb_state != USB_INSERTED || exclusive_storage_enabled ||
+            /* Between presentations, the one about to be shown is this */
+            if(usb_state == USB_EXTRACTED && usb_pending_as >= 0 &&
+               (ev.data >> 8) == (usb_insertion & 0xffff)) {
+                usb_log(USB_LOG_NCM, USB_LOG_NCM_CONNECT, 3, as,
+                        ev.data & 0xff);
+                usb_chain = USB_CHAIN_NONE;
+                usb_pending_as = as;
+                break;
+            }
+            if((usb_state != USB_INSERTED && !usb_off_bus()) ||
+               exclusive_storage_enabled ||
                (ev.data >> 8) != (usb_insertion & 0xffff) ||
                as == usb_as)
                 break;
             usb_log(USB_LOG_NCM, USB_LOG_NCM_CONNECT, 3, as, ev.data & 0xff);
             usb_chain = USB_CHAIN_NONE;
+            timeout_cancel(&usb_step_tmo);
             usb_show_again(as);
             break;
         }
@@ -1358,6 +1445,12 @@ static void NORETURN_ATTR usb_thread(void)
         {
             int as;
 
+            /* Ask unanswered: charging, as Charge Only would have it */
+            if(usb_off_bus()) {
+                usb_log(USB_LOG_NCM, USB_LOG_NCM_CONNECT, 0, USB_AS_HID, 0);
+                usb_show_again(USB_AS_HID);
+                break;
+            }
             if(usb_state != USB_INSERTED || usb_chain == USB_CHAIN_NONE ||
                (usb_heard & usb_step_wants()))
                 break;
@@ -1397,13 +1490,25 @@ static void NORETURN_ATTR usb_thread(void)
             int as = usb_car_mode == USB_CAR_DRIVE ? USB_AS_DRIVE :
                      usb_car_mode == USB_CAR_CHARGE ? USB_AS_HID :
                      USB_AS_CAR;
+            /* c0 53 withdraws the sound card, unless the car is shown
+             * again below, which withdraws it anyway */
+            bool audio = false;
+#ifdef USB_ENABLE_AUDIO
+            audio = ev.data == 0x53 &&
+                    usb_core_driver_enabled(USB_DRIVER_AUDIO);
+#endif
 
             /* c0 33 is asked by any host that tries Android Auto, not only
-             * a car: it does not take a plain USB drive away */
+             * a car: it proves one only where the iAP configuration is
+             * offered, and never takes a plain USB drive away */
             if(usb_state != USB_INSERTED || usb_connect != USB_CONNECT_AUTO ||
                usb_car_known || usb_as == USB_AS_HID ||
-               (ev.data == 0x33 && usb_as == USB_AS_DRIVE))
+               (ev.data == 0x33 && (usb_as == USB_AS_DRIVE ||
+                                    !usb_core_driver_enabled(USB_DRIVER_IAP)))) {
+                if(audio)
+                    queue_post(&usb_queue, USB_CAR_RECONNECT, 0);
                 break;
+            }
             usb_car_known = true;
             timeout_cancel(&usb_step_tmo);
             usb_chain = usb_car_mode == USB_CAR_AUTO ? USB_CHAIN_CAR
@@ -1418,13 +1523,18 @@ static void NORETURN_ATTR usb_thread(void)
               ) {
                 usb_as = USB_AS_CAR;
                 usb_heard = 0;
-#ifdef USB_ENABLE_AUDIO
-                if(usb_core_driver_enabled(USB_DRIVER_AUDIO))
+                if(audio)
                     queue_post(&usb_queue, USB_CAR_RECONNECT, 0);
-#endif
                 if(usb_chain != USB_CHAIN_NONE)
                     timeout_register(&usb_step_tmo, usb_step_tmo_cb,
                                      usb_step_wait, 0);
+                break;
+            }
+            /* A host with the disk keeps it, as a setting's change waits */
+            if(exclusive_storage_enabled) {
+                usb_chain = USB_CHAIN_NONE;
+                if(audio)
+                    queue_post(&usb_queue, USB_CAR_RECONNECT, 0);
                 break;
             }
             usb_show_again(as);
@@ -1437,10 +1547,10 @@ static void NORETURN_ATTR usb_thread(void)
          * Only when the setting that decided this insertion changed, and
          * not with the disk handed over. */
         case USB_MODE_CHANGED:
-            if(usb_state != USB_INSERTED || exclusive_storage_enabled ||
-               usb_settings_unchanged())
+            if((usb_state != USB_INSERTED && !usb_off_bus()) ||
+               exclusive_storage_enabled || usb_settings_unchanged())
                 break;
-            usb_extract();
+            usb_extract_ex(false);
             sleep(HZ / 2);
             queue_post(&usb_queue, USB_INSERTED, 2);
             break;
@@ -1948,9 +2058,8 @@ static int usb_mode_tmo_cb(struct timeout *tmo)
 }
 #endif
 
-/* A connection setting as its menu sets it, at every step through the
- * values: once a choice has stood a second, a connected player changes to
- * it */
+/* A connection setting as its menu settles on it: a second later, a
+ * connected player changes to it */
 static void usb_setting_now(void)
 {
 #if defined(USB_FULL_INIT) && !defined(BOOTLOADER)
@@ -2175,13 +2284,12 @@ const struct usb_identity* usb_identity(void)
 /* Any thread or an interrupt */
 void usb_car_found(void)
 {
-#ifdef USB_ENABLE_AUDIO
-    /* The sound card is withdrawn whatever the presentation is called */
-    if(usb_core_driver_enabled(USB_DRIVER_AUDIO))
-        queue_post(&usb_queue, USB_CAR_RECONNECT, 0);
-#endif
-#ifdef HAVE_USB_POWER
+#if defined(HAVE_USB_POWER) && defined(USB_FULL_INIT) && !defined(BOOTLOADER)
+    /* USB_CAR_FOUND decides, the sound card's withdrawal too */
     queue_post(&usb_queue, USB_CAR_FOUND, 0x53);
+#elif defined(USB_ENABLE_AUDIO)
+    if(usb_audio_wanted())
+        queue_post(&usb_queue, USB_CAR_RECONNECT, 0);
 #endif
 }
 #endif /* USB_ENABLE_IAP */

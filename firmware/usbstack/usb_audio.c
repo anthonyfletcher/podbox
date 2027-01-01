@@ -24,6 +24,7 @@
  * Relevant specifications are USB 2.0 and USB Audio Class 1.0.
  */
 
+#include <limits.h>
 #include "string.h"
 #include "system.h"
 #include "usb_core.h"
@@ -356,15 +357,18 @@ bool usb_audio_playing = false;
 int tmp_saved_vol;
 /* the host has muted the player: tmp_saved_vol is what unmuting restores */
 static bool host_muted;
-/* The player's volume before the host first set it; the host never leaves
- * the player louder than that */
+/* The player's volume before the host first set it, and the last the host
+ * set: a host that leaves the player where it put it, louder than before,
+ * has it put back; a volume the owner changed since stays */
 static int vol_before_host;
+static int vol_host_set;
 static bool host_set_vol;
 
 static void note_vol_before_host(void)
 {
     if(!host_set_vol) {
         vol_before_host = sound_current(SOUND_VOLUME);
+        vol_host_set = INT_MIN;
         host_set_vol = true;
     }
 }
@@ -382,6 +386,7 @@ static volatile bool local_owner;
 /* notify_event() data */
 #define NOTIFY_PREBUFFERED   0
 #define NOTIFY_LOCAL_STOPPED 1
+#define NOTIFY_REARM         2
 
 /* buffers used for usb, queuing and playback */
 /* Two receive buffers, REAL_BUF_SIZE apart: the controller fills the armed
@@ -390,11 +395,13 @@ static unsigned char *rx_buffer;
 static int rx_armed;
 #define RX_BUFFER(i) (rx_buffer + (i) * REAL_BUF_SIZE)
 /* A receive that could not be primed (ARC's 1 ms isochronous wait, a bus
- * reset) gets no completion to re-arm it, so a timeout tries again while
- * the stream runs. */
+ * reset) gets no completion to re-arm it, so a timeout asks the USB thread
+ * to try again while the stream runs. Not from the tick itself: DesignWare's
+ * receive unmasks the USB interrupt, which the USB thread may have masked. */
 #define RX_WATCH_TICKS (HZ/50)
 static struct timeout rx_watch;
 static volatile bool rx_unarmed;
+static volatile bool rearm_asked;
 int rx_buffer_handle;
 /* buffer size */
 static int rx_buf_size[NR_BUFFERS]; // only used for debug screen counter now
@@ -808,8 +815,11 @@ static void arm_rx(void)
 static int watch_rx(struct timeout *tmo)
 {
     (void)tmo;
-    if (rx_unarmed)
-        arm_rx();
+    if (rx_unarmed && !rearm_asked)
+    {
+        rearm_asked = true;
+        usb_signal_class_notify(USB_DRIVER_AUDIO, NOTIFY_REARM);
+    }
     return RX_WATCH_TICKS;
 }
 
@@ -881,6 +891,7 @@ static void usb_audio_start_playback(void)
     mixer_channel_set_amplitude(PCM_MIXER_CHAN_USBAUDIO, MIX_AMP_UNITY);
 
     rx_armed = 0;
+    rearm_asked = false;    /* one the USB thread dropped, the cable out */
     arm_rx();
     timeout_register(&rx_watch, watch_rx, RX_WATCH_TICKS, 0);
 }
@@ -1194,10 +1205,13 @@ static bool feature_unit_set_volume(int value, uint8_t cmd)
     if(host_muted)
     {
         tmp_saved_vol = volume;
+        vol_host_set = volume;
         return true;
     }
     global_status.volume = volume;
     setvol();
+    /* as set, the limits applied, to compare with at unplug */
+    vol_host_set = sound_current(SOUND_VOLUME);
     return true;
 }
 
@@ -1431,7 +1445,8 @@ void usb_audio_host_gone(void)
 {
     if(host_muted)
         feature_unit_set_mute(0, USB_AC_CUR_REQ);
-    if(host_set_vol && sound_current(SOUND_VOLUME) > vol_before_host) {
+    if(host_set_vol && sound_current(SOUND_VOLUME) == vol_host_set &&
+       vol_host_set > vol_before_host) {
         global_status.volume = vol_before_host;
         setvol();
     }
@@ -1556,6 +1571,13 @@ static void start_mixer(void)
  * Either local owner may let go first, so both are checked. */
 static void usb_audio_notify_event(intptr_t data)
 {
+    if (data == NOTIFY_REARM)
+    {
+        rearm_asked = false;
+        if (rx_unarmed)
+            arm_rx();
+        return;
+    }
     if (data == NOTIFY_LOCAL_STOPPED)
     {
         if (stream_waiting && usb_as_playback_intf_alt == 1 &&

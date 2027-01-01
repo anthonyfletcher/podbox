@@ -28,9 +28,10 @@
 
 #define USB_NCM_FRAME_MAX 1514  /* an Ethernet frame without its CRC */
 
-/* The device's IDs in network mode. 1209:2D0D is PodBox's own, allocated by
- * pid.codes to this network adapter. A project that presents something
- * else takes its own from pid.codes, free for open-source work. */
+/* The device's IDs in network mode. 1209:2D0D is the ID PodBox has asked
+ * pid.codes for, for this network adapter (pidcodes.github.com pull 1525,
+ * not yet merged). A project that presents something else takes its own
+ * from pid.codes, free for open-source work. */
 #define USB_VENDOR_ID_NCM       0x1209
 #define USB_PRODUCT_ID_NCM      0x2D0D
 
