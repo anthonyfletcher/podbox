@@ -316,13 +316,14 @@
 #endif
 /* Inline earphone remote, decoded by the jack "Mikey" controller */
 #define HAVE_MIKEY_REMOTE
-/* One thread each for the iAP serial link and the remote's poller.
- * Short by one and create_thread() returns NULL, which neither caller
- * checks -- the feature is then simply absent. */
+/* One thread each for the iAP serial link and the remote's poller, and two
+ * for the USB network's thread and its web worker, which hold one only
+ * while the network is in use. Short by one and create_thread() returns
+ * NULL, which neither caller checks -- the feature is then simply absent. */
 #if defined(IPOD_ACCESSORY_PROTOCOL) && defined(HAVE_MIKEY_REMOTE)
-#define TARGET_EXTRA_THREADS 2
+#define TARGET_EXTRA_THREADS 4
 #else
-#define TARGET_EXTRA_THREADS 1
+#define TARGET_EXTRA_THREADS 3
 #endif
 #endif
 

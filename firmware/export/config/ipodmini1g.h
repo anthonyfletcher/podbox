@@ -262,9 +262,10 @@
 #define HAVE_HARDWARE_CLICK
 
 /* The equalizer's worker on the COP, and one for a codec's run there, as on
- * the 5G. */
+ * the 5G; and two for the USB network's thread and its web worker, which
+ * hold one only while the network is in use. 160 bytes of core IRAM each. */
 #ifndef BOOTLOADER
-#define TARGET_EXTRA_THREADS 2
+#define TARGET_EXTRA_THREADS 4
 #endif
 
 #define BOOTFILE_EXT "ipod"

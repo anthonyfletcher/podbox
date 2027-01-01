@@ -144,6 +144,11 @@
  * Going any higher doesn't help but we're still slower than the OF. */
 #define USB_READ_BUFFER_SIZE    (128 * 1024)
 #define USB_WRITE_BUFFER_SIZE   (128 * 1024)
+#ifndef BOOTLOADER
+/* The USB network's thread and its web worker, which hold one only while
+ * the network is in use */
+#define TARGET_EXTRA_THREADS 2
+#endif
 #endif
 /* Outside the block above: the settings read them in the simulator too */
 #define HAVE_USB_POWER
