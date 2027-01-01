@@ -74,6 +74,7 @@
 #include "draw/text_wrap.h"
 #include "draw/grey_art.h"
 #include "skin_radio.h"                /* %tP */
+#include "playlist/stations.h"         /* %Vp on the tuner */
 #include "scroll_engine.h"
 
 #define MAX_LINE 1024
@@ -2535,6 +2536,14 @@ void skin_render_playlistviewer(struct playlistviewer* viewer,
     bool needs_update;
     int cur_pos, start_item, max;
     int nb_lines = viewport_get_nb_lines(&skin_viewport->vp);
+    /* On the tuner the rows are the stations, from the one tuned, which the
+     * preset tags wrap round; each is shown once */
+    if (gwps == skin_get_gwps_loaded(FM_SCREEN, display->screen_type))
+    {
+        start_item = 0;
+        max = MIN(nb_lines, stations_count());
+    }
+    else
     {
         struct wps_state *state = get_wps_state();
         struct cuesheet *cue = state->id3 ? state->id3->cuesheet : NULL;

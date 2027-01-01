@@ -8,8 +8,10 @@
  * is how clearly the station comes in, printed as a made-up dBuV figure. %tP marks the stations on
  * the band.
  *
- * Outside the tuner they are empty, all but %tx and the band's ends and
- * signal range, which never change.
+ * Outside the tuner they read the station playing, or paused, as if the
+ * needle were locked on it, so a .sbs can show the radio; with none they are
+ * empty, all but %tx and the band's ends and signal range, which never
+ * change. The needle's %pb and %tP are the tuner's alone.
  ****************************************************************************/
 
 #include <stdio.h>
@@ -43,10 +45,26 @@ static const char *number(int n, char *buf, int size, int *intval)
     return buf;
 }
 
+/* The tuner's needle, or outside it the station playing, locked on */
+static const struct radio_dial *dial(void)
+{
+    static struct radio_dial playing;
+    const struct radio_dial *d = radio_tuner_dial();
+
+    if (d != NULL)
+        return d;
+    playing.station = stations_playing();
+    if (playing.station < 0)
+        return NULL;
+    playing.freq = stations_freq(playing.station);
+    playing.signal = 1000;
+    return &playing;
+}
+
 const char *radio_skin_token(struct wps_token *token, int offset,
                              char *buf, int buf_size, int limit, int *intval)
 {
-    const struct radio_dial *d = radio_tuner_dial();
+    const struct radio_dial *d = dial();
     struct mp3entry *id3;
     int count, n;
 
