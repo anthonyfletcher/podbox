@@ -118,9 +118,9 @@
  * station is never thinner than the playlist of the same name */
 #define LINEUP_BITS    64
 #define MOOD_BIT0      0
-#define DECADE_BIT0    MOOD_COUNT                 /* 1960s to 2020s */
-#define DECADE_FIRST   6                          /* the 1960s, from 1900 */
-#define DECADE_COUNT   7
+#define DECADE_BIT0    MOOD_COUNT                 /* 1950s to 2020s */
+#define DECADE_FIRST   5                          /* the 1950s, from 1900 */
+#define DECADE_COUNT   8
 #define GENRE_BIT0     (DECADE_BIT0 + DECADE_COUNT)
 #define GENRE_COUNT    (LINEUP_BITS - GENRE_BIT0)
 #define MIN_ARTISTS    6
@@ -475,7 +475,9 @@ static int bit_kind(int bit)
 }
 
 /* Where a station sits: each kind has a region, so a station keeps its place
- * as the line-up changes around it. Genres and playlists take the first free
+ * as the line-up changes around it. The moods are packed 0.4 MHz apart, the
+ * closest freq_free() allows, to end below the 1950s; a decade sits at 9x.0
+ * for the x0s, 100.0 for the 2000s. Genres and playlists take the first free
  * place on a half-MHz grid. */
 static int natural_freq(int kind, uint32_t id)
 {
@@ -486,9 +488,9 @@ static int natural_freq(int kind, uint32_t id)
     case STATION_CLOCK:
         return 881;
     case STATION_MOOD:
-        return 886 + ((int)id * 72 + 7) / 15;
+        return 886 + (int)id * 4;
     case STATION_DECADE:
-        return 960 + ((int)id - DECADE_FIRST) * 10;
+        return 900 + (int)id * 10;
     case STATION_PLAYLIST:
         return 1050;
     default:
