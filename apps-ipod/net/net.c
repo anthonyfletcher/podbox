@@ -19,8 +19,11 @@
  * driver holds the boost for the whole session.
  *
  * lwIP's memory is a fixed array, not a buflib allocation: taking one while
- * music plays would stop and rebuffer it. lwIP starts with the thread, at
- * boot, and stays for the rest of it.
+ * music plays would stop and rebuffer it. lwIP starts the first time the
+ * thread does and stays for the rest of the boot. The thread runs only while
+ * the driver reports a link, or a frame or link change it has not yet looked
+ * at: started by the driver's notification, it exits once the link is gone,
+ * so its thread slot is free whenever the network is not in use.
  *
  * The Network Log's lines for the link are here: up, down with the
  * session's totals (net_counts, which http.c also counts into), and frames
@@ -63,6 +66,7 @@ static long net_stack[NET_STACK_SIZE / sizeof(long)];
 static const char net_thread_name[] = "net";
 static struct event_queue net_queue;
 static volatile bool wake_posted;
+static bool thread_up;
 
 static struct netif ncm_netif;
 static bool link_live;
@@ -240,10 +244,20 @@ static void tell_tx_dropped(void)
 
 /* The thread */
 
-/* On the USB thread, for every frame: one wake is enough until the thread
- * has looked */
+static void NORETURN_ATTR net_thread(void);
+
+/* On the USB thread, for every frame and link change: the thread started if
+ * it is not running, and one wake is enough until it has looked */
 static void net_notify(void)
 {
+    if(!thread_up) {
+        wake_posted = false;
+        thread_up = create_thread(net_thread, net_stack, sizeof(net_stack), 0,
+                                  net_thread_name IF_PRIO(, PRIORITY_SYSTEM)
+                                  IF_COP(, CPU)) != 0;
+        if(!thread_up)
+            return;
+    }
     if(!wake_posted) {
         wake_posted = true;
         queue_post(&net_queue, Q_NET_WAKE, 0);
@@ -252,9 +266,13 @@ static void net_notify(void)
 
 static void NORETURN_ATTR net_thread(void)
 {
+    static bool stack_started;
     struct queue_event ev;
 
-    stack_start();
+    if(!stack_started) {
+        stack_start();
+        stack_started = true;
+    }
     while(1) {
         queue_wait_w_tmo(&net_queue, &ev, link_live ? HZ/10 : TIMEOUT_BLOCK);
         wake_posted = false;
@@ -273,6 +291,11 @@ static void NORETURN_ATTR net_thread(void)
             web_tick();
         }
         boost(false);
+        /* No link, no work: the slot back until the driver reports one */
+        if(!link_live && !usb_ncm_link_up()) {
+            thread_up = false;
+            thread_exit();
+        }
     }
 }
 
@@ -280,8 +303,5 @@ void net_init(void)
 {
     web_worker_init();
     queue_init(&net_queue, false);
-    if(create_thread(net_thread, net_stack, sizeof(net_stack), 0,
-                     net_thread_name IF_PRIO(, PRIORITY_SYSTEM)
-                     IF_COP(, CPU)))
-        usb_ncm_set_notify(net_notify);
+    usb_ncm_set_notify(net_notify);
 }

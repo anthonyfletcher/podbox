@@ -1,8 +1,9 @@
 /***************************************************************************
  * GNU General Public License (version 2+)
  *
- * The web server's worker: a thread of its own that runs one job at a
- * time, the jobs that wait on the audio thread or the disk: replacing and
+ * The web server's worker: a thread of its own, started for each job and
+ * gone when it ends, so it holds a thread slot only while it works. It runs
+ * the jobs that wait on the audio thread or the disk: replacing and
  * editing the queue, and writing playlists. The stack's thread answers the
  * request at once with the job's id, and tells the page when it is done.
  *
@@ -43,11 +44,20 @@ static struct web_job_state *state_slot(int id)
     return &states[id % STATES_KEPT];
 }
 
+static void NORETURN_ATTR worker(void);
+
 int web_worker_start(const struct web_job *j)
 {
     struct web_job_state *s;
 
-    if(!worker_up || running)
+    if(running)
+        return 0;
+    if(!worker_up)
+        worker_up = create_thread(worker, worker_stack, sizeof(worker_stack),
+                                  0, worker_name
+                                  IF_PRIO(, PRIORITY_USER_INTERFACE)
+                                  IF_COP(, CPU)) != 0;
+    if(!worker_up)
         return 0;
     job = *j;
     job.detail = NULL;
@@ -106,13 +116,13 @@ static void NORETURN_ATTR worker(void)
                   status && job.detail ? job.detail : "");
         running = false;
         finished_id = ev.data;
+        /* One job a thread: the slot back until the next */
+        worker_up = false;
+        thread_exit();
     }
 }
 
 void web_worker_init(void)
 {
     queue_init(&worker_queue, false);
-    worker_up = create_thread(worker, worker_stack, sizeof(worker_stack), 0,
-                              worker_name IF_PRIO(, PRIORITY_USER_INTERFACE)
-                              IF_COP(, CPU)) != 0;
 }

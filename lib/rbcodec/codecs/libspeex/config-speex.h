@@ -60,6 +60,14 @@
 #define GAIN_ICONST_ATTR
 #define HEXC_ICONST_ATTR
 #define LSP_ICONST_ATTR
+/* The core's voice decoder runs only while a prompt speaks: its state and
+ * tables in SDRAM leave core IRAM for what runs all the time */
+#undef IBSS_ATTR
+#undef IDATA_ATTR
+#undef ICONST_ATTR
+#define IBSS_ATTR
+#define IDATA_ATTR
+#define ICONST_ATTR
 #endif
 
 /* Define to 1 if you have the <dlfcn.h> header file. */

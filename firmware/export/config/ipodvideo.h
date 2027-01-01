@@ -265,11 +265,13 @@
 #define HAVE_HARDWARE_CLICK
 
 /* One for a codec's run on the COP, or MP3's decoding thread there, which
- * never run together; and one spare. ROLO stops playback first, so a sync
- * from a screen whose loader holds a slot finds one free. 164 bytes of core
- * IRAM each. */
+ * never run together; one spare, so a ROLO sync from a screen whose loader
+ * holds a slot finds one free (ROLO stops playback first); and two for the
+ * USB network's thread and its web worker, which hold one only while the
+ * network is in use, alongside a car's iAP worker and the carousel's
+ * loader. 160 bytes of core IRAM each. */
 #ifndef BOOTLOADER
-#define TARGET_EXTRA_THREADS 2
+#define TARGET_EXTRA_THREADS 4
 #endif
 
 /* define this if the device has larger sectors when accessed via USB */
