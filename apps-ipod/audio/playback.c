@@ -4127,7 +4127,9 @@ static void audio_start_playback(const struct audio_resume_info *resume_info,
         sound_set_volume(global_status.volume);
         pcmbuf_update_frequency();
 
-        /* Be sure channel is audible */
+        /* Be sure channel is audible: a skip that playback stopped before
+         * it was handled leaves its mute */
+        pcmbuf_skip_mute(false);
         pcmbuf_fade(false, true);
 
 #ifdef USB_ENABLE_AUDIO

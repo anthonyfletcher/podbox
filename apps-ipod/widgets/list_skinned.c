@@ -463,8 +463,11 @@ void skinlist_get_scrollbar_page(int *nb_items, int *first, int *shown)
     *shown = live ? current_shown : 0;
 }
 
-/* The right edge of the widest %Vl in the row layout */
-static int skinlist_rows_width(struct wps_data *data, const char *label)
+/* The right edge of the widest %Vl in the row layout that fits the list's
+ * viewport, `limit` wide: one reaching past it belongs to a wider %Vi's
+ * layout sharing the label, and the list clips it anyway */
+static int skinlist_rows_width(struct wps_data *data, const char *label,
+                               int limit)
 {
     int w = 0;
     struct skin_element *viewport;
@@ -478,7 +481,8 @@ static int skinlist_rows_width(struct wps_data *data, const char *label)
             SKINOFFSETTOPTR(get_skin_buffer(data), svp->label) : NULL;
         if (!vp_label || strcmp(label, vp_label))
             continue;
-        if (svp->vp.x + svp->vp.width > w)
+        if (svp->vp.x + svp->vp.width > w &&
+            svp->vp.x + svp->vp.width <= limit)
             w = svp->vp.x + svp->vp.width;
     }
     return w;
@@ -566,7 +570,7 @@ bool skinlist_draw(struct screen *display, struct gui_synclist *list)
     if (scrollbar_asked[screen] && needs_scrollbar[screen]
         && !listcfg[screen]->tile)
         rows_w = MAX(listcfg[screen]->width,
-                     skinlist_rows_width(wps.data, label));
+                     skinlist_rows_width(wps.data, label, parent->width));
     if (rows_w < parent->width)
         screen_clear_area(display, 0, 0, rows_w, parent->height);
     else

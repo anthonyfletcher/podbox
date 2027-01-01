@@ -247,10 +247,10 @@ void radio_skin_marks(struct gui_wps *gwps, struct wps_data *data,
         {
             int frame = i == d->station && img->num_subimages > 1
                         ? img->subimage_height : 0;
-            int start = pos - (marks->vertical ? img->subimage_height
-                                               : img->bm.width) / 2;
-            int end = start + (marks->vertical ? img->subimage_height
-                                               : img->bm.width);
+            int span = marks->vertical ? img->subimage_height
+                                       : img->bm.width;
+            int start = pos - span / 2;
+            int end = start + span;
             int cut = 0;
 
             if (marks->ruler)
