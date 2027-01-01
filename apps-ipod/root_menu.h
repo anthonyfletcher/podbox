@@ -142,6 +142,9 @@ enum {
     GO_TO_ARCADE,
     /* The Videos screen (screens/browse/video_shelf.c) */
     GO_TO_VIDEOS,
+    /* The radio's tuner (screens/playback/radio_tuner.c), as Playlists >
+     * Radio opens it */
+    GO_TO_RADIO,
 };
 extern struct menu_item_ex root_menu_;
 

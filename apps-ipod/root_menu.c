@@ -1008,6 +1008,12 @@ static int arcade_scrn(void* param)
 #endif
 }
 
+static int radio_scrn(void* param)
+{
+    (void)param;
+    return radio_tuner();
+}
+
 /* Spun.
  *
  * It has to be a root-menu screen to work at all now that a card can be
@@ -1085,6 +1091,7 @@ static const struct root_items items[] = {
     [GO_TO_BOOKS] = { books_scrn, NULL, &text_viewer_menu },
     [GO_TO_ARCADE] = { arcade_scrn, NULL, NULL },
     [GO_TO_VIDEOS] = { videos_scrn, NULL, NULL },
+    [GO_TO_RADIO] = { radio_scrn, NULL, NULL },
     [GO_TO_PODCASTS] = { browser, (void*)GO_TO_PODCASTS, &tagcache_menu },
     [GO_TO_SPUN] = { playback_viewer_scrn, NULL, NULL },
     [GO_TO_MUSIC_QUIZ] = { plugins_browser_removed, NULL, NULL },
@@ -1154,6 +1161,8 @@ MENUITEM_RETURNVALUE(arcade_item, ID2P(LANG_ARCADE), GO_TO_ARCADE,
                         item_callback, Icon_Plugin);
 MENUITEM_RETURNVALUE(videos_item, ID2P(LANG_VIDEOS), GO_TO_VIDEOS,
                         item_callback, Icon_Font);
+MENUITEM_RETURNVALUE(radio_item, ID2P(LANG_RADIO), GO_TO_RADIO,
+                        item_callback, Icon_Playlist);
 MENUITEM_RETURNVALUE(spun_item, ID2P(LANG_SPUN), GO_TO_SPUN,
                         NULL, Icon_Audio);
 MENUITEM_RETURNVALUE(podcasts_item, ID2P(LANG_PODCASTS), GO_TO_PODCASTS,
@@ -1268,6 +1277,7 @@ static struct menu_table menu_table[] = {
     { "spun", &spun_item },
     { "podcasts", &podcasts_item },
     { "playlists", &playlists },
+    { "radio", &radio_item },
     { "currentplaylist", &current_playlist },
     { "shortcuts", &shortcut_menu },
     { "settings", &menu_ },
@@ -1450,6 +1460,7 @@ static const struct {
     { &random_album_item, { &db_browser, NULL } },
     { &db_search_item,    { &db_browser, NULL } },
     { &current_playlist,  { &playlists, NULL } },
+    { &radio_item,        { &playlists, NULL } },
 };
 
 /* Where in root_menu__[] 'item' is, or 'count' */
@@ -2050,13 +2061,14 @@ void root_menu_set_default(void* setting, void* defaultval)
          * and the WPS reaches it too, so nothing is stranded by leaving the
          * root row out -- unlike the four above, this one cannot be made
          * unreachable from here. The Quiz has its home in the Music menu
-         * as well. Podcasts is placed by its setting, after Audiobooks:
-         * see podcasts_row(). */
+         * as well. Radio is a row of Playlists already. Podcasts is placed
+         * by its setting, after Audiobooks: see podcasts_row(). */
         if (menu_table[i].item == &random_album_item
             || menu_table[i].item == &db_search_item
             || menu_table[i].item == &documents_item
             || menu_table[i].item == &images_item
             || menu_table[i].item == &current_playlist
+            || menu_table[i].item == &radio_item
             || menu_table[i].item == &podcasts_item)
             continue;
         root_menu__[out++] = (struct menu_item_ex *)menu_table[i].item;
@@ -2129,7 +2141,8 @@ static int item_callback(int action,
                      (this_item == &images_item &&
                       !file_index_has_images()) ||
                      (this_item == &books_item && !book_index_has_books()) ||
-                     (this_item == &videos_item && !videos_found()))
+                     (this_item == &videos_item && !videos_found()) ||
+                     (this_item == &radio_item && !stations_offered()))
                 return ACTION_EXIT_MENUITEM;
         break;
     }
