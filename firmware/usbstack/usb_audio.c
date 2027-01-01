@@ -356,6 +356,18 @@ bool usb_audio_playing = false;
 int tmp_saved_vol;
 /* the host has muted the player: tmp_saved_vol is what unmuting restores */
 static bool host_muted;
+/* The player's volume before the host first set it; the host never leaves
+ * the player louder than that */
+static int vol_before_host;
+static bool host_set_vol;
+
+static void note_vol_before_host(void)
+{
+    if(!host_set_vol) {
+        vol_before_host = sound_current(SOUND_VOLUME);
+        host_set_vol = true;
+    }
+}
 /* The stream holds a boost: unboosted, a sleeping 5G LCD drops the CPU to
  * 24 MHz, too slow to take every packet. */
 static bool stream_boosted;
@@ -654,8 +666,8 @@ int usb_audio_alloc_buffers(void)
 
 /*
  * Whether the buffers claimed at boot are there. The driver cannot make them
- * itself -- see usb_audio_alloc_buffers() -- so a setting switched on since
- * boot leaves this false until the player is restarted.
+ * itself -- see usb_audio_alloc_buffers() -- so a failed claim leaves this
+ * false until the next boot.
  */
 bool usb_audio_buffers_ready(void)
 {
@@ -1097,6 +1109,7 @@ static bool feature_unit_set_mute(int value, uint8_t cmd)
     if(host_muted == (value == 1))
         return true;
 
+    note_vol_before_host();
     host_muted = (value == 1);
     if(host_muted)
     {
@@ -1176,6 +1189,7 @@ static bool feature_unit_set_volume(int value, uint8_t cmd)
     // setvol does range checking for us!
     // we cannot guarantee the host will send us a volume within our range
     int volume = usb_audio_volume_to_db(value, sound_numdecimals(SOUND_VOLUME));
+    note_vol_before_host();
     /* Muted, the volume is the one unmuting brings back */
     if(host_muted)
     {
@@ -1412,11 +1426,16 @@ static void usb_audio_disconnect(void)
 }
 
 /* The host is gone, not merely reconfiguring: a mute it left would hold the
- * player at minimum volume */
+ * player at minimum volume, and a volume it raised would stay raised */
 void usb_audio_host_gone(void)
 {
     if(host_muted)
         feature_unit_set_mute(0, USB_AC_CUR_REQ);
+    if(host_set_vol && sound_current(SOUND_VOLUME) > vol_before_host) {
+        global_status.volume = vol_before_host;
+        setvol();
+    }
+    host_set_vol = false;
 }
 
 unsigned int usb_audio_get_dsp_claims(void)

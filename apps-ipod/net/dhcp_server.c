@@ -182,7 +182,6 @@ static void dhcp_recv(void *arg, struct udp_pcb *upcb, struct pbuf *p,
     type = option(len, OPT_MESSAGE_TYPE, &optlen);
     if(!type || optlen != 1)
         return;
-    usb_network_answered();
 
     switch(*type) {
     case DHCPDISCOVER:

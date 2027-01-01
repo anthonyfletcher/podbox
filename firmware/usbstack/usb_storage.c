@@ -626,6 +626,10 @@ static void usb_storage_transfer_complete(int ep,int dir,int status,int length)
     account_data_transfer(dir, status, length);
     if(dir == USB_DIR_OUT)
         out_data = false;
+#if defined(HAVE_USB_POWER) && !defined(BOOTLOADER)
+    if(dir == USB_DIR_OUT && status == 0)
+        usb_connect_heard(USB_HEARD_DISK);
+#endif
     if(status != 0)
         usb_log(USB_LOG_STORAGE, USB_LOG_STORAGE_XFER, state, status,
                 length | (dir == USB_DIR_IN ? 0x80000000 : 0));

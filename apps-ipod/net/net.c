@@ -207,10 +207,7 @@ static void link_up(void)
               ncm_netif.hwaddr[4], ncm_netif.hwaddr[5]);
     netif_set_up(&ncm_netif);
     netif_set_link_up(&ncm_netif);
-    /* On Ask the question comes first, and this after it if the network
-     * stays; screens/system/usb_choice.c */
-    if(global_settings.usb_mode != USB_MODE_ASK)
-        web_ui_post(WEB_UI_SPLASH, NULL, NULL);
+    web_ui_post(WEB_UI_SPLASH, NULL, NULL);
 }
 
 static void link_down(void)

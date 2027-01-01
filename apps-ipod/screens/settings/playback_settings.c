@@ -26,6 +26,7 @@
 #include "pcm_sampr.h"
 #include "speech/talk.h"
 #include "exported_settings.h"   /* the playlist and resume menus */
+#include "button.h"              /* mikey_supported() */
 
 static int setcrossfadeonexit_callback(int action,
                                        const struct menu_item_ex *this_item,
@@ -199,6 +200,23 @@ MENUITEM_SETTING(play_frequency, &global_settings.play_frequency, NULL);
 
 MENUITEM_SETTING(playback_log, &global_settings.playback_log, NULL);
 
+#ifdef HAVE_MIKEY_REMOTE
+/* Hidden where the board has no Mikey to read a remote with -- the same
+ * units whose poller never starts. */
+static int remote_track_skip_callback(int action,
+                                      const struct menu_item_ex *this_item,
+                                      struct gui_synclist *this_list)
+{
+    (void)this_item;
+    (void)this_list;
+    if (action == ACTION_REQUEST_MENUITEM && !mikey_supported())
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+MENUITEM_SETTING(remote_track_skip, &global_settings.remote_track_skip,
+                 remote_track_skip_callback);
+#endif
+
 MAKE_MENU(playback_settings,ID2P(LANG_PLAYBACK),0,
           Icon_Playback_menu,
           &shuffle_item, &repeat_mode, &play_selected,
@@ -213,6 +231,9 @@ MAKE_MENU(playback_settings,ID2P(LANG_PLAYBACK),0,
           &next_folder, &cuesheet, &chapter_marks
          ,&unplug_menu
          ,&skip_length, &spoken_skip_length, &spoken_speed, &prevent_skip
+#ifdef HAVE_MIKEY_REMOTE
+         ,&remote_track_skip
+#endif
 #ifdef HAVE_PLAY_FREQ
           ,&play_frequency
 #endif

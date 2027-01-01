@@ -133,10 +133,13 @@ enum
 #endif
 #ifdef USB_ENABLE_NCM
     USB_NETWORK_SWITCH,      /* Event - data: the network again, or the disk */
-    USB_NETWORK_AUTO_END,    /* Event - Auto: nothing asked for an address */
 #endif
 #ifdef HAVE_USB_POWER
-    USB_CHOICE,              /* Event - data: the USB_CHOICE_* for this session */
+    USB_CHOICE,              /* Event - data: a USB_CHOICE_*, and the insertion
+                              * it was asked for << 8 */
+    USB_CONNECT_STEP,        /* Event - a step of Automatic went unanswered */
+    USB_CONNECT_HEARD,       /* Event - data: the USB_HEARD_* the host used */
+    USB_CAR_FOUND,           /* Event - data: the request that proved a car */
 #endif
 #ifdef HAVE_USB_POWER
     USB_MODE_CHANGED,        /* Event - the USB Mode setting stood a second */
@@ -154,27 +157,51 @@ enum
 #endif
 };
 
-/* Supported usb modes. */
+/* With a Computer (the USB Mode setting): what any host but a car gets */
 enum
 {
-    USB_MODE_MASS_STORAGE,
-    USB_MODE_CHARGE,
-    USB_MODE_ADB,
+    USB_MODE_AUTO,      /* the network, Disk Mode, the disk alone, then
+                         * charging, each until the host uses it */
     USB_MODE_NETWORK,   /* the network adapter in place of the disk */
-    USB_MODE_AUTO,      /* Network, or Mass Storage when nothing at the
-                         * other end asks it for an address */
-    USB_MODE_ASK        /* Auto, and the player asks which, once it knows
-                         * a computer or a car is at the other end */
+    USB_MODE_MASS_STORAGE, /* with the sound card while usb_set_audio() is on */
+    USB_MODE_SOUND_CARD, /* the sound card and no disk */
+    USB_MODE_ADB,
+    USB_MODE_CHARGE,
 };
 
-/* What this connection becomes, chosen once the host is known, until the
- * cable comes out; the setting stays as it is */
+/* When Connected */
 enum
 {
-    USB_CHOICE_DISK,    /* the disk, ejected to the player as Mass Storage's */
-    USB_CHOICE_CHARGE,  /* charging only */
-    USB_CHOICE_DRIVE,   /* Drive Only */
+    USB_CONNECT_AUTO,   /* a car gets In a Car's, any other host USB Mode's */
+    USB_CONNECT_ASK,    /* HID alone, and a card asks what to connect as */
+    USB_CONNECT_CHARGE, /* HID alone, whatever the host */
 };
+
+/* In a Car: what a host that proves a car gets */
+enum
+{
+    USB_CAR_AUTO,       /* Play from Car, the disk alone, then charging, each
+                         * until the car uses it */
+    USB_CAR_PLAY,       /* the player, with its accessory protocols */
+    USB_CAR_DRIVE,      /* Drive Only */
+    USB_CAR_CHARGE,     /* HID alone */
+};
+
+/* What Ask's card connects its insertion as */
+enum
+{
+    USB_CHOICE_CAR,     /* In a Car's Play from Car */
+    USB_CHOICE_DISK,
+    USB_CHOICE_SOUND_CARD,
+    USB_CHOICE_NETWORK,
+    USB_CHOICE_DRIVE,   /* Drive Only */
+    USB_CHOICE_CHARGE,  /* HID alone, as the card had it */
+};
+
+/* What a host used of what it was offered, which ends a step of Automatic */
+#define USB_HEARD_DISK      1   /* a command to the disk */
+#define USB_HEARD_NETWORK   2   /* the network link opened */
+#define USB_HEARD_ACCESSORY 4   /* an iAP report */
 
 #ifndef HAVE_USB_ADB
 /* Drive Only: mass storage and nothing else -- one configuration, the
@@ -386,6 +413,14 @@ int usb_charging_maxcurrent(void);
 #endif /* HAVE_USB_CHARGING_ENABLE */
 void usb_set_mode(int mode);
 void usb_set_mode_now(int mode);
+/* When Connected, In a Car, and how long each step of Automatic waits. The
+ * _now forms are the menus': a connected player changes once the value has
+ * stood a second. */
+void usb_set_connect(int connect);
+void usb_set_connect_now(int connect);
+void usb_set_car_mode(int mode);
+void usb_set_car_mode_now(int mode);
+void usb_set_step_wait(int seconds);
 #endif /* HAVE_USB_POWER */
 #ifdef HAVE_USBSTACK
 /* USB driver call this function to notify that a transfer has completed */
@@ -420,18 +455,23 @@ void usb_storage_ejected(void);
  * thread; nothing in any other session. Ejecting the disk in such a session
  * brings the network back by itself. */
 void usb_network_switch(bool network);
-/* A DHCP client asked the player for an address: a computer, so a session
- * plugged in as Auto stays the network. The network's thread. */
-void usb_network_answered(void);
-/* The host sent the network adapter a vendor request, as a car probing for
- * a phone does and no computer: a session plugged in as Auto goes back at
- * once, as the player is shown to a car. Any context. */
-void usb_network_vendor_request(int request);
 #endif
 #ifdef HAVE_USB_POWER
-/* This connection as a USB_CHOICE_*, leaving the bus and enumerating anew;
- * nothing with the disk handed over. Any thread. */
-void usb_choose(int choice);
+/* Ask's answer, a USB_CHOICE_*, for the insertion SYS_USB_ASK's data names:
+ * the player leaves the bus and enumerates anew as it. Nothing for another
+ * insertion, nor with the disk handed over. Any thread. */
+void usb_choose(int choice, int insertion);
+/* The connection now as a USB_CHOICE_*, and its insertion for
+ * usb_choose(): false with no host on the cable, or with the disk handed to
+ * it, when there is nothing Change Connection can change. Any thread. */
+bool usb_connection_now(int *choice, int *insertion);
+/* The host used what it is offered, a USB_HEARD_*. Any context. */
+void usb_connect_heard(int what);
+/* The host chose a configuration. The USB thread. */
+void usb_connect_configured(void);
+/* The host asked for Android Auto, as a car does and no computer. Any
+ * context. */
+void usb_car_hint(void);
 #endif
 #endif /* HAVE_USBSTACK */
 
@@ -498,11 +538,11 @@ bool usb_get_serial(void);
 #endif
 
 #if defined(USB_ENABLE_AUDIO) || defined(HAVE_HOST_USB_AUDIO)
-/* Select when the USB Audio (DAC) function is active. Values follow the
- * usb_audio setting: 0 never, 1 always, 2 while charge-only, 3 while
- * mass-storage. Native targets use the usbstack driver; hosted targets
- * (HiBy) drive their configfs gadget. */
+/* Native targets: Sound Card with Disk Mode, nonzero for on; usb_set_audio_now()
+ * is the menu's, as usb_set_mode_now() is. Hosted targets (HiBy) drive their
+ * configfs gadget with the old values: 0 never, 1 always. */
 void usb_set_audio(int value);
+void usb_set_audio_now(int value);
 
 /* true while host-PCM (USB-DAC) playback is active */
 bool usb_audio_get_active(void);
@@ -513,14 +553,13 @@ bool usb_audio_get_muted(void);
 int usb_audio_get_unmute_volume(void);
 void usb_audio_set_unmute_volume(int vol);
 
-/* Claim the USB-DAC receive and DSP buffers, ~129K. Call once at boot, after
- * the settings are loaded -- so the setting can be consulted -- and before
+/* Claim the USB-DAC receive and DSP buffers, ~129K. Call once at boot, before
  * audio_init(), so nothing has to be shrunk to make room. It must not happen
  * on the USB thread: see the definition in usbstack/usb_audio.c. Idempotent. */
 int usb_audio_alloc_buffers(void);
 
-/* Whether that call has happened and succeeded. False until the player is
- * restarted with the setting on, and the driver stays inactive while it is. */
+/* Whether that call has happened and succeeded; the driver stays inactive
+ * while it has not. */
 bool usb_audio_buffers_ready(void);
 #endif
 

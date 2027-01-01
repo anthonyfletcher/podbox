@@ -732,6 +732,9 @@ static bool control_request_if_class(struct usb_ctrlrequest* req, uint8_t* reqda
             respond_zero(req, reqdata, reqdata_size);
             return true;
         case USB_HID_SET_REPORT: {
+#ifdef HAVE_USB_POWER
+            usb_connect_heard(USB_HEARD_ACCESSORY);
+#endif
 #if DEBUG_DUMP_RX == 1
             logf("==== acc: %u bytes ====", req->wLength);
             iap_platform_dump_hex(reqdata, req->wLength);

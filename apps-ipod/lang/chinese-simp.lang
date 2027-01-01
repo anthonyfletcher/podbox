@@ -1882,15 +1882,15 @@
   user: core
   <source>
     *: none
-    charging: "Car Adapter Mode"
+    charging: "Follow Ignition"
   </source>
   <dest>
     *: none
-    charging: "汽车电源模式"
+    charging: "跟随点火"
   </dest>
   <voice>
     *: none
-    charging: "汽车电源模式"
+    charging: "跟随点火"
   </voice>
 </phrase>
 <phrase>
@@ -7038,15 +7038,15 @@
   user: core
   <source>
     *: none
-    usb_charging_enable: "Charge During USB Connection"
+    usb_charging_enable: "Charge from USB"
   </source>
   <dest>
     *: none
-    usb_charging_enable: "连接USB时充电"
+    usb_charging_enable: "通过USB充电"
   </dest>
   <voice>
     *: none
-    usb_charging_enable: "连接USB时充电"
+    usb_charging_enable: "通过USB充电"
   </voice>
 </phrase>
 <phrase>
@@ -9190,15 +9190,15 @@
   user: core
   <source>
     *: none
-    accessory_supply: "Accessory Power Supply"
+    accessory_supply: "Accessory Power"
   </source>
   <dest>
     *: none
-    accessory_supply: "为附件供电"
+    accessory_supply: "配件供电"
   </dest>
   <voice>
     *: none
-    accessory_supply: "为附件供电"
+    accessory_supply: "配件供电"
   </voice>
 </phrase>
 <phrase>
@@ -10106,15 +10106,15 @@
   user: core
   <source>
     *: none
-    usb_hid: "USB Keypad Mode"
+    usb_hid: "Keyboard Keys"
   </source>
   <dest>
     *: none
-    usb_hid: "USB键盘模式"
+    usb_hid: "键盘按键"
   </dest>
   <voice>
     *: none
-    usb_hid: "USB键盘模式"
+    usb_hid: "键盘按键"
   </voice>
 </phrase>
 <phrase>
@@ -10202,15 +10202,15 @@
   user: core
   <source>
     *: none
-    usb_hid: "USB HID"
+    usb_hid: "Act as Keyboard"
   </source>
   <dest>
     *: none
-    usb_hid: "~USB HID"
+    usb_hid: "作为键盘"
   </dest>
   <voice>
     *: none
-    usb_hid: "USB人机接口设备"
+    usb_hid: "作为键盘"
   </voice>
 </phrase>
 <phrase>
@@ -22615,13 +22615,13 @@
   desc: in accessories settings: how many entries a browsing accessory's lists hold
   user: core
   <source>
-    *: "Accessory Browsing"
+    *: "Library in Car"
   </source>
   <dest>
-    *: "配件浏览"
+    *: "车载曲库"
   </dest>
   <voice>
-    *: "配件浏览"
+    *: "车载曲库"
   </voice>
 </phrase>
 <phrase>
@@ -22764,13 +22764,13 @@
   desc: in accessories settings: where the cover art sent to a car comes from
   user: core
   <source>
-    *: "Accessory Artwork"
+    *: "Cover Art in Car"
   </source>
   <dest>
-    *: "配件封面"
+    *: "车载封面"
   </dest>
   <voice>
-    *: "配件封面"
+    *: "车载封面"
   </voice>
 </phrase>
 <phrase>
@@ -34342,40 +34342,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_USB_DAC_WPS_ON
-  desc: Now Playing's context menu: start playing through a USB DAC
-  user: core
-  <source>
-    *: none
-    usb_host_audio: "Turn On USB DAC"
-  </source>
-  <dest>
-    *: none
-    usb_host_audio: "开启USB DAC"
-  </dest>
-  <voice>
-    *: none
-    usb_host_audio: "开启USB DAC"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_USB_DAC_WPS_OFF
-  desc: Now Playing's context menu: stop playing through the USB DAC
-  user: core
-  <source>
-    *: none
-    usb_host_audio: "Turn Off USB DAC"
-  </source>
-  <dest>
-    *: none
-    usb_host_audio: "关闭USB DAC"
-  </dest>
-  <voice>
-    *: none
-    usb_host_audio: "关闭USB DAC"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_USB_MODE_NETWORK
   desc: in Settings -> General -> System -> USB Mode: a network adapter in place of the disk
   user: core
@@ -34418,34 +34384,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_USB_AND_ACCESSORIES
-  desc: in Settings -> System: USB connections, and the menu of cars and docks
-  user: core
-  <source>
-    *: "USB and Accessories"
-  </source>
-  <dest>
-    *: "USB与配件"
-  </dest>
-  <voice>
-    *: "USB与配件"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_CARS_AND_DOCKS
-  desc: in Settings -> System -> USB and Accessories: settings for cars, docks and other accessories
-  user: core
-  <source>
-    *: "Cars and Docks"
-  </source>
-  <dest>
-    *: "汽车与底座"
-  </dest>
-  <voice>
-    *: "汽车与底座"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_IN_A_CAR
   desc: in Settings -> System -> USB and Accessories: what a car connection becomes
   user: core
@@ -34471,20 +34409,6 @@
   </dest>
   <voice>
     *: "由汽车播放"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_CONNECTED_TO_CAR
-  desc: title of the choices shown when a car connects
-  user: core
-  <source>
-    *: "Connected to car"
-  </source>
-  <dest>
-    *: "已连接到汽车"
-  </dest>
-  <voice>
-    *: "已连接到汽车"
   </voice>
 </phrase>
 <phrase>
@@ -34533,5 +34457,207 @@
   </dest>
   <voice>
     *: "网络日志"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_WITH_A_COMPUTER
+  desc: in Settings -> System -> Connections: what any host but a car gets when When Connected is Automatic
+  user: core
+  <source>
+    *: "With a Computer"
+  </source>
+  <dest>
+    *: "连接电脑时"
+  </dest>
+  <voice>
+    *: "连接电脑时"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_AUTOMATIC
+  desc: When Connected, With a Computer and In a Car value: worked out from what the other end does
+  user: core
+  <source>
+    *: "Automatic"
+  </source>
+  <dest>
+    *: "自动"
+  </dest>
+  <voice>
+    *: "自动"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_STEP_WAIT
+  desc: in Settings -> System -> Connections: how long Automatic waits for a host to use each way of connecting before the next
+  user: core
+  <source>
+    *: "Try Each Mode For"
+  </source>
+  <dest>
+    *: "每种模式尝试时长"
+  </dest>
+  <voice>
+    *: "每种模式尝试时长"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAY_FROM_CAR_OR_DOCK
+  desc: Ask's card row: the accessory connection a car or a USB dock plays the player over
+  user: core
+  <source>
+    *: "Play from Car or Dock"
+  </source>
+  <dest>
+    *: "由汽车或底座播放"
+  </dest>
+  <voice>
+    *: "由汽车或底座播放"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTED_OVER_USB
+  desc: title of the choices shown when When Connected is Ask and a computer, car or other host answers
+  user: core
+  <source>
+    *: "Connected over USB"
+  </source>
+  <dest>
+    *: "已通过USB连接"
+  </dest>
+  <voice>
+    *: "已通过USB连接"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTIONS
+  desc: in Settings -> System: what a USB connection becomes, and a menu for each kind of thing at the other end
+  user: core
+  <source>
+    *: "Connections"
+  </source>
+  <dest>
+    *: "连接"
+  </dest>
+  <voice>
+    *: "连接"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_COMPUTER
+  desc: in Settings -> System -> Connections: what a computer gets besides the disk
+  user: core
+  <source>
+    *: "Computer"
+  </source>
+  <dest>
+    *: "电脑"
+  </dest>
+  <voice>
+    *: "电脑"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_CAR
+  desc: in Settings -> System -> Connections: what a car is shown, and the player following its ignition
+  user: core
+  <source>
+    *: "Car"
+  </source>
+  <dest>
+    *: "汽车"
+  </dest>
+  <voice>
+    *: "汽车"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_DOCK
+  desc: in Settings -> System -> Connections: TV out, line out and the dock connector
+  user: core
+  <source>
+    *: "Dock"
+  </source>
+  <dest>
+    *: "底座"
+  </dest>
+  <voice>
+    *: "底座"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_MODE_SOUND_CARD
+  desc: With a Computer value and Ask's card row: the sound card without the disk, the player still in use
+  user: core
+  <source>
+    *: "Sound Card"
+  </source>
+  <dest>
+    *: "声卡"
+  </dest>
+  <voice>
+    *: "声卡"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DISK_SOUND_CARD
+  desc: in Settings -> System -> Connections -> Computer: Disk Mode brings the sound card with the disk
+  user: core
+  <source>
+    *: "Sound Card with Disk Mode"
+  </source>
+  <dest>
+    *: "磁盘模式附带声卡"
+  </dest>
+  <voice>
+    *: "磁盘模式附带声卡"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CHANGE_CONNECTION
+  desc: in System and Now Playing's context menu: the card of ways to connect over USB, and Turn On USB DAC
+  user: core
+  <source>
+    *: "Change Connection"
+  </source>
+  <dest>
+    *: "更改连接"
+  </dest>
+  <voice>
+    *: "更改连接"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_ON
+  desc: Change Connection: start playing through a USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn On USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "开启USB DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "开启USB DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_OFF
+  desc: Change Connection: stop playing through the USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn Off USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "关闭USB DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "关闭USB DAC"
   </voice>
 </phrase>

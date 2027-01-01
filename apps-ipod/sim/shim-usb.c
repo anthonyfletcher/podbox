@@ -85,6 +85,32 @@ void usb_set_mode_now(int mode)
     (void)mode;
 }
 
+/* The connection settings' callbacks, declared under HAVE_USB_POWER */
+void usb_set_connect(int connect)
+{
+    (void)connect;
+}
+
+void usb_set_connect_now(int connect)
+{
+    (void)connect;
+}
+
+void usb_set_car_mode(int mode)
+{
+    (void)mode;
+}
+
+void usb_set_car_mode_now(int mode)
+{
+    (void)mode;
+}
+
+void usb_set_step_wait(int seconds)
+{
+    (void)seconds;
+}
+
 #ifdef HAVE_USB_CHARGING_ENABLE
 /* Declared under HAVE_USB_CHARGING_ENABLE, which the target config sets and
  * sim.h leaves alone -- but implemented in the stack, which is gone. */

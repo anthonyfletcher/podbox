@@ -39,6 +39,7 @@
 #include "usb_drv.h"
 #include "usb_log.h"
 #include "usb_ncm.h"
+#include "usb.h"
 
 #define CDC_SUBCLASS_NCM        0x0d
 #define CDC_PROTOCOL_NTB        0x01    /* the data interface's */
@@ -497,6 +498,8 @@ static void link_set(bool up)
         return;
     if(!up)
         link_flush();
+    else
+        usb_connect_heard(USB_HEARD_NETWORK);
     link_up = up;
     usb_log(USB_LOG_NCM, USB_LOG_NCM_LINK, up, usb_drv_port_speed(), 0);
     if(up) {

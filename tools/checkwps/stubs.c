@@ -521,7 +521,6 @@ int talk_value_decimal(long n, int unit, int decimals, bool enqueue)
     (void)n; (void)unit; (void)decimals; (void)enqueue; return 0;
 }
 
-void usb_set_audio(int value) { (void)value; }
 void usb_set_dac_output(int mode) { (void)mode; }
 void usb_set_hid(bool enable) { (void)enable; }
 void usb_set_iap(bool enable) { (void)enable; }
@@ -529,6 +528,10 @@ void usb_set_iap2_mode(int mode) { (void)mode; }
 void usb_set_identity(int identity) { (void)identity; }
 void usb_set_mode(int mode) { (void)mode; }
 void usb_set_mode_now(int mode) { (void)mode; }
+void usb_set_audio_now(int value) { (void)value; }
+void usb_set_connect_now(int connect) { (void)connect; }
+void usb_set_car_mode_now(int mode) { (void)mode; }
+void usb_set_step_wait(int seconds) { (void)seconds; }
 void voice_set_mixer_level(int percent) { (void)percent; }
 
 bool wps_context_menu_is_changed(void *setting, void *defaultval)

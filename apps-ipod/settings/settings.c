@@ -690,6 +690,12 @@ static void read_config_lines(int fd, char *line, int line_size,
                               bool *theme_changed, bool mark)
 {
     bool named_strength = false;
+#if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
+    /* A file from before In a Car: its USB Mode of Charge or Drive Only was
+     * a car's too, and still is */
+    int car_from_mode = -1;
+    bool names_car = false;
+#endif
 
     while (read_line(fd, line, line_size) > 0)
     {
@@ -706,6 +712,14 @@ static void read_config_lines(int fd, char *line, int line_size,
             named_strength = cfg_string_to_int(find_setting_by_cfgname(name),
                                                &strength, value);
         }
+#if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
+        if (!strcasecmp(name, "in a car"))
+            names_car = true;
+        else if (!strcasecmp(name, "usb mode"))
+            car_from_mode = !strcasecmp(value, "charge") ? USB_CAR_CHARGE :
+                            !strcasecmp(value, "drive only") ? USB_CAR_DRIVE :
+                            -1;
+#endif
         string_to_cfg(name, value, theme_changed);
 
         if (mark)
@@ -717,6 +731,10 @@ static void read_config_lines(int fd, char *line, int line_size,
     if (named_strength &&
         global_settings.compressor_strength != COMPRESSOR_CUSTOM)
         compressor_strength_take(global_settings.compressor_strength);
+#if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
+    if (car_from_mode >= 0 && !names_car)
+        global_settings.car_connect = car_from_mode;
+#endif
 }
 
 /* The overlay, read after the theme's own .cfg and before anything is applied.
@@ -1745,7 +1763,15 @@ void settings_apply(bool read_disk)
     usb_charging_enable(global_settings.usb_charging);
 
 
+    usb_set_connect(global_settings.usb_connect);
     usb_set_mode(global_settings.usb_mode);
+#ifdef USB_ENABLE_IAP
+    usb_set_car_mode(global_settings.car_connect);
+#endif
+    usb_set_step_wait(global_settings.usb_step_wait);
+#ifdef USB_ENABLE_AUDIO
+    usb_set_audio(global_settings.usb_audio);
+#endif
     /* usb.c starts with HID on, and nothing else tells it otherwise until the
      * setting is changed -- while on, HID takes the endpoint a 5G's sound
      * card needs in mass-storage mode. */

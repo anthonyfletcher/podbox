@@ -25,9 +25,7 @@
 #include "screens/browse/browser.h"
 #include "screens/browse/browser_db.h"
 #include "usb.h"
-#ifdef IPOD_ACCESSORY_PROTOCOL
-#include "iap.h"                 /* iap_accessory_present */
-#endif
+#include "screens/system/usb_choice.h" /* Change Connection, the USB DAC */
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
 #include "videoout.h"
 #include "lcd.h"                 /* FBADDR */
@@ -437,24 +435,40 @@ static int usbcharging_callback(int action,
     return action;
 }
 MENUITEM_SETTING(usb_charging, &global_settings.usb_charging, usbcharging_callback);
-MENUITEM_SETTING(usb_mode, &global_settings.usb_mode, NULL);
-#if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
-/* A car is known only by the iPhone accessory request it sends, which is
- * answered only with Accessory Protocol and Support iPhone Accessories on */
-static int car_connect_callback(int action,
-                                const struct menu_item_ex *this_item,
-                                struct gui_synclist *this_list)
+/* With a Computer and In a Car decide only on Automatic, and the time each
+ * step waits only where one of them is Automatic */
+static int usb_automatic_callback(int action,
+                                  const struct menu_item_ex *this_item,
+                                  struct gui_synclist *this_list)
 {
     (void)this_item;
     (void)this_list;
     if (action == ACTION_REQUEST_MENUITEM
-        && (!global_settings.iap_enabled || !global_settings.iap2_mode))
+        && global_settings.usb_connect != USB_CONNECT_AUTO)
         return ACTION_EXIT_MENUITEM;
     return action;
 }
-MENUITEM_SETTING(car_connect, &global_settings.car_connect,
-                 car_connect_callback);
+static int usb_step_wait_callback(int action,
+                                  const struct menu_item_ex *this_item,
+                                  struct gui_synclist *this_list)
+{
+    bool stepping = global_settings.usb_mode == USB_MODE_AUTO;
+
+#if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
+    stepping |= global_settings.car_connect == USB_CAR_AUTO;
 #endif
+    if (action == ACTION_REQUEST_MENUITEM && !stepping)
+        return ACTION_EXIT_MENUITEM;
+    return usb_automatic_callback(action, this_item, this_list);
+}
+MENUITEM_SETTING(usb_connect, &global_settings.usb_connect, NULL);
+MENUITEM_SETTING(usb_mode, &global_settings.usb_mode, usb_automatic_callback);
+#if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
+MENUITEM_SETTING(car_connect, &global_settings.car_connect,
+                 usb_automatic_callback);
+#endif
+MENUITEM_SETTING(usb_step_wait, &global_settings.usb_step_wait,
+                 usb_step_wait_callback);
 /* Disk */
 MENUITEM_SETTING(disk_spindown, &global_settings.disk_spindown, NULL);
 #ifdef HAVE_DISK_STORAGE
@@ -545,8 +559,6 @@ static int car_adapter_delay_callback(int action,
 MENUITEM_SETTING(car_adapter_mode, &global_settings.car_adapter_mode, NULL);
 MENUITEM_SETTING(car_adapter_mode_delay, &global_settings.car_adapter_mode_delay,
                  car_adapter_delay_callback);
-MAKE_MENU(car_adapter_mode_menu, ID2P(LANG_CAR_ADAPTER_MODE), 0, Icon_NOICON,
-           &car_adapter_mode, &car_adapter_mode_delay);
 /* The Accessory Protocol rows need something to speak it over: the dock
  * connector's serial line or USB iAP. The iPod simulator has neither and
  * keeps them to look at. Without them the Accessories menu is empty. */
@@ -625,22 +637,6 @@ MAKE_MENU(tv_out_menu, ID2P(LANG_TV_OUT), 0, Icon_NOICON,
 #endif
          );
 #endif
-#ifdef HAVE_MIKEY_REMOTE
-/* Hidden where the board has no Mikey to read a remote with -- the same
- * units whose poller never starts. */
-static int remote_track_skip_callback(int action,
-                                      const struct menu_item_ex *this_item,
-                                      struct gui_synclist *this_list)
-{
-    (void)this_item;
-    (void)this_list;
-    if (action == ACTION_REQUEST_MENUITEM && !mikey_supported())
-        return ACTION_EXIT_MENUITEM;
-    return action;
-}
-MENUITEM_SETTING(remote_track_skip, &global_settings.remote_track_skip,
-                 remote_track_skip_callback);
-#endif
 static int usb_keypad_mode_callback(int action,
                                     const struct menu_item_ex *this_item,
                                     struct gui_synclist *this_list)
@@ -659,37 +655,6 @@ MENUITEM_SETTING(usb_keypad_mode, &global_settings.usb_keypad_mode,
 MENUITEM_SETTING(usb_dac_output, &global_settings.usb_dac_output, NULL);
 MENUITEM_SETTING(usb_dac_dsd, &global_settings.usb_dac_dsd, NULL);
 
-/* Turn On searches for up to about two seconds; the splash for a DAC found
- * comes from the broadcast that playback moved. */
-static int usb_dac_toggle(void)
-{
-    long end;
-
-    if (usb_dac_playing())
-    {
-        usb_set_dac_active(false);
-        return 0;
-    }
-    /* The player cannot host a DAC with a computer or a dock on the cable */
-    if (usb_host_is_present()
-#ifdef IPOD_ACCESSORY_PROTOCOL
-        || iap_accessory_present()
-#endif
-       )
-    {
-        splash(HZ*2, ID2P(LANG_USB_DAC_HOST_PRESENT));
-        return 0;
-    }
-    usb_set_dac_active(true);
-    splash(0, ID2P(LANG_WAIT));
-    end = current_tick + 5*HZ;
-    while (usb_dac_searching() && TIME_BEFORE(current_tick, end))
-        sleep(HZ/10);
-    if (!usb_dac_playing())
-        splash(HZ*2, ID2P(LANG_USB_DAC_NOT_FOUND));
-    return 0;
-}
-
 static char *usb_dac_toggle_name(int selected_item, void *data,
                                  char *buffer, size_t buffer_len)
 {
@@ -701,49 +666,30 @@ static char *usb_dac_toggle_name(int selected_item, void *data,
                                          : LANG_USB_DAC_TURN_ON);
 }
 
-MENUITEM_FUNCTION_DYNTEXT(usb_dac_toggle_item, 0, usb_dac_toggle,
+MENUITEM_FUNCTION_DYNTEXT(usb_dac_toggle_item, 0, usb_dac_switch,
                           usb_dac_toggle_name, NULL, NULL, NULL, Icon_NOICON);
-
-/* The same row on Now Playing's context menu, where it names the DAC */
-static char *wps_usb_dac_name(int selected_item, void *data,
-                              char *buffer, size_t buffer_len)
-{
-    (void)selected_item;
-    (void)data;
-    (void)buffer;
-    (void)buffer_len;
-    return (char *)str(usb_dac_playing() ? LANG_USB_DAC_WPS_OFF
-                                         : LANG_USB_DAC_WPS_ON);
-}
-
-MENUITEM_FUNCTION_DYNTEXT(wps_usb_dac_item, 0, usb_dac_toggle,
-                          wps_usb_dac_name, NULL, NULL, NULL, Icon_NOICON);
 MAKE_MENU(usb_dac_menu, ID2P(LANG_USB_DAC_OUTPUT), 0, Icon_NOICON,
           &usb_dac_output, &usb_dac_toggle_item, &usb_dac_dsd);
 #endif
-#ifdef USB_ENABLE_AUDIO
-/* The receive buffers are claimed at boot, from this setting -- the driver
- * cannot claim them itself, because doing that from the USB thread wedges the
- * player. So switching this on takes effect at the next start. */
-static int usb_audio_callback(int action,
-                              const struct menu_item_ex *this_item,
-                              struct gui_synclist *this_list)
+MENUITEM_SETTING(show_debug_menu, &global_settings.show_debug_menu, NULL);
+
+#if defined(HAVE_USB_POWER) && defined(HAVE_USBSTACK)
+/* Listed while it has a way to offer: a host on the cable, or a USB DAC to
+ * turn on or off. On System and Now Playing's context menu. */
+static int change_connection_callback(int action,
+                                      const struct menu_item_ex *this_item,
+                                      struct gui_synclist *this_list)
 {
     (void)this_item;
     (void)this_list;
-    switch (action)
-    {
-        case ACTION_EXIT_MENUITEM: /* on exit */
-            if (global_settings.usb_audio != 0 && !usb_audio_buffers_ready())
-                splash(HZ*2, ID2P(LANG_PLEASE_REBOOT));
-            break;
-    }
+    if (action == ACTION_REQUEST_MENUITEM && !usb_change_available())
+        return ACTION_EXIT_MENUITEM;
     return action;
 }
-MENUITEM_SETTING(usb_audio, &global_settings.usb_audio, usb_audio_callback);
+MENUITEM_FUNCTION(change_connection_item, 0, ID2P(LANG_CHANGE_CONNECTION),
+                  usb_change_connection, change_connection_callback,
+                  Icon_NOICON);
 #endif
-
-MENUITEM_SETTING(show_debug_menu, &global_settings.show_debug_menu, NULL);
 
 /* Every diagnostic log's switch in one place, and how long they stay on */
 MENUITEM_SETTING(debug_log_tagcache, &global_settings.debug_log_tagcache, NULL);
@@ -893,55 +839,63 @@ MAKE_MENU(bluetooth_menu, ID2P(LANG_BLUETOOTH), 0, Icon_NOICON,
           &bt_codec, &bt_ldac_quality, &bt_forget_item);
 #endif
 
-/* What the player does when something is plugged into it. */
-/* The dock connector's other pins, and the headphone jack's remote. */
+/* Connections: what a connection becomes at the top, then a menu for each
+ * kind of thing at the other end */
+#ifdef USB_ENABLE_AUDIO
+MENUITEM_SETTING(usb_audio, &global_settings.usb_audio, NULL);
+#endif
+MAKE_MENU(connect_computer_menu, ID2P(LANG_CONNECT_COMPUTER), 0, Icon_NOICON,
+#ifdef USB_ENABLE_AUDIO
+            &usb_audio,
+#endif
+            &usb_hid, &usb_keypad_mode);
+MAKE_MENU(connect_car_menu, ID2P(LANG_CONNECT_CAR), 0, Icon_NOICON,
 #ifdef HAVE_ACCESSORIES_MENU
-MAKE_MENU(accessories_menu, ID2P(LANG_CARS_AND_DOCKS), 0, Icon_NOICON,
-#ifdef HAVE_LINEOUT_POWEROFF
-            &lineout_onoff,
+            &iap_browse_size, &car_artwork,
+#endif
+            &car_adapter_mode, &car_adapter_mode_delay
+#ifdef USB_ENABLE_IAP
+            , &iap_identity, &iap2_mode
+#endif
+         );
+#if defined(HAVE_LINEOUT_POWEROFF) || defined(HAVE_COMPOSITE_VIDEO_OUT) \
+    || defined(HAVE_ACCESSORY_SUPPLY) || defined(HAVE_ACCESSORIES_MENU)
+#define HAVE_DOCK_MENU
+/* Accessory Protocol first: it decides whether a dock plays at all, and a
+ * car's rows under Car follow it too */
+MAKE_MENU(connect_dock_menu, ID2P(LANG_CONNECT_DOCK), 0, Icon_NOICON,
+#ifdef HAVE_ACCESSORIES_MENU
+            &iap_enabled,
 #endif
 #ifdef HAVE_COMPOSITE_VIDEO_OUT
             &tv_out_menu,
 #endif
-            &iap_enabled,
-#ifdef USB_ENABLE_IAP
-            &iap2_mode, &iap_identity,
+#ifdef HAVE_LINEOUT_POWEROFF
+            &lineout_onoff,
 #endif
 #ifdef HAVE_ACCESSORY_SUPPLY
             &accessory_supply,
 #endif
-            &iap_browse_size, &car_artwork
 #ifdef IPOD_ACCESSORY_PROTOCOL
-            , &serial_bitrate
+            &serial_bitrate,
 #endif
-#ifdef HAVE_MIKEY_REMOTE
-            , &remote_track_skip
-#endif
-            , &car_adapter_mode_menu
          );
-#endif /* HAVE_ACCESSORIES_MENU */
+#endif
 
-/* Every connection setting on one screen: what a computer and a car get,
- * charging, what a computer gets besides the disk, the DAC, and the cars
- * and docks */
-MAKE_MENU(usb_menu, ID2P(LANG_USB_AND_ACCESSORIES), 0, Icon_NOICON,
-            &usb_mode,
+MAKE_MENU(usb_menu, ID2P(LANG_CONNECTIONS), 0, Icon_NOICON,
+            &usb_connect, &usb_mode,
 #if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
             &car_connect,
 #endif
+            &usb_step_wait,
             &usb_charging,
-            &usb_hid,
-            &usb_keypad_mode,
-#ifdef USB_ENABLE_AUDIO
-            &usb_audio,
+            &connect_computer_menu,
+            &connect_car_menu,
+#ifdef HAVE_DOCK_MENU
+            &connect_dock_menu,
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
             &usb_dac_menu,
-#endif
-#ifdef HAVE_ACCESSORIES_MENU
-            &accessories_menu,
-#else
-            &car_adapter_mode_menu,
 #endif
          );
 

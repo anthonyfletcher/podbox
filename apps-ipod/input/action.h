@@ -397,4 +397,9 @@ long get_action_tick(void);
 */
 void action_wait_for_release(void);
 
+/* A screen that opens of its own accord, as Ask's card does, takes input
+ * with nothing left over from the screen it covers: no release waited for,
+ * no press to eat at the change of context. */
+void action_forget_buttons(void);
+
 #endif /* __ACTION_H__ */

@@ -56,9 +56,7 @@
 #ifdef USB_ENABLE_NCM
 #include "net/web_ui.h"
 #endif
-#if defined(HAVE_USB_POWER) && (defined(USB_ENABLE_NCM) || defined(USB_ENABLE_IAP))
 #include "screens/system/usb_choice.h"
-#endif
 #include "screens/playback/wps.h"      /* pause_action, unpause_action */
 #include "screens/browse/browser.h"  /* browser_flush, browser_restore */
 #include "audio/voice_thread.h" /* voice_wait */
@@ -602,11 +600,10 @@ long default_event_handler_ex(long event, void (*callback)(void *), void *parame
             web_ui_event(button_get_data());
             return SYS_WEB_CALL;
 #endif
-#if defined(HAVE_USB_POWER) && (defined(USB_ENABLE_NCM) || defined(USB_ENABLE_IAP))
-        /* A computer or a car is at the other end: what it gets */
-        case SYS_USB_COMPUTER:
-        case SYS_USB_CAR:
-            usb_choice_event(event);
+#if defined(HAVE_USB_POWER) && defined(HAVE_USBSTACK)
+        /* When Connected is Ask, and a host has answered */
+        case SYS_USB_ASK:
+            usb_choice_event(event, (intptr_t)button_get_data());
             return event;
 #endif
         /* An iAP accessory -- a dock, a car kit -- has identified itself */

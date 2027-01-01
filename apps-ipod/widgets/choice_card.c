@@ -32,6 +32,7 @@
 #include "system/shutdown.h"      /* default_event_handler */
 #include "system/volume.h"
 #include "widgets/dialog.h"
+#include "screens/system/usb_choice.h" /* the card holds When Connected's Ask */
 #include "widgets/list.h"
 #include "choice_card.h"
 
@@ -488,6 +489,8 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
 
     if (count <= 0)
         return CHOICE_CANCEL;
+    /* Ask is a card too: it waits for this one, whose statics it would take */
+    usb_choice_hold(true);
 
     c.ops = ops;
     c.data = data;
@@ -538,6 +541,7 @@ int choice_card_run(const char *title, int count, int selected, bool wrap,
             screens[i].update();
     }
 
+    usb_choice_hold(false);
     if (res == DIALOG_ACCEPT)
         return c.selected;
     if (res == DIALOG_ABORT && c.usb)

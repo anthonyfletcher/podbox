@@ -274,16 +274,18 @@ static inline void usb_log_iap_error_args(int unused, ...)
 #define USB_LOG_NCM_HTTP    5 /* the web server answered: b = status, c, d =
                                * the path's first 8 bytes past /api/v1, none
                                * for a connection refused */
-#define USB_LOG_NCM_AUTO    6 /* Auto decided: b = 1 an address was asked
-                               * for, 0 none and back as Mass Storage, 2 a
-                               * vendor request and back as a car is shown
-                               * it; c = ms since plugged in, d = link opened
-                               * (b = 0), the request (b = 2) */
+#define USB_LOG_NCM_CONNECT 6 /* what the host is shown: b = why, 0 a step
+                               * of Automatic unanswered, 1 answered (d =
+                               * USB_HEARD_*), 2 a car (d = its request),
+                               * 3 Ask's answer (d = USB_CHOICE_*), 4 a
+                               * fresh decision (d = When Connected << 16 |
+                               * USB Mode << 8 | In a Car); c = usb.c's
+                               * USB_AS_* */
 #define USB_LOG_NCM_NOTIFY  7 /* a notification sent: b = 0 the speed, 1 the
                                * connection; c = status, d = bytes */
-#define USB_LOG_NCM_ASK     9 /* the question: b = 0 a computer or (c = 1) a
-                               * car reported, 1 it reached the screen, 2
-                               * answered with row d (-1 none) */
+#define USB_LOG_NCM_ASK     9 /* Ask's card: b = 0 raised for insertion d,
+                               * 1 on the screen, 2 answered with d =
+                               * USB_CHOICE_* (-1 none), c = 1 left alone */
 #define USB_LOG_NCM_RX_FAIL 8 /* a receive failed: b = 0 it ended with c =
                                * status, d = bytes; 1 it could not start, c
                                * = the driver's code */

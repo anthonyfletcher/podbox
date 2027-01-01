@@ -1129,15 +1129,15 @@
   user: core
   <source>
     *: none
-    charging: "Car Adapter Mode"
+    charging: "Follow Ignition"
   </source>
   <dest>
     *: none
-    charging: "Modo adaptador de vehículo"
+    charging: "Seguir el contacto"
   </dest>
   <voice>
     *: none
-    charging: "Modo adaptador de vehículo"
+    charging: "Seguir el contacto"
   </voice>
 </phrase>
 <phrase>
@@ -7100,15 +7100,15 @@
   user: core
   <source>
     *: none
-    usb_charging_enable: "Charge During USB Connection"
+    usb_charging_enable: "Charge from USB"
   </source>
   <dest>
     *: none
-    usb_charging_enable: "Habilitar carga durante conexión USB"
+    usb_charging_enable: "Cargar por USB"
   </dest>
   <voice>
     *: none
-    usb_charging_enable: "Habilitar carga durante conexión u s b"
+    usb_charging_enable: "Cargar por USB"
   </voice>
 </phrase>
 <phrase>
@@ -9248,15 +9248,15 @@
   user: core
   <source>
     *: none
-    accessory_supply: "Accessory Power Supply"
+    accessory_supply: "Accessory Power"
   </source>
   <dest>
     *: none
-    accessory_supply: "Alimentación del accesorio"
+    accessory_supply: "Alimentación de accesorio"
   </dest>
   <voice>
     *: none
-    accessory_supply: "Alimentación del accesorio"
+    accessory_supply: "Alimentación de accesorio"
   </voice>
 </phrase>
 <phrase>
@@ -10091,15 +10091,15 @@
   user: core
   <source>
     *: none
-    usb_hid: "USB Keypad Mode"
+    usb_hid: "Keyboard Keys"
   </source>
   <dest>
     *: none
-    usb_hid: "Modo de teclado USB"
+    usb_hid: "Teclas del teclado"
   </dest>
   <voice>
     *: none
-    usb_hid: "Modo de teclado u s b"
+    usb_hid: "Teclas del teclado"
   </voice>
 </phrase>
 <phrase>
@@ -10187,15 +10187,15 @@
   user: core
   <source>
     *: none
-    usb_hid: "USB HID"
+    usb_hid: "Act as Keyboard"
   </source>
   <dest>
     *: none
-    usb_hid: "~USB HID"
+    usb_hid: "Actuar como teclado"
   </dest>
   <voice>
     *: none
-    usb_hid: "Dispositivo de interfaz humana U S B"
+    usb_hid: "Actuar como teclado"
   </voice>
 </phrase>
 <phrase>
@@ -22616,13 +22616,13 @@
   desc: in accessories settings: how many entries a browsing accessory's lists hold
   user: core
   <source>
-    *: "Accessory Browsing"
+    *: "Library in Car"
   </source>
   <dest>
-    *: "Navegación desde accesorio"
+    *: "Biblioteca en el coche"
   </dest>
   <voice>
-    *: "Navegación desde accesorio"
+    *: "Biblioteca en el coche"
   </voice>
 </phrase>
 <phrase>
@@ -22765,13 +22765,13 @@
   desc: in accessories settings: where the cover art sent to a car comes from
   user: core
   <source>
-    *: "Accessory Artwork"
+    *: "Cover Art in Car"
   </source>
   <dest>
-    *: "Carátulas para accesorios"
+    *: "Carátulas en el coche"
   </dest>
   <voice>
-    *: "Carátulas para accesorios"
+    *: "Carátulas en el coche"
   </voice>
 </phrase>
 <phrase>
@@ -34343,40 +34343,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_USB_DAC_WPS_ON
-  desc: Now Playing's context menu: start playing through a USB DAC
-  user: core
-  <source>
-    *: none
-    usb_host_audio: "Turn On USB DAC"
-  </source>
-  <dest>
-    *: none
-    usb_host_audio: "Activar DAC USB"
-  </dest>
-  <voice>
-    *: none
-    usb_host_audio: "Activar DAC U S B"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_USB_DAC_WPS_OFF
-  desc: Now Playing's context menu: stop playing through the USB DAC
-  user: core
-  <source>
-    *: none
-    usb_host_audio: "Turn Off USB DAC"
-  </source>
-  <dest>
-    *: none
-    usb_host_audio: "Desactivar DAC USB"
-  </dest>
-  <voice>
-    *: none
-    usb_host_audio: "Desactivar DAC U S B"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_USB_MODE_NETWORK
   desc: in Settings -> General -> System -> USB Mode: a network adapter in place of the disk
   user: core
@@ -34419,34 +34385,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_USB_AND_ACCESSORIES
-  desc: in Settings -> System: USB connections, and the menu of cars and docks
-  user: core
-  <source>
-    *: "USB and Accessories"
-  </source>
-  <dest>
-    *: "USB y accesorios"
-  </dest>
-  <voice>
-    *: "U S B y accesorios"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_CARS_AND_DOCKS
-  desc: in Settings -> System -> USB and Accessories: settings for cars, docks and other accessories
-  user: core
-  <source>
-    *: "Cars and Docks"
-  </source>
-  <dest>
-    *: "Coches y bases"
-  </dest>
-  <voice>
-    *: "Coches y bases"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_IN_A_CAR
   desc: in Settings -> System -> USB and Accessories: what a car connection becomes
   user: core
@@ -34472,20 +34410,6 @@
   </dest>
   <voice>
     *: "Reproducir desde el coche"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_CONNECTED_TO_CAR
-  desc: title of the choices shown when a car connects
-  user: core
-  <source>
-    *: "Connected to car"
-  </source>
-  <dest>
-    *: "Conectado al coche"
-  </dest>
-  <voice>
-    *: "Conectado al coche"
   </voice>
 </phrase>
 <phrase>
@@ -34534,5 +34458,207 @@
   </dest>
   <voice>
     *: "Registro de red"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_WITH_A_COMPUTER
+  desc: in Settings -> System -> Connections: what any host but a car gets when When Connected is Automatic
+  user: core
+  <source>
+    *: "With a Computer"
+  </source>
+  <dest>
+    *: "Con un ordenador"
+  </dest>
+  <voice>
+    *: "Con un ordenador"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_AUTOMATIC
+  desc: When Connected, With a Computer and In a Car value: worked out from what the other end does
+  user: core
+  <source>
+    *: "Automatic"
+  </source>
+  <dest>
+    *: "Automático"
+  </dest>
+  <voice>
+    *: "Automático"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_STEP_WAIT
+  desc: in Settings -> System -> Connections: how long Automatic waits for a host to use each way of connecting before the next
+  user: core
+  <source>
+    *: "Try Each Mode For"
+  </source>
+  <dest>
+    *: "Tiempo por modo"
+  </dest>
+  <voice>
+    *: "Tiempo por modo"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAY_FROM_CAR_OR_DOCK
+  desc: Ask's card row: the accessory connection a car or a USB dock plays the player over
+  user: core
+  <source>
+    *: "Play from Car or Dock"
+  </source>
+  <dest>
+    *: "Reproducir desde coche o base"
+  </dest>
+  <voice>
+    *: "Reproducir desde coche o base"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTED_OVER_USB
+  desc: title of the choices shown when When Connected is Ask and a computer, car or other host answers
+  user: core
+  <source>
+    *: "Connected over USB"
+  </source>
+  <dest>
+    *: "Conectado por USB"
+  </dest>
+  <voice>
+    *: "Conectado por USB"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTIONS
+  desc: in Settings -> System: what a USB connection becomes, and a menu for each kind of thing at the other end
+  user: core
+  <source>
+    *: "Connections"
+  </source>
+  <dest>
+    *: "Conexiones"
+  </dest>
+  <voice>
+    *: "Conexiones"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_COMPUTER
+  desc: in Settings -> System -> Connections: what a computer gets besides the disk
+  user: core
+  <source>
+    *: "Computer"
+  </source>
+  <dest>
+    *: "Ordenador"
+  </dest>
+  <voice>
+    *: "Ordenador"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_CAR
+  desc: in Settings -> System -> Connections: what a car is shown, and the player following its ignition
+  user: core
+  <source>
+    *: "Car"
+  </source>
+  <dest>
+    *: "Coche"
+  </dest>
+  <voice>
+    *: "Coche"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_DOCK
+  desc: in Settings -> System -> Connections: TV out, line out and the dock connector
+  user: core
+  <source>
+    *: "Dock"
+  </source>
+  <dest>
+    *: "Base"
+  </dest>
+  <voice>
+    *: "Base"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_MODE_SOUND_CARD
+  desc: With a Computer value and Ask's card row: the sound card without the disk, the player still in use
+  user: core
+  <source>
+    *: "Sound Card"
+  </source>
+  <dest>
+    *: "Tarjeta de sonido"
+  </dest>
+  <voice>
+    *: "Tarjeta de sonido"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DISK_SOUND_CARD
+  desc: in Settings -> System -> Connections -> Computer: Disk Mode brings the sound card with the disk
+  user: core
+  <source>
+    *: "Sound Card with Disk Mode"
+  </source>
+  <dest>
+    *: "Tarjeta de sonido con modo disco"
+  </dest>
+  <voice>
+    *: "Tarjeta de sonido con modo disco"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CHANGE_CONNECTION
+  desc: in System and Now Playing's context menu: the card of ways to connect over USB, and Turn On USB DAC
+  user: core
+  <source>
+    *: "Change Connection"
+  </source>
+  <dest>
+    *: "Cambiar conexión"
+  </dest>
+  <voice>
+    *: "Cambiar conexión"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_ON
+  desc: Change Connection: start playing through a USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn On USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Activar DAC USB"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Activar DAC U S B"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_OFF
+  desc: Change Connection: stop playing through the USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn Off USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Desactivar DAC USB"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Desactivar DAC U S B"
   </voice>
 </phrase>

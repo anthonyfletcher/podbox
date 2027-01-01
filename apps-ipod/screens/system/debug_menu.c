@@ -1388,8 +1388,7 @@ static int usb_info_callback(int btn, struct gui_synclist *lists)
                        r->usb_mode == USB_MODE_DRIVE_ONLY ? "Drive only" :
 #endif
                        r->usb_mode == USB_MODE_NETWORK ? "Network" :
-                       r->usb_mode == USB_MODE_AUTO ? "Auto" :
-                       r->usb_mode == USB_MODE_ASK ? "Ask" :
+                       r->usb_mode == USB_MODE_AUTO ? "Automatic" :
                        "Charge");
     simplelist_addline("Buttons: %08x (mask %08x)",
                        (unsigned)r->btn_status, (unsigned)r->btn_ignore);

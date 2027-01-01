@@ -840,9 +840,18 @@ bool action_userabort(int timeout)
 
 void action_wait_for_release(void)
 {
-    if (!(action_last.button & BUTTON_REL))
+    /* The wheel sends no release: waiting for one would swallow it, and
+     * every button, until something else is pressed */
+    if (!(action_last.button &
+          (BUTTON_REL | BUTTON_SCROLL_BACK | BUTTON_SCROLL_FWD)))
         action_last.wait_for_release = true;
     button_clear_pressed();
+}
+
+void action_forget_buttons(void)
+{
+    action_last.wait_for_release = false;
+    action_last.button = BUTTON_REL;
 }
 
 int get_action(int context, int timeout)

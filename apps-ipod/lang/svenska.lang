@@ -3911,15 +3911,15 @@
   user: core
   <source>
     *: none
-    charging: "Car Adapter Mode"
+    charging: "Follow Ignition"
   </source>
   <dest>
     *: none
-    charging: "Biltillsatsläge"
+    charging: "Följ tändningen"
   </dest>
   <voice>
     *: none
-    charging: "Biltillsatsläge"
+    charging: "Följ tändningen"
   </voice>
 </phrase>
 <phrase>
@@ -7008,7 +7008,7 @@
   user: core
   <source>
     *: none
-    usb_charging_enable: "Charge During USB Connection"
+    usb_charging_enable: "Charge from USB"
   </source>
   <dest>
     *: none
@@ -9208,7 +9208,7 @@
   user: core
   <source>
     *: none
-    accessory_supply: "Accessory Power Supply"
+    accessory_supply: "Accessory Power"
   </source>
   <dest>
     *: none
@@ -10108,15 +10108,15 @@
   user: core
   <source>
     *: none
-    usb_hid: "USB Keypad Mode"
+    usb_hid: "Keyboard Keys"
   </source>
   <dest>
     *: none
-    usb_hid: "USB-tangentläge"
+    usb_hid: "Tangentbordsknappar"
   </dest>
   <voice>
     *: none
-    usb_hid: "USB-tangentläge"
+    usb_hid: "Tangentbordsknappar"
   </voice>
 </phrase>
 <phrase>
@@ -10499,15 +10499,15 @@
   user: core
   <source>
     *: none
-    usb_hid: "USB HID"
+    usb_hid: "Act as Keyboard"
   </source>
   <dest>
     *: none
-    usb_hid: "USB-knappar"
+    usb_hid: "Fungera som tangentbord"
   </dest>
   <voice>
     *: none
-    usb_hid: "USB-knappar"
+    usb_hid: "Fungera som tangentbord"
   </voice>
 </phrase>
 <phrase>
@@ -22615,13 +22615,13 @@
   desc: in accessories settings: how many entries a browsing accessory's lists hold
   user: core
   <source>
-    *: "Accessory Browsing"
+    *: "Library in Car"
   </source>
   <dest>
-    *: "Bläddring från tillbehör"
+    *: "Bibliotek i bilen"
   </dest>
   <voice>
-    *: "Bläddring från tillbehör"
+    *: "Bibliotek i bilen"
   </voice>
 </phrase>
 <phrase>
@@ -22764,13 +22764,13 @@
   desc: in accessories settings: where the cover art sent to a car comes from
   user: core
   <source>
-    *: "Accessory Artwork"
+    *: "Cover Art in Car"
   </source>
   <dest>
-    *: "Omslag till tillbehör"
+    *: "Omslag i bilen"
   </dest>
   <voice>
-    *: "Omslag till tillbehör"
+    *: "Omslag i bilen"
   </voice>
 </phrase>
 <phrase>
@@ -34342,40 +34342,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_USB_DAC_WPS_ON
-  desc: Now Playing's context menu: start playing through a USB DAC
-  user: core
-  <source>
-    *: none
-    usb_host_audio: "Turn On USB DAC"
-  </source>
-  <dest>
-    *: none
-    usb_host_audio: "Slå på USB-DAC"
-  </dest>
-  <voice>
-    *: none
-    usb_host_audio: "Slå på U S B DAC"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_USB_DAC_WPS_OFF
-  desc: Now Playing's context menu: stop playing through the USB DAC
-  user: core
-  <source>
-    *: none
-    usb_host_audio: "Turn Off USB DAC"
-  </source>
-  <dest>
-    *: none
-    usb_host_audio: "Stäng av USB-DAC"
-  </dest>
-  <voice>
-    *: none
-    usb_host_audio: "Stäng av U S B DAC"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_USB_MODE_NETWORK
   desc: in Settings -> General -> System -> USB Mode: a network adapter in place of the disk
   user: core
@@ -34418,34 +34384,6 @@
   </voice>
 </phrase>
 <phrase>
-  id: LANG_USB_AND_ACCESSORIES
-  desc: in Settings -> System: USB connections, and the menu of cars and docks
-  user: core
-  <source>
-    *: "USB and Accessories"
-  </source>
-  <dest>
-    *: "USB och tillbehör"
-  </dest>
-  <voice>
-    *: "U S B och tillbehör"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_CARS_AND_DOCKS
-  desc: in Settings -> System -> USB and Accessories: settings for cars, docks and other accessories
-  user: core
-  <source>
-    *: "Cars and Docks"
-  </source>
-  <dest>
-    *: "Bilar och dockor"
-  </dest>
-  <voice>
-    *: "Bilar och dockor"
-  </voice>
-</phrase>
-<phrase>
   id: LANG_IN_A_CAR
   desc: in Settings -> System -> USB and Accessories: what a car connection becomes
   user: core
@@ -34471,20 +34409,6 @@
   </dest>
   <voice>
     *: "Spela från bilen"
-  </voice>
-</phrase>
-<phrase>
-  id: LANG_CONNECTED_TO_CAR
-  desc: title of the choices shown when a car connects
-  user: core
-  <source>
-    *: "Connected to car"
-  </source>
-  <dest>
-    *: "Ansluten till bil"
-  </dest>
-  <voice>
-    *: "Ansluten till bil"
   </voice>
 </phrase>
 <phrase>
@@ -34533,5 +34457,207 @@
   </dest>
   <voice>
     *: "Nätverkslogg"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_WITH_A_COMPUTER
+  desc: in Settings -> System -> Connections: what any host but a car gets when When Connected is Automatic
+  user: core
+  <source>
+    *: "With a Computer"
+  </source>
+  <dest>
+    *: "Med en dator"
+  </dest>
+  <voice>
+    *: "Med en dator"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_AUTOMATIC
+  desc: When Connected, With a Computer and In a Car value: worked out from what the other end does
+  user: core
+  <source>
+    *: "Automatic"
+  </source>
+  <dest>
+    *: "Automatisk"
+  </dest>
+  <voice>
+    *: "Automatisk"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_STEP_WAIT
+  desc: in Settings -> System -> Connections: how long Automatic waits for a host to use each way of connecting before the next
+  user: core
+  <source>
+    *: "Try Each Mode For"
+  </source>
+  <dest>
+    *: "Tid per läge"
+  </dest>
+  <voice>
+    *: "Tid per läge"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_PLAY_FROM_CAR_OR_DOCK
+  desc: Ask's card row: the accessory connection a car or a USB dock plays the player over
+  user: core
+  <source>
+    *: "Play from Car or Dock"
+  </source>
+  <dest>
+    *: "Spela från bil eller docka"
+  </dest>
+  <voice>
+    *: "Spela från bil eller docka"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTED_OVER_USB
+  desc: title of the choices shown when When Connected is Ask and a computer, car or other host answers
+  user: core
+  <source>
+    *: "Connected over USB"
+  </source>
+  <dest>
+    *: "Ansluten via USB"
+  </dest>
+  <voice>
+    *: "Ansluten via USB"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECTIONS
+  desc: in Settings -> System: what a USB connection becomes, and a menu for each kind of thing at the other end
+  user: core
+  <source>
+    *: "Connections"
+  </source>
+  <dest>
+    *: "Anslutningar"
+  </dest>
+  <voice>
+    *: "Anslutningar"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_COMPUTER
+  desc: in Settings -> System -> Connections: what a computer gets besides the disk
+  user: core
+  <source>
+    *: "Computer"
+  </source>
+  <dest>
+    *: "Dator"
+  </dest>
+  <voice>
+    *: "Dator"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_CAR
+  desc: in Settings -> System -> Connections: what a car is shown, and the player following its ignition
+  user: core
+  <source>
+    *: "Car"
+  </source>
+  <dest>
+    *: "Bil"
+  </dest>
+  <voice>
+    *: "Bil"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CONNECT_DOCK
+  desc: in Settings -> System -> Connections: TV out, line out and the dock connector
+  user: core
+  <source>
+    *: "Dock"
+  </source>
+  <dest>
+    *: "Docka"
+  </dest>
+  <voice>
+    *: "Docka"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_MODE_SOUND_CARD
+  desc: With a Computer value and Ask's card row: the sound card without the disk, the player still in use
+  user: core
+  <source>
+    *: "Sound Card"
+  </source>
+  <dest>
+    *: "Ljudkort"
+  </dest>
+  <voice>
+    *: "Ljudkort"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DISK_SOUND_CARD
+  desc: in Settings -> System -> Connections -> Computer: Disk Mode brings the sound card with the disk
+  user: core
+  <source>
+    *: "Sound Card with Disk Mode"
+  </source>
+  <dest>
+    *: "Ljudkort med diskläge"
+  </dest>
+  <voice>
+    *: "Ljudkort med diskläge"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_CHANGE_CONNECTION
+  desc: in System and Now Playing's context menu: the card of ways to connect over USB, and Turn On USB DAC
+  user: core
+  <source>
+    *: "Change Connection"
+  </source>
+  <dest>
+    *: "Byt anslutning"
+  </dest>
+  <voice>
+    *: "Byt anslutning"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_ON
+  desc: Change Connection: start playing through a USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn On USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Slå på USB-DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Slå på U S B DAC"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_WPS_OFF
+  desc: Change Connection: stop playing through the USB DAC
+  user: core
+  <source>
+    *: none
+    usb_host_audio: "Turn Off USB DAC"
+  </source>
+  <dest>
+    *: none
+    usb_host_audio: "Stäng av USB-DAC"
+  </dest>
+  <voice>
+    *: none
+    usb_host_audio: "Stäng av U S B DAC"
   </voice>
 </phrase>

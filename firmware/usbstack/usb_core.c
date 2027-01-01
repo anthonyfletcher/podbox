@@ -847,11 +847,13 @@ static int driver_rank(int i)
 #ifdef USB_ENABLE_NCM
     case USB_DRIVER_NCM: return 3;  /* never enabled beside storage */
 #endif
-#ifdef USB_ENABLE_AUDIO
-    case USB_DRIVER_AUDIO: return 2;
-#endif
+    /* The keyboard is on only when asked for, the sound card with the disk
+     * by default: where the two do not fit, the keyboard stays */
 #ifdef USB_ENABLE_HID
-    case USB_DRIVER_HID: return 1;
+    case USB_DRIVER_HID: return 2;
+#endif
+#ifdef USB_ENABLE_AUDIO
+    case USB_DRIVER_AUDIO: return 1;
 #endif
     default: return 0;
     }
@@ -1249,6 +1251,10 @@ static int usb_core_do_set_config(uint8_t new_config)
 
     usb_config = new_config;
     usb_state = usb_config == 0 ? ADDRESS : CONFIGURED;
+#if defined(HAVE_USB_POWER) && !defined(BOOTLOADER)
+    if(usb_config != 0)
+        usb_connect_configured();
+#endif
 
     bool require_exclusive = false;
     bool require_cpu_boost = false;
@@ -1355,9 +1361,11 @@ static void usb_core_do_clear_feature(int recip, int recip_nr, int feature)
 
 static void request_handler_device(struct usb_ctrlrequest* req, uint8_t* reqdata, size_t reqdata_size)
 {
-#ifdef USB_ENABLE_NCM
-    if((req->bRequestType & USB_TYPE_MASK) == USB_TYPE_VENDOR)
-        usb_network_vendor_request(req->bRequest);
+#if defined(HAVE_USB_POWER) && !defined(BOOTLOADER)
+    /* Android Auto's GET_PROTOCOL, which a car sends whatever it is shown */
+    if(req->bRequestType == (USB_DIR_IN | USB_TYPE_VENDOR | USB_RECIP_DEVICE)
+       && req->bRequest == 0x33)
+        usb_car_hint();
 #endif
     switch(req->bRequest) {
         case USB_REQ_GET_CONFIGURATION:

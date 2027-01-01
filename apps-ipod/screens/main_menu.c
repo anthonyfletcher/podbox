@@ -183,7 +183,11 @@ MENUITEM_FUNCTION(signal_path_item, MENU_FUNC_CHECK_RETVAL,
                   signal_path_item_fn, NULL, Icon_NOICON);
 
 MAKE_MENU(info_menu, ID2P(LANG_SYSTEM), 0, Icon_System_menu,
-          &show_about_item, &show_info_item, &signal_path_item,
+          &show_about_item,
+#if defined(HAVE_USB_POWER) && defined(HAVE_USBSTACK)
+          &change_connection_item,
+#endif
+          &show_info_item, &signal_path_item,
           &show_credits_item, &bg_task_info, &show_license_item,
           &system_power_menu, &debug_menu_item);
 
@@ -191,6 +195,9 @@ MAKE_MENU(info_menu, ID2P(LANG_SYSTEM), 0, Icon_System_menu,
  * which are shown, and in what order. About stays. */
 static const struct layout_row system_rows[] = {
     { LAYOUT_KEY("about"),      LANG_ABOUT,         LAYOUT_KEEP },
+#if defined(HAVE_USB_POWER) && defined(HAVE_USBSTACK)
+    { LAYOUT_KEY("connection"), LANG_CHANGE_CONNECTION, 0 },
+#endif
     { LAYOUT_KEY("info"),       LANG_ROCKBOX_INFO,  0 },
     { LAYOUT_KEY("signalpath"), LANG_SIGNAL_PATH,   0 },
     { LAYOUT_KEY("credits"),    LANG_CREDITS,       0 },

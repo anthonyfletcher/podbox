@@ -233,15 +233,6 @@ enum
     CAR_ARTWORK_CACHE
 };
 
-/* In a Car: what a car that announces itself gets */
-enum
-{
-    CAR_CONNECT_ASK = 0,
-    CAR_CONNECT_PLAY,       /* the player, with its accessory protocols */
-    CAR_CONNECT_DRIVE,      /* Drive Only */
-    CAR_CONNECT_CHARGE
-};
-
 /* Which picture the now-playing screen shows. The artwork cache holds both,
  * keyed by folder, so this only chooses which folder to ask it about -- see
  * load_cached_albumart() in audio/playback.c.
@@ -575,6 +566,9 @@ struct system_status
     /* When a debug log was last switched on, in seconds since 1970, towards
        Switch Off After */
     int debug_log_since;
+    /* The USB_CHOICE_* Ask's card was last answered with, its next one's
+       first row */
+    int usb_last_choice;
 };
 
 struct user_settings
@@ -1283,8 +1277,10 @@ struct user_settings
 
     int afr_enabled;
 
-    int usb_mode;
-    int car_connect;    /* CAR_CONNECT_* */
+    int usb_connect;    /* When Connected, USB_CONNECT_* */
+    int usb_mode;       /* With a Computer, USB_MODE_* */
+    int car_connect;    /* In a Car, USB_CAR_* */
+    int usb_step_wait;  /* seconds each step of Automatic waits */
     int playback_log; /* 0=off, 1=generic (ROCKBOX_DIR/playback.log),
                          2=Audioscrobbler (/.scrobbler.log) */
 };

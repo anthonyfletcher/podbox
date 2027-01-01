@@ -250,7 +250,7 @@ static const char off_on_ask[] = "off,on,ask";
 #ifdef USB_ENABLE_AUDIO
 static void usb_audio_set(bool on)
 {
-    usb_set_audio(on);
+    usb_set_audio_now(on);
 }
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
@@ -1104,6 +1104,7 @@ const struct settings_list settings[] = {
     SYSTEM_STATUS(0, topruntime,      0,     "TRT"),
     SYSTEM_STATUS(0, last_screen,    -1,     "PVS"),
     SYSTEM_STATUS(0, debug_log_since, 0,     "DLS"),
+    SYSTEM_STATUS(0, usb_last_choice, USB_CHOICE_DISK, "ULC"),
 /* sound settings */
     CUSTOM_SETTING(F_NO_WRAP, volume_limit, LANG_VOLUME_LIMIT,
                   NULL, "volume limit",
@@ -3009,16 +3010,17 @@ const struct settings_list settings[] = {
     ), /* CHOICE_SETTING( usb_keypad_mode ) */
 #ifdef HAVE_USB_HOST_AUDIO
     /* Saved as off or auto, as when it was a choice */
-    BOOL_SETTING(0, usb_dac_output, LANG_USB_DAC_AUTO, true, "usb dac output",
-                 "off,auto", LANG_SET_BOOL_YES, LANG_SET_BOOL_NO,
-                 usb_dac_output_set),
-    OFFON_SETTING(0, usb_dac_dsd, LANG_USB_DAC_DSD, false, "usb dac dsd",
-                  usb_dac_dsd_set),
+    BOOL_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, usb_dac_output,
+                 LANG_USB_DAC_AUTO, true, "usb dac output", "off,auto",
+                 LANG_SET_BOOL_YES, LANG_SET_BOOL_NO, usb_dac_output_set),
+    OFFON_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, usb_dac_dsd,
+                  LANG_USB_DAC_DSD, false, "usb dac dsd", usb_dac_dsd_set),
 #endif
 
 #ifdef USB_ENABLE_AUDIO
-    /* Saved as never or always, as when it was a choice */
-    BOOL_SETTING(0, usb_audio, LANG_USB_DAC, false, "usb-dac", "never,always",
+    /* Saved as never or always, as the release's USB Sound Card was */
+    BOOL_SETTING(F_CB_ON_SELECT_ONLY|F_CB_ONLY_IF_CHANGED, usb_audio,
+                 LANG_USB_DISK_SOUND_CARD, false, "usb-dac", "never,always",
                  LANG_SET_BOOL_YES, LANG_SET_BOOL_NO, usb_audio_set),
 #endif
 #ifdef HAVE_USBSTACK
@@ -3123,36 +3125,31 @@ const struct settings_list settings[] = {
                   root_menu_load_from_cfg, root_menu_write_to_cfg,
                   root_menu_is_changed, root_menu_set_default),
 
-    CHOICE_SETTING(F_CB_ON_SELECT_ONLY,
-                   usb_mode,
-                   LANG_WHEN_CONNECTED,
-                   USBMODE_DEFAULT,
-                   "usb mode",
-#ifdef USB_ENABLE_NCM
-                   "mass storage,charge,drive only,network,auto,ask",
-                   usb_set_mode_now,
-                   6,
-                   ID2P(LANG_USB_MODE_MASS_STORAGE),
-                   ID2P(LANG_USB_MODE_CHARGE),
-                   ID2P(LANG_USB_MODE_DRIVE_ONLY),
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY, usb_connect, LANG_WHEN_CONNECTED,
+                   USB_CONNECT_AUTO, "when connected", "automatic,ask,charge",
+                   usb_set_connect_now, 3, ID2P(LANG_AUTOMATIC),
+                   ID2P(LANG_ASK), ID2P(LANG_USB_MODE_CHARGE)),
+    /* The release's values keep their cfg names, which a saved value is
+     * read back by; their order is free */
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY, usb_mode, LANG_WITH_A_COMPUTER,
+                   USBMODE_DEFAULT, "usb mode",
+                   "auto,network,mass storage,sound card,drive only,charge",
+                   usb_set_mode_now, 6, ID2P(LANG_AUTOMATIC),
                    ID2P(LANG_USB_MODE_NETWORK),
-                   ID2P(LANG_AUTO),
-                   ID2P(LANG_ASK)
-#else
-                   "mass storage,charge,drive only",
-                   usb_set_mode_now,
-                   3,
                    ID2P(LANG_USB_MODE_MASS_STORAGE),
-                   ID2P(LANG_USB_MODE_CHARGE),
-                   ID2P(LANG_USB_MODE_DRIVE_ONLY)
-#endif
-        ),
+                   ID2P(LANG_USB_MODE_SOUND_CARD),
+                   ID2P(LANG_USB_MODE_DRIVE_ONLY),
+                   ID2P(LANG_USB_MODE_CHARGE)),
 #if defined(HAVE_USB_POWER) && defined(USB_ENABLE_IAP)
-    CHOICE_SETTING(0, car_connect, LANG_IN_A_CAR, CAR_CONNECT_PLAY,
-                   "in a car", "ask,play from car,usb drive,charge", NULL, 4,
-                   ID2P(LANG_ASK), ID2P(LANG_PLAY_FROM_CAR),
+    CHOICE_SETTING(F_CB_ON_SELECT_ONLY, car_connect, LANG_IN_A_CAR,
+                   USB_CAR_PLAY, "in a car",
+                   "automatic,play from car,usb drive,charge",
+                   usb_set_car_mode_now, 4,
+                   ID2P(LANG_AUTOMATIC), ID2P(LANG_PLAY_FROM_CAR),
                    ID2P(LANG_USB_MODE_DRIVE_ONLY), ID2P(LANG_USB_MODE_CHARGE)),
 #endif
+    INT_SETTING(0, usb_step_wait, LANG_USB_STEP_WAIT, 2, "usb step wait",
+                UNIT_SEC, 1, 5, 1, NULL, NULL, usb_set_step_wait),
     CHOICE_SETTING(0, playback_log, LANG_LOGGING, 1, "play log",
                    "off,on,last.fm", NULL, 3,
                    ID2P(LANG_OFF), ID2P(LANG_ON), ID2P(LANG_AUDIOSCROBBLER)),

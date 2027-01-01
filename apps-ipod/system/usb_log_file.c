@@ -309,26 +309,41 @@ static void usb_log_format_ncm(const struct usb_log_entry *e, char *p,
                      path[0] ? path : "(no free connection)");
             break;
         }
-        case USB_LOG_NCM_AUTO:
-            if(e->b == 2)
-                snprintf(p, size, "network: auto, vendor request %02lx after "
-                         "%lu ms, a car: as mass storage, for a car",
-                         (unsigned long)e->d, (unsigned long)e->c);
-            else if(e->b)
-                snprintf(p, size, "network: auto, an address asked for "
-                         "after %lu ms", (unsigned long)e->c);
+        case USB_LOG_NCM_CONNECT:
+        {
+            static const char * const as[] = {
+                "disk", "sound card", "charge only", "disk alone",
+                "network", "HID alone", "car",
+            };
+            const char *shown = e->c < ARRAYLEN(as) ? as[e->c] : "?";
+
+            if(e->b == 0)
+                snprintf(p, size, "connect: step unanswered: as %s", shown);
+            else if(e->b == 1)
+                snprintf(p, size, "connect: answered (%lx): stays %s",
+                         (unsigned long)e->d, shown);
+            else if(e->b == 2)
+                snprintf(p, size, "connect: a car (request %02lx): as %s",
+                         (unsigned long)e->d, shown);
+            else if(e->b == 3)
+                snprintf(p, size, "connect: chosen (%lu): as %s",
+                         (unsigned long)e->d, shown);
             else
-                snprintf(p, size, "network: auto, no address asked for in "
-                         "%lu ms (link %s): as mass storage",
-                         (unsigned long)e->c, e->d ? "opened" : "never opened");
+                snprintf(p, size, "connect: when connected %lu, computer "
+                         "%lu, car %lu: as %s", (unsigned long)e->d >> 16,
+                         (unsigned long)(e->d >> 8) & 0xff,
+                         (unsigned long)e->d & 0xff, shown);
             break;
+        }
         case USB_LOG_NCM_ASK:
             if(e->b == 2)
-                snprintf(p, size, "ask: %s answered, row %ld",
-                         e->c ? "car" : "computer", (long)(int32_t)e->d);
+                snprintf(p, size, "ask: answered %ld%s",
+                         (long)(int32_t)e->d, e->c ? ", left alone" : "");
+            else if(e->b == 1)
+                snprintf(p, size, "ask: at the screen");
             else
-                snprintf(p, size, "ask: %s %s", e->c ? "car" : "computer",
-                         e->b ? "at the screen" : "reported");
+                snprintf(p, size, "ask: raised for insertion %lu",
+                         (unsigned long)e->d);
             break;
         case USB_LOG_NCM_RX_FAIL:
             if(e->b)
@@ -994,11 +1009,17 @@ void usb_log_file_write(void)
 
 void usb_log_file_state(int fd, const char *mark)
 {
-    fdprintf(fd, "%s USB mode %d, USB HID %d", mark, global_settings.usb_mode,
+    fdprintf(fd, "%s When Connected %d, USB mode %d", mark,
+             global_settings.usb_connect, global_settings.usb_mode);
+#ifdef USB_ENABLE_IAP
+    fdprintf(fd, ", In a Car %d", global_settings.car_connect);
+#endif
+    fdprintf(fd, ", step %d s, USB HID %d", global_settings.usb_step_wait,
              (int)global_settings.usb_hid);
 #ifdef USB_ENABLE_AUDIO
-    fdprintf(fd, ", USB Sound Card %d%s", global_settings.usb_audio,
-             usb_audio_buffers_ready() ? "" : " (no buffers)");
+    fdprintf(fd, ", Sound Card with Disk Mode %d%s",
+             (int)global_settings.usb_audio,
+             usb_audio_buffers_ready() ? "" : " (NO BUFFERS)");
 #endif
 #ifdef HAVE_USB_HOST_AUDIO
     fdprintf(fd, ", USB DAC Output %d", global_settings.usb_dac_output);
