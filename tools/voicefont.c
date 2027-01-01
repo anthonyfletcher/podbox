@@ -30,7 +30,7 @@
 
 #define HEADER_SIZE (20)
 #define MAX_NAME_LEN (80)
-#define MAX_VOICE_ENTRIES (2048)
+#define MAX_VOICE_ENTRIES (4096)
 /* endian conversion macros */
 #if defined(__BIG_ENDIAN__)
 #define UINT_TO_BE(x) (x)
@@ -74,6 +74,8 @@ int voicefont(FILE* voicefontids,int targetnum,char* filedir, FILE* output, unsi
         fields = sscanf(line, " id: %s", name);
         if (fields == 1)
         {
+            if (count >= MAX_VOICE_ENTRIES)
+                return -1;
             strcpy(names[count], name);
             if (strncmp("VOICE_", name, 6) == 0) /* voice-only id? */
             {
@@ -85,11 +87,6 @@ int voicefont(FILE* voicefontids,int targetnum,char* filedir, FILE* output, unsi
         }
     }
     fclose(voicefontids);
-
-    if (count > MAX_VOICE_ENTRIES)
-    {
-        return -1;
-    }
 
     fseek(output, HEADER_SIZE + count*8, SEEK_SET); /* space for header */
 
