@@ -247,7 +247,8 @@
 #endif
 
 /* A plug or unplug counts after 0.4 s without a change, as in Apple's
-   firmware: a shorter dip of the supply ends no connection (usb.c) */
+   firmware: a shorter dip of the supply ends no connection
+   (usb-fw-pp502x.c) */
 #define USB_DEBOUNCE_POLL (400*HZ/1000)
 
 /* Define this if you have adjustable CPU frequency */

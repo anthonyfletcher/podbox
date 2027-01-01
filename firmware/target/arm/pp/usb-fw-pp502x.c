@@ -221,6 +221,11 @@ static int usb_timeout_event(struct timeout *tmo)
     return 0;
 }
 
+/* A target's own plug debounce, else upstream's 0.2 s */
+#ifndef USB_DEBOUNCE_POLL
+#define USB_DEBOUNCE_POLL (HZ/5)
+#endif
+
 void usb_insert_int(void)
 {
     static struct timeout usb_oneshot;
@@ -228,7 +233,7 @@ void usb_insert_int(void)
     usb_status = (val == USB_GPIO_VAL) ? USB_INSERTED : USB_EXTRACTED;
     GPIO_WRITE_BITWISE(USB_GPIO_INT_LEV, val ^ USB_GPIO_MASK, USB_GPIO_MASK);
     USB_GPIO_INT_CLR = USB_GPIO_MASK;
-    timeout_register(&usb_oneshot, usb_timeout_event, HZ/5, val);
+    timeout_register(&usb_oneshot, usb_timeout_event, USB_DEBOUNCE_POLL, val);
 }
 #endif /* USB_STATUS_BY_EVENT */
 
