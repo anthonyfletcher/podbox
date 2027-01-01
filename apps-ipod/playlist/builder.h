@@ -143,6 +143,12 @@ int builder_count_group(const struct builder_playlist *pl, int group);
 
 /* A field's name, as the screens show it */
 void builder_field_name(int field, char *buf, size_t size);
+/* A rule's value i as shown: a decade as "1980s" */
+void builder_value_text(const struct builder_playlist *pl,
+                        const struct builder_rule *r, int i, char *buf,
+                        size_t size);
+/* A rating in stars, half stars as ".5" */
+void builder_stars(int rating, char *buf, size_t size);
 
 /* The values a field holds in the library, with their track counts, for the
  * values list. Returns how many, sorted as the Library sorts them. Each is

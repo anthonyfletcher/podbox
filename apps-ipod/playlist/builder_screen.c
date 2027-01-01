@@ -446,12 +446,7 @@ static void number_range(int field, int *lo, int *hi)
 static void number_text(int field, long v, char *buf, size_t size)
 {
     if (field == BUILDER_RATING)
-    {
-        if (v & 1)
-            snprintf(buf, size, "%ld.5", v / 2);
-        else
-            snprintf(buf, size, "%ld", v / 2);
-    }
+        builder_stars(v, buf, size);
     else
         snprintf(buf, size, "%ld", v);
 }
@@ -837,11 +832,12 @@ static void values_summary(const struct builder_rule *r, char *buf,
     buf[0] = '\0';
     for (i = 0; i < r->n_vals; i++)
     {
+        size_t n;
+
         if (i > 0)
             strlcat(buf, ", ", len);
-        strlcat(buf, builder_value(&pl, r, i), len);
-        if (r->field == BUILDER_DECADE)
-            strlcat(buf, "s", len);
+        n = strlen(buf);
+        builder_value_text(&pl, r, i, buf + n, len - n);
     }
 }
 
@@ -1596,9 +1592,7 @@ static void suggest_name(char *buf, size_t size)
     for (i = 0; i < pl.top.n; i++)
         if (builder_has_values(pl.top.r[i].field) && pl.top.r[i].n_vals > 0)
         {
-            strlcpy(buf, builder_value(&pl, &pl.top.r[i], 0), size);
-            if (pl.top.r[i].field == BUILDER_DECADE)
-                strlcat(buf, "s", size);
+            builder_value_text(&pl, &pl.top.r[i], 0, buf, size);
             return;
         }
     strlcpy(buf, str(LANG_BUILDER_DEFAULT_NAME), size);

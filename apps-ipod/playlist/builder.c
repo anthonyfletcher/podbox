@@ -81,6 +81,9 @@ static const char *const choose_word[BUILDER_CHOOSES] = {
 /* The walk's buffers are shared by the screens, on the UI thread, and the
  * update, on the background thread, so whoever comes second waits */
 static struct mutex br_mutex;
+/* parse_header()'s line alone: reading a header never waits for a walk, as
+ * a file is replaced whole, never written in place */
+static struct mutex hdr_mutex;
 
 /** The rules **/
 
@@ -213,7 +216,7 @@ void builder_field_name(int field, char *buf, size_t size)
     strlcpy(buf, field_name(field), size);
 }
 
-static void stars(int rating, char *buf, size_t size)
+void builder_stars(int rating, char *buf, size_t size)
 {
     if (rating & 1)
         snprintf(buf, size, "%d.5", rating / 2);
@@ -221,9 +224,9 @@ static void stars(int rating, char *buf, size_t size)
         snprintf(buf, size, "%d", rating / 2);
 }
 
-static void value_text(const struct builder_playlist *pl,
-                       const struct builder_rule *r, int i, char *buf,
-                       size_t size)
+void builder_value_text(const struct builder_playlist *pl,
+                        const struct builder_rule *r, int i, char *buf,
+                        size_t size)
 {
     const char *v = builder_value(pl, r, i);
 
@@ -249,7 +252,7 @@ static void describe_values(const struct builder_playlist *pl,
             strlcat(buf, str(LANG_BUILDER_OR), size);
             strlcat(buf, " ", size);
         }
-        value_text(pl, r, i, v, sizeof(v));
+        builder_value_text(pl, r, i, v, sizeof(v));
         strlcat(buf, v, size);
     }
 }
@@ -308,7 +311,7 @@ void builder_describe(const struct builder_playlist *pl,
         return;
     }
     if (r->field == BUILDER_RATING)
-        stars(r->a, a, sizeof(a));
+        builder_stars(r->a, a, sizeof(a));
     else
         snprintf(a, sizeof(a), "%ld", (long)r->a);
     switch (r->op)
@@ -868,26 +871,61 @@ static int32_t chosen[TRACKS_MAX];
 static int n_chosen;
 static int n_seen;              /* matches offered, for the reservoir */
 static int cap;
-/* The tracks already chosen, by idx_id, so a kept one is not drawn again */
+/* The tracks already chosen, by idx_id, so a kept one is not drawn again:
+ * below 65536 as bits, above in chosen_key[], which only a sorted playlist
+ * uses and only a random one keeps tracks */
 static uint8_t taken[65536 / 8];
+static int n_taken_high;
+
+static int sort_choose;
+/* chosen[]'s sort keys while a sorted playlist is drawn; a random one's
+ * kept idx_ids from 65536, in order */
+static uint64_t chosen_key[TRACKS_MAX];
 
 static bool is_taken(int idx_id)
 {
-    return idx_id < 65536 && (taken[idx_id >> 3] & (1 << (idx_id & 7)));
+    int lo = 0, hi = n_taken_high;
+
+    if (idx_id < 65536)
+        return taken[idx_id >> 3] & (1 << (idx_id & 7));
+    while (lo < hi)
+    {
+        int mid = (lo + hi) / 2;
+
+        if (chosen_key[mid] < (uint64_t)idx_id)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return lo < n_taken_high && chosen_key[lo] == (uint64_t)idx_id;
 }
 
+/* Below 65536 at once; above, take_high() lists them once all are kept */
 static void set_taken(int idx_id)
 {
     if (idx_id < 65536)
         taken[idx_id >> 3] |= 1 << (idx_id & 7);
 }
 
+static int compare_key(const void *a, const void *b)
+{
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+
+    return x < y ? -1 : x > y;
+}
+
+/* The kept tracks from 65536 into chosen_key[], for is_taken() */
+static void take_high(int kept)
+{
+    n_taken_high = 0;
+    for (int i = 0; i < kept; i++)
+        if (chosen[i] >= 65536)
+            chosen_key[n_taken_high++] = chosen[i];
+    qsort(chosen_key, n_taken_high, sizeof(chosen_key[0]), compare_key);
+}
+
 /* Where the drawn tracks start in chosen[]: after any kept ones */
 static int base;
-
-static int sort_choose;
-/* chosen[]'s sort keys while a sorted playlist is drawn */
-static uint64_t chosen_key[TRACKS_MAX];
 
 /* A track's place in a sorted order as one number, the larger first */
 static uint64_t sort_key(int idx_id)
@@ -1092,14 +1130,17 @@ static int save_held(const struct builder_playlist *pl, const char *file,
     walk_list = &pl->top;
     walk_which = 0;
     cap = MIN(TRACKS_MAX, MAX(global_settings.max_files_in_playlist, 1));
-    n_chosen = n_seen = 0;
+    n_chosen = n_seen = n_taken_high = 0;
     memset(taken, 0, sizeof(taken));
     sort_choose = pl->choose;
 
     /* A random playlist worked out again keeps what still matches, so it
      * does not reshuffle because an album was added */
     if (update && pl->choose == BUILDER_RANDOM)
+    {
         read_old(pl, file);
+        take_high(n_chosen);
+    }
     kept = base = n_chosen;
     found = walk(pl, offer);
     if (found < 0)
@@ -1402,9 +1443,9 @@ bool builder_load(struct builder_playlist *pl, const char *file)
 
     if (fd < 0)
         return false;
-    lock();
+    mutex_lock(&hdr_mutex);
     ok = parse_header(pl, fd);
-    mutex_unlock(&br_mutex);
+    mutex_unlock(&hdr_mutex);
     close(fd);
     return ok;
 }
@@ -1588,5 +1629,6 @@ static struct bg_task update_task = {
 void builder_init(void)
 {
     mutex_init(&br_mutex);
+    mutex_init(&hdr_mutex);
     bg_task_init(&update_task);
 }
