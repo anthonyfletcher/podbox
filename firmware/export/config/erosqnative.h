@@ -148,6 +148,8 @@
 /* The USB network's thread and its web worker, which hold one only while
  * the network is in use */
 #define TARGET_EXTRA_THREADS 2
+/* The player puts 5 V on its USB port for a DAC it hosts */
+#define HAVE_USB_HOST_VBUS
 #endif
 #endif
 /* Outside the block above: the settings read them in the simulator too */

@@ -711,7 +711,14 @@ static void format_entry(const struct usb_log_entry *e, uint64_t us,
                          (unsigned long)(e->d >> 16), e->b);
             break;
         case USB_LOG_HOST_MODE:
-            snprintf(p, size, "== host mode %s", e->a ? "on" : "off");
+            if (e->b == USB_LOG_HOST_VBUS_ON)
+                snprintf(p, size, "host: the player's 5 V on the port");
+            else if (e->b)
+                snprintf(p, size, "host: the player's 5 V off, %s after "
+                         "%lu ms", e->b == USB_LOG_HOST_VBUS_FELL
+                         ? "gone" : "still there", (unsigned long)e->c);
+            else
+                snprintf(p, size, "== host mode %s", e->a ? "on" : "off");
             break;
         case USB_LOG_HOST_DAC:
             if (e->b & USB_LOG_HOST_PORT_READ)

@@ -29,6 +29,7 @@
 #include "i2c-ingenic.h"
 #include "power-erosqnative.h"
 #include "gpio-ingenic.h"
+#include "usb.h"
 
 int eros_qn_pmu_type = -1;
 
@@ -196,15 +197,24 @@ void power_init(void)
 }
 
 #ifdef HAVE_USB_CHARGING_ENABLE
+/* 0 mA, asked while the player powers the port itself, turns the charger
+ * off: the AXP192's lowest current is 100 mA, and either would charge the
+ * battery from its own 5 V */
 void usb_charging_maxcurrent_change(int maxcurrent)
 {
+    int charge = maxcurrent > 0;
+
     switch (eros_qn_pmu_type)
     {
     case EROS_QN_PMU_AXP2101:
         axp2101_set_charge_current(maxcurrent);
+        i2c_reg_modify1(AXP_PMU_BUS, AXP_PMU_ADDR,
+                        AXP2101_REG_PERIPHERALCTRL, 1 << 1, charge << 1, NULL);
         break;
     case EROS_QN_PMU_AXP192:
         axp192_set_charge_current(maxcurrent);
+        i2c_reg_modify1(AXP_PMU_BUS, AXP_PMU_ADDR,
+                        AXP192_REG_CHARGECONTROL1, 1 << 7, charge << 7, NULL);
         break;
     }
 }
@@ -244,15 +254,26 @@ bool charging_state(void)
 
 unsigned int power_input_status(void)
 {
+    unsigned int status;
+
     switch (eros_qn_pmu_type)
     {
     case EROS_QN_PMU_AXP2101:
-        return axp2101_power_input_status();
+        status = axp2101_power_input_status();
+        break;
     case EROS_QN_PMU_AXP192:
-        return axp192_power_input_status();
+        status = axp192_power_input_status();
+        break;
     default:
         return false;
     }
+#if defined(HAVE_USB_HOST_VBUS) && !defined(BOOTLOADER)
+    /* The player's own 5 V on the port, for a DAC, is no charger, whichever
+     * of the PMU's inputs it reaches */
+    if (usb_host_vbus_on())
+        status &= ~(POWER_INPUT_MAIN_CHARGER | POWER_INPUT_USB_CHARGER);
+#endif
+    return status;
 }
 
 int _battery_level(void)

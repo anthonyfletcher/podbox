@@ -1916,10 +1916,16 @@ int usb_charging_maxcurrent(void)
     if (usb_charging_mode == USB_CHARGING_DISABLE)
         return 100;
 #ifndef BOOTLOADER
-    /* The player never powers the port, so 5V on it in host mode is a
-     * charger's */
+    /* 5V on the port in host mode is a charger's, unless the player put it
+     * there itself, which charges nothing */
     if (usb_host_probe_active())
+    {
+#ifdef HAVE_USB_HOST_VBUS
+        if (usb_host_vbus_on())
+            return 0;
+#endif
         return usb_detect() != USB_EXTRACTED ? 500 : 100;
+    }
 #endif
     if (!initialized)
         return 100;

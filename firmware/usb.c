@@ -759,6 +759,11 @@ static void usb_host_probe_switch(bool on)
     usb_dac_port_bits = 0;
 #endif
     usb_host_probe_enable(false);
+#ifdef HAVE_USB_CHARGING_ENABLE
+    /* The probe's current stays until set again, and a replayed extraction
+     * sets nothing */
+    usb_charging_maxcurrent_change(usb_charging_maxcurrent());
+#endif
     /* Insertions were dropped meanwhile; replay the cable. */
     queue_post(&usb_queue, usb_detect(), 0);
 }
@@ -2163,6 +2168,11 @@ bool usb_connection_now(int *choice, int *insertion)
     return true;
 }
 
+int usb_insertion_now(void)
+{
+    return usb_insertion & 0xffff;
+}
+
 void usb_connect_heard(int what)
 {
     if((usb_heard & what) == what)
@@ -2188,6 +2198,7 @@ void usb_car_hint(void)
 }
 #else
 void usb_choose(int choice, int insertion) { (void)choice; (void)insertion; }
+int usb_insertion_now(void) { return 0; }
 bool usb_connection_now(int *choice, int *insertion)
 {
     (void)choice;

@@ -263,6 +263,10 @@ void usb_enable(bool on);
 #ifdef HAVE_USBSTACK
 /* target: clock the controller for the host probe, and start or stop it */
 void usb_host_probe_enable(bool on);
+#ifdef HAVE_USB_HOST_VBUS
+/* Whether the 5 V on the port is the player's own, for the device it hosts */
+bool usb_host_vbus_on(void);
+#endif
 #endif
 /* called after host has been detected */
 void usb_attach(void);
@@ -466,6 +470,8 @@ void usb_choose(int choice, int insertion);
  * usb_choose(): false with no host on the cable, or with the disk handed to
  * it, when there is nothing Change Connection can change. Any thread. */
 bool usb_connection_now(int *choice, int *insertion);
+/* The latest insertion, as SYS_USB_ASK's data names it. Any thread. */
+int usb_insertion_now(void);
 /* The host used what it is offered, a USB_HEARD_*. Any context. */
 void usb_connect_heard(int what);
 /* The host chose a configuration. The USB thread. */

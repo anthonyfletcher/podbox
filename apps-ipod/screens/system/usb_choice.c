@@ -70,6 +70,7 @@ struct ask {
     int count;
     int cursor;
     bool timed;     /* Ask's: the cursor's row is taken after CHOICE_WAIT */
+    int insertion;  /* Ask's: the insertion it asks about */
     long until;
     bool left_alone;
 };
@@ -94,14 +95,15 @@ static void row_moved(int item, void *data)
 
 /* The heading stays as it is: a card that changed size as it counted down
  * would leave its old edge on the screen. Ask's card closes with its cable
- * gone, with nothing left to answer. */
+ * gone, with nothing left to answer, and for a newer insertion, a cable's
+ * bounce among them, whose own card follows. */
 static bool card_tick(void *data)
 {
     struct ask *a = data;
 
     if(!a->timed)
         return false;
-    if(!usb_inserted())
+    if(!usb_inserted() || usb_insertion_now() != a->insertion)
         return true;
     if(TIME_AFTER(current_tick, a->until)) {
         a->left_alone = true;
@@ -205,6 +207,7 @@ static void ask(int insertion)
     a.count = 0;
     a.cursor = 0;
     a.timed = true;
+    a.insertion = insertion;
     add_rows(&a, global_status.usb_last_choice);
 #ifdef HAVE_USB_HOST_AUDIO
     /* Off the bus until answered, the cable is free for a DAC; one with a
@@ -221,6 +224,8 @@ static void ask(int insertion)
     choice = run_card(&a, LANG_CONNECTED_OVER_USB);
     asking = false;
     usb_log(USB_LOG_NCM, USB_LOG_NCM_ASK, 2, a.left_alone, choice);
+    if(usb_insertion_now() != insertion)
+        return;
 #ifdef HAVE_USB_HOST_AUDIO
     if(choice == CHOICE_DAC) {
         usb_dac_switch();

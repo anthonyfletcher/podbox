@@ -32,6 +32,11 @@
 #include <stdbool.h>
 #include "devicedata.h"
 #include "power-erosqnative.h"
+#ifdef HAVE_USB_HOST_HID
+#include "usb_host_hid.h"
+#include "remote_merge.h"
+static struct remote_button_merge remote_merge;
+#endif
 
 #ifndef BOOTLOADER
 # include "settings.h"
@@ -356,6 +361,10 @@ int button_read_device(void)
         backlight_on();
     }
 
+#ifdef HAVE_USB_HOST_HID
+    /* A USB headset's keys, as one remote kept apart from the unit's */
+    r = remote_merge_buttons(&remote_merge, r, usb_host_hid_buttons());
+#endif
     return r;
 }
 

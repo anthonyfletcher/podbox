@@ -107,7 +107,9 @@ enum usb_log_type
                           * b = parity, c = channel interrupts, d = HCTSIZ;
                           * a = 1, every 1000th: b = frames in it,
                           * c = packets sent, d = underruns | errors << 16 */
-    USB_LOG_HOST_MODE,   /* the port turned host (a = 1) or back (a = 0) */
+    USB_LOG_HOST_MODE,   /* the port turned host (a = 1) or back (a = 0);
+                          * b = USB_LOG_HOST_VBUS_* for the player's own
+                          * 5 V, c = ms it took to fall */
     USB_LOG_HOST_DAC,    /* the DAC search's decision: a = polls,
                           * b = the last poll's port, bit 0 VBUS,
                           * 1 connected, 2 enabled, USB_LOG_HOST_PORT_READ
@@ -293,6 +295,10 @@ static inline void usb_log_iap_error_args(int unused, ...)
                                * = the driver's code */
 
 #define USB_LOG_HOST_PORT_READ 0x80
+
+#define USB_LOG_HOST_VBUS_ON     1 /* the player put its 5 V on the port */
+#define USB_LOG_HOST_VBUS_FELL   2 /* switched off, and it fell */
+#define USB_LOG_HOST_VBUS_STAYED 3 /* switched off, and still there */
 
 #define USB_LOG_HOST_HID_START  0 /* polling begins: b = interface,
                                    * c = endpoint | mps << 8 | interval

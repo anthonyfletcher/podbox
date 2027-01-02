@@ -1555,8 +1555,9 @@ Lyre prototype 1 */
 #define HAVE_USB_HOST_AUDIO
 #endif
 /* A USB headset's buttons, as the inline remote's multimedia codes: the
- * Classic, and the PP iPods' ARC */
-#if (CONFIG_USBOTG == USBOTG_DESIGNWARE && defined(HAVE_MIKEY_REMOTE)) || \
+ * Classic, the H2, and the PP iPods' ARC */
+#if (CONFIG_USBOTG == USBOTG_DESIGNWARE && \
+     (defined(HAVE_MIKEY_REMOTE) || CONFIG_CPU == X1000)) || \
     CONFIG_USBOTG == USBOTG_ARC
 #define HAVE_USB_HOST_HID
 #endif
