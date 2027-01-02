@@ -5,15 +5,20 @@
   </picture>
 </h1>
 
-**PodBox is Rockbox, reworked for the iPod Classic, iPod Video and iPod photo, and for the
-greyscale screens of the iPod 4G and iPod mini. It runs on the HiFi Walker H2 too.** Album covers and artist
-photos sit beside every list, and the whole interface takes its colours from whatever is
-playing.
+**PodBox is a custom version of [Rockbox](https://www.rockbox.org), the open-source music player
+firmware. It runs on the iPod Classic, Video, photo, 4G and first-generation mini, and on the
+HiFi Walker H2.**
 
-It goes further than the iPod ever did: build playlists from how your music actually sounds,
-tune across your library as radio stations on an FM dial, look back on a year of listening,
-read lyrics as they are sung, keep your place in every audiobook, read eBooks, and play games
-made for the click wheel - all on the player.
+It shows album covers and artist photos in your lists, and matches the interface colours to the
+album that's playing. You can also:
+
+- build playlists from songs that sound alike
+- listen to your library as radio stations
+- follow lyrics in time with the song
+- pick up audiobooks and podcasts where you left off
+- read ebooks
+- see a summary of your year in music
+- play games made for the click wheel
 
 <a href='https://ko-fi.com/P3J3200FZY' target='_blank'><img height='36' style='border:0px;height:36px;' src='docs/podbox/images/support_me_on_kofi_dark.png' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
@@ -23,109 +28,119 @@ made for the click wheel - all on the player.
 
 # Quick start
 
-1. Check you have an iPod Classic (6th or 7th generation), an iPod Video (5th or 5.5th
-   generation), an iPod photo or color, an iPod 4G with a greyscale screen, or a
-   first-generation iPod mini, with the Rockbox bootloader installed
-2. Coming from Rockbox or RockPod? Read [what changes](#coming-from-rockbox-or-rockpod) first
-3. Download your iPod's zip from the
-   [latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest): see the
-   [iPod install guide](docs/podbox/ipod-install-guide.md) for which
-4. Unzip it into the root of the iPod's disk, so that the `.rockbox` folder sits alongside your
-   music, and eject
+These steps are for an iPod. For a HiFi Walker H2, follow the [H2 guide](docs/podbox/h2-guide.md)
+instead.
 
-On a HiFi Walker H2, follow the [H2 guide](docs/podbox/h2-guide.md) instead.
+1. Check that your iPod is supported: the Classic (6th or 7th generation), Video (5th or 5.5th
+   generation), photo or color, 4G with a greyscale screen, or first-generation mini. It needs
+   the Rockbox bootloader installed
+2. If you're coming from Rockbox or RockPod, read [what changes](#coming-from-rockbox-or-rockpod)
+   first
+3. Download the zip for your iPod from the
+   [latest release](https://github.com/anthonyfletcher/podbox/releases/tag/latest). The
+   [iPod install guide](docs/podbox/ipod-install-guide.md) says which one you need
+4. Unzip it into the root of the iPod's disk, so that the `.rockbox` folder sits alongside your
+   music, then eject
 
 ---
 
 # Features
 
+Button names here are the iPod's. Some are different on the HiFi Walker H2, and pressing two buttons
+together does nothing there. See [the H2's buttons](docs/podbox/h2-guide.md#the-buttons).
+
 ## Appearance
 
 <img src="docs/podbox/images/ss_grid_art_colours.png" alt="Screenshot"/>
 
-The interface re-colours itself from the art of what is playing. PodBox starts on
-[Scrim](themes/scrim/README.md), a new original theme built around it, with art filters, translucent
-panels and a spectrum visualiser. It comes in two variants with different Now Playing screens.
-[iClassic Square](themes/iclassic_square/README.md), styled after the iPod classic, comes too.
+The interface changes colour to match the album art. The default theme,
+[Scrim](themes/scrim/README.md), is designed around this, with art filters, translucent panels
+and a spectrum visualiser. It has two versions, each with a different Now Playing screen.
+
+PodBox also includes [iClassic Square](themes/iclassic_square/README.md), which is styled after
+the iPod classic. You can rearrange the menus and choose what the buttons do on the Now Playing
+screen.
 
 > **Want another look?** See [Installing themes](#installing-themes)
-
-Features include: **dynamic colours, menus you arrange yourself, a choice of art and button actions on Now Playing, title trimming, themed dialogs, and multi-row selection**
 
 <details>
 <summary>Details</summary>
 
-- Dynamic colours from the album or artist art, applied to every colour the theme uses
-  - Theme dependent
+- Match the theme's colours to the album or artist art
+  - Depends on the theme
   - `Settings > Appearance > Interface Colours > Dynamic Colours`
-- Choose whether the album's lighter or darker colour becomes the background
+- Choose whether the album's lighter or darker colour is used for the background
   - `Settings > Appearance > Interface Colours > Dynamic Colours Background`
-- Choose whether long text scrolls, or is cut short with "..."
-  - `Settings > Appearance > Scrolling > Enabled`, on by default
-- Your appearance changes are saved with the theme you made them in, so switch back to a theme
-  and your changes come with it, and a theme never picks up changes made in another
-  - Reset them with `Settings > Appearance > Forget My Changes`
-- Choose what is on the main menu and in what order, including items promoted from the Music menu
+- Choose whether long text scrolls or is cut short with "..."
+  - `Settings > Appearance > Scrolling > Enabled`. On by default
+- Keep separate appearance changes for each theme. They come back when you switch back to that
+  theme
+  - To reset them, use `Settings > Appearance > Forget My Changes`
+- Choose what's on the main menu and in what order, including items from the Music menu
   - `Settings > Appearance > Menus > Edit Menus > Main Menu`
-- Hide or move the rows of Music, Audiobooks, Podcasts, Playlists, Books, System and every
-  context menu
+- Hide or move the rows in Music, Audiobooks, Podcasts, Playlists, Books and System. You can also
+  hide rows in any context menu
   - `Settings > Appearance > Menus > Edit Menus`, or hold `Select` on a row
-- Change a theme's configuration on the player
-  - `Settings > Appearance > Theme Options`, when the theme offers them
-  - Put an option on a Now Playing button: hold `Select` on it, select `Assign to Button`, then
-    set a button to `Theme Toggle`. Each press moves it to its next choice
+- Change a theme's options on the player
+  - `Settings > Appearance > Theme Options`, if the theme has any
+  - To change an option from the Now Playing screen, hold `Select` on it and choose
+    `Assign to Button`, then set a button to `Theme Toggle`. Each press moves to the next choice
 - Show album art or artist art on the Now Playing screen
-  - Theme dependent (the theme must show album art)
+  - Depends on the theme, which must show album art
   - `Settings > Appearance > Now Playing Screen > Now Playing Artwork`
-  - In Auto, the art follows how you got to the track: through `Music > Artist` shows the
-    artist, through `Music > Album` shows the album
-- Trim noise such as "(feat. ...)", "[Live]" or "- 2021 Remaster" from names on the Now Playing
-  screen and in the Playback Report
-  - Off by default. `Settings > Appearance > Now Playing Screen > Trim Titles`
-  - Add your own patterns in `.rockbox/library/user/trim.txt`, which an update leaves alone
-- Choose what Select, Menu, a long press of Play, and Select and Play together do on the Now
-  Playing screen: go back to where the music was started, open the queue, the lyrics, Music or
-  Album Covers, go to the playing album, add the track to a playlist, stop, and more
+  - `Auto` shows the artist if you started from `Music > Artist`, and the album if you started
+    from `Music > Album`
+- Remove extra text such as "(feat. ...)", "[Live]" or "- 2021 Remaster" from names on the Now
+  Playing screen and in the Playback Report
+  - `Settings > Appearance > Now Playing Screen > Trim Titles`. Off by default
+  - Add your own patterns in `.rockbox/library/user/trim.txt`. Updates don't change this file
+- Choose what the buttons do on the Now Playing screen. You can set `Select`, `Menu`, a long press
+  of `Play`, and `Select` and `Play` together
+  - Actions include going back to the list you started from, opening the queue, lyrics, Music or
+    Album Covers, going to the playing album, adding the track to a playlist, and stopping
   - `Settings > Playback Settings > Now Playing Screen > Select Action`, `Menu Action`,
     `Long Press Play Action` and `Select + Play Action`
-  - For Apple's scrubbing, set `Select Action` to `Scrub`: press `Select` and the wheel moves
-    through the song
-  - `Go to Album Via` chooses whether the album opens on its own or inside Music
-  - What Now Playing shows is under `Settings > Appearance > Now Playing Screen`, and what its
-    buttons do under `Settings > Playback Settings > Now Playing Screen`
-- Start a sleep timer from the Now Playing screen, with your usual length already chosen
-  - Hold `Select` and select `Power`, then `Sleep Timer`. `Sleep` and `Shut Down` are there too
-- Message, input, confirmation, search, colour, date and time and folder dialogs share one
-  themed design: a rounded card over the screen, coloured like the EQ and System Info screens
+  - To move through a song as Apple's firmware does, set `Select Action` to `Scrub`, press
+    `Select` and turn the wheel
+  - `Go to Album Via` chooses whether the album opens by itself or inside Music
+  - To change what the screen shows, use `Settings > Appearance > Now Playing Screen`
+- Start a sleep timer from the Now Playing screen, with your usual length already selected
+  - Hold `Select`, then choose `Power & Sleep > Sleep Timer`. `Sleep` and `Shut Down` are there
+    too
+- Use matching dialogs throughout the player, with rounded corners and colours that follow the
+  theme
   - `Settings > Appearance > Dialogs`
-  - Choosing a setting's value, a theme option or a button's action opens a card over the menu,
-    rather than a screen of its own
-- A scroll bar beside a list too long for the screen: the iClassic themes draw the iPod's, and
-  Scrim its own
-  - `Settings > Appearance > Interface Elements > Scroll Bar`. Loading an iClassic theme turns
-    it on, loading Scrim turns it off
-- iClassic Square turns the cover on Now Playing towards the song, as the iPod classic does
-  - `Tilted Cover` in its Theme Options, on by default
-- Slide from screen to screen, as an iPod does: into menus, lists and Now Playing, and back
-  - `Settings > Appearance > Interface Elements > Screen Transitions`. Off by default; a theme
-    can turn it on, as iClassic Square does, and a change you make is kept with the theme
-- Warm the screen at night, or show it in black and white, whatever the theme draws
-  - `Settings > Appearance > Screen Colour`: `Night`, `Auto Night` between the times you set,
-    or `Black and White`. Not on the iPod 4G or mini, whose screens are grey already
-- Hold `Select` on a track, folder or file and select `Select...`
-  - Click `Select` to tick or untick a row; hold `Select` and turn the wheel to tick a run of
-    rows, and turn back to untick them
-  - `Play/Pause` opens a menu for the ticked rows: play them, queue them or add them to a
-    playlist; in the Queue, `Move Here` puts them after the selected track and `Remove` takes
-    them out; in `Files`, `Cut`, `Copy` and `Delete`
-  - `Menu` leaves without doing anything
-- `Back` and `Menu` behave the same way in every menu
-  - To have `Menu` go back one level, as a stock iPod's does, set
-    `Settings > System > Menu Button` to `Back`
-- Open the settings menus and Music lists on the row you last left, and the main menu on its
-  first row
-  - Off by default. `Settings > Appearance > Menus > Remember List Positions` and
-    `Menu Returns to Top`
+  - Setting values, theme options and button actions open in a dialog over the menu, not on a
+    separate screen
+- Show a scroll bar beside lists that don't fit on the screen
+  - `Settings > Appearance > Interface Elements > Scroll Bar`. Loading an iClassic theme turns it
+    on, and loading Scrim turns it off
+  - The iClassic themes use the iPod's design, and Scrim has a different one
+- Tilt the cover on iClassic Square's Now Playing screen, as on the iPod classic
+  - `Tilted Cover` in the theme's options. On by default
+- Slide between menus, lists and Now Playing, as on an iPod
+  - `Settings > Appearance > Interface Elements > Screen Transitions`. Off by default, but a theme
+    can turn it on, as iClassic Square does. If you change it, your choice is kept with the theme
+  - Not available on the H2
+- Use warmer colours at night, or show everything in black and white
+  - `Settings > Appearance > Screen Colour`. Choose `Night`, `Black and White`, or `Auto Night` to
+    use warmer colours between times you set
+  - Not available on the iPod 4G or mini, which have greyscale screens, or on the H2
+- Select several tracks, folders or files at once
+  - Hold `Select` on one and choose `Select...`
+  - Press `Select` to tick or untick a row. To tick several in a row, hold `Select` and turn the
+    wheel. Turn it back to untick them
+  - Press `Play/Pause` to play the ticked rows, queue them or add them to a playlist
+  - In the queue, `Move Here` moves them after the selected track and `Remove` removes them. In
+    `Files`, you can also use `Cut`, `Copy` and `Delete`
+  - Press `Menu` to cancel
+- In any menu, press `Left` to go back one level, or `Menu` to go to the main menu
+  - To make `Menu` go back one level, as on a stock iPod, set `Settings > System > Menu Button` to
+    `Back`
+- Return to the last row you used in the settings menus and Music lists, or always open the main
+  menu at the top
+  - `Settings > Appearance > Menus > Remember List Positions` and `Menu Returns to Top`. Both are
+    off by default
 
 </details>
 
@@ -133,65 +148,67 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
 
 <img src="docs/podbox/images/ss_grid_art_rows.png" alt="Screenshot"/>
 
-Rockbox's Database menu is now **Music**, and every view in it can be switched off, reordered
-or promoted onto the main menu.
-
-Features include: **art in lists, more ways to sort, albums listed under multiple artists,
-random and shuffled albums, playback history, and listening progress**
+**Music** replaces Rockbox's Database menu. It can show cover art and artist photos in its lists,
+and has more ways to sort, shuffle and explore your library. You can hide or reorder any of its
+views, or add them to the main menu.
 
 <details>
 <summary>Details</summary>
 
-- Album covers and artist photos beside their rows
-  - Theme dependent
-  - See [Artwork](#artwork) for setting up your art
-  - `Settings > Appearance > Interface Elements > Art Rows > Album Art Rows`/`Artist Art Rows`
-  - Show an artist's latest album cover when you have no photo of them
-    - Off by default. `Settings > Appearance > Interface Elements > Art Rows > Album Cover If No Photo`
+- Show album covers and artist photos in lists
+  - Depends on the theme
+  - See [Artwork](#artwork) to set up your art
+  - `Settings > Appearance > Interface Elements > Art Rows > Album Art Rows` and
+    `Artist Art Rows`
+  - To use an artist's latest album cover when there's no photo, turn on
+    `Settings > Appearance > Interface Elements > Art Rows > Album Cover If No Photo`. Off by
+    default
 - Show each album's release year before or after its name
-  - Off by default. `Settings > Library > Music > Show Year in Album Lists`
+  - `Settings > Library > Music > Show Year in Album Lists`. Off by default
 - Sort albums by name, by year (oldest or newest first), or by artist and then name or year
   - `Settings > Library > Music > Sort > Albums By`
 - Sort artists by name or by most played
   - `Settings > Library > Music > Sort > Artists By`
-- Sort artists and albums ignoring a leading "The", "A" or "An"
-  - Off by default. `Settings > Library > Music > Sort > Ignore The/A/An`
-- List an album under each artist its Album Artist names, separated by ";": "Madonna; Charli
-  XCX" appears under both, in Music, Artist Portraits, the charts and Search
-  - Off by default. `Settings > Library > Music > Split Album Artists`
-  - An artist with no folder of their own, such as a guest named only on someone else's album,
-    takes their picture from `Artwork/People`: `Artwork/People/Charli XCX.jpg`. See the
+- Ignore "The", "A" or "An" at the start of a name when sorting
+  - `Settings > Library > Music > Sort > Ignore The/A/An`. Off by default
+- List an album under more than one artist. Separate the names with ";" in the Album Artist tag:
+  "Madonna; Charli XCX" appears under both artists in Music, Artist Portraits, the charts and
+  Search
+  - `Settings > Library > Music > Split Album Artists`. Off by default
+  - If an artist doesn't have a folder, such as a guest on someone else's album, add their picture
+    to `Artwork/People`, for example `Artwork/People/Charli XCX.jpg`. See the
     [Artwork guide](docs/podbox/artwork-guide.md)
 - Play a random album
   - `Music > Random Album`
-- Shuffle albums rather than tracks: every album in a list, in a random order, each whole and in
-  order
-  - `[Shuffle Albums]` at the top of any list of two or more albums
-- Hide the [All Tracks], [Random] and [Shuffle Albums] rows at the top of the Music lists
+- Shuffle albums but keep each album's tracks in order
+  - Choose `[Shuffle Albums]` at the top of any list of two or more albums
+- Hide the `[All Tracks]`, `[Random]` and `[Shuffle Albums]` rows at the top of the Music lists
   - `Settings > Library > Music > Extra Rows`
-  - Hiding [All Tracks] only hides the row: playing an artist or genre from its menu still
-    plays every track
+  - You can still play every track by an artist or in a genre from its context menu
 - See an album's cover, artist, year, track count and length above its tracks
-  - Theme dependent. Scrim shows it, and `Album Header` in its Theme Options turns it off
-  - An album on several discs numbers each disc from 1: 1-1, 1-2, then 2-1
-- Adding a track to a saved playlist that already holds it asks first; adding an album, folder or
-  selection leaves out the tracks already there and says how many
-- Names that start with an accented letter sort with the plain letter: "Álvaro" beside "Alvaro",
-  not after "Z"
-  - A library built before this update takes the new order once you run `Rebuild Database`
-- Rate a track, or every track of an album, from 0 to 10
-  - Hold `Select` on it and select `Set Song Rating` or `Set Album Rating`
-- Choose a track while the queue plays and pick `Play Now`: it plays at once, and the rest of
-  the queue, shuffle and all, carries on after it
-  - Choosing the track that is already playing goes to Now Playing, without starting it again
-- See your most played, most recently played and forgotten albums and artists
+  - Depends on the theme. Scrim shows it by default, and you can turn off `Album Header` in its
+    options
+  - If an album has several discs, track numbers include the disc: 1-1, 1-2, then 2-1
+- Avoid adding the same track to a saved playlist twice. PodBox asks before adding a duplicate track.
+  If you add an album, folder or selection, it skips the duplicates and tells you how many there were
+- Sort accented names with unaccented ones, so "Álvaro" is next to "Alvaro" and not after "Z"
+  - If you're updating from an older version, run `Rebuild Database` to use the new order
+- Rate a track, or every track on an album, from 0 to 10
+  - Hold `Select` on it and choose `Set Song Rating` or `Set Album Rating`
+- Play a track straight away without losing your queue
+  - Choose the track while the queue is playing, then choose `Play Now`. The rest of the queue
+    continues afterwards
+  - If you choose the track that's already playing, PodBox opens Now Playing and doesn't restart
+    it
+- See your most played, recently played and forgotten albums and artists
   - `Music > Playback History`
-- Scrobble to Last.fm: set `Settings > Playback Settings > Logging` to `On + Last.fm`, and it also
-  writes a scrobble log a computer can upload
-- See how much of an album or artist you have listened to
-  - Hold `Select` on the album or artist and select `Listening Progress`
-- Add your own views to the Music menu or an artist's groupings above their albums
-  - See [`music-menu-guide.md`](docs/podbox/music-menu-guide.md)
+- Send your listening history to Last.fm
+  - Set `Settings > Playback Settings > Logging` to `On + Last.fm`. PodBox writes a scrobble log
+    that you can upload from a computer
+- See how much of an album or artist you've listened to
+  - Hold `Select` on the album or artist and choose `Listening Progress`
+- Add your own views to the Music menu, or show an artist's groupings above their albums
+  - See the [Music menu guide](docs/podbox/music-menu-guide.md)
 
 </details>
 
@@ -199,22 +216,20 @@ random and shuffled albums, playback history, and listening progress**
 
 <img src="docs/podbox/images/ss_grid_fast_search.png" alt="Screenshot"/>
 
-Results appear as you type, across tracks, albums and artists. The grid keyboard is gone,
-replaced by a single-line editor driven by the click wheel.
-
-Features include: **results as you type, across tracks, albums and artists, in the order you
-choose**
+Search finds tracks, albums and artists as you type. You enter text on a single line with the
+click wheel, which replaces Rockbox's on-screen keyboard grid.
 
 <details>
 <summary>Details</summary>
 
-- `Music > Search`
-- Choose how results are ordered in `Settings > Library > Search`
-- Type without accents: `A` finds "Ä" and `SS` finds "ß". Japanese is typed in romaji, Korean
-  in its romanised spelling and Chinese in pinyin, whole or by first letters: `ZJL` and
+- Search from `Music > Search`
+- Choose the order of the results in `Settings > Library > Search`
+- Search without typing accents: `A` finds "Ä" and `SS` finds "ß"
+- Search for Japanese names in romaji, Korean names in romanised spelling, and Chinese names in
+  pinyin. For pinyin you can type the whole name or just the first letters: `ZJL` and
   `ZHOUJIELUN` both find 周杰伦
-- Have the wheel skip any letter that would leave a search finding nothing
-  - Off by default. `Settings > Library > Search > Restrict Letters`
+- Skip letters that wouldn't match anything as you turn the wheel
+  - `Settings > Library > Search > Restrict Letters`. Off by default
 
 </details>
 
@@ -222,68 +237,70 @@ choose**
 
 <img src="docs/podbox/images/ss_grid_audio_books.png"/>
 
-Audiobooks remember where you stopped, with nothing to save by hand, and live in a menu of
-their own.
-
-Features include: **covers and author photos, lists of books in progress
-and finished, listening stats, series in order, bookmarks, chapters, a speed and skip length of
-their own, a rewind when you resume and a sleep timer that stops at the end of a chapter**
+PodBox remembers your place in each audiobook automatically. Books have a separate Audiobooks
+menu, so they don't get mixed up with your music. You can also add bookmarks, browse chapters,
+change the playback speed and see your listening stats.
 
 <details>
 <summary>Details</summary>
 
-- Give audiobooks their own main menu entry, and keep them out of Music and the carousels
-  - `Auto` by default, whenever there are audiobooks. `Settings > Library > Music > Segregate Audiobooks`
-  - <a id="spoken-word-genres"></a>A book is a track whose genre contains "audiobook",
-    "audio book" or "spoken word", or is "book", "books", "spoken" or "speech", or whose media
-    type is Audiobook
-  - A book's own genre goes after the mark, as in "Audiobook/Fantasy": `Audiobooks > By Genre`
-    lists books by it, and Music's `Genre` leaves the books' genres out. A media type of
-    Audiobook is read this way, so a book tagged `Fantasy` with it is listed under
+- Keep audiobooks in a separate menu, and out of Music and the carousels
+  - `Settings > Library > Music > Segregate Audiobooks`. The default, `Auto`, does this whenever
+    you have audiobooks
+  - <a id="spoken-word-genres"></a>PodBox treats a track as an audiobook if its media type is
+    Audiobook, or if its genre:
+    - contains "audiobook", "audio book" or "spoken word"
+    - is exactly "book", "books", "spoken" or "speech"
+  - To include the book's genre, add it after a slash, as in "Audiobook/Fantasy". You can then
+    find it in `Audiobooks > By Genre`. Book genres don't appear in Music's `Genre` list
+  - If a book's media type is Audiobook and its genre is `Fantasy`, it's listed under
     "Audiobook/Fantasy"
-- Book covers and author photos beside their rows
-  - Theme dependent
-  - `Settings > Appearance > Interface Elements > Art Rows > Audiobook Art Rows` (on by default)/`Audiobook Author Art Rows`
-- See which books you have finished, not started or are part-way through
-  - `Audiobooks` opens on `In Progress`, with `Search` and `Finished` above it and `Not Started`,
-    `By Title`, `By Author`, `By Series`, `By Genre` and `Listening Stats` below. A list with no books in it
-    is not shown, and `By Series` only appears once a book has a series
-  - Choosing a book plays it, from where you left off if you have started it
-  - Hold `Select` on a book and select `Mark as...` to move it between the lists. The mark lasts
-    until the book is next played. The same menu has `Listening Stats`, `Book Info` and
+- Show book covers and author photos in lists
+  - Depends on the theme
+  - `Settings > Appearance > Interface Elements > Art Rows > Audiobook Art Rows` (on by default)
+    and `Audiobook Author Art Rows`
+- See which books you've finished, started or not started
+  - `Audiobooks` opens on `In Progress`. Scroll up for `Search` and `Finished`, or down for
+    `Not Started`, `By Title`, `By Author`, `By Series`, `By Genre` and `Listening Stats`. Empty
+    lists are hidden, and `By Series` only appears if you have a book in a series
+  - Choose a book to play it from where you left off
+  - To move a book to another list, hold `Select` on it and choose `Mark as...`. It stays there
+    until you next play the book. The same menu has `Listening Stats`, `Book Info` and
     `Show in Files`
-- See how long you have listened to a book, how long is left at your speed, when you started and
-  finished it, your longest sitting and your best streak of days
-  - Hold `Select` on a book or a podcast show and select `Listening Stats`; every book's
-    together is at the foot of `Audiobooks`, every show's at the foot of `Podcasts`, and a
-    book's chapters not yet heard are listed below its figures
-- Books in a series together, in series order
-  - `Audiobooks > By Series`. The series is the grouping tag; give each book of a series the
-    same one, with no number in it
-  - Give each book its number in `SERIES-PART`, or in the movement number some audiobook
-    tools write (`MVIN` in MP3, `©mvi` in M4B), with decimals for a novella such as `2.5`. A
-    series with no numbers is listed by year, and unnumbered books follow the numbered ones
-  - `Book Info` shows the grouping as `Series`, and the composer as `Narrator`
-- Bookmark places in a book to come back to
-  - While a book plays, hold `Select` and select `More... > Create Bookmark`
-  - A book with bookmarks has a `Bookmarks` row in its menu, in Now Playing's `More...` and when
-    you hold `Select` on the book. Choosing one plays the book from there; hold `Select` on one to
-    delete it
-- See the chapters of a book held in a single file
-  - On by default for audiobooks and podcasts. `Settings > Playback Settings > Chapter Marks`
-  - Reads the chapter marks in `.m4b` and `.m4a` books, the chapter frames in `.mp3` ones and
-    the chapter comments in Ogg and Opus ones
+- See your listening stats, including time listened, time left at your current speed, start and
+  finish dates, longest session and best streak of days
+  - Hold `Select` on a book or podcast and choose `Listening Stats`. For a book, this also lists
+    the chapters you haven't heard yet
+  - For your overall stats, go to the bottom of `Audiobooks` or `Podcasts`
+- List the books in a series in order
+  - `Audiobooks > By Series`. Give every book in the series the same grouping tag, without a
+    number
+  - Put each book's number in the `SERIES-PART` tag, or in the movement number tag that some
+    audiobook tools use (`MVIN` in MP3, `©mvi` in M4B). You can use decimals, such as `2.5` for a
+    novella
+  - Books without a number come after the numbered ones. If none are numbered, the series is
+    sorted by year
+  - `Book Info` shows the grouping as `Series` and the composer as `Narrator`
+- Bookmark places in a book
+  - While a book plays, hold `Select` and choose `More... > Create Bookmark`
+  - To see your bookmarks, hold `Select` on the book and choose `Bookmarks`, or open `More...` from
+    Now Playing. Choose a bookmark to play from there, or hold `Select` on it to delete it
+- Browse chapters when a book is a single file
+  - `Settings > Playback Settings > Chapter Marks`. On by default for audiobooks and podcasts
+  - Works with chapter marks in `.m4b`, `.m4a`, `.mp3`, Ogg and Opus files
   - While a book plays, hold `Select` on the Now Playing screen and choose `Browse Chapters`
-- Play audiobooks and podcasts faster or slower without changing the voice, and leave music as it is
+- Change the playback speed of audiobooks and podcasts without changing the pitch. Music isn't
+  affected
   - `Settings > Playback Settings > Spoken Word Speed`, or hold `Select` on the Now Playing screen
-- Skip a fixed time in a book rather than a whole track
-  - `Settings > Playback Settings > Spoken Word Skip Length`. Follows `Skip Length` until you set it
-- Hear a few seconds again when you come back to a book, and leave music where it stopped
+- Skip a set time in a book, not a whole track
+  - `Settings > Playback Settings > Spoken Word Skip Length`. It uses the same value as
+    `Skip Length` until you change it
+- Rewind a few seconds when you resume a book, without changing how music resumes
   - `Settings > Playback Settings > Fast-Forward/Rewind > Spoken Word Rewind Before Resume` and
-    `Spoken Word Rewind on Pause`. Each follows its music setting until you set it
-- Fall asleep at the end of a chapter
-  - While a book plays, hold `Select` on the Now Playing screen, choose `Power`, `Sleep Timer`
-    and then `End of Chapter`
+    `Spoken Word Rewind on Pause`. They use the same values as music until you change them
+- Stop at the end of a chapter with the sleep timer
+  - While a book plays, hold `Select` on the Now Playing screen, then choose
+    `Power & Sleep > Sleep Timer > End of Chapter`
 
 </details>
 
@@ -291,30 +308,35 @@ their own, a rewind when you resume and a sleep timer that stops at the end of a
 
 <img src="docs/podbox/images/ss_grid_podcasts.png"/>
 
-Each episode keeps its place, and a show opens on its newest episode.
-
-Features include: **lists of episodes in progress and finished, listening stats, and episode notes**
+PodBox remembers your place in every episode and shows the newest episodes first. You can see
+which episodes you've started or finished, read their notes and check your listening stats.
 
 <details>
 <summary>Details</summary>
 
-- Give podcasts their own main menu entry, and keep them out of Music and the carousels
-  - `Auto` by default, whenever there are podcasts. `Settings > Library > Music > Segregate Podcasts`
-  - A podcast is a track with the genre "podcast" or "podcasts"
-- Shows listed by name, or the show with the newest episode first
+- Keep podcasts in a separate menu, and out of Music and the carousels
+  - `Settings > Library > Music > Segregate Podcasts`. The default, `Auto`, does this whenever you
+    have podcasts
+  - PodBox treats a track as a podcast if its media type is Podcast or its genre is "podcast" or
+    "podcasts"
+- Sort shows by name, or by newest episode
   - `Settings > Library > Music > Sort > Shows By`
-- `Podcasts` opens on `In Progress`, with `Search` and `Finished` above it and `Not Started`,
-  `All Episodes`, `By Show` and `Listening Stats` below. A list with no episodes in it is not
-  shown
-- A show opens on its newest episode, with `[Play Unplayed]` above it
-- An episode's notes under the list
-  - Theme dependent. Scrim shows them, and `Episode Notes` in its Theme Options turns them off
-- Hold `Select` on an episode for `Mark as...` (`Finished` or `Not started`) and
-  `Mark Older as Finished`, and on a show for `Mark All as Finished`,
-  `Delete Finished Episodes` and, when other shows have some too, `Delete All Finished Episodes`
-- Show art beside the rows
-  - Theme dependent
-  - `Settings > Appearance > Interface Elements > Art Rows > Podcast Art Rows` (on by default)
+- Find episodes by status or show
+  - `Podcasts` opens on `In Progress`. Scroll up for `Search` and `Finished`, or down for
+    `Not Started`, `All Episodes`, `By Show` and `Listening Stats`. Empty lists are hidden
+- Play the episodes of a show you haven't heard yet
+  - Open the show and choose `[Play Unplayed]`, above the newest episode
+- Read an episode's notes under the list
+  - Depends on the theme. Scrim shows them by default, and you can turn off `Episode Notes` in its
+    options
+- Mark episodes as played or delete the ones you've finished
+  - Hold `Select` on an episode for `Mark as...` (`Finished` or `Not started`) and
+    `Mark Older as Finished`
+  - Hold `Select` on a show for `Mark All as Finished` and `Delete Finished Episodes`. If other
+    shows have finished episodes too, you'll also see `Delete All Finished Episodes`
+- Show podcast art in lists
+  - Depends on the theme
+  - `Settings > Appearance > Interface Elements > Art Rows > Podcast Art Rows`. On by default
 - Choose whether Search lists matching episodes or shows first
   - `Settings > Library > Search > Podcast Order`
 
@@ -324,40 +346,37 @@ Features include: **lists of episodes in progress and finished, listening stats,
 
 <img src="docs/podbox/images/ss_grid_carousel.png" alt="Screenshot"/>
 
-Two carousels on the main menu, **Album Covers** and **Artist Portraits**, let you flick
-through your library by its art. Open a cover to go into that album, or an artist to go into
-their albums. Both run much faster than Rockbox's cover browser, particularly on the iPod Video.
-
-Features include: **improved sort and appearance controls, a reflection under the covers, a
-random spin and wheel glide, and, on the iPod Video, covers drawn by its graphics chip**
+**Album Covers** and **Artist Portraits** are two carousels on the main menu that let you browse
+your library by its art. Choose a cover to open the album, or an artist to see their albums. Both
+run much faster than Rockbox's cover browser, especially on the iPod Video.
 
 <details>
 <summary>Details</summary>
 
-- Choose whether opening an album lists its tracks or starts playing it
+- Choose whether selecting an album shows its tracks or starts playing it
   - `Settings > Library > Carousel > On Album Select`
-- Show the covers in 3D, or flat and face-on either side of the current one
+- Show the covers in 3D, or flat on either side of the current one
   - `Settings > Appearance > Carousel > View Mode`
 - Change the look of the covers with art filters
   - `Settings > Appearance > Carousel > Artwork Filter`
 - Show a reflection under the covers
-  - `Settings > Appearance > Carousel > Reflection`: `Off`, `Short` or `Tall` (the default)
+  - `Settings > Appearance > Carousel > Reflection`. Choose `Off`, `Short` or `Tall` (the default)
 - Sort the carousels the same way as Music, or separately
-  - Off by default. `Settings > Library > Carousel > Sort > Same as Music`
-- Give the carousel a fixed background colour that dynamic colours leave alone
+  - `Settings > Library > Carousel > Sort > Same as Music`. Off by default
+- Choose a fixed background colour that doesn't change with the album art
   - `Settings > Appearance > Carousel > Background > Custom`
 - Spin to a random album or artist
   - Hold `Play`
   - `Settings > Library > Carousel > Random Spin Length` sets how far it spins
-- Spin to the next letter, or the next year when sorted by year
-  - Press `Left` or `Right`; hold to keep going
-- The 3D view moves the way the iPod Classic's own Cover Flow does: each click eases every cover
-  to its place, and a fast wheel carries them on as far as the covers have loaded
-  - A cover not loaded yet shows in its own colour once it has been seen
-- The 3D view sits the covers where a stock iPod does, so the side covers shrink less toward
-  their far edges
-- On the iPod Video, the graphics chip draws the covers, so the scroll stays smooth while music
-  plays
+- Jump to the next letter, or the next year if you sort by year
+  - Press `Left` or `Right`, or hold to keep going
+- Scroll smoothly in 3D, as in Cover Flow on the iPod Classic
+  - If you turn the wheel quickly, the covers keep gliding as far as they've loaded
+  - Covers that are still loading appear as a block of their main colour, if you've seen them
+    before
+  - The covers are positioned as on a stock iPod, so the side covers keep more of their height
+- Scroll smoothly on the iPod Video even while music plays, because its graphics chip draws the
+  covers
 
 </details>
 
@@ -365,22 +384,21 @@ random spin and wheel glide, and, on the iPod Video, covers drawn by its graphic
 
 <img src="docs/podbox/images/ss_grid_featured_in.png"/>
 
-The guests your tags already name - *Song (feat. Somebody)* - become artists you can browse,
-even when you have none of their albums.
-
-Features include: **a list of the artists who guest on your tracks, and from any artist, the
-tracks they guest on**
+PodBox finds guest artists named in your tags, such as *Song (feat. Somebody)*. You can browse
+their tracks even if you don't have any of their albums.
 
 <details>
 <summary>Details</summary>
 
-- See the artists featured on your tracks, and from any artist, the tracks they guest on
-  - Off by default. `Settings > Library > Music > Featured Artists`
-  - Then `Music > Featured Artists`
-- Show each guest's photo beside their row, from `Artwork/People/<Name>.jpg`
-  - Off by default. `Settings > Appearance > Interface Elements > Art Rows > Featured Artist Art Rows`
-  - Fetch them with [`fetch_pb art --featured-artists`](tools/fetch/art_fetch.md)
-  - See [`featured-artists-guide.md`](docs/podbox/featured-artists-guide.md) for more
+- Browse the guest artists on your tracks, and see the tracks any artist appears on as a guest
+  - Turn on `Settings > Library > Music > Featured Artists`, then open `Music > Featured Artists`.
+    Off by default
+- Show a photo beside each guest
+  - `Settings > Appearance > Interface Elements > Art Rows > Featured Artist Art Rows`. Off by
+    default
+  - Save photos as `Artwork/People/<Name>.jpg`, or download them with
+    [`fetch_pb art --featured-artists`](tools/fetch/art_fetch.md)
+- See the [Featured Artists guide](docs/podbox/featured-artists-guide.md) for more
 
 </details>
 
@@ -388,50 +406,52 @@ tracks they guest on**
 
 <img src="docs/podbox/images/ss_grid_notes_lyrics.png"/>
 
-Every artist and album in your library also has a
-page, with links between them, like a small wiki of your music. Write your own liner notes and
-biographies, or fetch them from Wikipedia and MusicBrainz, and the player fills in the rest from
-your library. Lyrics follow the playing song line by line.
+Lyrics scroll in time with the song.
 
-Features include: **lyrics in time with the song, notes that open at the playing track, links
-to follow and play from, lyrics and pages fetched for your whole library, and track lists and
-discographies made from your library**
+Artists and albums can also have pages with biographies and liner notes, linked together like a
+small wiki. Write your own, or download them from Wikipedia and MusicBrainz. PodBox adds the track
+lists and discographies.
 
 <details>
 <summary>Details</summary>
 
-- See the lyrics of what is playing
-  - Press `Select + Play` on the Now Playing screen, by default
-  - `Settings > Library > Viewers > Lyrics Viewer` for how they are shown
-  - Fetch timed lyrics for your whole library with
+- See the lyrics of the song that's playing
+  - Press `Select` and `Play` together on the Now Playing screen. You can change what this does
+  - To change how they look, use `Settings > Library > Viewers > Lyrics Viewer`
+  - Download timed lyrics for your whole library with
     [`fetch_pb lyrics`](tools/fetch/lyric_fetch.md). See [Lyrics](#lyrics)
 - Turn on liner notes and biographies
-  - Off by default. `Settings > Library > Music > Liner Notes and Biographies > Enabled`
-- Read the notes for what is playing, opened at the playing track
-  - Hold `Select` on the Now Playing screen and select `Liner Notes`
-  - Or set a Now Playing button to `Liner Notes`: `Settings > Playback Settings > Now Playing Screen`
-- Open a page from the library
+  - `Settings > Library > Music > Liner Notes and Biographies > Enabled`. Off by default
+- Read the notes for the album that's playing, starting at the current track
+  - Hold `Select` on the Now Playing screen and choose `Liner Notes`
+  - You can also assign `Liner Notes` to a button in
+    `Settings > Playback Settings > Now Playing Screen`
+- Open a page from your library
   - Hold `Select` on an album for `Liner Notes`, or on an artist for `Biography` or `Mentions`
-- Write your own pages as Markdown files in `/Notes`, or beside the music as `bio.md` and
-  `notes.md`
-  - A name in square brackets, such as `[Steve Gadd]`, becomes a link, however it is spelt
-  - `{{lyrics}}` under a track's heading links to its lyrics, and
-    `Settings > Library > Music > Liner Notes and Biographies > Lyrics in Track Lists` adds a
-    Lyrics link to every track in an album's track list. `Lyrics Links` chooses whether the
-    playing track's link opens the lyrics screen, in time with the song
-- Fetch pages for your whole library from Wikipedia and MusicBrainz with
+- Write your own pages
+  - Save them as Markdown files in `/Notes`, or beside the music as `bio.md` and `notes.md`
+  - To link to another page, put a name in square brackets, such as `[Steve Gadd]`. Capitals,
+    accents and punctuation don't matter
+  - To link to a track's lyrics, add `{{lyrics}}` under its heading
+- Add lyrics links to every album's track list
+  - `Settings > Library > Music > Liner Notes and Biographies > Lyrics in Track Lists`
+  - `Lyrics Links` chooses whether the link for the song that's playing opens the lyrics screen, in
+    time with the music
+- Download pages for your whole library from Wikipedia and MusicBrainz with
   [`fetch_pb notes`](tools/fetch/notes_fetch.md)
-  - It never changes a page you wrote. See [Liner Notes and Biographies](#liner-notes-and-biographies)
-- An artist with no page of their own still has one: their albums, and the pages that name
-  them. An album's page lists its tracks
+  - It never changes a page you wrote. See
+    [Liner Notes and Biographies](#liner-notes-and-biographies)
+- Get basic pages automatically. If you haven't written a page for an artist, PodBox makes one that
+  lists their albums and the pages that mention them. Album pages list the tracks
 - Follow links with the wheel and `Select`, and go back with `|<<`
-  - A link to a track plays its album from that track; `Play` on an album's page plays the album
-- Lists that fill themselves in: an artist's albums, an album's tracks, the tracks played last,
-  the pages that mention this one
-  - Write `{{albums}}`, `{{tracks}}`, `{{played}}` or `{{mentions}}` where you want them
-- Each page is tinted from its cover or the artist's picture, shown as a banner at the top
-  - `Settings > Library > Music > Liner Notes and Biographies > Colours` and `Banners`
-- See [`notes-guide.md`](docs/podbox/notes-guide.md) for more
+  - Choose a link to a track to play the album from there, or press `Play` on an album's page to
+    play the whole album
+- Add lists that update automatically
+  - Write `{{albums}}`, `{{tracks}}`, `{{played}}` (recently played tracks) or `{{mentions}}` (pages
+    that mention this one) where you want the list to appear
+- Show the album cover or artist picture at the top of the page, with matching page colours
+  - `Settings > Library > Music > Liner Notes and Biographies > Banners` and `Colours`
+- See the [Liner Notes guide](docs/podbox/notes-guide.md) for more
 
 </details>
 
@@ -439,64 +459,66 @@ discographies made from your library**
 
 <img src="docs/podbox/images/ss_grid_books.png" alt="Screenshot"/>
 
-Books keeps every EPUB, FB2 and Kindle book on the player in one library, with its cover, your
-place, your bookmarks and your reading stats. The text viewer also reads txt, pdb, docx, pdf,
-md, html, rtf and lrc, and the image viewer shows JPEG (including CMYK), PNG, GIF, WebP and BMP
-pictures.
+**Books** keeps all your EPUB, FB2 and Kindle books in one library, with covers, bookmarks and
+reading stats. PodBox remembers your place in each one, and you can choose the font, text size and
+colours.
 
-Features include: **a Books library with reading stats and bookmarks, a choice of font, size and
-colours, footnotes, pictures in books and reading sideways in one hand**
+The text viewer also opens txt, pdb, docx, pdf, md, html, rtf and lrc files. The image viewer opens
+JPEG (including CMYK), PNG, GIF, WebP and BMP pictures.
 
 <details>
 <summary>Details</summary>
 
-- `Books` on the main menu lists every EPUB, FB2 and Kindle (MOBI, AZW3) book on the player
-  - A MOBI locked to a Kindle account will not open
-  - It opens on `In Progress`, as `Audiobooks` does, with `Search` and `Finished` above it and
-    `Not Started` below. `In Progress` and `Finished` put the book you read last first
+- Browse all the EPUB, FB2 and Kindle (MOBI, AZW3) books on the player from `Books` on the main
+  menu
+  - Kindle books with copy protection won't open
+  - `Books` opens on `In Progress`. Scroll up for `Search` and `Finished`, or down for
+    `Not Started`. `In Progress` and `Finished` list the books you read most recently first
   - `Search` finds books by title or author
-  - `By Title`, `By Author`, `By Subject` and `By Series`: a book is listed under every subject
-    it names, and a series in its own order
-  - Press `>>|` on a book's last page to close it and move it to `Finished`
-  - Hold `Select` on a book for `Mark as...` (to move it between the lists), `Browse Chapters`,
-    `Bookmarks`, `Book Info`, `Reading Stats` and `Show in Files`
-- `Continue Reading` on the main menu reopens your last document where you left off
-- Bookmark a page: hold `Menu` while reading and select `Create Bookmark`
-  - `Bookmarks`, in the same menu or on the book's menu, lists them by chapter and the page's
-    first words. Select one to go back to it; hold `Select` to delete it
-- Find text: hold `Menu` while reading and select `Find`
-  - It searches from the page you are on to the end of the book and opens the page it finds;
-    `Find Next` carries on from there. Any button stops it
-- `Reading Stats`, on a book's menu or at the foot of `Books`, for one book or for all of them
-  - Time spent reading, pages a day, words a minute and the time left at that speed, when you
-    started and finished, your longest sitting and your best streak of days
-  - A page flicked past, or read again in the same sitting, does not count
-- Choose how documents look: font, text size, margin, line spacing, justification, paragraph
-  indent and colours
+  - You can also browse `By Title`, `By Author`, `By Subject` and `By Series`. A book with several
+    subjects is listed under each one
+  - Press `>>|` on the last page to close the book and move it to `Finished`
+  - Hold `Select` on a book for `Mark as...`, which moves it to another list, and for
+    `Browse Chapters`, `Bookmarks`, `Book Info`, `Reading Stats` and `Show in Files`
+- Return to the last document you were reading with `Continue Reading` on the main menu
+- Bookmark a page
+  - Hold `Menu` while reading and choose `Create Bookmark`
+  - To see your bookmarks, choose `Bookmarks` from the same menu or the book's menu. Select one to
+    open it, or hold `Select` on it to delete it
+- Search the text of a book
+  - Hold `Menu` while reading and choose `Find`. It searches from the current page to the end of the
+    book. Use `Find Next` to keep searching, or press any button to stop
+- See your reading stats for one book or all of them
+  - Choose `Reading Stats` from a book's menu, or at the bottom of `Books`
+  - Stats include time spent reading, pages a day, words a minute, time left, start and finish
+    dates, longest session and best streak of days
+  - Pages you skip past, or reread in the same session, aren't counted
+- Choose the font, text size, margins, line spacing, alignment, paragraph indent and colours
   - `Settings > Library > Viewers > Text Viewer`
-  - `Larger Text` and `Smaller Text` step through the sizes the font comes in
-  - The backlight can stay on while you read, at a brightness of its own:
-    `Reading Backlight` and `Reading Brightness`
-- Footnotes are taken out of the text, and each reference reads as `[1]`. Hold `Select` on a
-  page to read the notes it refers to
-- A book's cover is its first page, and each of its pictures has a page of its own
-  - On by default. `Settings > Library > Viewers > Text Viewer > Pictures`
-- Hold `|<<` for the start of the chapter and `>>|` for the next one
-- Turn the wheel to move through the book a percent at a time; `Select` goes there, any other
-  button stays put
-  - Off by default. `Settings > Library > Viewers > Text Viewer > Wheel Scrubs`
-- Read holding the player sideways in one hand, turning pages with `Play` and `Menu`
-  - `Settings > Library > Viewers > Text Viewer > Reading Orientation`, or double-click
-    `Play` on an upright page
-  - The button at the top works as `Menu` does upright: click it to leave, hold it for the
-    settings. Double-click the button at the bottom to swap hands, and hold it to stand the
-    page upright again. Hold the page-turning buttons to move by chapters
-- Zoom into a picture and move around it
-  - Hold `Menu` in the image viewer and select `Zoom` for a list of zoom levels
-  - Hold `Select`, or select `Pan` in the same menu, to switch pan mode on: the wheel moves the
-    picture up and down and `|<<` and `>>|` move it sideways. Click `Menu` to switch it off
-- List every document and every picture on the player, search them, and sort them by type
-  - Hidden by default. Add it with `Settings > Appearance > Menus > Edit Menus > Main Menu`
+  - `Larger Text` and `Smaller Text` move through the sizes available for the font
+  - `Reading Backlight` and `Reading Brightness` change the screen only while you're reading
+- Read footnotes without losing your place
+  - Footnotes are shown as `[1]` in the text. Hold `Select` on a page to read the notes for it
+- See a book's cover and pictures, each on a separate page
+  - `Settings > Library > Viewers > Text Viewer > Pictures`. On by default
+- Move between chapters
+  - Hold `|<<` for the start of the chapter, or `>>|` for the next one
+- Move quickly through a book with the wheel, one percent at a time
+  - `Settings > Library > Viewers > Text Viewer > Wheel Scrubs`. Off by default
+  - Press `Select` to go to the new place, or any other button to stay where you are
+- Turn the player sideways and read with one hand
+  - `Settings > Library > Viewers > Text Viewer > Reading Orientation`, or double-click `Play` on an
+    upright page
+  - Press `Play` and `Menu` to turn pages, or hold them to move between chapters
+  - Click the button at the top to leave, or hold it for the settings
+  - Double-click the button at the bottom to swap hands, or hold it to return to an upright page
+- Zoom in on a picture and move around it
+  - Hold `Menu` in the image viewer and choose `Zoom`
+  - To move around, hold `Select`, or choose `Pan` from the same menu. Use the wheel to move up and
+    down, and `|<<` and `>>|` to move sideways. Click `Menu` when you've finished
+- List all the documents or pictures on the player, and search them or sort them by type
+  - These lists are hidden by default. Add them in
+    `Settings > Appearance > Menus > Edit Menus > Main Menu`
 
 </details>
 
@@ -504,30 +526,30 @@ colours, footnotes, pictures in books and reading sideways in one hand**
 
 <img src="docs/podbox/images/ss_grid_videos.png" alt="Screenshot"/>
 
-Videos keeps every video on the player in one library, with its poster: Continue Watching,
-Movies, TV Shows by season and episode, Music Videos and Video Podcasts. A video plays where
-you left it, with the time and the volume in a bar along the bottom.
+**Videos** keeps your movies, TV shows, music videos and video podcasts in one library, with
+posters. TV shows are sorted by season and episode. Videos resume where you left off, and
+Continue Watching lists the ones you haven't finished.
 
-Features include: **a Videos library with posters, resume and Continue Watching, TV shows by
-season and episode, an on-screen bar with the time and volume, and H.264 and MPEG-4 at up
-to 640x480 on both players**
+Videos play on the iPod Video, iPod Classic and HiFi Walker H2.
 
 <details>
 <summary>Details</summary>
 
-- `Videos` on the main menu, once the first video is found
-  - H.264 and MPEG-4 up to 640x480 in `.m4v`, `.mov`, `.mp4`, `.mkv` or `.avi`, with the
-    sound in AAC, MP3, AC-3, FLAC, Opus or uncompressed
-  - Phone and camera video in `.3gp` (H.263, up to 352x288); AMR sound does not play
-  - The picture must be H.264 Baseline, as Apple's own firmware required, or MPEG-4 with
-    or without B-frames, as DivX and Xvid write it: most H.264 downloads need converting
-    first. The [Video guide](docs/podbox/video-guide.md) has the commands
-  - [Setting up your library](#setting-up-your-library) says where to put videos and their posters
-- `Search`, at the top of Videos, finds shows by name and videos by title or artist
-- Click `Menu` to leave a video; it opens where you left it next time
-- Choose and order the rows in Videos: `Settings > Appearance > Menus > Edit Menus > Videos`
-- Posters beside the rows: `Settings > Appearance > Interface Elements > Art Rows > Video Art
-  Rows`
+- Open `Videos` from the main menu. It appears once PodBox finds your first video
+  - Plays H.264 and MPEG-4 video up to 640x480 in `.m4v`, `.mov`, `.mp4`, `.mkv` or `.avi` files,
+    with AAC, MP3, AC-3, FLAC, Opus or uncompressed sound
+  - Plays phone and camera video in `.3gp` files (H.263, up to 352x288), but not AMR sound
+  - H.264 video must use the Baseline profile, so you'll need to convert most downloads first. The
+    [Video guide](docs/podbox/video-guide.md) has the commands
+  - MPEG-4 video can include B-frames, as used by DivX and Xvid
+  - See [Setting up your library](#setting-up-your-library) for where to put videos and posters
+- Find shows by name, and videos by title or artist, with `Search` at the top of `Videos`
+- See the time and volume in a bar along the bottom of the screen
+- Press `Menu` to leave a video. It resumes from there next time
+- Choose which rows appear in `Videos`, and their order
+  - `Settings > Appearance > Menus > Edit Menus > Videos`
+- Show posters in lists
+  - `Settings > Appearance > Interface Elements > Art Rows > Video Art Rows`
 
 </details>
 
@@ -535,51 +557,47 @@ to 640x480 on both players**
 
 <img src="docs/podbox/images/ss_grid_playback_report.png" alt="Screenshot"/>
 
-Your year in listening, like the summaries streaming services send at the end of the year, worked
-out on the player from what it has logged. Based on [Spun](https://github.com/majorsiebe/Stats_for_iPod).
-
-Features include: **minutes and plays, a card for every week, your top artists, songs and
-albums, the songs you skip, and earned achievements**
+See a summary of your listening, like the year-end reviews from streaming services. PodBox creates
+it on the player from your listening history, with your top artists, albums and songs, a card for
+every week, and achievements to unlock. It's based on
+[Spun](https://github.com/majorsiebe/Stats_for_iPod).
 
 <details>
 <summary>Details</summary>
 
-- `Playback Report` on the main menu
-  - It reads the log that `Settings > Playback Settings > Logging` writes, on by default, whichever
-    logging choice is set
-  - It opens on All Time, your whole history from the first entry of the log
-- The report is a row of cards in sections. The wheel scrolls along a section, and `Left`/`Right`
-  move between sections
-  - **In Numbers** - minutes listened, plays, different tracks, plays skipped and your peak hour,
-    then charts of what you play in the morning, afternoon, evening and at night, and how often
-    you are still listening after midnight
-  - **Week by Week** - how many weeks had music, your best day, your longest run of days in a
-    row, then a card for every week with its minutes and a chart of its seven days
-  - **Top Artists**, **Top Songs** and **Top Albums** - your top ten of each, with their
-    artwork, ranked by plays or by minutes
-  - **Skips** - the share of plays you skipped, the songs you skip most, and your most-played
-    songs that you have never skipped. A play counts as skipped if you stopped it after
-    5 seconds but before half the song (or 4 minutes) had played
-  - **Year vs Year** - with a year on screen, your minutes, plays and different tracks against
-    the year before, both years' top artist, album and song side by side, and the song you
-    skipped most in each. While the year is still running, the year before is counted only
-    up to the same date. It appears once your history has plays in the year
-    before
-  - **Achievements** - over 300 badges for milestones in minutes, plays, skips, the number of
-    different songs, artists and albums, night listening, streaks and record days. Each shows
-    the date you earned it, and the next badge in each series shows how close you are.
-    Badges count your whole history, whatever year is on screen
-  - **Newly Unlocked** - first in the row, when you have earned badges since you last looked
-- `Select` opens a card to show the detail behind it
-  - An artist: their minutes, plays, songs and skips, and their top album and song
-  - A song: who it is by, the album it is from and its figures
-  - A week: its figures, top artist and top song
-  - A badge: what it is for, and when you earned it
-- `Play` on an artist, album or song plays it: all of an artist's tracks, an album in order, or
-  the one song
-- Hold `Menu` to choose a year or All Time, and for the settings
-  - `Save Top 100 as Playlist` saves the 100 songs you played most in the year on screen as a
-    playlist, `Top 100 2026` or `Top 100 All time`, replacing the one saved before
+- Open `Playback Report` from the main menu
+  - It uses your listening history, which PodBox records unless you turn off
+    `Settings > Playback Settings > Logging`
+  - It opens on All Time, which covers your whole history
+- Browse the report as sections of cards. Turn the wheel to move through a section, and press
+  `Left` or `Right` to change section
+  - **In Numbers** - minutes listened, plays, different tracks, skips and your peak hour. Charts show
+    what you play in the morning, afternoon, evening and at night, and how often you listen after
+    midnight
+  - **Week by Week** - how many weeks you listened in, your best day and your longest run of days,
+    then a card for every week with its minutes and a daily chart
+  - **Top Artists**, **Top Songs** and **Top Albums** - your top ten of each, with artwork, ranked
+    by plays or minutes
+  - **Skips** - how often you skip, the songs you skip most, and your most played songs that you've
+    never skipped. A play counts as a skip if you stop it after 5 seconds but before halfway (or
+    before 4 minutes, for longer songs)
+  - **Year vs Year** - compares your minutes, plays, different tracks, top artist, album and song,
+    and most skipped song with the year before. During the current year, it compares the same dates
+    in both years. It appears when you choose a year and have plays from the year before
+  - **Achievements** - over 300 badges for things like minutes, plays, skips, night listening,
+    streaks and record days. Each shows the date you earned it, and the next badge in each series
+    shows how close you are. Badges always count your whole history
+  - **Newly Unlocked** - badges you've earned since you last looked. It comes first when there are
+    any
+- Press `Select` on a card for more detail
+  - For an artist: minutes, plays, songs, skips, and top album and song
+  - For a song: its artist, album and stats
+  - For a week: its stats, top artist and top song
+  - For a badge: what it's for and when you earned it
+- Press `Play` on an artist, album or song to play it
+- Hold `Menu` to choose a year or All Time, or to open the settings
+  - `Save Top 100 as Playlist` saves your 100 most played songs for that period as a playlist, such
+    as `Top 100 2026` or `Top 100 All time`. It replaces the one you saved before
 
 </details>
 
@@ -587,116 +605,126 @@ albums, the songs you skip, and earned achievements**
 
 <img src="docs/podbox/images/ss_grid_playlist_engine.png" alt="Screenshot"/>
 
-PodBox builds the music for you. Its Playlist Engine listens to your library and measures how
-each track actually sounds - its tempo, loudness, tonal balance, key and how busy it is - and
-that is what makes the Playlists screen work at its best: radio stations by mood, one that
-follows the time of day, journeys from one mood to another, and decades and genres in an order
-where each track leads into the next.
+PodBox can build playlists for you. The Playlist Engine analyses how each track sounds, including
+its tempo, loudness, tone and key. It uses this to:
 
-Radio puts it all on an FM dial. Turn the wheel to tune through the static between stations
-drawn from what your library has most of; they never stop, and play on while you are away.
+- group songs by mood
+- find songs similar to one you like
+- move gradually from one mood to another
+- order decade and genre playlists so that each track flows into the next
 
-Or build your own from rules - Jazz or Soul, from 1965 to 1979, rated 4 or more - and it keeps
-itself up to date as your library grows.
+**Radio** turns your library into a set of stations, based on the decades, genres and moods you
+have most of. Turn the wheel to tune between them. As with real radio, the stations carry on while
+you're away.
 
-Features include: **Radio, mood stations and Around the Clock, moods and journeys, Decades and
-Genres, On Repeat, Build a Playlist, Play Similar, Wind Down, music that keeps going when a list runs out, and
-what a track, an album or your whole library sounds like**
+**Build a Playlist** makes a playlist from rules you choose, such as Jazz or Soul, 1965 to 1979,
+rated 4 or higher. It updates as you add music.
 
 <details>
 <summary>Details</summary>
 
-- Turn the Playlist Engine on with `Settings > Library > Playlist Engine > Enabled`, which starts
-  the analysis. This takes a long time on the player; `soundscan.exe` does it much faster from
-  a Windows PC (see [First run](#first-run))
-  - Radio, Decades, Genres, On Repeat and Build a Playlist work without it. With it, Radio gains its mood
-    stations and Around the Clock, and Decades and Genres an order where each track leads into
-    the next; everything else below needs it
-- Listen to your library as radio: `Radio` on the Playlists screen
-  - Or on the main menu: add it with `Settings > Appearance > Menus > Edit Menus > Main Menu`
-  - Twelve stations to start with, chosen from what your library has most of: All Music, your
-    biggest decades, genres and - with the Playlist Engine on - moods and Around the Clock, a
-    mood that follows the time of day
-  - Turn the wheel to tune between them through the static: a station fades in as the needle
-    nears it and comes in clear once it locks on. Or hold `Select` to pick one by name;
-    `Previous` and `Next` jump from station to station, and `Play` pauses; press it again and
-    the station comes back where it would be by now. Hold `Play` to stop the radio
-  - Press `Select` and the wheel turns the volume, until you leave it for three seconds; hold
-    `Menu` for the quick screen, as on Now Playing
-  - Stations never end, and they carry on while you are away: tune back after ten minutes and
-    you are ten minutes on
-  - Jingles every few songs, if you have some: audio files in a `Stations` folder at the top of
-    the player, in `Stations/all` for every station or in a folder named after one, such as
-    `Stations/1980s` or `Stations/Calm` (a `/` in a name is written `_`). Put an empty
-    `database.ignore` file in `Stations`, or the library lists them as music. Jingles are not
-    counted as plays
-  - A track that goes silent with half a minute or more still to come, as a CD rip does before
-    a hidden track, moves on to the next after ten seconds of quiet
-  - While a station is on, playing or paused, Now Playing opens the radio
-  - In the list that holding `Select` opens, `Add Station` at the top adds a genre, decade or mood,
-    or one of your own playlists, shuffled; holding `Select` on a station removes it, and
-    `Reset Stations` puts back the ones chosen for you. Delete a playlist and its station goes
-    with it
-  - Or hold `Select` on a decade, genre, mood or one of your playlists in Playlists and select
-    `Add as Station` or `Remove Station`
-  - `Settings > Playback Settings > Playlists > Station Memory` keeps what a station has played off the
-    air for a while, a week by default
-  - Scrim and iClassic draw their own tuner dial on every player, coloured from the album
-    playing (iClassic's Dark and Light keep theirs grey);
-    a theme made for a player with an FM tuner draws its radio screen too
-- Play a mood - Calm, Energetic, Dark, Warm, Punchy, Hypnotic and ten more
+- Turn on the Playlist Engine with `Settings > Library > Playlist Engine > Enabled`. This starts
+  analysing your music
+  - The analysis takes a long time on the player, which must be connected to a charger.
+    `soundscan.exe` is much faster if you have a Windows PC (see [First run](#first-run))
+  - Radio, Decades, Genres, On Repeat and Build a Playlist work without it. Turning it on adds mood
+    stations and Around the Clock to Radio, and puts Decades and Genres in an order that flows. The
+    other features below need it, apart from editing saved playlists
+- Listen to your library as radio stations
+  - Choose `Radio` on the Playlists screen. To add it to the main menu, use
+    `Settings > Appearance > Menus > Edit Menus > Main Menu`
+  - You start with twelve stations: All Music, and your biggest decades and genres. With the Playlist
+    Engine on, there are also moods and Around the Clock, which changes mood with the time of day
+  - Turn the wheel to tune. You'll hear static between stations, and each one fades in as you get
+    close. To choose a station by name, hold `Select`
+  - Press `Left` or `Right` to jump between stations
+  - Press `Play` to pause. When you press it again, the station will have moved on, as real radio
+    does. Hold `Play` to stop
+  - Press `Select` to use the wheel for volume. It returns to tuning after three seconds
+  - Hold `Menu` for the quick screen, as on Now Playing
+  - Stations keep going while you're away. If you come back after ten minutes, the station will be
+    ten minutes further on
+  - Long silences are skipped. If a track goes quiet for ten seconds with at least 30 seconds left,
+    such as before a hidden track, the station plays the next song
+  - While you're listening to a station, or have paused it, Now Playing opens the radio
+- Choose your radio stations
+  - Hold `Select` to open the list of stations, then choose `Add Station` to add a genre, decade,
+    mood or one of your playlists. Playlists are shuffled
+  - Hold `Select` on a station to remove it. `Reset Stations` brings back the original set
+  - You can also hold `Select` on a decade, genre, mood or playlist on the Playlists screen and
+    choose `Add as Station` or `Remove Station`
+  - If you delete a playlist, its station is removed too
+  - `Settings > Playback Settings > Playlists > Station Memory` sets how long a station waits before
+    repeating a track. The default is a week
+- Add jingles between songs
+  - Put audio files in a `Stations` folder at the root of the player. Use `Stations/all` for every
+    station, or a folder named after one station, such as `Stations/1980s` or `Stations/Calm`. If
+    the station's name contains `/`, use `_` instead
+  - Add an empty file called `database.ignore` to `Stations`, so that the jingles don't appear in
+    your music library. Jingles don't count as plays
+- Use a radio screen that matches your theme
+  - Scrim and iClassic include a tuner dial, coloured to match the album. In iClassic's Dark and
+    Light versions it stays grey
+  - Themes made for players with an FM tuner can use their radio screen too
+- Play music by mood, such as Calm, Energetic, Dark, Warm, Punchy or Hypnotic. There are sixteen
+  to choose from
   - `Playlists > Moods`
-- Travel from one mood to another
+- Move gradually from one mood to another
   - `Playlists > Journeys`
-- Keep a mood or a journey: hold `Select` on it and select `Save as Playlist`, unless
-  `Settings > Library > Playlist Engine > Mood Playlist` is Variable
-- Play a decade or a genre: `Decades` and `Genres` on the Playlists screen list each one your
-  library has enough music for, by enough artists to keep any one from coming round too often
-  - No more than two tracks by one artist where there are artists enough, never two within
-    three tracks of each other, and nothing under 90 seconds
-  - With the Playlist Engine on, the tracks are put in an order where each leads into the next
-  - `Settings > Playback Settings > Playlists > Decades and Genres` picks whether they change every
-    time, every week or not at all, and `Decades and Genres Length` how many tracks they hold
-  - Hold `Select` on one and select `Save as Playlist` to keep the list it plays as a playlist
-    named after it. Not offered when they change every time
-- Play what you have had on repeat: your most played tracks of last week, last month or the
-  last seven days
-  - `On Repeat` on the Playlists screen, once there is something in it
-  - `Settings > Playback Settings > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
-    tracks it holds, 30 by default
-  - It counts the plays `Settings > Playback Settings > Logging` records
-- Build a playlist from rules: `Playlists > Build a Playlist`
-  - Match by genre, artist, album artist, album, composer, work, decade, year, rating, play
-    count, length or when it was added; all the rules or any of them, with groups to mix the
-    two. The title counts the songs that match as you change them
-  - Limit it in songs or hours, and fill it at random, by most played, least recently played,
-    recently added or highest rated. Audiobooks and podcasts are left out unless you choose
-  - `Keep Up to Date`, on by default, works it out again after each library update
-  - `Save and Add to Radio` puts it on the dial as a station
-  - Hold `Select` on it in Playlists and select `Edit Rules` to change it. The
-    [Build a Playlist guide](docs/podbox/playlist-builder-guide.md) has every rule and option
-- A saved playlist keeps each removal, move or shuffle made in the playlist viewer as you make it
-  - Hold `Select` in the playlist viewer and select `More... > Remove Missing Tracks` to take out
-    every track whose file has been moved, renamed or deleted
-- Play tracks like one you love
-  - Hold `Select` on the track and select `Play Similar`
-  - On an album or folder, the playlist is built around it as a whole
-- Wind down from a track you choose, each track calmer than the last
-  - Hold `Select` on the track and select `Wind Down`, then choose how long it runs: 15 minutes
-    to two hours, or Default to end with your sleep timer (or at your Playlist Length)
-- Keep the music going when anything runs out - an album, a saved playlist or a queue - with more
-  of the same
+- Save a mood or a journey as a playlist
+  - Hold `Select` on it and choose `Save as Playlist`. This isn't available if
+    `Settings > Library > Playlist Engine > Mood Playlist` is set to `Variable`
+- Play a decade or a genre
+  - `Playlists > Decades` and `Playlists > Genres`. Each one appears once you have enough music, by
+    enough different artists
+  - You'll hear no more than two tracks by one artist if there are enough artists. There are always
+    at least three tracks between them, and tracks under 90 seconds are left out
+  - With the Playlist Engine on, each track flows into the next
+  - `Settings > Playback Settings > Playlists > Decades and Genres` chooses whether the playlists
+    change every time, every week or not at all. `Decades and Genres Length` sets how many tracks
+    they have
+  - To save one, hold `Select` on it and choose `Save as Playlist`. This isn't available if they
+    change every time
+- Play the songs you've had on repeat
+  - `Playlists > On Repeat` plays your most played tracks from last week, last month or the last
+    seven days. It appears once you've played enough music
+  - `Settings > Playback Settings > Playlists > On Repeat` chooses the period, and
+    `On Repeat Length` sets the number of tracks. The default is 30
+  - It needs `Settings > Playback Settings > Logging` to be on
+- Build a playlist from rules
+  - `Playlists > Build a Playlist`
+  - Choose by genre, artist, album artist, album, composer, work, decade, year, rating, play count,
+    length or date added. Songs can match all the rules or any of them, and you can group rules to
+    combine both. The title shows how many songs match
+  - Limit the playlist by number of songs or hours. Fill it at random, or by most played, least
+    recently played, recently added or highest rated. Audiobooks and podcasts are left out unless
+    you include them
+  - `Keep Up to Date` updates the playlist after each library update. On by default
+  - `Save and Add to Radio` also adds it as a radio station
+  - To change the rules later, hold `Select` on the playlist and choose `Edit Rules`. See the
+    [Build a Playlist guide](docs/podbox/playlist-builder-guide.md) for every rule and option
+- Edit saved playlists. Any tracks you remove, move or shuffle in the playlist viewer are saved
+  straight away
+  - To remove tracks whose files have been moved, renamed or deleted, hold `Select` in the viewer
+    and choose `More... > Remove Missing Tracks`
+- Play songs similar to one you like
+  - Hold `Select` on the track and choose `Play Similar`
+  - You can also do this on an album or folder, to find music that sounds like it as a whole
+- Wind down with music that gets calmer with each track
+  - Hold `Select` on a track and choose `Wind Down`, then choose a length from 15 minutes to two
+    hours. `Default` ends with your sleep timer or, if it's off, at your Playlist Length
+- Keep playing similar music when an album, playlist or queue ends
   - `Settings > Library > Playlist Engine > Continue Playing`
 - Choose whether Play Similar and Wind Down start with the track you chose
   - `Settings > Library > Playlist Engine > Play Chosen Track First`
-- Order a playlist so each track leads into the next
-  - Hold `Select` in the playlist viewer and select `More... > Order by Sound`
-- See what a track sounds like, in words - its moods, energy, pace, tone, key and more
-  - Hold `Select` on the track, select `Show Track Info` and open the `Sound` row
+- Reorder a playlist so that each track flows into the next
+  - Hold `Select` in the playlist viewer and choose `More... > Order by Sound`
+- See a track's moods, energy, pace, tone, key and more, described in words
+  - Hold `Select` on the track, choose `Show Track Info`, then open `Sound`
 - See what an album or folder sounds like as a whole
-  - Hold `Select` on it and select `Album Sound`
-- See what the analysis found across your whole library: how many tracks each mood can draw on,
-  and the spread of tempos, keys and loudness by decade
+  - Hold `Select` on it and choose `Album Sound`
+- See what the analysis found across your library, including how many tracks fit each mood, and the
+  range of tempos, keys and loudness by decade
   - `Settings > Library > Playlist Engine > Library Sound`
 
 </details>
@@ -705,83 +733,92 @@ what a track, an album or your whole library sounds like**
 
 <img src="docs/podbox/images/ss_grid_eq.png" alt="Screenshot"/>
 
-PodBox works on the sound before it leaves the player. On headphones it can put the music on a
-pair of speakers in a room in front of you, rather than inside your head, and keep the bass
-as you turn the volume down. Each pair of headphones, USB DAC, dock and car can have a sound
-setup of its own. See [`sound-guide.md`](docs/podbox/sound-guide.md) for what each effect
-does and when to use it.
+PodBox has a full set of sound controls:
 
-Features include: **virtual speakers, bass kept at low volume, AutoEq headphone correction, sound
-profiles, bit-perfect playback, and an equalizer you shape as a curve while the music plays**
+- **Virtual Speakers** makes headphones sound more like a pair of speakers in front of you.
+- **Loudness Compensation** boosts the bass at low volume, when it's harder to hear.
+- **Headphone Correction** evens out the sound of your headphones, using AutoEq measurements.
+- **Sound Profiles** let you switch settings when you change headphones.
+- **The equalizer** shows your changes as a curve while the music plays.
+
+You can also use separate sound settings for a USB DAC, dock or car. The
+[sound guide](docs/podbox/sound-guide.md) explains what each effect does and when to use it.
 
 <details>
 <summary>Details</summary>
 
-- Hear the music on a pair of speakers in front of you rather than inside your head
-  - `Settings > Sound Settings > Effects > Spatial > Crossfeed > Type` on `Virtual Speakers`, and
-    `Speaker Angle` for how wide they stand
-  - `Settings > Sound Settings > Effects > Spatial > Room` adds the reflections of a small room
-    around them, so the music sounds in front and at a distance
-- Keep the bass when you turn the volume down: Loudness Compensation lifts it by as much as
-  your ears lose below the volume you usually play loud at
-  - Off by default. `Settings > Sound Settings > Loudness Compensation` and `Reference Volume`
-- Give the music the warmth of a valve amplifier, or the sound of a record with its surface
-  noise
-  - `Settings > Sound Settings > Effects > Valve Amp` and `Effects > Vinyl`, both off by default
-- Sound Profiles save the whole sound setup except the volume, one per pair of headphones, and a
-  Now Playing button switches between them
-  - `Settings > Sound Settings > Sound Profiles`
-- Give a USB DAC, or a dock or car, the same sound as your headphones, a setup of its own, or
-  none
+- Make headphones sound more like speakers
+  - Set `Settings > Sound Settings > Effects > Spatial > Crossfeed > Type` to `Virtual Speakers`.
+    `Speaker Angle` sets how far apart they are
+  - To make the music sound further away, add the reflections of a small room with
+    `Settings > Sound Settings > Effects > Spatial > Room`
+- Boost the bass at low volume
+  - Turn on `Settings > Sound Settings > Loudness Compensation`, and set `Reference Volume` to the
+    level you use for loud listening. Off by default
+- Add the warmth of a valve amplifier, or make music sound like a record, with surface noise
+  - `Settings > Sound Settings > Effects > Valve Amp` and `Effects > Vinyl`. Both are off by default
+- Save your sound settings as a profile for each pair of headphones. The volume isn't included
+  - `Settings > Sound Settings > Sound Profiles`. You can also set a Now Playing button to switch
+    between them
+- Choose how a USB DAC, dock or car sounds. Each can use your headphone settings, separate
+  settings or none
   - `Settings > Sound Settings > Outputs > USB DAC Sound` and `Dock and Car Sound`
-  - A dock or car gets the music flat by default, so its own EQ is not stacked on yours
-- Shape the equalizer as a curve, the sound it really makes, while the music plays: ten bands
-  to raise and lower in Simple mode, and each band's frequency, Q and type in Enhanced mode
-  - `Settings > Sound Settings > Equalizer > Edit EQ`. The wheel sets a band's gain, `Left`/`Right`
-    choose the band, and in Enhanced mode `Select` moves between gain, frequency, Q and type
-  - Hold `Play` to hear the music without the EQ, and let go to hear it again; a headphone
-    correction stays on, so you hear what your own bands add
-  - Hold `Menu` for presets, saving, resetting, Auto Headroom and Enhanced Mode
-  - Nine built-in presets - Flat, Neutral, Warm, Vivid, Bright, Bass Boost, Sub Bass, Late
-    Night and Spoken Word - each played as you scroll past it, then any you have saved:
-    `Settings > Sound Settings > Equalizer > EQ Presets`
-  - Boosting does not clip: Auto Headroom (on by default) turns the equalizer down by its
-    highest boost, and shows by how much
-  - `Fewer Filters` and `Light Rounding`, under `Equalizer`, make a curve cheaper to play
-    without changing what you hear. Both off by default
-- Correct your headphones with AutoEq: a correction plays under your own EQ, so presets and
-  Edit EQ change only your bands, and the two are fitted into ten bands so they cost no more
-  than a full EQ curve
-  - Download your model's file from autoeq.app (equaliser: Rockbox), or AutoEq's
-    `ParametricEQ.txt`, into `.rockbox/eqs/headphones`, then choose it in
+  - Docks and cars get the original sound by default, so that your EQ isn't added to theirs
+- Adjust the equalizer on a curve while music plays
+  - `Settings > Sound Settings > Equalizer > Edit EQ`
+  - Simple mode has ten bands that you can raise or lower. Enhanced mode also lets you set each
+    band's frequency, Q (width) and type
+  - Turn the wheel to change a band, and press `Left` or `Right` to choose another. In Enhanced
+    mode, press `Select` to move between gain, frequency, Q and type
+  - Hold `Play` to hear the music without your EQ, and let go to bring it back. Any headphone correction stays on, so you hear
+    only the difference your changes make
+  - Hold `Menu` to choose presets, save, reset, or change Auto Headroom and Enhanced Mode
+- Choose an EQ preset
+  - `Settings > Sound Settings > Equalizer > EQ Presets`. You'll hear each one as you scroll
+  - There are nine built in: Flat, Neutral, Warm, Vivid, Bright, Bass Boost, Sub Bass, Late Night
+    and Spoken Word. Any you've saved are listed after them
+- Boost the EQ without distortion
+  - Auto Headroom lowers the overall level to make room for your highest boost, and shows by how
+    much. On by default
+- Use less processing power for the EQ, without changing what you hear
+  - `Fewer Filters` and `Light Rounding`, under `Equalizer`. Both are off by default
+- Correct the sound of your headphones with AutoEq
+  - Download the file for your model from autoeq.app, choosing Rockbox as the equalizer, or use
+    AutoEq's `ParametricEQ.txt`. Copy it to `.rockbox/eqs/headphones`, then choose it in
     `Settings > Sound Settings > Equalizer > Headphone Correction`
-  - A Sound Profile per pair of headphones carries its correction
-- Correct for your own ears: a three-minute hearing test plays quiet tones to each ear, and
-  Hearing Correction then boosts, ear by ear, what each hears less well
-  - `Settings > Sound Settings > Hearing > Take Hearing Test`, then choose Light, Medium or Strong on
-    the result. It compares your ears with each other; it is not a medical test
-- Pause when headphones, a USB DAC, a dock or a car is unplugged, and carry on when it is
-  plugged back in
+  - The correction is separate from your EQ, so changing a preset doesn't affect it. PodBox
+    combines the two, so they use no more processing power than a full EQ curve
+  - Sound Profiles include the correction, so you can save one for each pair of headphones
+- Adjust the sound for your hearing
+  - `Settings > Sound Settings > Hearing > Take Hearing Test` plays quiet tones to each ear. It takes
+    about three minutes
+  - Choose `Light`, `Medium` or `Strong` on the results screen. Hearing Correction then boosts the
+    sounds that each ear hears less well
+  - The test compares your ears with each other. It isn't a medical test
+- Pause when you unplug your headphones, USB DAC, dock or car, and resume when you plug it back in
   - `Settings > Playback Settings > Pause on Unplug`
-- The volume bar ends at `Settings > Sound Settings > Maximum Volume Limit`, 0 dB by default, so all of
-  it is usable. Raise the limit for headphones that need more power
-- Play 16-bit files bit for bit: with `Settings > Sound Settings > Output Quality > Dithering` on
-  `Auto` and `Settings > Playback Settings > Replaygain > Replaygain Type` on `Off` (both the default
-  on a new install), a 16-bit file reaches the DAC exactly as it is in the file
-- Hi-res files at 88.2, 96, 176.4 and 192 kHz are brought down to 44.1 or 48 kHz through a
-  proper filter, instead of by dropping samples, which would let ultrasonic noise fold back
-  into what you hear
-- `System > Signal Path` draws the sound's way from the file to your headphones, dock, car
-  or DAC, with a stage for everything that changes it; the line stays in the accent colour
-  for as long as the track is still bit for bit. Turn the wheel to travel along it
-- On the iPod Video, power the audio chip at 3.0 V as Apple's firmware does, for a little less
-  hiss and a little more headroom
-  - Off by default. `Settings > Sound Settings > Output Quality > Full Codec Voltage`
-- On the iPod Video, `Settings > Sound Settings > Output Quality > Codec Reference` set to `Normal`
-  may lower hiss a little; on the iPod Classic, `Settings > Sound Settings > Output Quality > Headphone
-  Amp Supply` set to `Full` keeps the headphone amplifier on its high supply, for some
-  battery - compare each by ear
-- `Output Quality` is hidden until `Settings > Settings Mode` is set to `Everything`
+- Set the maximum volume. The volume bar ends at this level, so you can use its full length
+  - `Settings > Sound Settings > Maximum Volume Limit`. The default is 0 dB. Raise it if your
+    headphones need more power
+- Play 16-bit files bit-perfect, which means they reach the DAC unchanged
+  - Set `Settings > Sound Settings > Output Quality > Dithering` to `Auto` and
+    `Settings > Playback Settings > Replaygain > Replaygain Type` to `Off`. Both are the defaults on
+    a new install. Sound effects must also be off
+  - To see the `Output Quality` menu, set `Settings > Settings Mode` to `Everything`
+- Play hi-res files at 88.2, 96, 176.4 and 192 kHz
+  - On an iPod, they're converted to 44.1 or 48 kHz with a proper filter, which avoids adding noise
+    you can hear. The H2 plays them at their original rate
+- See everything that affects the sound
+  - `System > Signal Path` shows every step between the file and your headphones, dock, car or DAC,
+    including any effects. Turn the wheel to move along it
+  - The line stays in the accent colour while the audio is bit-perfect
+- Change how the audio chip runs, on some iPods. Any differences are small, so listen and compare
+  - On the iPod Video, `Full Codec Voltage` powers the chip at 3.0 V, as Apple's firmware does, for
+    slightly less hiss and more headroom. Off by default
+  - On the iPod Video, setting `Codec Reference` to `Normal` may slightly reduce hiss
+  - On the iPod Classic, setting `Headphone Amp Supply` to `Full` keeps the headphone amplifier on
+    its higher supply, which uses more battery
+  - These are in `Settings > Sound Settings > Output Quality` too
 
 </details>
 
@@ -789,64 +826,60 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
 
 <img src="docs/podbox/images/ss_grid_games.png" alt="Screenshot"/>
 
-The main menu's **Arcade** holds the games, each with its logo, and every game's high scores.
-Not on the iPod mini, whose screen is smaller than a game's, or the HiFi Walker H2.
+The **Arcade** on the main menu has three games, and keeps your high scores and achievements. You
+can stop a game at any time and carry on later.
+
+- **Spike** turns the song you're listening to into a game. It finds the beat and builds a level
+  that moves with it. Press `Select` on the beat to jump over gaps and creatures, and onto
+  platforms and springs.
+- **Music Quiz** tests how well you know your library. It plays a clip from a song, and you choose
+  the track, artist, album or year from five options before your points run out.
+- **Brick Mania** is a bat-and-ball game for the click wheel, with ten levels, power-ups to catch,
+  and a combo for every brick you break without touching the bat.
+
+The Arcade isn't available on the iPod mini, because its screen is too small, or on the HiFi
+Walker H2.
 
 > **Find more games in [Discussions](https://github.com/anthonyfletcher/podbox/discussions/categories/games)**,
-> where players share the games they make. Download a game's `.pbg` file and copy it anywhere onto
-> the iPod; it appears in the Arcade once the iPod is ejected.
-
-**Spike** turns the song you are listening to into a game. It finds the beat of whatever is
-playing and builds a level that moves with it: press `Select` on the beat to jump gaps and
-creatures, onto platforms and springs.
-
-The **Music Quiz** tests how well you know your library. A clip plays from partway through a
-song, and you name the track, artist, album or year from five options before the points drain
-away.
-
-**Brick Mania** is a bat-and-ball game for the click wheel: ten levels of bricks, power-ups to
-catch, and a combo for every brick broken without touching the paddle.
-
-Features include: **an Arcade library, games that resume where you left them, and high
-scores and achievements**
+> where people share the games they make. Download a game's `.pbg` file and copy it anywhere on the
+> player. It appears in the Arcade after you eject.
 
 <details>
 <summary>Details</summary>
 
-- Play: `Arcade`, then the game
-  - Hold `Select` on a game for its high scores, its help, or to delete a saved game
-- Press `Menu` to quit. A game you quit is marked `Paused` and starts again where you left it
-- Hold `Menu` to pause: the game's settings, its high scores and help, and the music's
-  controls. `Menu` there goes back to the game
-  - Turn `Game Sound` off in `Settings` to hear only your music
-  - On the iPod photo, `Fill Screen` there stretches the game to the screen's width, on by
-    default; turn it off for sharp pixels in a smaller picture
-- See every game's best scores and achievements in `Arcade > High Scores`
-- Remove the Arcade from the main menu with `Settings > Appearance > Menus > Edit Menus > Main Menu`
+- Open `Arcade` and choose a game to play it
+  - Hold `Select` on a game for its high scores and help, or to delete a saved game
+- Press `Menu` to quit. The game is marked `Paused`, and carries on from there next time
+- Hold `Menu` to pause. From here you can change the game's settings, see its high scores and help,
+  and control the music. Press `Menu` to go back to the game
+  - To hear only your music, turn off `Game Sound` in `Settings`
+  - On the iPod photo, `Fill Screen` stretches the game to the width of the screen. It's on by
+    default. Turn it off for a smaller, sharper picture
+- See your best scores and achievements for every game in `Arcade > High Scores`
+- To remove the Arcade from the main menu, use
+  `Settings > Appearance > Menus > Edit Menus > Main Menu`
 
 </details>
 
 ### Making your own
 
-Games are written in a subset of JavaScript, with their sprites, maps and sound effects
-made alongside the code.
-
-Features include: **an IDE that runs in a browser, a GitHub template that builds your game on
-every push, a manual and command-line tools**
+You can write games in a subset of JavaScript, and draw the sprites and maps and create the sound
+effects alongside the code. There's an editor that runs in your browser, a GitHub template, a
+manual and a set of command-line tools.
 
 <details>
 <summary>Details</summary>
 
-- [The Arcade IDE](https://anthonyfletcher.github.io/podbox/ide/) runs in a browser with nothing
-  to install: write, draw, run and save a game, and share it as a web page
-  - Chrome and Edge edit a game's folder in place; other browsers save a copy
-- Keep a game on GitHub by making a repository from the
-  [podbox-game](https://github.com/anthonyfletcher/podbox-game) template: every push builds it
-  into a `.pbg`
-- [The manual](arcade/manual/README.md) teaches it a chapter at a time, and describes every
-  function
-- The command-line compiler and runners are in [`arcade/sdk`](arcade/sdk/README.md)
-- Share what you make in
+- Use [the Arcade IDE](https://anthonyfletcher.github.io/podbox/ide/) to write, draw, run and save
+  a game in your browser, and share it as a web page. You don't need to install anything
+  - In Chrome and Edge you can edit a game's folder directly. Other browsers save a copy
+- Keep your game on GitHub with the
+  [podbox-game](https://github.com/anthonyfletcher/podbox-game) template. It builds a `.pbg` file
+  every time you push
+- Learn with [the manual](arcade/manual/README.md). It has a step-by-step tutorial and describes
+  every function
+- Use the command-line compiler and runners in [`arcade/sdk`](arcade/sdk/README.md)
+- Share your games in
   [Discussions](https://github.com/anthonyfletcher/podbox/discussions/categories/games)
 
 </details>
@@ -855,116 +888,115 @@ every push, a manual and command-line tools**
 
 <img src="docs/podbox/images/ss_grid_settings.png"/>
 
-Settings are regrouped into Sound, Playback, Library, Appearance, Battery & Power and System,
-and every one of them can explain itself. See [`settings-guide.md`](docs/podbox/settings-guide.md)
-for the full list.
-
-Features include: **searching for a setting, hiding the ones most people never change, a list
-of settings you have changed, and an explanation of every setting**
+Settings are grouped into Sound, Playback, Library, Appearance, Battery & Power and System. You can
+search them, hide the ones most people never change, and read an explanation of each one on the
+player. The [settings guide](docs/podbox/settings-guide.md) has the full list.
 
 <details>
 <summary>Details</summary>
 
-- Find a setting by name or by what it does, or a screen of settings by its name: "menus" finds
-  `Edit Menus`
-  - `Settings > Search` (scroll up from the top of Settings)
-- Hide the settings most people never change
-  - `Settings > Settings Mode`: `Standard` or `Everything`
-- See every setting you have changed in one list
+- Search for a setting by its name or what it does, or for a settings screen by its name. For
+  example, "menus" finds `Edit Menus`
+  - `Settings > Search`. Scroll up from the top of Settings to find it
+- Show or hide the settings most people never change
+  - `Settings > Settings Mode`. `Standard`, the default, hides them, and `Everything` shows them all.
+    If you can't find a setting mentioned here, try `Everything`
+- List all the settings you've changed
   - `Settings > Changed Settings`
 - Read what a setting does
-  - Hold `Select` on it and select `Explain`
+  - Hold `Select` on it and choose `Explain`
 - Sleep, shut down or restart from the menu
-  - `System > Power & Sleep` on the main menu, or hold `Select` on the Now Playing screen and
-    select `Power & Sleep`
+  - Choose `System > Power & Sleep` from the main menu, or hold `Select` on the Now Playing screen and
+    choose `Power & Sleep`
 
 </details>
 
 ## Language and Voice
 
-Features include: **eleven languages, your own wording for any text, a built-in voice that
-reads the menus and your library's names, and documents read aloud**
+PodBox is available in eleven languages, and you can change the wording of any text. A built-in
+voice can read out the menus, the names in your library, and documents.
 
 <details>
 <summary>Details</summary>
 
-- Everything PodBox adds is translated into English (US), Deutsch, Français, Español, Italiano,
-  Nederlands, Português (Brasil), Polski, Svenska, 日本語 and 简体中文
+- Use PodBox in English (US), Deutsch, Français, Español, Italiano, Nederlands, Português (Brasil),
+  Polski, Svenska, 日本語 or 简体中文
   - `Settings > System > Language & Text > Language`
-  - Other languages show Rockbox's own translations, with PodBox's additions in English
-  - Achievement names and descriptions in the Playback Report stay in English
-- These translations were made with AI, with little human oversight, and no native speaker has
-  checked them yet. Expect some wording that is wrong, awkward or too long for the screen
-  - If you find one, please [open an issue](https://github.com/anthonyfletcher/podbox/issues)
+  - Other languages use Rockbox's translations, with PodBox's additions in English
+  - Achievements in the Playback Report are always in English
+- Help improve the translations. They were made with AI, with little human oversight, and haven't
+  been checked by native speakers. Some wording may be wrong, awkward or too long for the screen
+  - If you find a mistake, please [open an issue](https://github.com/anthonyfletcher/podbox/issues)
     with the language, where the text appears and what it should say
 - Replace any on-screen text with your own
-  - See [`language-override-guide.md`](docs/podbox/language-override-guide.md)
-- Have the player speak, with a synthesised voice built into the firmware: menus, settings and dialogs,
-  and the names of your artists, albums, tracks and files - no voice file needed
-  - Turn the voice on with `Settings > System > Language & Text > Voice > Speak Aloud`
-  - Choose how fast it speaks with `Speech Rate`
-- Hear what you are typing: each letter as you choose it, and the whole text when you hold
-  `Select`
-- What you type is saved in word case, so HALLOWEEN becomes Halloween
-  - On by default. Turn it off for names in capitals with
-    `Settings > System > Language & Text > Capitalise Words`
-- Hear a list's title as you go into it
+  - See the [language override guide](docs/podbox/language-override-guide.md)
+- Hear menus, settings, dialogs, and the names of your artists, albums, tracks and files. The voice
+  is built in, so you don't need a voice file
+  - Turn on `Settings > System > Language & Text > Voice > Speak Aloud`
+  - `Speech Rate` sets how fast it speaks
+- Hear each letter as you type. Hold `Select` to hear the whole text
+- Save what you type with normal capitals, so HALLOWEEN becomes Halloween
+  - `Settings > System > Language & Text > Capitalise Words`. On by default. Turn it off for names in
+    capitals
+- Hear the title of each list when you open it
   - `Settings > System > Language & Text > Voice > Say List Titles`
-- Hear each new track's title and artist, over the music or with the music paused
+- Hear the title and artist of each new track, either over the music or with the music paused
   - `Settings > System > Language & Text > Voice > Announce Track Change`
-- Have documents read aloud, a page at a time or straight through, turning the pages as it goes
+- Hear documents read aloud, one page at a time or continuously
   - `Settings > Library > Viewers > Text Viewer > Read Aloud`
-- Play the Music Quiz by ear: the question and the five answers are read before the clip plays
-- The built-in voice reads English. Names in other Latin-alphabet languages are read as English
-  would read them; Greek, Cyrillic and Japanese kana are read from their letters; other scripts,
-  such as Chinese or Arabic, are named rather than read
-- Rockbox voice files are also supported, which sound better but only cover the menu text, not
-  your library's names
-  - Choose one with `Settings > System > Language & Text > Voice > Voice`: `Voice File for Menus`
-    speaks the menus in it and names in the built-in voice, `Voice File Only` uses it alone
+- Play the Music Quiz by listening. The voice reads the question and the five answers before the clip
+  plays
+- Check how the built-in voice handles other languages
+  - It speaks English, and reads names in other Latin-alphabet languages as if they were English
+  - It reads Greek, Cyrillic and Japanese kana from their letters
+  - For other scripts, such as Chinese and Arabic, it says the name of the script
+- Use a Rockbox voice file for a more natural voice. These only cover the menus, not the names in
+  your library
+  - `Settings > System > Language & Text > Voice > Voice`. `Voice File for Menus` uses the file for
+    menus and the built-in voice for names. `Voice File Only` uses just the file
 
 </details>
 
 ## Performance Improvements
 
-Features include: **faster decoding and sound processing, art cached for speed,
-and - on the iPod Video - a second DMA engine for the screen and the second processor for the
-music**
+PodBox decodes music faster than Rockbox and uses less processing power for sound effects. It also
+saves resized copies of your artwork, so that lists and carousels stay smooth. The iPod Video
+benefits most, as PodBox uses its second processor for music.
 
 <details>
 <summary>Details</summary>
 
-- Faster decoding: more of it is in ARM assembly, so it takes less of the CPU, which helps the
-  iPod Video most
+- Faster music decoding, which helps the iPod Video most
   - DSD decodes about 3.4 times faster, so DSD64 now plays on the iPod Video
-  - Sound Scan decodes faster, an SACD file in about two thirds of the time
-- A faster equalizer, Reduce Harshness and Bass Enhancement, for the same reason and with the
-  same benefit
-- Art is cached at the sizes the screens use, so lists and carousels stay smooth
-  - `Settings > Library > Art Cache` for settings
-  - `Settings > Library > Maintenance > Update Art Cache`/`Rebuild Art Cache`
-  - `System > Background Tasks` to see what it is doing
-- The iPod Video's screen is updated by a second DMA engine while music plays, leaving more of
-  the CPU to the decoder
-- The iPod Video's second processor decodes the music, MP3 included, leaving the main one for
-  the equalizer, the screen, the menus and games
-- The iPod sleeps instead of switching off: left idle, or with Play held for about 3 seconds,
-  the screen goes dark and everything stays in memory, so any button wakes it where it was, with
-  no start-up
-  - On Now Playing, holding Play does the `Long Press Play Action` instead, and sleeps only
-    when that is `Stop`
-  - `Settings > Battery & Power > Sleep After` sets how long it waits, and `Turn Off After Sleep`
-    how long it may sleep on battery before it switches off. `Auto`, the default, switches off
-    once a sleep has used 5% of the battery
-  - `Settings > Battery & Power > Deep Sleep`, on by default, means days asleep cost little
-    battery. Switch it off if the iPod will not wake from sleep, as with some charging kits
-    wired to the battery
-- Album and artist lists come straight from the database held in memory, so Album Covers, the
-  charts and Random Album open quickly
-- The database loads into memory about five times faster at start-up
-- Saving a library update takes less time on a large library
-- A queue in which nothing can play stops, instead of trying the same tracks for ever under
-  Repeat
+  - Sound Scan is faster too. An SACD file takes about two thirds of the time
+- Faster equalizer, Reduce Harshness and Bass Enhancement effects
+- Smoother lists and carousels, using artwork saved at the sizes each screen needs
+  - To change how this works, use `Settings > Library > Art Cache`
+  - To update the saved artwork, use `Settings > Library > Maintenance > Update Art Cache` or
+    `Rebuild Art Cache`
+  - To see progress, use `System > Background Tasks`
+- Better use of the iPod Video's hardware
+  - Its second processor decodes the music, which leaves the main one free for the equalizer,
+    screen, menus and games
+  - A second DMA engine updates the screen while music plays, which leaves more of the processor for
+    decoding
+- On an iPod, sleep instead of switching off, so it wakes straight away where you left it
+  - The iPod sleeps when left idle, or when you hold `Play` for about 3 seconds. Press any button to
+    wake it
+  - On Now Playing, holding `Play` does the `Long Press Play Action` instead. To use it for sleep,
+    set that action to `Stop`
+  - `Settings > Battery & Power > Sleep After` sets how long the iPod waits before it sleeps
+  - On battery, the iPod switches off after 24 hours asleep, or sooner if sleeping has used 5% of
+    the battery. You can change these with `Turn Off After Sleep` and `Turn Off After Using`
+  - `Settings > Battery & Power > Deep Sleep` uses very little battery, even over several days. On by
+    default. Turn it off if the iPod won't wake up, which can happen with some charging kits wired
+    to the battery
+- Album Covers, the charts and Random Album open faster, because the lists come from the database in
+  memory
+- The database loads about five times faster when the player starts
+- Library updates save faster if you have a large library
+- If nothing in the queue can be played, playback stops. It no longer retries the same tracks forever
+  when Repeat is on
 
 </details>
 
@@ -984,45 +1016,45 @@ music**
 | **HiFi Walker H2** | firmware V1.1 to V2.4 | — | [H2](docs/podbox/h2-guide.md) |
 | **AIGO Eros Q, Surfans F20** | firmware V1.8 to V2.2; V2.2 to V3.4 | — | [H2](docs/podbox/h2-guide.md) |
 
-Nothing else - not the Nano, the second-generation mini, the Shuffle or the Touch. If you have one of those,
-you want [Rockbox](https://www.rockbox.org) itself, which supports 80+ players.
+Other iPods, including the Nano, Shuffle, Touch and second-generation mini, aren't supported.
+[Rockbox](https://www.rockbox.org) supports more than 80 players, so check there for yours.
 
-The iPod 4G, iPod mini and iPod photo each come with themes drawn for their screens:
-[the 4G's](themes/README.md#ipod-4g-160x128-greyscale),
-[the mini's](themes/README.md#ipod-mini-138x110-greyscale) and
-[the photo's](themes/README.md#ipod-photo-220x176). The H2 shares the Classic's screen
-size and its themes; [the H2 guide](docs/podbox/h2-guide.md#how-it-differs-from-the-ipods)
-lists where it differs.
+The iPod 4G, mini and photo come with themes designed for their screens: see the themes for
+[the 4G](themes/README.md#ipod-4g-160x128-greyscale),
+[the mini](themes/README.md#ipod-mini-138x110-greyscale) and
+[the photo](themes/README.md#ipod-photo-220x176). The H2 has the same screen size as the Classic and
+uses the same themes. The [H2 guide](docs/podbox/h2-guide.md#how-it-differs-from-the-ipods) explains
+what else is different.
 
 ## Coming from Rockbox or RockPod
 
-- **There are no plugins.** The viewers you need are built in, and PodBox has its own games, in
-  the [Arcade](#games); Rockbox's games and other plugins are gone
-- **PodBox keeps its own library database** in `.rockbox/library/`, and upgrades the Rockbox
-  database it finds the first time it starts. Rockbox's desktop database tool does not write
-  it - use `database_pb.exe` (see [First run](#first-run))
-- **Any Rockbox theme works**, but without changes it will not show dynamic colours or art in
-  lists
+- **There are no plugins.** The viewers you need are built in. Rockbox's games and other plugins have
+  been removed, but PodBox has new games in the [Arcade](#games)
+- **PodBox uses a different library database**, in `.rockbox/library/`. The first time it starts, it
+  upgrades your Rockbox database. Rockbox's desktop database tool won't work with it, so use
+  `database_pb.exe` (see [First run](#first-run))
+- **Rockbox themes still work**, but they need changes to show dynamic colours or art in lists
 - **Settings have moved.** Use `Settings > Search` to find one
-- **Rockbox's bookmarks are replaced** by each audiobook's own. The bookmarks you had in
-  audiobooks are carried over the first time; those in music are not
-- **Last.fm scrobbling** is `Settings > Playback Settings > Logging` set to `On + Last.fm`
-- **A player synced by iTunes** keeps the click-wheel games' sounds out of the library, with
-  `Settings > Library > Database > Skip iPod Games` (on by default)
+- **Bookmarks work differently.** Each audiobook now keeps its own. PodBox imports your Rockbox
+  audiobook bookmarks the first time, but not bookmarks in music
+- **Last.fm scrobbling** is now in `Settings > Playback Settings > Logging`. Set it to
+  `On + Last.fm`
+- **iPod games from iTunes:** if you synced your iPod with iTunes, PodBox keeps the sounds from
+  click-wheel games out of your library. This is `Settings > Library > Database > Skip iPod Games`,
+  on by default
 
 ## Installing, updating and going back
 
-Each player's guide has the steps, and how to update and go back:
-the [iPod install guide](docs/podbox/ipod-install-guide.md) and the
-[H2 guide](docs/podbox/h2-guide.md).
+For how to install, update and go back to your old firmware, see the
+[iPod install guide](docs/podbox/ipod-install-guide.md) or the [H2 guide](docs/podbox/h2-guide.md).
 
-To try PodBox before installing it, the
-[Simulator release](https://github.com/anthonyfletcher/podbox/releases/tag/Simulator) runs it in
-a window on a Windows PC.
+To try PodBox before you install it, download the
+[simulator](https://github.com/anthonyfletcher/podbox/releases/tag/Simulator), which runs in a window
+on a Windows PC.
 
 # Setting up your library
 
-For best results, your music library should be set up in the following structure:
+For the best results, organise your music like this:
 
 ```text
 Artist One
@@ -1043,9 +1075,9 @@ Artist Three
     └── ...
 ```
 
-Audiobooks and podcasts follow the same shape, with the author or host in place of the artist
-and the book or show in place of the album. Give each book its own folder, whether it is one
-file or many, with its cover in it.
+Audiobooks and podcasts use the same layout. Use the author or host in place of the artist, and the
+book or show in place of the album. Give each book a separate folder with its cover inside, even if
+the book is a single file.
 
 ```text
 Audiobooks
@@ -1067,23 +1099,28 @@ Podcasts
     └── folder.jpg
 ```
 
-What makes a book or a podcast is its tags, not its folder:
+PodBox uses tags, not folders, to recognise audiobooks and podcasts:
 
-- the genre is one of the [spoken word genres](#spoken-word-genres) for a book, and "podcast"
-  or "podcasts" for a podcast, either of them with the book's or show's own genre after a
-  slash if you like: "Audiobook/Fantasy", "Podcast/News"
-- or the media type says Audiobook or Podcast, as Mp3tag's `MEDIATYPE` and iTunes's media kind
-  do; the player then reads the genre with the mark in front of it
-- the album is the book's title or the show's name, on every track
-- the album artist is the author or the host
-- an episode's place in its show comes from its title (`S01E04`, `Episode 12`, `#12` or a
-  date), else its full release date or a date in its file name, else its track number if no
-  other episode of the show has the same one, else when the file arrived
-- a book in one file (`.m4b`, or `.mp3` with chapter frames) shows its chapters, with
-  `Settings > Playback Settings > Chapter Marks` on
+- **Genre:** use one of the [spoken word genres](#spoken-word-genres) for a book, or "podcast" or
+  "podcasts" for a podcast. You can add another genre after a slash, such as "Audiobook/Fantasy" or
+  "Podcast/News"
+- **Media type:** you can set this to Audiobook or Podcast instead, using `MEDIATYPE` in Mp3tag or
+  the media kind in iTunes
+- **Album:** use the book's title or the show's name, the same on every track
+- **Album artist:** use the author or host
 
-EPUB, FB2 and MOBI books can be anywhere on the disk, and their title and author come from the book
-itself. An image named after a book is its cover, in place of the one inside it:
+Podcast episodes are ordered by the number or date in the title, such as `S01E04`, `Episode 12` or
+`#12`. If there isn't one, PodBox tries these in turn:
+
+1. the full release date, or a date in the file name
+2. the track number, if no other episode of the show has the same one
+3. the date the file was added
+
+If a book is a single file, such as an `.m4b` or an `.mp3` with chapters, you can browse its chapters
+when `Settings > Playback Settings > Chapter Marks` is on.
+
+You can put EPUB, FB2 and MOBI books anywhere on the disk. PodBox reads the title and author from the
+book. To replace a book's cover, add an image with the same name:
 
 ```text
 Books
@@ -1095,9 +1132,9 @@ Books
     └── The Dispossessed.epub
 ```
 
-A video sorts itself by its tags, else by its folders and name. The tags are those of an
-`.m4v`, `.mp4` or `.mov` file - media kind, TV show, season and episode - which iTunes, Mp3tag,
-Subler and most video taggers write. Laid out like this, nothing needs tagging:
+PodBox sorts videos by their tags or, if there aren't any, by their folders and names. It reads the
+media kind, TV show, season and episode tags in `.m4v`, `.mp4` and `.mov` files. You can add these
+with iTunes, Mp3tag, Subler and most other video taggers. If you use this layout, you don't need tags:
 
 ```text
 Movies
@@ -1119,313 +1156,323 @@ Podcasts
     └── ...
 ```
 
-- A TV episode is found from `S01E02`, `1x02` or a `Season 1` folder; a film's year from
-  `(2001)` at the end of its name
-- A poster is an image named after the video, else a `poster.jpg`, `cover.jpg` or
-  `folder.jpg` beside it, else the one inside the file. A show's poster can sit in the show's
-  folder or in each season's; a film's beside it only when the folder holds that film alone
+- For TV episodes, use `S01E02` or `1x02` in the name, or a `Season 1` folder
+- For films, put the year at the end of the name, such as `(2001)`
+- For posters, use an image with the same name as the video, or `poster.jpg`, `cover.jpg` or
+  `folder.jpg` in the same folder. If there isn't one, PodBox uses the image inside the video
+  - A TV show's poster can go in the show's folder or in each season's folder
+  - A `poster.jpg`, `cover.jpg` or `folder.jpg` is only used for a film if the folder doesn't contain
+    other films
 
-The [Video guide](docs/podbox/video-guide.md) says how to convert a video the player will not
-play.
+If a video won't play, the [Video guide](docs/podbox/video-guide.md) explains how to convert it.
 
 ## Artwork
 
-Put the art beside your files, as the layouts above show:
+Put artwork beside your files, as shown above:
 
-- a cover as `folder.jpg` in its album's, book's or show's folder, or embedded in its files
-- an artist's or author's picture as `folder.jpg` in their folder
+- For an album, book or show, put `folder.jpg` in its folder, or embed the cover in its files
+- For an artist or author, put `folder.jpg` in their folder
 
-All artwork should be:
+For the best results:
 
-- a JPEG (baseline or progressive), PNG, GIF, WebP or BMP file. JPEG is the quickest to process.
-- embedded as JPEG or PNG, if embedded at all - the cache reads the art from only one track per
-  album, so put the cover in every track.
-- a sensible size - the cache stores 300x300px copies, and anything much larger takes longer to
-  process.
+- Use JPEG (baseline or progressive), PNG, GIF, WebP or BMP files. JPEG is the fastest
+- If you embed covers, use JPEG or PNG and add the cover to every track. PodBox only checks one track
+  per album
+- Avoid very large images. PodBox saves copies at 300x300 pixels, so bigger images just take longer to
+  process
 
-Artwork is processed quietly in the background while the database is idle, so browsing stays
-fast, but it can take a while for art to appear. `System > Background Tasks` shows what the cache
-is doing. After adding art, run `Settings > Library > Maintenance > Update Art Cache` to pick it
-up.
+PodBox processes artwork in the background, so it can take a while to appear. To see progress, use
+`System > Background Tasks`. After you add new art, run
+`Settings > Library > Maintenance > Update Art Cache`.
 
-Art can also be kept in one folder of its own, away from your music, and a library laid out
-differently still finds its art: see the [Artwork guide](docs/podbox/artwork-guide.md).
+If you'd like to keep your art in a separate folder, or you organise your library differently, see the
+[Artwork guide](docs/podbox/artwork-guide.md).
 
-To fill your library with album and artist art, try
-[rockbox-library-manager](https://github.com/cyberdeliaAI/rockbox-library-manager), or the
-command-line [`fetch_pb art`](tools/fetch/art_fetch.md), from the
-[Tools release](https://github.com/anthonyfletcher/podbox/releases/tag/Tools) for Windows and macOS.
+To download album and artist art for your library, try
+[rockbox-library-manager](https://github.com/cyberdeliaAI/rockbox-library-manager), or the command-line
+tool [`fetch_pb art`](tools/fetch/art_fetch.md). You can get `fetch_pb` for Windows and macOS from the
+[Tools release](https://github.com/anthonyfletcher/podbox/releases/tag/Tools).
 
 ## Lyrics
 
-Lyrics are found when they are in a `.lrc`, `.lrc8` or `.snc` file beside the track with the
-same name, e.g. `Artist/Album/01 Track.lrc`, or embedded in the file.
+PodBox can read lyrics embedded in a track, or from an `.lrc`, `.lrc8` or `.snc` file beside it with
+the same name, such as `Artist/Album/01 Track.lrc`.
 
-To fetch them for your library, run [`fetch_pb lyrics`](tools/fetch/lyric_fetch.md) from the
-[Tools release](https://github.com/anthonyfletcher/podbox/releases/tag/Tools) against your mounted
-iPod. It saves timed lyrics from LRCLIB beside each track it finds them for.
+To download lyrics for your library, connect the player to your computer and run
+[`fetch_pb lyrics`](tools/fetch/lyric_fetch.md) from the
+[Tools release](https://github.com/anthonyfletcher/podbox/releases/tag/Tools). It saves timed lyrics
+from LRCLIB beside each track, where they're available.
 
 ## Liner Notes and Biographies
 
-The player reads pages written in Markdown from `/Notes`: `Albums/<Artist> - <Album>.md` for an
-album, `People/<Name>.md` for an artist or anyone an album credits. Turn them on with
+Save your pages as Markdown files in `/Notes`. Use `Albums/<Artist> - <Album>.md` for an album, and
+`People/<Name>.md` for an artist or anyone else credited on an album. Then turn on
 `Settings > Library > Music > Liner Notes and Biographies > Enabled`. The
-[Liner Notes guide](docs/podbox/notes-guide.md) says how to write your own.
+[Liner Notes guide](docs/podbox/notes-guide.md) explains how to write your own.
 
-To fill them for your library, run [`fetch_pb notes`](tools/fetch/notes_fetch.md) from the
-[Tools release](https://github.com/anthonyfletcher/podbox/releases/tag/Tools) against your mounted
-iPod:
+To download pages for your library, connect the player to your computer and run
+[`fetch_pb notes`](tools/fetch/notes_fetch.md) from the
+[Tools release](https://github.com/anthonyfletcher/podbox/releases/tag/Tools):
 
 ```bash
 .\fetch_pb notes E:\ --contact you@example.com    # the first time: Wikipedia asks for a contact
 .\fetch_pb notes E:\ --depth 1                    # producers, songwriters and band members too
 ```
 
-Each album gets the opening of its Wikipedia article and its credits from MusicBrainz, and each
-artist a biography; the player adds the track lists, the albums and the links between the pages.
-`--tracks` adds a page about each album's songs. It never changes a page you wrote, and keeps
-what it fetched in `.rockbox/fetch` on the iPod: leave that folder there, or the next run
-cannot tell its pages from yours. A first run over a few hundred albums takes half an hour to an
-hour. After it, `Settings > Library > Maintenance > Rebuild File Index` shows the new pages.
+Each album gets the introduction from its Wikipedia article and its credits from MusicBrainz. Each
+artist gets a biography. PodBox adds the track lists, albums and links between pages. Use `--tracks` to
+add a page about each album's songs.
+
+The first run takes between half an hour and an hour for a few hundred albums. When it's finished, run
+`Settings > Library > Maintenance > Rebuild File Index` to see the new pages.
+
+It never changes a page you wrote. Don't delete the `.rockbox/fetch` folder on the player, because the
+tool uses it to tell its pages from yours.
 
 # First run
 
-The first time PodBox starts, it builds your music database and art cache in the background,
-which slows things down for a while (particularly on the iPod Video). `System > Background Tasks`
-shows how far it has got.
+The first time PodBox starts, it builds your music database and art cache in the background. The player
+will be slower until this finishes, especially an iPod Video. To see progress, use
+`System > Background Tasks`.
 
-All three jobs below run much faster from a Windows PC. Connect the iPod after PodBox has started
-at least once, and run the tools from `.rockbox/tools/` in a command prompt, for example:
+If you have a Windows PC, you can do this much faster with the tools below, and analyse your music for
+the Playlist Engine too. Start PodBox at least once, then connect the player to the PC. Run the tools
+from `.rockbox/tools/` in a command prompt, for example:
 
 ```bat
 E:\.rockbox\tools\database_pb.exe
 ```
 
-The tools are for Windows only. On a Mac or Linux, leave the player to do the work itself.
+The tools only work on Windows. On a Mac or Linux, let the player do the work.
 
-1. **`database_pb.exe`** builds the database. It does what
-   `Settings > Library > Maintenance > Update Database` does, keeping play counts, ratings and
-   positions; `database_pb.exe --rebuild` does what `Rebuild Database` does. When you eject the
-   iPod it restarts itself to load the new database. `database_pb.exe --export` does what
-   `Export Modifications` does: it writes your play counts and ratings to
-   `.rockbox/database_changelog.txt` and changes nothing else.
-2. **`artcache_pb.exe`** builds the art cache - run it after `database_pb.exe` if you have added
-   music. It does what `Update Art Cache` does, and `artcache_pb.exe --rebuild` what
-   `Rebuild Art Cache` does.
-3. **`soundscan.exe`** analyses your music for the [Playlist Engine](#playlists), in about
-   an hour rather than many on the player. Then turn the engine on with
-   `Settings > Library > Playlist Engine > Enabled`.
+1. **`database_pb.exe`** builds the database. It keeps your play counts, ratings and positions. When you
+   eject the player, it restarts to load the new database
+   - This is the same as `Settings > Library > Maintenance > Update Database`. For a full rebuild, use
+     `database_pb.exe --rebuild`
+   - To save your play counts and ratings to `.rockbox/database_changelog.txt`, without changing anything
+     else, use `database_pb.exe --export`. This is the same as `Export Modifications`
+2. **`artcache_pb.exe`** builds the art cache. If you've added music, run `database_pb.exe` first
+   - This is the same as `Update Art Cache`. For a full rebuild, use `artcache_pb.exe --rebuild`
+3. **`soundscan.exe`** analyses your music for the [Playlist Engine](#playlists). It takes about an hour,
+   compared with many hours on the player. When it's finished, turn on
+   `Settings > Library > Playlist Engine > Enabled`
 
 # Installing themes
 
-PodBox comes with two themes for each player, in the zip you install: Scrim, which it starts on
-and which gets the most out of it, and iClassic, which is close to stock. Pick one under
-`Settings > Appearance > Load Theme`. Any Rockbox theme works too, but without changes it will not
-show dynamic colours or art in lists.
+PodBox includes two themes for each player. Scrim is the default and makes the most of PodBox's
+features. iClassic looks more like Apple's own software. To switch, use
+`Settings > Appearance > Load Theme`.
+
+Other Rockbox themes work too, but they need changes to show dynamic colours or art in lists.
 
 <img src="docs/podbox/images/ss_grid_iclassic.png" alt="iClassic Square: the main menu and Now Playing"/>
 
 | Player | Themes |
 |---|---|
-| iPod Classic, iPod Video | [Scrim](themes/scrim/README.md), [iClassic Square](themes/iclassic_square/README.md) - classic, dark and light |
+| iPod Classic, iPod Video, HiFi Walker H2 | [Scrim](themes/scrim/README.md), [iClassic Square](themes/iclassic_square/README.md) - classic, dark and light |
 | iPod photo | [Scrim 220](themes/scrim220/README.md), [iClassic 220](themes/iclassic220/README.md) - classic, dark and light |
 | iPod 4G | [Scrim 160](themes/scrim160/README.md), [iClassic 160](themes/iclassic160/README.md) |
 | iPod mini | [Scrim 138](themes/scrim138/README.md), [iClassic 138](themes/iclassic138/README.md) |
 
-They are updated with PodBox itself, so there is nothing extra to download.
+These themes are updated with PodBox, so you don't need to download them separately.
 
 ### More themes
 
-[PodBox Themes](https://github.com/anthonyfletcher/podbox-themes) has four more, made for
-PodBox, for the iPod Classic and iPod Video: Obsede' 2, Bony, Jive and Themify 2. Download one
-from its [latest release](https://github.com/anthonyfletcher/podbox-themes/releases/latest), or
-`all-themes.zip` for all four, and copy the `.rockbox` folder inside to the iPod.
+[PodBox Themes](https://github.com/anthonyfletcher/podbox-themes) has four more themes for the iPod
+Classic and iPod Video: Obsede' 2, Bony, Jive and Themify 2. Download one from the
+[latest release](https://github.com/anthonyfletcher/podbox-themes/releases/latest), or get all four in
+`all-themes.zip`. Then copy the `.rockbox` folder inside the zip to your iPod.
 
 > **Find more themes in [Discussions](https://github.com/anthonyfletcher/podbox/discussions/categories/themes)**,
 > where people share the themes they make.
 
 ### Making your own
 
-[The Theme IDE](https://anthonyfletcher.github.io/podbox/theme-ide/) runs in a browser with
-nothing to install: open a theme folder, edit its skins, and see each change on PodBox itself,
-running beside the editor with a library of music to play. Chrome and Edge save to the folder in
-place; other browsers can only read it. The [theme guide](docs/podbox/theme-guide.md) covers
-what a theme can do on PodBox that it cannot on stock Rockbox.
+You can make a theme in your browser with
+[the Theme IDE](https://anthonyfletcher.github.io/podbox/theme-ide/). There's nothing to install. Open a
+theme folder, edit its files, and see each change on a working copy of PodBox beside the editor. In
+Chrome and Edge, changes are saved directly to the folder. Other browsers can only read it.
+
+The [theme guide](docs/podbox/theme-guide.md) explains what themes can do on PodBox that they can't do on
+stock Rockbox.
 
 ---
 
 # Connectivity
 
-Each kind of connection below lists the players it works on. If you would like to help with
-testing, please follow [this guide](docs/podbox/connectivity-testing-guide.md).
+You can connect your player to a computer, DAC, dock or car. Each section below lists the players it
+works on. If you'd like to help with testing, follow the
+[connectivity testing guide](docs/podbox/connectivity-testing-guide.md).
 
-The USB and accessory settings below are under `Settings > System`, and some are shown only with
-`Settings > Settings Mode` set to `Everything`.
+The USB and accessory settings are in `Settings > System`. To see all of them, set
+`Settings > Settings Mode` to `Everything`.
 
-What happens when you plug the iPod in is set by `Settings > System > Connections > When Connected`:
-- `Automatic`, the default: a car plays from the iPod, and a computer gets `With a Computer`'s choice,
-  Disk Mode unless you change it. Set `With a Computer` to `Automatic` and the iPod tries the
-  network, then Disk Mode, then a plain USB drive, and keeps whichever the computer uses
-- `Ask`: the iPod asks on its screen each time you plug it into USB - Disk Mode, Sound Card,
-  Network, USB Drive, Charge Only, `Play from Car or Dock` for a car or a dock, or `DAC` - and
-  connects nothing until you answer. Leave it alone for 10 seconds and it takes the highlighted choice, which is
-  the one you picked last time. A dock that does not use USB plays without asking
-- `Charge Only`: the iPod charges and nothing else connects
-- To change your mind without unplugging, use `System > Change Connection`, or hold `Select` in
-  Now Playing and choose `Change Connection`
+Use `Settings > System > Connections > When Connected` to choose what happens when you plug in the
+player:
+
+- `Automatic` is the default. A car can play music from the player, and a computer sees the player as a
+  disk. To change what a computer gets, use `With a Computer`. If you set that to `Automatic` too, the
+  player tries the network, then Disk Mode, then a plain USB drive, and uses the first one that works
+- `Ask` shows a list each time you connect over USB, with `Disk Mode`, `Sound Card`, `Network`,
+  `USB Drive`, `Charge Only`, `Play from Car or Dock` and `DAC`. If you don't choose within 10 seconds, it uses your
+  last choice. Docks that don't use USB start playing without asking
+- `Charge Only` just charges the player
+
+To change the connection without unplugging, use `System > Change Connection`, or hold `Select` on the
+Now Playing screen and choose `Change Connection`.
 
 ### Web App
 
 <img src="docs/podbox/images/ss_web_app.png" alt="The PodBox web app in a browser: albums in a grid, with Now Playing and Up Next beside them"/>
 
-Plug your iPod into a computer and open [podbox.local](http://podbox.local) in a browser: your
-library and what is playing, on the computer's screen, while the iPod carries on playing and
-charging.
-- `Settings > System > Connections > With a Computer` set to `Network`, or to `Automatic`, which
-  tries the network first, then Disk Mode, and keeps whichever the computer uses. Or set
-  `When Connected` to `Ask` and choose `Network` on the iPod's screen
-- Albums, artists, songs, playlists and search; play anything, or add it to the queue
-- Now Playing with the controls, the volume and what is up next, which you can jump to or remove from
-- Liner notes and biographies under an album or artist, where you have them
-- A mini player that stays on top of other windows, and a pop-up when the track changes
-- `Disk Mode` in the corner hands the iPod over as a disk without unplugging it
-- Nothing to install, and no internet needed: the computer's own traffic never goes through the
-  iPod. Use [192.168.77.1](http://192.168.77.1) where `podbox.local` does not open
-- Developers can build their own apps and pages on the [web API](docs/podbox/web-api.md)
+Plug your player into a computer and open [podbox.local](http://podbox.local) in a browser to browse your
+library and control playback. The player keeps playing and charging while you use it.
+- To use it, set `Settings > System > Connections > With a Computer` to `Network`. You can also use
+  `Automatic`, which tries the network first, or set `When Connected` to `Ask` and choose `Network` on
+  the player
+- Browse or search albums, artists, songs and playlists, then play them or add them to the queue
+- Control playback and volume, and see what's up next. You can jump to a track in the queue or remove it
+- Read liner notes and biographies, if you have them
+- Keep a mini player on top of other windows, and see a pop-up when the track changes
+- Choose `Disk Mode` in the corner to use the player as a disk without unplugging it
+- There's nothing to install, and you don't need the internet. Your computer's internet traffic doesn't go
+  through the player. If `podbox.local` doesn't open, use [192.168.77.1](http://192.168.77.1)
+- Developers can build apps and pages with the [web API](docs/podbox/web-api.md)
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
 ### Sound Card
 
-<img src="docs/podbox/images/conn_sound_card.svg" alt="The iPod as a USB sound card for a laptop or an iPhone"/>
+<img src="docs/podbox/images/conn_sound_card.svg" alt="The player as a USB sound card for a laptop or an iPhone"/>
 
-Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays through the iPod, out of its headphone socket, using the iPod's hardware.
+Use your player as a sound card (a USB DAC) for a computer or iPhone. The sound comes out of the player's
+headphone socket.
 - Tested on Windows, macOS, Ubuntu and iOS
-- `Settings > System > Connections > With a Computer` set to `Sound Card`, and the iPod stays in use;
-  or `Settings > System > Connections > Computer > Sound Card with Disk Mode` to have it with the disk
-- The click wheel sets the iPod's volume while the computer plays through it
+- Set `Settings > System > Connections > With a Computer` to `Sound Card`. You can still use the player while
+  it's connected
+- To use the sound card and the disk together, turn on
+  `Settings > System > Connections > Computer > Sound Card with Disk Mode`
+- Turn the wheel to change the volume
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
 ### USB Host
 
-<img src="docs/podbox/images/conn_usb_dac.svg" alt="The iPod sending digital audio to a USB DAC, which is powered by its own supply or by an injector in the cable"/>
+<img src="docs/podbox/images/conn_usb_dac.svg" alt="The player sending digital audio to a USB DAC, which is powered by its own supply or by an injector in the cable"/>
 
-Your iPod can output to a USB DAC - the iPod sends its audio digitally over USB to a
-headphone amp or DAC, which does the conversion instead of the iPod.
-- `Settings > System > Connections > USB DAC Output > Start Automatically` - on by default - or `Turn On`
-  for a DAC with its own power supply that doesn't power the iPod
-- The iPod supplies no power over USB, so the DAC needs its own supply - or you can use a
-  USB splitter with a charger connected
-- The HiFi Walker H2 powers the DAC itself: plug it in and choose `Turn On`. With a charger
-  through a splitter, `Start Automatically` works as on the iPods. Only the H2's hardware
-  revision 4 has been tried
-- Most USB audio DACs should work; one that offers neither 44.1 nor 48 kHz will not
-- A DAC also works through a USB hub; the iPod uses the first device it finds on the hub
-- Where the DAC has its own volume control, the iPod's volume sets it, so the music reaches
-  the DAC bit for bit at any volume
-- DSD can go to the DAC as DSD, natively or as DSD over PCM (DoP), instead of being converted
-  on the iPod: `Settings > System > Connections > USB DAC Output > Send DSD to DAC`, off by default
-- Turn the DAC on or off from `System > Change Connection`, or from Now Playing: hold `Select`
-  and select `Change Connection`
-- A headset's buttons work through a DAC or Bluetooth dongle that passes them on, such as
-  Apple's USB-C headphone adapter: play/pause, and on a headset with only that button, two
-  clicks for the next track and three for the previous one, as on an earphone remote
-- Its volume buttons change the iPod's volume once
-  `Settings > System > Connections > USB DAC Output > Headset Volume Keys` is on; off by default
+Connect a USB DAC or headphone amp to your player. The player sends it digital audio, and the DAC converts it
+to sound.
+- `Settings > System > Connections > USB DAC Output > Start Automatically` is on by default. If your DAC has its
+  own power supply and doesn't charge the player, choose `Turn On` instead
+- iPods don't supply power over USB. Use a DAC with a power supply, or a USB splitter with a charger connected
+- The HiFi Walker H2 can power the DAC. Plug it in and choose `Turn On`. If you use a splitter with a charger,
+  `Start Automatically` works as it does on an iPod. Only hardware revision 4 has been tested
+- Most USB audio DACs should work, as long as they support 44.1 or 48 kHz
+- You can connect a DAC through a USB hub. The player uses the first device it finds
+- If the DAC has a volume control, the player adjusts that. The music stays bit-perfect at any volume
+- To send DSD to the DAC without converting it, turn on
+  `Settings > System > Connections > USB DAC Output > Send DSD to DAC`. It uses native DSD or DSD over PCM (DoP).
+  Off by default
+- To turn the DAC on or off, use `System > Change Connection`, or hold `Select` on the Now Playing screen and
+  choose `Change Connection`
+- You can use the buttons on a headset if the DAC or Bluetooth dongle supports them, such as Apple's USB-C
+  headphone adapter. If the headset only has a play/pause button, press it twice for the next track or three
+  times for the previous one
+- To change the player's volume with the headset's buttons, turn on
+  `Settings > System > Connections > USB DAC Output > Headset Volume Keys`. Off by default
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
 ### Docks and Receivers
 
 <img src="docs/podbox/images/conn_spdif_dock.svg" alt="The iPod on a speaker dock; or plugged into an amplifier's USB socket, the amplifier showing the track playing"/>
 
-Your iPod can send digital audio to a dock that takes it over the USB pins of the dock
-connector.
-- On by default, through `Settings > System > Connections > Dock > Accessory Protocol`
-- Works with `Settings > System > Connections > With a Computer` set to `Disk Mode`, `Charge Only` or `Automatic`
-- A dock's remote does what the click wheel would
-- If an accessory takes control but plays nothing, try another model under
-  `Settings > System > Connections > Car > Identify As` - some judge what a player can do by its model
+Your iPod can send digital audio to docks that use the USB pins in the dock connector.
+- This is on by default, in `Settings > System > Connections > Dock > Accessory Protocol`
+- `Settings > System > Connections > With a Computer` must be set to `Disk Mode`, `Charge Only` or `Automatic`
+- You can control playback with the dock's remote
+- If an accessory takes control but doesn't play anything, try another model in
+  `Settings > System > Connections > Car > Identify As`. Some accessories only support certain models
 
-A receiver or dock that browses an iPod shows what is playing, and lets you browse and play
-your library from its own screen and remote:
-- Artist, album and title of the playing track
-- Playlists (On Repeat among them), Artists, Albums, Genres, Composers and Songs, as far as
-  the accessory offers them, sorted the way the Music menu sorts them
-- `Settings > System > Connections > Car > Library in Car` sets how many songs a list can hold -
-  10,000 by default
+If your receiver or dock can browse an iPod, you can choose music with its screen and remote:
+- See the artist, album and title of the track that's playing
+- Browse playlists (including On Repeat), artists, albums, genres, composers and songs, if the accessory
+  supports them. They're sorted the same way as in the Music menu
+- `Settings > System > Connections > Car > Library in Car` sets how many songs a list can have. The default is
+  10,000
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, and the
   HiFi Walker H2 on a receiver's USB socket
 
-Your iPod can mirror its screen on a TV - through a dock with a video output
-- `Settings > System > Connections > Dock > TV Out > Turn On` - always off after a restart
-- `Size` - `1x` (sharp, in the middle of the TV) or `2x` (fills most of it)
-- `Standard` - PAL or NTSC, iPod Video only
-- On an iPod Video, the iPod's own screen goes black while TV out is on
+You can also show the iPod's screen on a TV, through a dock with a video output.
+- Choose `Settings > System > Connections > Dock > TV Out > Turn On`. It turns off when you restart the iPod
+- Set `Size` to `1x` for a small, sharp picture in the middle of the TV, or `2x` to fill most of the screen
+- On the iPod Video, set `Standard` to PAL or NTSC
+- The iPod Video's own screen goes black while TV out is on
 - Compatible with: iPod Classic, iPod Video
 
 ### Modern Cars
 
-<img src="docs/podbox/images/conn_car.svg" alt="The iPod plugged into a car's USB socket; the car's screen shows the track playing"/>
+<img src="docs/podbox/images/conn_car.svg" alt="The player plugged into a car's USB socket; the car's screen shows the track playing"/>
 
-A car that takes an iPhone over USB, but no longer an iPod, can now connect to your iPod. The iPod
-speaks iAP2, the protocol an iPhone uses, and the car plays it as a USB media source - not CarPlay.
-- Plays through the car's speakers, with the car's own buttons and steering-wheel controls for
-  play, pause, skip, shuffle and repeat
-- Title, artist, album, cover art and a moving progress bar on the car's screen
-- Your whole library in the car's own browser - pick an artist, album, playlist or song there and the iPod
-  plays it
-- `Settings > System > Connections > Car > Support iPhone Accessories` - `Auto` by default. Auto recognises a car,
-  and a computer still mounts the iPod as a disk, about a second later than it otherwise would.
-  Shown only while `Accessory Protocol` is on
-- `Settings > System > Connections > Car > Cover Art in Car` specifies where the cover comes from.
-  `Prefer Cache` by default, which appears almost at once. `As Album Art`, `Prefer Embedded` and
-  `Prefer Image File` send the original image - sharper, but slower to appear and more work for an iPod Video.
-  Only JPEGs under 512 KB are sent as they are. A dock or older car gets the art cache's cover
-  whichever is chosen; `Off` sends no cover to anything
-- `Settings > System > Connections > In a Car` chooses what the car gets: `Play from Car` by
-  default, `USB Drive` for the car's own player to read the files, `Charge Only`, or `Automatic`,
-  which tries Play from Car, then USB Drive. `When Connected` set to `Ask` asks on the iPod's
-  screen instead
+Some cars support iPhones over USB but no longer support iPods. PodBox can connect to these cars using iAP2, the
+same protocol as an iPhone. Your player appears as a USB media source; CarPlay isn't supported.
+- Music plays through the car's speakers. You can use the car's buttons and steering wheel controls to play,
+  pause, skip, shuffle and repeat
+- The car shows the title, artist, album, cover art and progress
+- You can browse your whole library on the car's screen, and choose an artist, album, playlist or song to play
+- `Settings > System > Connections > Car > Support iPhone Accessories` is set to `Auto` by default. It detects
+  whether you've connected a car or a computer, which adds about a second before a computer sees the disk. This
+  setting only appears if `Accessory Protocol` is on
+- `Settings > System > Connections > Car > Cover Art in Car` chooses which cover the car shows
+  - `Prefer Cache`, the default, appears almost at once
+  - `As Album Art`, `Prefer Embedded` and `Prefer Image File` send the original image. This is sharper but slower,
+    and is more work for an iPod Video. The image must be a JPEG under 512 KB to be sent without changes
+  - Docks and older cars always get the cover from the art cache. `Off` sends no cover to any of them
+- `Settings > System > Connections > In a Car` chooses how the player connects to a car
+  - `Play from Car`, the default, lets the car browse and play your library
+  - `USB Drive` lets the car read the music files directly
+  - `Charge Only` just charges the player
+  - `Automatic` tries Play from Car, then USB Drive
+  - To choose each time, set `When Connected` to `Ask`
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini,
   HiFi Walker H2
 
-A car stereo that plays music from USB drives, but does not see the iPod, may read it with
-`Settings > System > Connections > With a Computer` set to `USB Drive`, or to `Automatic`, which
-tries USB Drive after the network and Disk Mode. Docks that play from the iPod over USB do not
-work while it is set to `USB Drive`.
+If your car stereo plays music from USB drives but doesn't recognise the player, set
+`Settings > System > Connections > With a Computer` to `USB Drive`. You can also use `Automatic`, which tries
+USB Drive after the network and Disk Mode. Docks that play over USB won't work while it's set to `USB Drive`.
 
 ### Headphones
 
 <img src="docs/podbox/images/conn_remote.svg" alt="Controlling the iPod from the earphone remote"/>
 
-Some iPod Classic models can be controlled from an earphone remote.
+You can control some iPod Classic models with the remote on your headphones.
 - Works with any headphones that have a remote, not just Apple's EarPods
-- Click for play/pause, two clicks for the next track, three for the previous
-  one, and the volume buttons
-- Always on. The multi-click skips are `Settings > Playback Settings > Remote Track Skip`, on
-  by default; turning it off makes play/pause react quicker
+- Press once to play or pause, twice for the next track, or three times for the previous one. The volume buttons
+  work too
+- To make play/pause respond faster, turn off `Settings > Playback Settings > Remote Track Skip`, which is on by
+  default. You won't then be able to skip tracks with the remote
 - Compatible with: iPod Classic 120GB (Late 2008) and 160GB (Late 2009)
 
-A USB headset's buttons work on every iPod and the H2, through a USB DAC - see [USB Host](#usb-host).
+Buttons on a USB headset work on every player, through a USB DAC. See [USB Host](#usb-host).
 
 ---
 
 # Reporting a problem
 
-Please [open an issue](https://github.com/anthonyfletcher/podbox/issues). For anything you can
-make happen again, a log helps a great deal: switch on the matching one in
-`Settings > System > Debug Logs` (database, album art, USB and accessories, battery, playback
-errors, theme or background tasks), make the problem happen, and attach the file from
-`.rockbox/logs/`, along with any `.1` file beside it. The logs switch themselves off after a
-while.
+Please [open an issue](https://github.com/anthonyfletcher/podbox/issues). If you can make the problem happen again, a
+log will help a lot:
+
+1. In `Settings > System > Debug Logs`, turn on the log that matches the problem. There are logs for the database,
+   album art, USB and accessories, battery, playback errors, themes and background tasks
+2. Make the problem happen
+3. Attach the log from `.rockbox/logs/`, and any `.1` file beside it
+
+Logs turn off automatically after a while.
 
 # Technical details
 
-See [`technically-curious.md`](docs/podbox/technically-curious.md) for the history of PodBox and
-how to build your own version.
+To learn about the history of PodBox, or how to build it yourself, see
+[For the technically curious](docs/podbox/technically-curious.md).
 
-Theme builders: see [`theme-guide.md`](docs/podbox/theme-guide.md) for guidance on creating
-themes for PodBox, and the [Theme IDE](https://anthonyfletcher.github.io/podbox/theme-ide/) to
-edit one beside the player.
+To make a theme, see the [theme guide](docs/podbox/theme-guide.md) and the
+[Theme IDE](https://anthonyfletcher.github.io/podbox/theme-ide/).
 
 ## Credits and licence
 
@@ -1778,6 +1825,4 @@ licences of everything inside it in full, in `LICENSES.txt`.
 - Spoon - Hot Thoughts - [Website](http://spoontheband.com/)
   - Artwork: Christine Messersmith
 - Vampire Weekend - Contra - [Website](http://vampireweekend.com/)
-  - Artwork: Complicated  
-
-(syi-59e807fb6708)
+  - Artwork: Complicated
