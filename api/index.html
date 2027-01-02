@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- The web API's reference page, published to GitHub Pages as api/ beside
+     web-api.yaml by release-arcade.sh. Swagger UI reads the YAML; requests
+     are not offered, since a page served over https cannot reach the
+     player. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PodBox web API</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css">
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .guide { max-width: 1460px; margin: 0 auto; padding: 16px 20px 0; font-size: 14px; color: #3b4151; }
+  .guide a { color: #4990e2; }
+</style>
+</head>
+<body>
+<p class="guide">Start with the
+<a href="https://github.com/anthonyfletcher/podbox/blob/master/docs/podbox/web-api.md">guide</a>:
+connecting, the two request rules, jobs, events and limits. This page lists
+every endpoint;
+<a href="web-api.yaml">web-api.yaml</a> is the same as an OpenAPI file, to
+generate a client from.</p>
+<div id="api"></div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script>
+SwaggerUIBundle({
+  url: 'web-api.yaml',
+  dom_id: '#api',
+  deepLinking: true,
+  docExpansion: 'none',
+  defaultModelsExpandDepth: 0,
+  supportedSubmitMethods: []
+});
+</script>
+</body>
+</html>
