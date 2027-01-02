@@ -34650,3 +34650,20 @@
     usb_host_audio: "Turn off U S B DAC"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_USB_DAC_VOLUME_KEYS
+  desc: in System > Connections > USB DAC Output: whether a headset's volume presses change the player's volume
+  user: core
+  <source>
+    *: none
+    usb_host_hid: "Headset Volume Keys"
+  </source>
+  <dest>
+    *: none
+    usb_host_hid: "Headset Volume Keys"
+  </dest>
+  <voice>
+    *: none
+    usb_host_hid: "Headset volume keys"
+  </voice>
+</phrase>

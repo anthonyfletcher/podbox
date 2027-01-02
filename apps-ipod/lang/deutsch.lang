@@ -20513,19 +20513,19 @@
 </phrase>
 <phrase>
   id: LANG_REMOTE_TRACK_SKIP
-  desc: in the accessories settings menu
+  desc: in Settings > Playback: two clicks of a remote's play/pause skip forward, three back
   user: core
   <source>
     *: none
-    mikey_remote: "Remote Track Skip"
+    mikey_remote,usb_host_hid: "Remote Track Skip"
   </source>
   <dest>
     *: none
-    mikey_remote: "Titelsprung per Fernbedienung"
+    mikey_remote,usb_host_hid: "Titelsprung per Fernbedienung"
   </dest>
   <voice>
     *: none
-    mikey_remote: "Titelsprung per Fernbedienung"
+    mikey_remote,usb_host_hid: "Titelsprung per Fernbedienung"
   </voice>
 </phrase>
 <phrase>
@@ -34644,15 +34644,15 @@
   user: core
   <source>
     *: none
-    usb_host_audio: "Turn On USB DAC"
+    usb_host_audio: "DAC"
   </source>
   <dest>
     *: none
-    usb_host_audio: "USB-DAC einschalten"
+    usb_host_audio: "DAC"
   </dest>
   <voice>
     *: none
-    usb_host_audio: "U S B DAC einschalten"
+    usb_host_audio: "DAC"
   </voice>
 </phrase>
 <phrase>
@@ -34670,5 +34670,22 @@
   <voice>
     *: none
     usb_host_audio: "U S B DAC ausschalten"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_USB_DAC_VOLUME_KEYS
+  desc: in System > Connections > USB DAC Output: whether a headset's volume presses change the player's volume
+  user: core
+  <source>
+    *: none
+    usb_host_hid: "Headset Volume Keys"
+  </source>
+  <dest>
+    *: none
+    usb_host_hid: "Headset-Lautstärketasten"
+  </dest>
+  <voice>
+    *: none
+    usb_host_hid: "Headset-Lautstärketasten"
   </voice>
 </phrase>
