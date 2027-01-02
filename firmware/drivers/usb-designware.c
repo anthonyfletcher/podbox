@@ -2387,7 +2387,8 @@ bool usb_drv_host_intr_start(const struct usb_drv_host_intr *intr)
     return true;
 }
 
-/* Touches the channel only while polling, as the core may be unclocked */
+/* The channel is armed only while the stream runs, whose stop halts it, so
+ * it is touched only then: the core may be unclocked otherwise */
 void usb_drv_host_intr_stop(void)
 {
     int oldlevel;
@@ -2398,7 +2399,8 @@ void usb_drv_host_intr_stop(void)
     intr_on = false;
     intr_state = INTR_IDLE;
     restore_irq(oldlevel);
-    iso_halt(INTR_CH);
+    if (iso_stats.running)
+        iso_halt(INTR_CH);
 }
 #endif /* HAVE_USB_HOST_HID */
 
@@ -2516,9 +2518,6 @@ void usb_drv_host_iso_stop(void)
 {
     if (!iso_stats.running)
         return;
-#ifdef HAVE_USB_HOST_HID
-    usb_drv_host_intr_stop();
-#endif
     tick_remove_task(iso_tick);
     usb_dw_target_disable_irq();
     DWC_GAHBCFG &= ~GINT;
@@ -2527,6 +2526,14 @@ void usb_drv_host_iso_stop(void)
     iso_halt(iso_ch_out[0]);
     iso_halt(iso_ch_out[1]);
     iso_halt(ISO_CH_FB);
+#ifdef HAVE_USB_HOST_HID
+    /* Polling pauses with the stream, a release perhaps lost, and goes on
+     * when the stream starts again */
+    iso_halt(INTR_CH);
+    intr_state = INTR_IDLE;
+    if (intr_on)
+        intr_cfg.report(NULL, 0);
+#endif
 }
 
 void usb_drv_host_iso_set_nominal(uint32_t nominal)
@@ -2604,6 +2611,9 @@ void usb_drv_host_start(void)
 void usb_drv_host_stop(void)
 {
     mutex_lock(&host_mtx);
+#ifdef HAVE_USB_HOST_HID
+    usb_drv_host_intr_stop();
+#endif
     usb_drv_host_iso_stop();
     host_active = false;
     DWC_HPRT = 0;

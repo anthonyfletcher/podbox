@@ -256,7 +256,8 @@ void usb_drv_host_iso_get_stats(struct usb_drv_host_iso_stats *st);
 
 #ifdef HAVE_USB_HOST_HID
 /* An interrupt IN endpoint, polled from the isochronous stream's interrupt
- * and so only while that stream runs; stopping the stream stops it too.
+ * and so only while that stream runs: stopping the stream pauses it, with
+ * report(NULL, 0), and starting the stream again goes on polling.
  * interval is in the device's own (micro)frames: microframes for a
  * high-speed device, frames for a full-speed one. report() runs from the
  * interrupt with each packet the device sends, and with NULL, 0 when a

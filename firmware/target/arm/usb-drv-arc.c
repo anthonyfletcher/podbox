@@ -1205,6 +1205,11 @@ void usb_drv_host_iso_stop(void)
         return;
     tick_remove_task(iso_tick);
     iso_stats.running = false;
+#ifdef HAVE_USB_HOST_HID
+    /* a release may be lost while polling pauses */
+    if (intr_on)
+        intr_cfg.report(NULL, 0);
+#endif
     REG_USBCMD &= ~USBCMD_PERIODIC_SCHEDULE_EN;
     for (int t = 0; t < 100 && (REG_USBSTS & USBSTS_PERIODIC_SCHEDULE); t++)
         udelay(100);

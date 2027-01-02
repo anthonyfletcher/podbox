@@ -71,6 +71,7 @@ struct hid_array {
     uint16_t usage_min;
     uint16_t listed[MAX_LISTED];
     int32_t logical_min;
+    uint16_t keys;          /* those it names; all, for a range with no end */
 };
 
 static struct hid_var vars[MAX_VARS];
@@ -130,7 +131,8 @@ static uint16_t *report_bits(uint8_t id)
 static void parse_input(uint8_t id, uint16_t *bit, uint32_t flags,
                         unsigned int page, int size, int count,
                         const uint32_t *usages, int nusages,
-                        uint32_t usage_min, bool ranged, int32_t lmin)
+                        uint32_t usage_min, uint32_t usage_max, bool ranged,
+                        int32_t lmin)
 {
     if (flags & 1)
         ;                               /* constant: padding */
@@ -174,6 +176,17 @@ static void parse_input(uint8_t id, uint16_t *bit, uint32_t flags,
                 a->listed[k] = usages[k] >> 16 == PAGE_CONSUMER
                                ? usages[k] & 0xffff : 0;
             a->logical_min = lmin;
+            a->keys = 0;
+            /* a range without a Usage Maximum, or one below its minimum */
+            if (ranged && ((usage_max & 0xffff) == 0 ||
+                           (usage_max & 0xffff) < a->usage_min))
+                a->keys = BUTTON_MULTIMEDIA_ALL & ~BUTTON_MULTIMEDIA;
+            /* every key's usage is below 0x100 */
+            for (unsigned int u = a->usage_min;
+                 ranged && u <= MIN(usage_max & 0xffff, 0xffu); u++)
+                a->keys |= consumer_key(u) & ~BUTTON_MULTIMEDIA;
+            for (int k = 0; k < a->nlisted; k++)
+                a->keys |= consumer_key(a->listed[k]) & ~BUTTON_MULTIMEDIA;
         }
     }
     *bit += size * count;
@@ -187,7 +200,7 @@ static void parse_rdesc(const uint8_t *p, int n)
     int size = 0, count = 0, nusages = 0;
     int32_t lmin = 0;
     uint8_t id = 0;
-    uint32_t usages[MAX_USAGES], usage_min = 0;
+    uint32_t usages[MAX_USAGES], usage_min = 0, usage_max = 0;
     bool ranged = false;
 
     nvars = narrays = nids = 0;
@@ -230,17 +243,21 @@ static void parse_rdesc(const uint8_t *p, int n)
                 usage_min = len == 4 ? v : (page << 16) | v;
                 ranged = true;
                 break;
+            case 0x28:                                  /* Usage Maximum */
+                usage_max = len == 4 ? v : (page << 16) | v;
+                break;
             case 0x80:                                  /* Input */
             {
                 uint16_t *bit = report_bits(id);
 
                 if (bit)
                     parse_input(id, bit, v, page, size, count, usages,
-                                nusages, usage_min, ranged, lmin);
+                                nusages, usage_min, usage_max, ranged, lmin);
             }
                 /* fall through: locals end at every main item */
             case 0x90: case 0xb0: case 0xa0: case 0xc0:
                 nusages = 0;
+                usage_max = 0;
                 ranged = false;
                 break;
         }
@@ -407,7 +424,7 @@ void usb_host_hid_start(void)
     for (int i = 0; i + 2 <= e->cfg_len && e->cfg[i] >= 2; i += e->cfg[i])
     {
         const uint8_t *c = &e->cfg[i];
-        int n, keys = 0;
+        int n, keys = 0, named;
 
         if (i + c[0] > e->cfg_len)
             break;
@@ -426,6 +443,9 @@ void usb_host_hid_start(void)
         parse_rdesc(rdesc, n);
         for (int k = 0; k < nvars; k++)
             keys |= vars[k].key;
+        named = keys;
+        for (int k = 0; k < narrays; k++)
+            named |= arrays[k].keys;
         if (narrays)
             keys |= BUTTON_MULTIMEDIA_ALL & ~BUTTON_MULTIMEDIA;
         if (!keys)
@@ -434,7 +454,7 @@ void usb_host_hid_start(void)
         in.addr = e->addr;
         in.report = hid_report;
         reports_logged = 0;
-        skip_keys = keys & (BUTTON_MULTIMEDIA_NEXT | BUTTON_MULTIMEDIA_PREV) &
+        skip_keys = named & (BUTTON_MULTIMEDIA_NEXT | BUTTON_MULTIMEDIA_PREV) &
                     ~BUTTON_MULTIMEDIA;
         /* the endpoint's toggle back to DATA0, which polling starts from */
         usb_drv_host_control(e->addr, USB_DIR_OUT | USB_RECIP_ENDPOINT,
