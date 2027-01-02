@@ -143,13 +143,15 @@ set_property(TARGET RockboxUtility PROPERTY AUTOMOC ON)
 set_property(TARGET RockboxUtility PROPERTY AUTORCC ON)
 set_property(TARGET RockboxUtility PROPERTY AUTOUIC ON)
 
-deploy_qt(TARGET RockboxUtility
-    QTBINDIR ${QT_BINDIR}
-    ICONFILE ${CMAKE_CURRENT_LIST_DIR}/../../docs/logo/rockbox-clef.svg
-    DESKTOPFILE ${CMAKE_CURRENT_LIST_DIR}/RockboxUtility.desktop
-    DMGBUILDCFG ${CMAKE_CURRENT_LIST_DIR}/dmgbuild.cfg
-    EXECUTABLES ipodpatcher-bin sansapatcher-bin
-    )
+if(NOT PODBOX_INSTALLER)
+    deploy_qt(TARGET RockboxUtility
+        QTBINDIR ${QT_BINDIR}
+        ICONFILE ${CMAKE_CURRENT_LIST_DIR}/../../docs/logo/rockbox-clef.svg
+        DESKTOPFILE ${CMAKE_CURRENT_LIST_DIR}/RockboxUtility.desktop
+        DMGBUILDCFG ${CMAKE_CURRENT_LIST_DIR}/dmgbuild.cfg
+        EXECUTABLES ipodpatcher-bin sansapatcher-bin
+        )
+endif()
 
 add_library(rbbase
     ${CMAKE_CURRENT_LIST_DIR}/../../tools/iriver.c
@@ -432,3 +434,7 @@ target_compile_definitions(test_talkgenerator PRIVATE UNICODE)
 qtest_discover_tests(test_talkgenerator)
 set_property(TARGET test_talkgenerator PROPERTY AUTOMOC ON)
 set_property(TARGET test_talkgenerator PROPERTY AUTORCC ON)
+
+if(PODBOX_INSTALLER)
+    include(${CMAKE_CURRENT_LIST_DIR}/podbox/podbox.cmake)
+endif()

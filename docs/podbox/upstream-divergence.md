@@ -675,9 +675,9 @@ and produces the wrong firmware.
 | `check-settings-docs.sh` | Whether `settings-help.txt` and `settings-guide.md` match the settings. Silence means they do. |
 | `check-zip-langs.sh` | Fails on a language file under 1000 bytes in a firmware zip; a clean build can write one as a bare header with no error. `build-hw.sh` runs it after `make zip`. |
 | `upstream-apps-port.sh` | Lists the upstream commits to `apps/` in a range, each touched file mapped to its `apps-ipod/` counterpart through the `was:` markers, and marks those that also touch `firmware/` or `lib/`. Run at every upstream merge. |
-| `soundscan/` | Runs the player's sound analysis over a music folder on a computer. Ships as `.rockbox/tools/soundscan.exe`; compiles the app layer's analysis sources. |
-| `database_pb/` | Runs the player's database Update or Rebuild against a mounted player. Ships as `.rockbox/tools/database_pb.exe`; compiles `apps-ipod/database/tagcache.c` with `DBTOOL`. Upstream's `database/`, the (D)atabase build, writes upstream's database and is left as it is. |
-| `artcache_pb/` | Runs the player's art cache pass against a mounted player. Ships as `.rockbox/tools/artcache_pb.exe`; compiles `apps-ipod/metadata/art_cache.c` and its image code with `DBTOOL`, and `files/video_index.c` and `video_class.c`, so its pass makes the videos' posters and its sweep spares them. |
+| `soundscan/` | Runs the player's sound analysis over a music folder on a computer. Ships as `.rockbox/tools/soundscan.exe`; compiles the app layer's analysis sources. `--progress` reports progress as lines for the PodBox Installer's Library tab. |
+| `database_pb/` | Runs the player's database Update or Rebuild against a mounted player. Ships as `.rockbox/tools/database_pb.exe`; compiles `apps-ipod/database/tagcache.c` with `DBTOOL`. Upstream's `database/`, the (D)atabase build, writes upstream's database and is left as it is. `--progress` as soundscan's. |
+| `artcache_pb/` | Runs the player's art cache pass against a mounted player. Ships as `.rockbox/tools/artcache_pb.exe`; compiles `apps-ipod/metadata/art_cache.c` and its image code with `DBTOOL`, and `files/video_index.c` and `video_class.c`, so its pass makes the videos' posters and its sweep spares them. `--progress` as soundscan's. |
 | `spun_testlog.pl` | Synthesises playback logs, and the expected parse, for Spun. |
 | `speech/` | The speech synthesiser's host side. `gen_lexicon.py` writes `cmudict.bin` from the CMU Pronouncing Dictionary; `gen_phonemes.py` writes `apps-ipod/speech/synth_phonemes.c` from NV Speech Player's `data.py`; `synth_render.c` renders IPA to a WAV through the player's synthesiser, to compare with NV Speech Player; `text_render.c` renders text to words, IPA or a WAV, with `host/rbunicode.h` standing in for the firmware's. |
 | `bitperfect/` | Whether the DSP passes a 16-bit source through bit for bit with every stage at its default, and dithers 24-bit, resampled and Replaygain-scaled audio under automatic dither. `sh tools/bitperfect/run.sh` on Linux: it builds the DSP library as warble does and links in warble's place, so needs no SDL. `files.sh` does the same with real WAV and FLAC files through warble, for which `lib/rbcodec/test/warble.c`'s `dither=` takes the mode (2 is automatic). The C output path only. |
@@ -748,6 +748,28 @@ Two upstream files reach the app layer by bare include name, through `api/` stub
 
 ---
 
+## utils/ — the PodBox Installer
+
+Rockbox Utility built with `-DPODBOX_INSTALLER=ON`: rebranded, pointed at
+this fork's releases, and given an update check, a games list and the H2
+family's chores. Its own code is in `utils/rbutilqt/podbox/` (new); each
+upstream file below carries only a hook, under `#ifdef PODBOX_INSTALLER`
+unless the row says otherwise, so with the option off the tree builds
+Rockbox Utility as upstream's.
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `utils/CMakeLists.txt` | The `PODBOX_INSTALLER` option. | |
+| `utils/rbutilqt/CMakeLists.txt` | Upstream's `deploy_qt()` skipped with the option on, and `podbox/podbox.cmake` included at the end. | `podbox.cmake` deploys with PodBox's name and icon, and needs every target defined. |
+| `base/playerbuildinfo.h`, `.cpp` | Reads `:/ini/podbox-installer.ini` in place of `rbutil.ini`; `serverValue()` and `playerValue()` read keys upstream has no enum for. `value(BuildInfo)` returns nothing before build-info has downloaded, where upstream's crashes (themes' **Customize** offline). | The player list is a file of its own, so `rbutil.ini` takes upstream's edits without conflict. |
+| `base/rbsettings.cpp`, `main.cpp` | Settings under `PodBox/PodBoxInstaller` (portable: `PodBoxInstaller.ini`); `main.cpp` also loads the English translation that renames Rockbox to PodBox, and applies the installer's look (`podbox/podboxstyle.cpp`). | Kept apart from an installed Rockbox Utility's. |
+| `base/zipinstaller.cpp` | A copy target ending in `/` is a folder, and each download keeps its own name in it; upstream's reused the first download's name for the rest. | The games list copies several carts into `Games/` in one run. |
+| `rbutilqt.cpp` | Creates `PodboxMain`, calls it once build-info is read in place of upstream's self-update check and changelog, titles the About box, and has it drop the configuration's TTS tab. | |
+| `themesinstallwindow.h`, `.cpp` | `setList()`: another list URL and log prefix, for games. `archive`, `image` and `descriptionfile` go through `podboxUrl()`, so a full URL is used as given (unconditional: harmless upstream). Rows behind the list's version are ticked and marked, and a list of bare carts is copied into `Games/` in place of unzipped. | |
+| `gui/selectiveinstallwidget.h`, `.cpp` | `bootloadername` through `podboxUrl()` (unconditional). The tab rearranged by `PodboxInstallTab`, the plugin-data stage installing games, and the voice from build-info's per-player URL. | |
+
+---
+
 ## Repo root
 
 | File | What it is |
@@ -762,11 +784,13 @@ Two upstream files reach the app layer by bare include name, through `api/` stub
 | `bundle-font.sh` | Ships `.rockbox/games/font.bin`, the Arcade's `FONT.WORLD` kana, Hangul and ideographs, written by `arcade/sdk/gen_textfont.py` from Fusion Pixel. Without it a cart's Japanese, Chinese and Korean text shows as `?`. |
 | `bundle-games.sh` | Builds each cart in `arcade/games/` into `.rockbox/games/<folder>.pbg` with the SDK's compiler, which needs Node. Without it the Arcade has no games. With `bundle-font.sh`, says so and adds nothing for the H2, which has no Arcade. |
 | `build-voices.sh` | Runs `make voice` in a build directory with Piper, for English and the eleven translations, into `voices.zip`. A voice is numbered by that build's language strings, so it is made per build. |
-| `bundle-tools.sh` | Adds `soundscan.exe`, `database_pb.exe` and `artcache_pb.exe`, rebuilt on each run against that player's own Windows simulator (its target and include folders read from the simulator's `Makefile`), and the host-built codecs soundscan loads, as `.rockbox/tools/`. A missing Windows simulator is reported, not fatal; a failed tool build is fatal; `release.sh` requires it. The H2's zip also gets `h2_btfile.exe` (`tools/h2_btfile/`, new), which takes the Bluetooth file out of the owner's own flash dump; it needs no simulator. |
+| `bundle-tools.sh` | Adds `soundscan.exe`, `database_pb.exe` and `artcache_pb.exe`, rebuilt on each run against that player's own Windows simulator (its target and include folders read from the simulator's `Makefile`), and the host-built codecs soundscan loads, as `.rockbox/tools/`. A missing Windows simulator is reported, not fatal; a failed tool build is fatal; `release.sh` requires it. The H2's zip also gets `h2_btfile.exe` (`tools/h2_btfile/`, new), which takes the Bluetooth file out of the owner's own flash dump; it needs no simulator. Built with `H2_BTFILE_LIB`, `h2_btfile.c` leaves out its `main()`, and the PodBox Installer calls `h2_btfile_extract()`. |
 | `bundle-video.sh` | Adds the iPod Video's VideoCore images, `firmware/target/arm/ipod/video/bcmfw/bcmvideo.bin`, `bcmvideo-mp4v.bin` and `bcmcfb.bin`, to `.rockbox/`; adds nothing on another player. Without the first two no video plays on the 5G, and without the third the ARM draws the carousel; nothing else looks wrong. |
 | `bundle-web.sh` | Ships `apps-ipod/net/web/` as `.rockbox/web/`, each file with a gzipped copy, the page the player serves at podbox.local in USB Mode Network. Without it the player serves its small built-in page, with no library in it, and nothing else looks wrong. |
 | `build-bootloader.sh`, `tools/bootloader-installer/` | Builds both bootloaders and Windows `ipodpatcher.exe` and `mks5lboot.exe` from `utils/`, unchanged, and zips them with the install scripts and README as `podbox-bootloader.zip`. The 5G bootloader is passed to ipodpatcher by `install-5g.cmd`: embedding it needs every iPod model's bootloader beside it. |
-| `release.sh` | Builds the three players on the build server, verifies that each zip holds its own screen's themes and none of the other's, and the iPod Video's its video image, then replaces the `Simulator`, `Voices`, `Bootloader` and `latest` releases, in that order, each tag checked to name the built commit, then starts the workflow that replaces `Tools`. `--no-voices` leaves `Voices` as it is, `--no-tools` leaves `Tools`. |
+| `release.sh` | Builds the three players on the build server, verifies that each zip holds its own screen's themes and none of the other's, and the iPod Video's its video image, then replaces the `Simulator`, `Voices`, `Bootloader` and `latest` releases, in that order, each tag checked to name the built commit, then starts the workflow that replaces `Tools`. `--no-voices` leaves `Voices` as it is, `--no-tools` leaves `Tools`. Writes `docs/VERSION` in the build tree so each player reports its commit, and the PodBox Installer's `build-info` and notes, which `release-arcade.sh` publishes on `gh-pages` as `installer/`; publishes the two bootloaders beside the bootloader zip; and starts `installer.yml` when the installer's code changed. |
+| `installer/` (new) | The theme and game lists the PodBox Installer reads from `master`, with a README for whoever maintains them. |
+| `.github/workflows/installer.yml` (new) | Builds the PodBox Installer for Windows, macOS and Linux as the `Installer` release. |
 | `docs/CREDITS` | PodBox, RockPod, Spun, accessory protocol, car protocol, themes-and-fonts, speech, iPod Video display and RockWheel blocks above `For Rockbox:`, a heading this fork adds. Upstream's list below it is untouched, trailing newline included, so merges apply. |
 | `docs/LICENSES` | The CMU Pronouncing Dictionary's licence appended, for `cmudict.bin`, and FFmpeg's and the Independent JPEG Group's notices, for `lib/mp4v`. Upstream's text above it is untouched. |
 | `docs/podbox/` (new) | The fork's documents: user guides, `settings-help.txt`, the iAP source ledgers, this file and `upstream-commit-log.md`. |

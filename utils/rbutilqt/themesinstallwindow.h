@@ -39,6 +39,11 @@ class ThemesInstallWindow : public QDialog
         void show(void);
         void setLogger(ProgressLoggerGui* l) { logger = l; }
         void install(void);
+        /* Another list in the same format (games), and the prefix its
+         * installs are logged under in rbutil.log. */
+        void setList(const QString& infoUrl, const QString& logPrefix)
+            { m_infoUrl = infoUrl; m_logPrefix = logPrefix; }
+        int selectedCount(void) { return ui.listThemes->selectedItems().size(); }
 
     public slots:
         void buttonOk(void);
@@ -61,6 +66,8 @@ class ThemesInstallWindow : public QDialog
         QString fileName;
 
         QString infocachedir;
+        QString m_infoUrl;
+        QString m_logPrefix = "Theme: ";
 
     private slots:
         void downloadInfo(void);

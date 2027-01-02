@@ -1,0 +1,158 @@
+# Builds the PodBox Installer (utils/rbutilqt with PODBOX_INSTALLER on) for
+# Windows, macOS and Linux and publishes it as the `Installer` release.
+#
+# release.sh starts this on the new `latest` tag, with publish on, when the
+# installer's code changed since the last release. Run by hand from the
+# Actions tab, it only builds unless publish is ticked.
+name: PodBox Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Replace the Installer release with this build
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# Two runs at once would race to delete and create the release
+concurrency:
+  group: installer
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            zip
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-5compat
+            mingw-w64-ucrt-x86_64-qt6-svg
+            mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-qt6-translations
+      - name: Build
+        run: |
+          cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON
+          cmake --build build --target RockboxUtility test_podboxversion
+      - name: Test
+        run: ./build/rbutilqt/test_podboxversion.exe
+      - name: Pack
+        run: |
+          out=out/PodBoxInstaller
+          mkdir -p "$out"
+          cp build/rbutilqt/PodBoxInstaller.exe "$out/"
+          windeployqt6 --release --no-translations "$out/PodBoxInstaller.exe" ||
+              windeployqt-qt6 --release --no-translations "$out/PodBoxInstaller.exe"
+          # windeployqt copies Qt; the DLLs Qt and the compiler bring from
+          # MSYS2 are copied from what each binary loads
+          for i in 1 2 3; do
+              find "$out" -name '*.exe' -o -name '*.dll' |
+                  xargs -n1 ntldd -R 2>/dev/null |
+                  sed -n 's#.*=> \(.*[Uu][Cc][Rr][Tt]64.*\.dll\).*#\1#p' |
+                  tr '\\' '/' | sort -u |
+                  while read -r dll; do
+                      dll=$(cygpath -u "$dll")
+                      [ -f "$out/$(basename "$dll")" ] || cp "$dll" "$out/"
+                  done
+          done
+          cp docs/COPYING "$out/COPYING.txt"
+          cd out && zip -qr PodBoxInstaller-windows.zip PodBoxInstaller
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows
+          path: out/PodBoxInstaller-windows.zip
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: brew install qt cmake ninja
+      - name: Build
+        run: |
+          cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON \
+              -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+          cmake --build build --target deploy_RockboxUtility test_podboxversion
+      - name: Test
+        run: ./build/rbutilqt/test_podboxversion
+      - name: Pack
+        run: |
+          mkdir -p out
+          cp build/RockboxUtility.dmg out/PodBoxInstaller-macos.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-macos
+          path: out/PodBoxInstaller-macos.dmg
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          modules: qt5compat
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libusb-1.0-0-dev libgl-dev zlib1g-dev ninja-build libfuse2
+      - name: Build
+        run: |
+          cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON
+          cmake --build build --target deploy_RockboxUtility test_podboxversion
+      - name: Test
+        run: QT_QPA_PLATFORM=offscreen ./build/rbutilqt/test_podboxversion
+      - name: Pack
+        run: |
+          mkdir -p out
+          cp build/RockboxUtility.AppImage out/PodBoxInstaller-linux-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-linux
+          path: out/PodBoxInstaller-linux-x86_64.AppImage
+
+  publish:
+    if: ${{ inputs.publish }}
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Replace the Installer release
+        run: |
+          cat > notes.md <<EOF
+          The PodBox Installer, built from ${GITHUB_SHA::10}: it installs PodBox and its bootloader, keeps PodBox up to date, and installs themes and games.
+
+          | file | computer |
+          | --- | --- |
+          | \`PodBoxInstaller-windows.zip\` | Windows 10 and 11: unzip, and run \`PodBoxInstaller.exe\` |
+          | \`PodBoxInstaller-macos.dmg\` | macOS |
+          | \`PodBoxInstaller-linux-x86_64.AppImage\` | Linux: make it executable and run it |
+
+          It is not signed. Windows may warn that it comes from an unknown publisher: choose **More info**, then **Run anyway**. On a Mac, open it with a right-click and **Open** the first time.
+
+          Built on Rockbox Utility, under the GNU General Public License version 2.
+          EOF
+          gh release delete Installer --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh api --method DELETE --silent "repos/$GITHUB_REPOSITORY/git/refs/tags/Installer" 2>/dev/null || true
+          gh release create Installer --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "PodBox Installer" --notes-file notes.md --latest=false assets/*

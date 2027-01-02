@@ -95,7 +95,11 @@ const static struct {
 
 PlayerBuildInfo::PlayerBuildInfo() :
      serverInfo(nullptr),
+#ifdef PODBOX_INSTALLER
+     playerInfo(":/ini/podbox-installer.ini", QSettings::IniFormat)
+#else
      playerInfo(":/ini/rbutil.ini", QSettings::IniFormat)
+#endif
 {
         // Nothing to do here.
 }
@@ -337,6 +341,9 @@ QVariant PlayerBuildInfo::value(BuildInfo item)
     while(ServerInfoList[i].item != item)
         i++;
 
+    // Empty until build-info has been downloaded
+    if(!serverInfo)
+        return QVariant();
     QVariant result = serverInfo->value(ServerInfoList[i].name);
     LOG_INFO() << "U:" << ServerInfoList[i].name << result;
     return result;

@@ -70,6 +70,9 @@ class SelectiveInstallWidget : public QWidget
         ZipInstaller *m_zipinstaller;
         ThemesInstallWindow *m_themesinstaller;
         PlayerBuildInfo::BuildType m_buildtype;
+#ifdef PODBOX_INSTALLER
+        ThemesInstallWindow *m_gamesinstaller;
+#endif
 };
 
 #endif

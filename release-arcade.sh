@@ -9,8 +9,9 @@
 #   podbox-game            the template repository: arcade/template, and
 #                          the Arcade skill (arcade/builder/template.mjs)
 #   this repo's gh-pages   the IDE as ide/index.html, the Theme IDE as
-#                          theme-ide/, and the web API's reference as api/,
-#                          for GitHub Pages
+#                          theme-ide/, the web API's reference as api/,
+#                          and the PodBox Installer's build-info and
+#                          release notes as installer/, for GitHub Pages
 #
 # Those repositories are outputs: change arcade/builder and arcade/template
 # here, never them. release.sh runs this after the firmware releases are
@@ -24,10 +25,13 @@
 # tree, with wasi-sdk), the IDE's text font (from that build's zip) and the
 # Theme IDE, page and player (built there with Emscripten).
 #
-# Usage: ./release-arcade.sh --server U@H --remote-dir DIR --commit SHA [--dry-run]
+# Usage: ./release-arcade.sh --server U@H --remote-dir DIR --commit SHA
+#                           [--installer DIR] [--dry-run]
 #
 #   --remote-dir  the release's tree on the server, relative to its home:
 #                 release.sh's $REMOTE_DIR, holding build-hw-ipodvideo
+#   --installer   a local folder release.sh wrote for installer/; without
+#                 it, the installer/ already published is kept
 #   --dry-run     build, check and show what would change; push nothing
 set -eu
 
@@ -39,12 +43,13 @@ PAGES_REPO=https://github.com/$OWNER/podbox.git
 die() { echo "release-arcade: $*" >&2; exit 1; }
 say() { echo; echo "==> $*"; }
 
-SERVER= REMOTE_DIR= SHA= DRY_RUN=
+SERVER= REMOTE_DIR= SHA= DRY_RUN= INSTALLER=
 while [ $# -gt 0 ]; do
     case $1 in
         --server)     SERVER=$2; shift ;;
         --remote-dir) REMOTE_DIR=$2; shift ;;
         --commit)     SHA=$2; shift ;;
+        --installer)  INSTALLER=$2; shift ;;
         --dry-run)    DRY_RUN=1 ;;
         *)            die "unknown option $1" ;;
     esac
@@ -132,11 +137,20 @@ mkdir -p "$WORK/pages/api"
 cp "$WORK/src/docs/podbox/web-api.html" "$WORK/pages/api/index.html"
 cp "$WORK/src/docs/podbox/web-api.yaml" "$WORK/pages/api/web-api.yaml"
 touch "$WORK/pages/.nojekyll"
+if [ -n "$INSTALLER" ]; then
+    mkdir -p "$WORK/pages/installer"
+    cp -R "$INSTALLER"/. "$WORK/pages/installer"/
+fi
 
 say "What changes"
 publish "$BUILDER_REPO" main "$WORK/builder" builder "! -name LICENSE"
 publish "$TEMPLATE_REPO" main "$WORK/template" template "! -name LICENSE"
-publish "$PAGES_REPO" gh-pages "$WORK/pages" pages ""
+# installer/ is replaced only when this run has one
+if [ -n "$INSTALLER" ]; then
+    publish "$PAGES_REPO" gh-pages "$WORK/pages" pages ""
+else
+    publish "$PAGES_REPO" gh-pages "$WORK/pages" pages "! -name installer"
+fi
 
 if [ -n "$DRY_RUN" ]; then
     say "Dry run: nothing pushed"

@@ -1,0 +1,10 @@
+<!DOCTYPE RCC><RCC version="1.0">
+    <qresource prefix="/ini">
+        <file>podbox-installer.ini</file>
+    </qresource>
+    <qresource prefix="/podbox">
+        <file alias="podbox-app-icon.svg">icons/podbox-app-icon.svg</file>
+        <file alias="podbox-horizontal.svg">icons/podbox-horizontal.svg</file>
+        <file alias="podbox-horizontal-on-dark.svg">icons/podbox-horizontal-on-dark.svg</file>
+    </qresource>
+</RCC>

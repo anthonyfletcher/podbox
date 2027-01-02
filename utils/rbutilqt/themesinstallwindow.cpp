@@ -30,6 +30,10 @@
 #include "rockboxinfo.h"
 #include "version.h"
 #include "Logger.h"
+#include "podbox/podboxurl.h"
+#ifdef PODBOX_INSTALLER
+#include "podboxlists.h"
+#endif
 
 ThemesInstallWindow::ThemesInstallWindow(QWidget *parent) : QDialog(parent)
 {
@@ -84,7 +88,9 @@ void ThemesInstallWindow::downloadInfo()
     LOG_INFO() << "downloading info to" << themesInfo.fileName();
     themesInfo.close();
 
-    QString infoUrl = PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesInfoUrl).toString();
+    QString infoUrl = m_infoUrl.isEmpty()
+        ? PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesInfoUrl).toString()
+        : m_infoUrl;
     if (PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemeName).toString() != "") {
             infoUrl.replace("%TARGET%",
             PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemeName).toString());
@@ -163,6 +169,10 @@ void ThemesInstallWindow::downloadDone(QNetworkReply::NetworkError error)
         w->setData(Qt::DisplayRole, name.trimmed());
         w->setData(Qt::UserRole, tl.at(i));
         ui.listThemes->addItem(w);
+#ifdef PODBOX_INSTALLER
+        PodboxLists::markUpdate(w, m_logPrefix + name.trimmed(),
+                                iniDetails.value("version").toString());
+#endif
 
         iniDetails.endGroup();
     }
@@ -215,10 +225,10 @@ void ThemesInstallWindow::updateDetails(QListWidgetItem* cur, QListWidgetItem* p
     iniDetails.beginGroup(cur->data(Qt::UserRole).toString());
 
     QUrl img, txt;
-    txt = QUrl(QString(PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesUrl).toString() + "/"
-        + iniDetails.value("descriptionfile").toString()));
-    img = QUrl(QString(PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesUrl).toString() + "/"
-        + iniDetails.value("image").toString()));
+    txt = QUrl(podboxUrl(PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesUrl).toString() + "/",
+        iniDetails.value("descriptionfile").toString()));
+    img = QUrl(podboxUrl(PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesUrl).toString() + "/",
+        iniDetails.value("image").toString()));
 
     QString text;
     QTextCodec* codec = QTextCodec::codecForName("UTF-8");
@@ -327,10 +337,10 @@ void ThemesInstallWindow::install()
     QSettings iniDetails(themesInfo.fileName(), QSettings::IniFormat, this);
     for(int i = 0; i < ui.listThemes->selectedItems().size(); i++) {
         iniDetails.beginGroup(ui.listThemes->selectedItems().at(i)->data(Qt::UserRole).toString());
-        zip = PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesUrl).toString()
-                + "/" + iniDetails.value("archive").toString();
+        zip = podboxUrl(PlayerBuildInfo::instance()->value(PlayerBuildInfo::ThemesUrl).toString()
+                + "/", iniDetails.value("archive").toString());
         themes.append(zip);
-        names.append("Theme: " +
+        names.append(m_logPrefix +
                 ui.listThemes->selectedItems().at(i)->data(Qt::DisplayRole).toString());
         // if no version info is available use installation (current) date
         version.append(iniDetails.value("version",
@@ -356,6 +366,9 @@ void ThemesInstallWindow::install()
     installer->setUrl(themes);
     installer->setLogSection(names);
     installer->setLogVersion(version);
+#ifdef PODBOX_INSTALLER
+    PodboxLists::setDestination(installer, themes);
+#endif
 
     if (!m_suffix.isEmpty()) {
         QString fullpath = mountPoint + m_suffix;

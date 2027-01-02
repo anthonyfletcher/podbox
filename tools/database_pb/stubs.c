@@ -97,6 +97,37 @@ static void set_folder(const char *path)
              slash != NULL && slash != path ? (int)(slash - path) : 1, path);
 }
 
+/* --progress: the stage, the count, and the total when it is known. Reading
+ * counts against the entries the database held, which a scan finding new
+ * files passes. */
+static void progress_line(const struct tagcache_stat *s)
+{
+    const char *stage;
+    int done = 0, total = 0;
+
+    if (s->commit_step > 0)
+    {
+        stage = "write";
+        done = s->commit_step;
+        total = tagcache_get_max_commit_step();
+    }
+    else if (s->scanning)
+    {
+        stage = "read";
+        done = s->processed_entries;
+        total = s->total_entries;
+    }
+    else if (scan_seen)
+        stage = "finish";
+    else if (database_pb_rebuild)
+        stage = "save";
+    else
+        stage = "check";
+    printf("@progress %s %d %d %s\n", stage, done, total,
+           s->scanning ? folder : "");
+    fflush(stdout);
+}
+
 static void progress(void)
 {
     const struct tagcache_stat *s;
@@ -110,6 +141,14 @@ static void progress(void)
     last_shown_ms = now;
 
     s = tagcache_get_stat();
+    if (s->scanning)
+        scan_seen = true;
+    shown = true;
+    if (database_pb_progress_lines)
+    {
+        progress_line(s);
+        return;
+    }
     if (s->commit_step > 0)
         snprintf(line, sizeof(line), "Writing the database: step %d of %d",
                  s->commit_step, tagcache_get_max_commit_step());
@@ -117,7 +156,6 @@ static void progress(void)
     {
         int n;
 
-        scan_seen = true;
         n = snprintf(line, sizeof(line), "Reading: %d checked, %d new, "
                      "%d changed  ", s->processed_entries, s->scan_added,
                      s->scan_changed);
@@ -133,7 +171,6 @@ static void progress(void)
         snprintf(line, sizeof(line), "Checking the database");
 
     printf("\r%-*s", LINE_WIDTH, line);
-    shown = true;
 }
 
 void yield(void)
@@ -152,7 +189,7 @@ unsigned sleep(unsigned ticks)
 
 void database_pb_progress_end(void)
 {
-    if (shown)
+    if (shown && !database_pb_progress_lines)
         printf("\r%-*s\r", LINE_WIDTH, "");
     shown = false;
 }

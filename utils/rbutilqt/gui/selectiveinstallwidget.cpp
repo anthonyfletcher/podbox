@@ -30,6 +30,10 @@
 #include "themesinstallwindow.h"
 #include "utils.h"
 #include "Logger.h"
+#include "../podbox/podboxurl.h"
+#ifdef PODBOX_INSTALLER
+#include "podboxinstalltab.h"
+#endif
 
 SelectiveInstallWidget::SelectiveInstallWidget(QWidget* parent) : QWidget(parent)
 {
@@ -64,6 +68,9 @@ SelectiveInstallWidget::SelectiveInstallWidget(QWidget* parent) : QWidget(parent
             [this]() { m_themesinstaller->show(); } );
     connect(ui.selectedVersion, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
             this, &SelectiveInstallWidget::selectedVersionChanged);
+#ifdef PODBOX_INSTALLER
+    m_gamesinstaller = PodboxInstallTab::setup(this, ui);
+#endif
     // update version information. This also handles setting the previously
     // selected build type and bootloader disabling.
     updateVersion();
@@ -170,6 +177,9 @@ void SelectiveInstallWidget::updateVersion(void)
         RockboxInfo info(m_mountpoint);
         ui.bootloaderCheckbox->setChecked(!info.success());
     }
+#ifdef PODBOX_INSTALLER
+    PodboxInstallTab::update(ui, m_gamesinstaller, m_target);
+#endif
 
     updateVoiceLangs();
 }
@@ -332,8 +342,8 @@ void SelectiveInstallWidget::installBootloader(void)
         QStringList blfile = PlayerBuildInfo::instance()->value(
                     PlayerBuildInfo::BootloaderFile).toStringList();
         bl->setBlFile(RbSettings::value(RbSettings::Mountpoint).toString(), blfile);
-        QUrl url(PlayerBuildInfo::instance()->value(PlayerBuildInfo::BootloaderUrl).toString()
-                + PlayerBuildInfo::instance()->value(PlayerBuildInfo::BootloaderName).toString());
+        QUrl url(podboxUrl(PlayerBuildInfo::instance()->value(PlayerBuildInfo::BootloaderUrl).toString(),
+                PlayerBuildInfo::instance()->value(PlayerBuildInfo::BootloaderName).toString()));
         bl->setBlUrl(url);
         bl->setLogfile(RbSettings::value(RbSettings::Mountpoint).toString()
                 + "/.rockbox/rbutil.log");
@@ -557,6 +567,11 @@ void SelectiveInstallWidget::installVoicefile(void)
         voiceurl = PlayerBuildInfo::instance()->value(
                         PlayerBuildInfo::BuildVoiceUrl, m_buildtype).toString();
         voiceurl.replace("%LANGUAGE%", lang);
+#ifdef PODBOX_INSTALLER
+        /* One zip per player, holding every language */
+        voiceurl = PlayerBuildInfo::instance()->serverValue(
+                        "voice_urls/" + m_target.split('.').at(0)).toString();
+#endif
 
         // create new zip installer
         if(m_zipinstaller != nullptr) m_zipinstaller->deleteLater();
@@ -666,6 +681,23 @@ static const struct {
 
 void SelectiveInstallWidget::installPluginData(void)
 {
+#ifdef PODBOX_INSTALLER
+    /* The row is the PodBox Installer's Games. */
+    /* install() with nothing chosen never reports back */
+    if(ui.pluginDataCheckbox->isChecked() && !ui.pluginDataCheckbox->isHidden()
+       && m_gamesinstaller->selectedCount() > 0) {
+        m_gamesinstaller->setLogger(m_logger);
+        m_gamesinstaller->setModal(true);
+        connect(m_gamesinstaller, &ThemesInstallWindow::finished,
+                this, &SelectiveInstallWidget::continueInstall,
+                Qt::UniqueConnection);
+        m_gamesinstaller->install();
+    }
+    else {
+        emit installSkipped(false);
+    }
+    return;
+#endif
     if(ui.pluginDataCheckbox->isChecked()) {
         // build a list of zip urls that we need, then install
         QStringList dataUrls;

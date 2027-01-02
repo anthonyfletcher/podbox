@@ -23,14 +23,18 @@
  *   - LZO1X, the compression UBIFS uses
  *   - UBI: the image's volumes and their logical blocks
  *   - UBIFS: the files' nodes
- *   - finding the card, writing the file
+ *   - writing the file: h2_btfile_extract(), which the PodBox Installer
+ *     calls, built with H2_BTFILE_LIB and no main()
+ *   - finding the card: main()
  ****************************************************************************/
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 #include <sys/stat.h>
+#include "h2_btfile.h"
 #ifdef _WIN32
 #include <direct.h>
 #define mkdir_p(p) _mkdir(p)
@@ -411,98 +415,58 @@ static uint8_t *file_bytes(const struct found *f, size_t *size)
     return buf;
 }
 
-/** finding the card, writing the file **/
+/** writing the file **/
 
-static int file_exists(const char *path)
+static void report(void (*say)(const char *, void *), void *ctx,
+                   const char *fmt, ...)
 {
-    struct stat st;
-    return stat(path, &st) == 0;
+    char line[2400];
+    va_list ap;
+
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    say(line, ctx);
 }
 
-/* The folder holding the program, with a separator at the end */
-static void exe_dir(const char *argv0, char *dir, size_t size)
+int h2_btfile_extract(const char *flash, const char *outdir,
+                      void (*say)(const char *line, void *ctx), void *ctx)
 {
-    const char *s1 = strrchr(argv0, '/'), *s2 = strrchr(argv0, '\\');
-    const char *s = s1 > s2 ? s1 : s2;
-    size_t n = s ? (size_t)(s - argv0 + 1) : 0;
-
-    if (n >= size)
-        n = 0;
-    memcpy(dir, argv0, n);
-    dir[n] = '\0';
-}
-
-static int done(int status)
-{
-#ifdef _WIN32
-    /* A double-click opens a window that would close at once */
-    printf("\nPress Enter to close.\n");
-    getchar();
-#endif
-    return status;
-}
-
-int main(int argc, char **argv)
-{
-    char here[1024], flash[2048], outdir[2100];
     static struct leb lebs[MAX_LEBS];
-    static struct found files[] = {
+    struct found files[] = {
         { "BCM4343A1_001.002.009.0122.0538.hcd", 0, 0, 0, 0, {0}, {0} },
         { "csr8811.psr", 0, 0, 0, 0, {0}, {0} },
         { NULL, 0, 0, 0, 0, {0}, {0} },
     };
-
-    exe_dir(argv[0], here, sizeof here);
-    if (argc > 1)
-        snprintf(flash, sizeof flash, "%s", argv[1]);
-    else {
-        /* Beside the program, or at the root of the card it is on */
-        snprintf(flash, sizeof flash, "%sflash.img", here);
-        if (!file_exists(flash))
-            snprintf(flash, sizeof flash, "%s..%c..%cflash.img",
-                     here, SEP, SEP);
-    }
-    if (argc > 2)
-        snprintf(outdir, sizeof outdir, "%s", argv[2]);
-    else {
-        /* .rockbox/bluetooth beside flash.img */
-        char root[2048];
-        snprintf(root, sizeof root, "%s", flash);
-        char *s1 = strrchr(root, '/'), *s2 = strrchr(root, '\\');
-        char *s = s1 > s2 ? s1 : s2;
-        if (s)
-            s[1] = '\0';
-        else
-            root[0] = '\0';
-        snprintf(outdir, sizeof outdir, "%s.rockbox%cbluetooth", root, SEP);
-    }
+    int written = 0;
 
     FILE *fp = fopen(flash, "rb");
     if (!fp) {
-        printf("No flash.img found. Make one with the bootloader's Dump "
-               "entire flash, then run this from the card's .rockbox%ctools "
-               "folder, or give its path:\n  h2_btfile flash.img\n", SEP);
-        return done(1);
+        report(say, ctx, "Could not open %s", flash);
+        return -1;
     }
     fseek(fp, 0, SEEK_END);
     img_len = (size_t)ftell(fp);
     fseek(fp, 0, SEEK_SET);
     img = malloc(img_len);
     if (!img || fread(img, 1, img_len, fp) != img_len) {
-        printf("Could not read %s\n", flash);
-        return done(1);
+        fclose(fp);
+        report(say, ctx, "Could not read %s", flash);
+        written = -1;
+        goto out;
     }
     fclose(fp);
-    printf("Reading %s\n", flash);
+    report(say, ctx, "Reading %s", flash);
 
     if (!find_peb_size()) {
-        printf("This is not a dump of an H2's flash: no UBI image in it.\n");
-        return done(1);
+        report(say, ctx,
+               "This is not a dump of an H2's flash: no UBI image in it.");
+        written = -1;
+        goto out;
     }
 
     /* Each UBI image on the flash, by its sequence number; the stock
      * system is the one with a "rootfs" volume */
-    int written = 0;
     uint32_t seen[16];
     int nseen = 0;
     for (size_t off = 0; off + peb_size <= img_len && !written;
@@ -534,7 +498,7 @@ int main(int argc, char **argv)
                 continue;
             uint8_t *bytes = file_bytes(f, &size);
             if (!bytes) {
-                printf("%s is in the flash but could not be read.\n",
+                report(say, ctx, "%s is in the flash but could not be read.",
                        f->name);
                 continue;
             }
@@ -542,7 +506,7 @@ int main(int argc, char **argv)
             snprintf(out, sizeof out, "%s%c%s", outdir, SEP, f->name);
             FILE *o = fopen(out, "wb");
             if (!o || fwrite(bytes, 1, size, o) != size) {
-                printf("Could not write %s\n", out);
+                report(say, ctx, "Could not write %s", out);
                 if (o)
                     fclose(o);
                 free(bytes);
@@ -550,15 +514,98 @@ int main(int argc, char **argv)
             }
             fclose(o);
             free(bytes);
-            printf("Wrote %s (%u bytes)\n", out, (unsigned)size);
+            report(say, ctx, "Wrote %s (%u bytes)", out, (unsigned)size);
             written++;
         }
     }
 
-    if (!written) {
-        printf("No Bluetooth file found in this flash.img.\n");
+    if (!written)
+        report(say, ctx, "No Bluetooth file found in this flash.img.");
+out:
+    free(img);
+    img = NULL;
+    img_len = 0;
+    return written;
+}
+
+#ifndef H2_BTFILE_LIB
+
+/** finding the card **/
+
+static int file_exists(const char *path)
+{
+    struct stat st;
+    return stat(path, &st) == 0;
+}
+
+/* The folder holding the program, with a separator at the end */
+static void exe_dir(const char *argv0, char *dir, size_t size)
+{
+    const char *s1 = strrchr(argv0, '/'), *s2 = strrchr(argv0, '\\');
+    const char *s = s1 > s2 ? s1 : s2;
+    size_t n = s ? (size_t)(s - argv0 + 1) : 0;
+
+    if (n >= size)
+        n = 0;
+    memcpy(dir, argv0, n);
+    dir[n] = '\0';
+}
+
+static int done(int status)
+{
+#ifdef _WIN32
+    /* A double-click opens a window that would close at once */
+    printf("\nPress Enter to close.\n");
+    getchar();
+#endif
+    return status;
+}
+
+static void print_line(const char *line, void *ctx)
+{
+    (void)ctx;
+    printf("%s\n", line);
+}
+
+int main(int argc, char **argv)
+{
+    char here[1024], flash[2048], outdir[2100];
+
+    exe_dir(argv[0], here, sizeof here);
+    if (argc > 1)
+        snprintf(flash, sizeof flash, "%s", argv[1]);
+    else {
+        /* Beside the program, or at the root of the card it is on */
+        snprintf(flash, sizeof flash, "%sflash.img", here);
+        if (!file_exists(flash))
+            snprintf(flash, sizeof flash, "%s..%c..%cflash.img",
+                     here, SEP, SEP);
+    }
+    if (argc > 2)
+        snprintf(outdir, sizeof outdir, "%s", argv[2]);
+    else {
+        /* .rockbox/bluetooth beside flash.img */
+        char root[2048];
+        snprintf(root, sizeof root, "%s", flash);
+        char *s1 = strrchr(root, '/'), *s2 = strrchr(root, '\\');
+        char *s = s1 > s2 ? s1 : s2;
+        if (s)
+            s[1] = '\0';
+        else
+            root[0] = '\0';
+        snprintf(outdir, sizeof outdir, "%s.rockbox%cbluetooth", root, SEP);
+    }
+
+    if (!file_exists(flash)) {
+        printf("No flash.img found. Make one with the bootloader's Dump "
+               "entire flash, then run this from the card's .rockbox%ctools "
+               "folder, or give its path:\n  h2_btfile flash.img\n", SEP);
         return done(1);
     }
+    if (h2_btfile_extract(flash, outdir, print_line, NULL) <= 0)
+        return done(1);
     printf("Done: Bluetooth can be turned on under System > Bluetooth.\n");
     return done(0);
 }
+
+#endif

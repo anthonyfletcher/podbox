@@ -115,6 +115,13 @@ public:
 
     QString statusAsString(QString target = "");
 
+#ifdef PODBOX_INSTALLER
+    // Keys the PodBox Installer adds, by their path in each file.
+    QVariant serverValue(const QString& key)
+        { return serverInfo ? serverInfo->value(key) : QVariant(); }
+    QVariant playerValue(const QString& key) { return playerInfo.value(key); }
+#endif
+
 protected:
     explicit PlayerBuildInfo();
 

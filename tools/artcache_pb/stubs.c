@@ -123,6 +123,15 @@ static void progress(void)
 
     art_cache_get_counts(&c);
     folder = art_cache_activity();
+    shown = true;
+    if (artcache_pb_progress_lines)
+    {
+        /* The pass has no total: the count is albums visited */
+        printf("@progress art %d 0 %s\n", c.albums,
+               folder != NULL ? shown_path(folder) : "");
+        fflush(stdout);
+        return;
+    }
     n = snprintf(line, sizeof(line), "%d albums, %d artists, %u written  ",
                  c.albums, c.artists, art_cache_generation() - gen_start);
     if (n < LINE_WIDTH && folder != NULL)
@@ -130,7 +139,6 @@ static void progress(void)
                  tail(shown_path(folder), LINE_WIDTH - n));
 
     printf("\r%-*s", LINE_WIDTH, line);
-    shown = true;
 }
 
 void yield(void)
@@ -149,7 +157,7 @@ unsigned sleep(unsigned ticks)
 
 void artcache_pb_progress_end(void)
 {
-    if (shown)
+    if (shown && !artcache_pb_progress_lines)
         printf("\r%-*s\r", LINE_WIDTH, "");
     shown = false;
 }

@@ -25,6 +25,14 @@
 #include <unistd.h>
 #endif
 
+#ifdef PODBOX_INSTALLER
+#define SETTINGS_ORG "PodBox"
+#define SETTINGS_APP "PodBoxInstaller"
+#else
+#define SETTINGS_ORG "rockbox.org"
+#define SETTINGS_APP "RockboxUtility"
+#endif
+
 // user settings
 const static struct {
     RbSettings::UserSettings setting;
@@ -94,17 +102,17 @@ void RbSettings::ensureRbSettingsExists()
         // check for a configuration file in the program folder.
         QFileInfo config;
         config.setFile(QCoreApplication::instance()->applicationDirPath()
-            + "/RockboxUtility.ini");
+            + "/" SETTINGS_APP ".ini");
         if(config.isFile())
         {
             userSettings = new QSettings(QCoreApplication::instance()->applicationDirPath()
-                + "/RockboxUtility.ini", QSettings::IniFormat, nullptr);
+                + "/" SETTINGS_APP ".ini", QSettings::IniFormat, nullptr);
             LOG_INFO() << "configuration: portable";
         }
         else
         {
             userSettings = new QSettings(QSettings::IniFormat,
-            QSettings::UserScope, "rockbox.org", "RockboxUtility",nullptr);
+            QSettings::UserScope, SETTINGS_ORG, SETTINGS_APP, nullptr);
             LOG_INFO() << "configuration: system";
         }
     }

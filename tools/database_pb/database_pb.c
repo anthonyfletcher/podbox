@@ -46,6 +46,7 @@ const char *sim_root_dir = ".";
 
 int database_pb_verbose;
 bool database_pb_rebuild;
+bool database_pb_progress_lines;
 
 /* ------------------------------------------------------------------ *
  * finding the player                                                 *
@@ -56,7 +57,7 @@ static void usage(void)
     printf(
 "database_pb -- bring a mounted player's database up to date\n"
 "\n"
-"  database_pb [--rebuild | --export] [-v] [player root]\n"
+"  database_pb [--rebuild | --export] [-v] [--progress] [player root]\n"
 "\n"
 "  [player root]  where the player is mounted: the folder holding .rockbox.\n"
 "                 Left out, the first drive with a .rockbox folder is used.\n"
@@ -66,7 +67,11 @@ static void usage(void)
 "                 /.rockbox/database_changelog.txt, as Export Modifications\n"
 "                 does on the player, and change nothing else. Paths start\n"
 "                 /<HDD0>/, and lastplayed counts plays, not time.\n"
-"  -v             list each file that is new, changed, gone or unreadable\n");
+"  -v             list each file that is new, changed, gone or unreadable\n"
+"  --progress     report progress for a program to read, a few times a\n"
+"                 second: \"@progress <stage> <done> <total> <folder>\",\n"
+"                 total 0 when unknown. Stages: check, read, write, finish,\n"
+"                 save.\n");
 }
 
 #ifdef _WIN32
@@ -233,6 +238,8 @@ int main(int argc, char **argv)
             export = true;
         else if (!strcmp(argv[i], "-v"))
             database_pb_verbose = 1;
+        else if (!strcmp(argv[i], "--progress"))
+            database_pb_progress_lines = true;
         else if (argv[i][0] == '-')
         {
             usage();

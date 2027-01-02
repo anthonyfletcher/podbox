@@ -1,0 +1,10 @@
+[Desktop Entry]
+GenericName=PodBox installer and updater
+Hidden=false
+Name=PodBox Installer
+Type=Application
+Terminal=false
+StartupNotify=true
+Icon=podbox-app-icon
+Exec=PodBoxInstaller
+Categories=Utility;

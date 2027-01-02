@@ -46,6 +46,9 @@
 #include "bootloaderinstallhelper.h"
 
 #include "Logger.h"
+#ifdef PODBOX_INSTALLER
+#include "podboxmain.h"
+#endif
 
 #if defined(Q_OS_LINUX)
 #include <stdio.h>
@@ -164,6 +167,9 @@ RbUtilQt::RbUtilQt(QWidget *parent) : QMainWindow(parent)
     connect(ui.actionInstall_Rockbox_Utility_on_player, SIGNAL(triggered()), this, SLOT(installPortable()));
 #endif
     Utils::findRunningProcess(QStringList("iTunes"));
+#ifdef PODBOX_INSTALLER
+    new PodboxMain(this);
+#endif
 
 }
 
@@ -274,15 +280,21 @@ void RbUtilQt::downloadDone(QNetworkReply::NetworkError error)
     buildInfo.close();
 
     ui.statusbar->showMessage(tr("Download build information finished."), 5000);
+#ifndef PODBOX_INSTALLER
     if(RbSettings::value(RbSettings::RbutilVersion) != PUREVERSION
             || RbSettings::value(RbSettings::ShowChangelog).toBool()) {
         changelog();
     }
+#endif
     updateSettings();
     m_gotInfo = true;
 
+#ifdef PODBOX_INSTALLER
+    findChild<PodboxMain*>("podboxMain")->buildInfoReady();
+#else
     //start check for updates
     checkUpdate();
+#endif
 
 }
 
@@ -344,7 +356,12 @@ void RbUtilQt::about()
     }
     credits.close();
     about.browserCredits->moveCursor(QTextCursor::Start, QTextCursor::MoveAnchor);
+#ifdef PODBOX_INSTALLER
+    QString title = QString("<b>PodBox Installer</b><br/>Built on Rockbox "
+                            "Utility<br/>Version %1").arg(FULLVERSION);
+#else
     QString title = QString("<b>The Rockbox Utility</b><br/>Version %1").arg(FULLVERSION);
+#endif
     about.labelTitle->setText(title);
 
     window->show();
@@ -362,6 +379,9 @@ void RbUtilQt::help()
 void RbUtilQt::configDialog()
 {
     Config *cw = new Config(this);
+#ifdef PODBOX_INSTALLER
+    PodboxMain::trimConfig(cw);
+#endif
     connect(cw, &Config::settingsUpdated, this, &RbUtilQt::updateSettings);
     connect(cw, &Config::settingsUpdated, selectiveinstallwidget, &SelectiveInstallWidget::installBootloaderHints);
     cw->show();

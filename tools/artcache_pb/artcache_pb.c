@@ -46,6 +46,7 @@ const char *sim_root_dir = ".";
 
 int artcache_pb_verbose;
 bool artcache_pb_rebuild;
+bool artcache_pb_progress_lines;
 
 /* ------------------------------------------------------------------ *
  * finding the player                                                 *
@@ -56,13 +57,15 @@ static void usage(void)
     printf(
 "artcache_pb -- bring a mounted player's art cache up to date\n"
 "\n"
-"  artcache_pb [--rebuild] [-v] [player root]\n"
+"  artcache_pb [--rebuild] [-v] [--progress] [player root]\n"
 "\n"
 "  [player root]  where the player is mounted: the folder holding .rockbox.\n"
 "                 Left out, the first drive with a .rockbox folder is used.\n"
 "  --rebuild      throw every thumbnail away and make them all again, as\n"
 "                 Rebuild Art Cache does on the player.\n"
-"  -v             list each folder whose thumbnails are written or removed\n");
+"  -v             list each folder whose thumbnails are written or removed\n"
+"  --progress     report progress for a program to read, a few times a\n"
+"                 second: \"@progress art <albums> 0 <folder>\".\n");
 }
 
 #ifdef _WIN32
@@ -212,6 +215,8 @@ int main(int argc, char **argv)
             artcache_pb_rebuild = true;
         else if (!strcmp(argv[i], "-v"))
             artcache_pb_verbose = 1;
+        else if (!strcmp(argv[i], "--progress"))
+            artcache_pb_progress_lines = true;
         else if (argv[i][0] == '-')
         {
             usage();

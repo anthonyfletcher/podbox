@@ -74,6 +74,7 @@ static int   opt_verbose;
 static int   opt_dry;
 static int   opt_rebuild;
 static int   opt_codectest;
+static int   opt_progress;
 
 static int   n_seen, n_done, n_current, n_short, n_spoken, n_failed;
 
@@ -431,7 +432,12 @@ static bool walk(const char *dir, bool counting, int *total, int depth)
 
         n_seen++;
 
-        if (!opt_verbose)
+        if (opt_progress)
+        {
+            printf("@progress analyse %d %d %s\n", n_seen, *total, path);
+            fflush(stdout);
+        }
+        else if (!opt_verbose)
         {
             /* The name as well as the count, so a run that dies says what it
              * died on without having to be run again under -v. */
@@ -527,7 +533,7 @@ static void usage(void)
     printf(
 "soundscan -- build a PodBox sound index from a mounted player\n"
 "\n"
-"  soundscan [-v] [-n] [-r] [player root]\n"
+"  soundscan [-v] [-n] [-r] [--progress] [player root]\n"
 "\n"
 "  [player root]  where the player is mounted: the folder holding .rockbox,\n"
 "                 for example E:\\ or /media/ipod. Left out,\n"
@@ -538,6 +544,8 @@ static void usage(void)
 "  -r             rebuild: measure every track again, not only new ones.\n"
 "                 The old index stays in use until the new one is written;\n"
 "                 stopped part-way, run it again without -r to carry on\n"
+"  --progress     report progress for a program to read, one line per\n"
+"                 track: \"@progress analyse <track> <tracks> <path>\"\n"
 "\n"
 "Reads every format the player does, using the player's own codecs. Run it\n"
 "again after adding music: tracks already measured are left alone.\n");
@@ -669,6 +677,8 @@ int main(int argc, char **argv)
             opt_rebuild = 1;
         else if (!strcmp(argv[i], "--codecs"))
             opt_codectest = 1;
+        else if (!strcmp(argv[i], "--progress"))
+            opt_progress = 1;
         else if (argv[i][0] == '-')
         {
             usage();

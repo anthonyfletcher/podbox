@@ -54,6 +54,13 @@
 #                 two IDE pages as they are (release-arcade.sh publishes them)
 #   --no-tools    leave the Tools release (the library fetch tools for
 #                 Windows and macOS) as it is
+#   --no-installer  leave the Installer release (the PodBox Installer for
+#                 Windows, macOS and Linux) as it is
+#
+# The PodBox Installer reads each release from build-info, which this script
+# writes and release-arcade.sh publishes on gh-pages as installer/, beside
+# the release notes it shows before an update. Under --no-arcade it is not
+# published, and installers keep offering the previous release.
 #
 # Requires: ssh to the build server (key-based, non-interactive), and `gh`
 # installed and authenticated THERE -- see the --repo note further down, and
@@ -82,8 +89,11 @@ SIM_RELEASE=Simulator
 VOICES_RELEASE=Voices
 BOOT_RELEASE=Bootloader
 
-# What build-bootloader.sh makes, under the name it is published as.
+# What build-bootloader.sh makes, under the name it is published as, and
+# the two bootloaders published beside it for the PodBox Installer.
 BOOT_ASSET=podbox-bootloader.zip
+BOOT_FILES="bootloader-ipod6g.ipod bootloader-ipodvideo.ipod"
+BOOT_FILES_IN_ZIP="podbox-bootloader/bootloader-ipod6g.ipod podbox-bootloader/bootloader-ipodvideo.ipod"
 
 # The player each target is, as the notes name it
 player_name() {
@@ -247,6 +257,7 @@ WITH_SIM=1
 WITH_VOICES=1
 WITH_ARCADE=1
 WITH_TOOLS=1
+WITH_INSTALLER=1
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -258,6 +269,7 @@ while [ $# -gt 0 ]; do
         --no-voices) WITH_VOICES= ;;
         --no-arcade) WITH_ARCADE= ;;
         --no-tools) WITH_TOOLS= ;;
+        --no-installer) WITH_INSTALLER= ;;
         --server)   [ $# -ge 2 ] || die "--server needs user@host"
                     SERVER=$2; shift ;;
         --root)     [ $# -ge 2 ] || die "--root needs a path"
@@ -275,7 +287,7 @@ done
 
 # A draft run publishes nothing, so it leaves the Tools build and the
 # Arcade's repositories alone too
-[ -z "$DRAFT" ] || { WITH_TOOLS=; WITH_ARCADE=; }
+[ -z "$DRAFT" ] || { WITH_TOOLS=; WITH_ARCADE=; WITH_INSTALLER=; }
 
 [ -n "$SERVER" ] || die "no build server. Either
          export PODBOX_BUILD_SERVER=user@host
@@ -569,6 +581,12 @@ ssh "$SERVER" "rm -rf '$REMOTE_DIR' && mkdir -p '$REMOTE_DIR'"
 git -c core.autocrlf=false -c core.eol=lf archive --format=tar HEAD | gzip -1 |
     ssh "$SERVER" "tar xzf - -C '$REMOTE_DIR'"
 
+# An archive has no .git for tools/version.sh to ask, which then names the
+# build by its date alone. docs/VERSION gives it the commit, so a player
+# reports <commit>-<date> and the PodBox Installer can tell two releases of
+# one day apart.
+ssh "$SERVER" "echo '$(git rev-parse --short=10 HEAD)' > '$REMOTE_DIR/docs/VERSION'"
+
 for target in $TARGETS; do
     say "Building $target"
     ssh "$SERVER" "cd '$REMOTE_DIR' && ./build-hw.sh $target"
@@ -614,6 +632,10 @@ done
 # The script checks its own zip's contents.
 say "Building the bootloader installer"
 ssh "$SERVER" "cd '$REMOTE_DIR' && ./build-bootloader.sh"
+# The PodBox Installer downloads each bootloader as a file of its own, and
+# a release asset has no folders to keep them in the zip's
+ssh "$SERVER" "cd '$REMOTE_DIR' && unzip -o -j -q '$BOOT_ASSET' \
+    $BOOT_FILES_IN_ZIP -d ."
 
 # ----------------------------------------------------------------- verify ---
 # A themeless zip installs happily and leaves the player looking broken, so each
@@ -671,6 +693,83 @@ for target in $VOICE_TARGETS; do
     [ "$n" -eq 12 ] || die "$asset has $n voices, not 12 -- see build-voices.sh"
     printf '  %-10s ok  (%s voices)\n' "$target" "$n"
 done
+
+# ------------------------------------------------------- PodBox Installer --
+# build-info: each player's version, exactly as its zip will report it, and
+# where to download everything. The version must carry the commit
+# (docs/VERSION above); a date alone would make two releases of one day the
+# same to the installer.
+
+say "Writing the PodBox Installer's build-info"
+OWNER=${SLUG%%/*}
+REPO=${SLUG#*/}
+PAGES=https://$OWNER.github.io/$REPO/installer
+DOWNLOAD=https://github.com/$SLUG/releases/download
+LISTS=https://raw.githubusercontent.com/$SLUG/master/installer
+INSTALLER_PAGES=$(mktemp -d)
+trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"; rm -rf "$INSTALLER_PAGES"' EXIT
+
+# A new installer is announced only when its code changed since the last
+# release; otherwise the version already published stands.
+INSTALLER_VERSION=
+INSTALLER_BUILD=
+if [ -n "$WITH_INSTALLER" ] && { [ -z "$PREV" ] ||
+        ! git diff --quiet "$PREV" HEAD -- utils/rbutilqt utils/CMakeLists.txt \
+            utils/cmake tools/h2_btfile; }; then
+    INSTALLER_BUILD=1
+    INSTALLER_VERSION=$(date -u +%y%m%d)
+else
+    INSTALLER_VERSION=$(ssh "$SERVER" "curl -fsSL '$PAGES/build-info'" 2>/dev/null |
+        sed -n '/^\[installer\]/,/^\[/s/^version=//p' || true)
+fi
+
+{
+    printf '[general]\n'
+    printf 'themes_url=%s\n' "$LISTS"
+    printf 'themes_info_url=%s/themes-%%TARGET%%.ini\n' "$LISTS"
+    printf 'games_info_url=%s/games.ini\n\n' "$LISTS"
+    printf '[release]\n'
+    VERSIONS=
+    for target in $TARGETS; do
+        v=$(ssh "$SERVER" "unzip -p '$REMOTE_DIR/build-hw-$target/rockbox.zip' \
+            .rockbox/rockbox-info.txt" | sed -n 's/^Version: *//p' | tr -d '\r')
+        case "$v" in
+            [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*-[0-9][0-9][0-9][0-9][0-9][0-9]) ;;
+            *) die "$target reports version '$v', not <commit>-<date>" ;;
+        esac
+        printf '%s=%s,%s/%s/%s\n' "$target" "$v" "$DOWNLOAD" "$RELEASE" \
+            "$(asset_name "$target")"
+        VERSIONS="$VERSIONS $v"
+    done
+    # Shown beside the player's name: 3 is Stable
+    printf '\n[status]\n'
+    for target in $TARGETS; do
+        printf '%s=3\n' "$target"
+    done
+    # One zip per player holds every language, so the installer offers it
+    # once
+    printf '\n[voices]\n'
+    for v in $(printf '%s\n' $VERSIONS | sort -u); do
+        printf '%s=english\n' "$v"
+    done
+    printf '\n[voice_urls]\n'
+    for target in $TARGETS; do
+        printf '%s=%s/%s/%s\n' "$target" "$DOWNLOAD" "$VOICES_RELEASE" \
+            "$(voices_asset_name "$target")"
+    done
+    # The 4G, photo, mini and H2 family take Rockbox's bootloaders, named
+    # under this; the Classic's and Video's are full URLs in the installer
+    printf '\n[bootloader]\ndownload_url=https://download.rockbox.org/bootloader\n'
+    printf '\n[notes]\n'
+    printf 'upgrade_url=%s/upgrade-notes.md\n' "$PAGES"
+    printf 'changes_url=%s/changes.md\n' "$PAGES"
+    printf '\n[installer]\n'
+    printf 'version=%s\n' "$INSTALLER_VERSION"
+    printf 'url=https://github.com/%s/releases/tag/Installer\n' "$SLUG"
+} > "$INSTALLER_PAGES/build-info"
+cp "$UPGRADE_NOTES" "$INSTALLER_PAGES/upgrade-notes.md"
+printf '%s\n' "$CHANGES" > "$INSTALLER_PAGES/changes.md"
+sed -n '/^\[release\]/,/^$/p' "$INSTALLER_PAGES/build-info" | sed 's/^/  /'
 
 # Cut from the zip just checked, so the two differ by .rockbox/tools/ and
 # nothing else. Under --no-sim there are no tools, and the copy is the same zip.
@@ -732,7 +831,8 @@ if [ -n "$DRY_RUN" ]; then
     # the Arcade's repositories made and checked from this build, as they
     # would be published
     [ -z "$WITH_ARCADE" ] || ./release-arcade.sh --server "$SERVER" \
-        --remote-dir "$REMOTE_DIR" --commit "$(git rev-parse HEAD)" --dry-run
+        --remote-dir "$REMOTE_DIR" --commit "$(git rev-parse HEAD)" \
+        --installer "$INSTALLER_PAGES" --dry-run
     say "Dry run: built and verified, nothing published"
     echo "  zips in dist/"
     exit 0
@@ -837,7 +937,7 @@ swap_release() {
         "$(assets voices_asset_name)"
 
 stage_release "$BOOT_RELEASE" 'Bootloader installer' "$BOOT_NOTES" \
-    "$BOOT_ASSET"
+    "$BOOT_ASSET" "$BOOT_FILES"
 
 # Every target produces a file called rockbox.zip, so they must be renamed
 # BEFORE upload. gh's `file#text` syntax does not do this -- it sets a display
@@ -881,7 +981,17 @@ if [ -n "$WITH_TOOLS" ]; then
     fi
 fi
 
+# The PodBox Installer, the same way, and only when its code changed: an
+# unchanged installer rebuilt would be announced to everyone as new.
+if [ -n "$INSTALLER_BUILD" ]; then
+    if ssh "$SERVER" "gh workflow run installer.yml --repo '$SLUG' --ref '$RELEASE' -f publish=true"; then
+        echo "  Installer: building on GitHub Actions -- https://github.com/$SLUG/actions/workflows/installer.yml"
+    else
+        echo "  Installer: could not start the workflow; run it from the Actions tab" >&2
+    fi
+fi
+
 # The Arcade's side, from the same commit: published after the firmware,
 # so @latest never builds for a firmware not yet out
 [ -z "$WITH_ARCADE" ] || ./release-arcade.sh --server "$SERVER" \
-    --remote-dir "$REMOTE_DIR" --commit "$SHA"
+    --remote-dir "$REMOTE_DIR" --commit "$SHA" --installer "$INSTALLER_PAGES"

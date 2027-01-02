@@ -25,6 +25,9 @@
 #include "Logger.h"
 #include "ConsoleAppender.h"
 #include "FileAppender.h"
+#ifdef PODBOX_INSTALLER
+#include "podboxstyle.h"
+#endif
 
 int main( int argc, char ** argv ) {
     QApplication app( argc, argv );
@@ -52,9 +55,21 @@ int main( int argc, char ** argv ) {
     // portable installation:
     // check for a configuration file in the program folder.
     QSettings *user;
+#ifdef PODBOX_INSTALLER
+    if(QFileInfo(absolutePath + "/PodBoxInstaller.ini").isFile())
+        user = new QSettings(absolutePath + "/PodBoxInstaller.ini", QSettings::IniFormat, nullptr);
+    else user = new QSettings(QSettings::IniFormat, QSettings::UserScope, "PodBox", "PodBoxInstaller");
+    // English with PodBox's names. Installed first, so that a translation
+    // into another language is looked in before it.
+    QTranslator podbox;
+    if(podbox.load(":/podbox/podbox_en.qm"))
+        app.installTranslator(&podbox);
+    PodboxStyle::apply(app);
+#else
     if(QFileInfo(absolutePath + "/RockboxUtility.ini").isFile())
         user = new QSettings(absolutePath + "/RockboxUtility.ini", QSettings::IniFormat, nullptr);
     else user = new QSettings(QSettings::IniFormat, QSettings::UserScope, "rockbox.org", "RockboxUtility");
+#endif
 
     QString applang = QLocale::system().name();
     QTranslator translator;

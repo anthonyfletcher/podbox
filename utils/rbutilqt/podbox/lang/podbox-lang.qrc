@@ -1,0 +1,5 @@
+<!DOCTYPE RCC><RCC version="1.0">
+    <qresource prefix="/podbox">
+        <file>podbox_en.qm</file>
+    </qresource>
+</RCC>

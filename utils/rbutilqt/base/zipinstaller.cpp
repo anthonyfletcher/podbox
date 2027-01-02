@@ -239,15 +239,17 @@ void ZipInstaller::downloadDone(QNetworkReply::NetworkError error)
         m_installThread->setArchive(m_file, m_mountpoint);
     }
     else {
-        if (m_target.isEmpty())
-            m_target = QUrl(m_url).fileName();
-        QString destfile = m_mountpoint + "/" + m_target;
+        // A target ending in / is a folder: each download keeps its own name
+        QString target = m_target;
+        if (target.isEmpty() || target.endsWith('/'))
+            target += QUrl(m_url).fileName();
+        QString destfile = m_mountpoint + "/" + target;
         emit logItem(tr("Installing file."), LOGINFO);
         LOG_INFO() << "saving downloaded file (no extraction) to" << destfile;
         // Keep the temporary file materialized while the worker copies it.
         m_downloadFile->open();
         m_installThread = new ZipInstallThread(this);
-        m_installThread->setCopy(m_file, m_mountpoint, m_target);
+        m_installThread->setCopy(m_file, m_mountpoint, target);
     }
 
     connect(m_installThread, &QThread::finished,

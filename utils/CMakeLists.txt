@@ -492,5 +492,6 @@ target_include_directories(gitversion INTERFACE ${CMAKE_CURRENT_BINARY_DIR}/gitv
 
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/deploy.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/QtTest.cmake)
+option(PODBOX_INSTALLER "Build the PodBox Installer, not Rockbox Utility" OFF)
 add_subdirectory(rbutilqt)
 add_subdirectory(themeeditor)
