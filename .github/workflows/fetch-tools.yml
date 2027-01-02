@@ -29,7 +29,9 @@ jobs:
         include:
           - os: windows-latest
             name: windows
-          - os: macos-latest
+          # Built on the oldest arm64 image, whose program runs on every
+          # later macOS; macos-latest's pool has gone whole runs unacquired
+          - os: macos-14
             name: macos-arm64
           - os: macos-15-intel
             name: macos-intel
