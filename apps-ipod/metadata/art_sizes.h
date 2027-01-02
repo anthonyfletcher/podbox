@@ -57,30 +57,57 @@ struct art_size
  * wider thumbnail: 128 at 320x240, 104 at 220x176, 80 at 160x128, where the
  * formula's 88 and 64 leave the cover small on the screen, and 64 at
  * 138x110, where 80 is taller than the carousel's band. */
-#define ART_CACHE_COVERFLOW_DIM (LCD_HEIGHT < 128 ? 64 : \
-    LCD_HEIGHT < 160 ? 80 : \
-    LCD_HEIGHT < 240 ? 104 : \
-    (LCD_HEIGHT / 2 > LCD_WIDTH * 2 / 5 ? LCD_HEIGHT / 2 : LCD_WIDTH * 2 / 5))
+#define ART_COVERFLOW_DIM_FOR(w, h) ((h) < 128 ? 64 : \
+    (h) < 160 ? 80 : \
+    (h) < 240 ? 104 : \
+    ((h) / 2 > (w) * 2 / 5 ? (h) / 2 : (w) * 2 / 5))
 
 /* The art rows' cover: 44 in a 46px row on a 240-row screen, 34 in a 36px
  * row on a 176-row one, 24 in the 28px row a shorter screen's theme has room
  * for. The draw is 1:1, so a larger cover is cropped, not shrunk. */
-#define ART_CACHE_LIST_DIM (LCD_HEIGHT >= 240 ? 44 : \
-                            LCD_HEIGHT >= 176 ? 34 : 24)
+#define ART_LIST_DIM_FOR(h) ((h) >= 240 ? 44 : (h) >= 176 ? 34 : 24)
+
+#ifdef DBTOOL
+/* The desktop tools serve every player: the screen is the one pb_player()
+ * names, chosen when the run starts (tools/podboxlib/pb_player.h). */
+#include "pb_player.h"
+#define ART_LCD_WIDTH  (pb_player()->lcd_width)
+#define ART_LCD_HEIGHT (pb_player()->lcd_height)
+#define ART_SIZES_CONST
+#else
+#define ART_LCD_WIDTH  LCD_WIDTH
+#define ART_LCD_HEIGHT LCD_HEIGHT
+#define ART_SIZES_CONST const
+#endif
+
+#define ART_CACHE_COVERFLOW_DIM \
+    ART_COVERFLOW_DIM_FOR(ART_LCD_WIDTH, ART_LCD_HEIGHT)
+#define ART_CACHE_LIST_DIM ART_LIST_DIM_FOR(ART_LCD_HEIGHT)
 
 /* Thumbnail resolutions the cache generates. The order here does not matter:
  * generation sorts by dim itself, because the "fast build" setting derives each
  * size from the next larger one. Keep ART_CACHE_MAX_DIM >= the largest 'dim';
  * it sizes the decode work buffer. Changing a dim or fit alters the cached
  * pixels, so bump ART_CACHE_FORMAT_VERSION to force a regenerate. */
-static const struct art_size art_sizes[] =
+static ART_SIZES_CONST struct art_size art_sizes[] =
 {
     /* Columns because the carousel renders slides column by column for the
      * perspective transform, and it is this size's only reader. */
-    { "coverflow", ART_CACHE_COVERFLOW_DIM, AA_FIT_COVER, AA_COLUMNS },
-    { "list", ART_CACHE_LIST_DIM, AA_FIT_COVER, AA_ROWS },/* database art rows */
+    { "coverflow", ART_COVERFLOW_DIM_FOR(LCD_WIDTH, LCD_HEIGHT), AA_FIT_COVER,
+      AA_COLUMNS },
+    /* database art rows */
+    { "list", ART_LIST_DIM_FOR(LCD_HEIGHT), AA_FIT_COVER, AA_ROWS },
     { "wps",       300, AA_FIT_COVER, AA_ROWS    },/* now-playing / miniplayer art */
 };
+
+#ifdef DBTOOL
+/* Sets the two screen sizes above to pb_player()'s: call before a pass */
+static inline void art_sizes_for_player(void)
+{
+    art_sizes[0].dim = ART_CACHE_COVERFLOW_DIM;
+    art_sizes[1].dim = ART_CACHE_LIST_DIM;
+}
+#endif
 
 #define ART_CACHE_NUM_SIZES \
     ((int)(sizeof(art_sizes) / sizeof(art_sizes[0])))

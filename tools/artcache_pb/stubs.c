@@ -45,6 +45,7 @@
 #include "viewers/text_viewer/txt_source.h"
 #include "viewers/text_viewer/ts_io_core.h"
 #include "artcache_pb.h"
+#include "pb_stop.h"
 
 struct user_settings global_settings;
 
@@ -308,12 +309,13 @@ void timeout_cancel(struct timeout *tmo)
     (void)tmo;
 }
 
-/* Asked for every track: nothing outranks the only pass there is */
+/* Asked for every track. Nothing outranks the only pass there is, but the
+ * installer can ask it to stop (pb_stop.h). */
 bool bg_task_should_stop(const struct bg_task *task)
 {
     (void)task;
     progress();
-    return false;
+    return pb_stop_requested();
 }
 
 void bg_task_init(struct bg_task *task)

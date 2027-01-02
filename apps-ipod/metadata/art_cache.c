@@ -4587,6 +4587,7 @@ enum bg_result art_cache_tool_run(bool rebuild)
     struct bg_marks covered;
     enum bg_result result;
 
+    art_sizes_for_player();
     aa_palettes_load();
     if (rebuild)
     {

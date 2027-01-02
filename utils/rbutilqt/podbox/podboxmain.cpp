@@ -15,6 +15,7 @@
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QGridLayout>
@@ -346,10 +347,15 @@ void PodboxMain::startUpdate(void)
     connect(zip, &ZipInstaller::logItem, logger, &ProgressLoggerGui::addItem);
     connect(zip, &ZipInstaller::logProgress, logger, &ProgressLoggerGui::setProgress);
     connect(logger, &ProgressLoggerGui::aborted, zip, &ZipInstaller::abort);
-    connect(zip, &ZipInstaller::done, [this, logger, zip](bool error) {
-        if(!error)
+    connect(zip, &ZipInstaller::done, [this, logger, zip, mountpoint](bool error) {
+        if(!error) {
+            /* The Windows tools PodBox shipped before the installer took
+             * over their work: an update unzips over the player and would
+             * never remove them */
+            QDir(mountpoint + "/.rockbox/tools").removeRecursively();
             logger->addItem(tr("PodBox is up to date. Eject the player "
                                "before unplugging it."), LOGOK);
+        }
         logger->setFinished();
         zip->deleteLater();
         m_infoTime = QDateTime();

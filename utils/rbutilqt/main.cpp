@@ -26,10 +26,20 @@
 #include "ConsoleAppender.h"
 #include "FileAppender.h"
 #ifdef PODBOX_INSTALLER
+#include <cstring>
+#include "podboxjobs.h"
 #include "podboxstyle.h"
 #endif
 
 int main( int argc, char ** argv ) {
+#ifdef PODBOX_INSTALLER
+    /* A library job, in a process of its own, or Update Library from a
+     * command line: neither opens a window */
+    if(argc > 1 && std::strcmp(argv[1], "--job") == 0)
+        return podboxRunJob(argc, argv);
+    if(argc > 1 && std::strcmp(argv[1], "--update-library") == 0)
+        return podboxUpdateLibrary(argc, argv);
+#endif
     QApplication app( argc, argv );
 #ifdef Q_OS_WIN
     qApp->setStyle(QStyleFactory::create("Fusion"));

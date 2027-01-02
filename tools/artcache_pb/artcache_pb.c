@@ -33,6 +33,7 @@
 #include "file.h"
 #include "dir.h"
 #include "pathfuncs.h"
+#include "pb_player.h"
 #include "system/library_files.h"
 #include "database/libfile.h"
 #include "database/tagcache.h"
@@ -57,12 +58,16 @@ static void usage(void)
     printf(
 "artcache_pb -- bring a mounted player's art cache up to date\n"
 "\n"
-"  artcache_pb [--rebuild] [-v] [--progress] [player root]\n"
+"  artcache_pb [--rebuild] [-v] [--progress] [--target NAME]\n"
+"              [player root]\n"
 "\n"
 "  [player root]  where the player is mounted: the folder holding .rockbox.\n"
 "                 Left out, the first drive with a .rockbox folder is used.\n"
 "  --rebuild      throw every thumbnail away and make them all again, as\n"
 "                 Rebuild Art Cache does on the player.\n"
+"  --target NAME  the player, when its .rockbox/rockbox-info.txt does not\n"
+"                 say: ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g or\n"
+"                 erosqnative.\n"
 "  -v             list each folder whose thumbnails are written or removed\n"
 "  --progress     report progress for a program to read, a few times a\n"
 "                 second: \"@progress art <albums> 0 <folder>\".\n");
@@ -195,11 +200,16 @@ static void report(long secs, unsigned int written)
     printf("%u thumbnails written or removed.\n", written);
     printf("%d albums, %d with art; %d artists, %d with art.\n",
            c.albums, c.album_art, c.artists, c.artist_art);
+    if (artcache_pb_progress_lines)
+        printf("@summary written=%u albums=%d album_art=%d artists=%d "
+               "artist_art=%d\n", written, c.albums, c.album_art,
+               c.artists, c.artist_art);
 }
 
 int main(int argc, char **argv)
 {
     const char *target = NULL;
+    const char *player = NULL;
     enum bg_result result;
     unsigned int gen0;
     time_t t0;
@@ -215,6 +225,8 @@ int main(int argc, char **argv)
             artcache_pb_rebuild = true;
         else if (!strcmp(argv[i], "-v"))
             artcache_pb_verbose = 1;
+        else if (!strcmp(argv[i], "--target") && i + 1 < argc)
+            player = argv[++i];
         else if (!strcmp(argv[i], "--progress"))
             artcache_pb_progress_lines = true;
         else if (argv[i][0] == '-')
@@ -235,6 +247,17 @@ int main(int argc, char **argv)
         printf("No .rockbox in %s -- is that the player's root?\n", target);
         return 1;
     }
+    if (!pb_player_set(player))
+    {
+        if (player != NULL)
+            printf("%s is not a player this tool knows. It knows %s.\n",
+                   player, pb_player_targets());
+        else
+            printf("No Target in %s/.rockbox/rockbox-info.txt to say which "
+                   "player this is.\nName it with --target: %s.\n",
+                   target, pb_player_targets());
+        return 1;
+    }
 
     if (layout() != LIBRARY_FORMAT)
     {
@@ -243,7 +266,7 @@ int main(int argc, char **argv)
                    "Start it once, then run this again.\n");
         else
             printf("This player runs newer firmware than this tool.\n"
-                   "Use the artcache_pb.exe from that firmware's zip.\n");
+                   "Update the PodBox Installer.\n");
         return 1;
     }
 

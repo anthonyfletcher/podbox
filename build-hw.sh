@@ -44,4 +44,3 @@ sh ../tools/check-zip-langs.sh rockbox.zip
 ../bundle-games.sh
 ../bundle-video.sh
 ../bundle-web.sh
-../bundle-tools.sh

@@ -21,6 +21,8 @@ APPS   := $(ROOT)/apps-ipod
 FIRM   := $(ROOT)/firmware
 RBC    := $(ROOT)/lib/rbcodec
 
+include $(ROOT)/tools/podboxlib/podboxlib.make
+
 SIMDIR ?= $(ROOT)/build-sim-ipodvideo-win32
 NATDIR ?= $(ROOT)/build-sim-ipodvideo
 
@@ -39,7 +41,7 @@ DEFINES += -DUNICODE32
 # The player composes tags to NFC, so names here must match its.
 DEFINES += -DHAVE_UTF8_NORMALIZE
 
-INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
+INCLUDES = -I. $(PB_INC) -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
            $(subst $$(FIRMDIR),$(FIRM),$(call build_var,TARGET_INC)) \
            -I$(FIRM) -I$(FIRM)/export -I$(FIRM)/drivers -I$(FIRM)/include \
            -I$(FIRM)/kernel/include -I$(APPS)/api -I$(APPS) \
@@ -85,7 +87,6 @@ SRC := artcache_pb.c stubs.c \
        $(ROOT)/lib/fixedpoint/fixedpoint.c \
        $(wildcard $(RBC)/metadata/*.c) \
        $(ROOT)/uisimulator/common/filesystem-sim.c \
-       $(FIRM)/common/pathfuncs.c \
        $(FIRM)/common/strlcpy.c \
        $(FIRM)/common/strmemccpy.c \
        $(FIRM)/common/strcasestr.c \
@@ -124,20 +125,28 @@ native: artcache_pb
 win: artcache_pb.exe
 
 artcache_pb: BUILD := $(NATDIR)
-artcache_pb: $(SRC) $(OSFILE_UNIX) $(DEPS) $(wildcard $(NATDIR)/autoconf.h)
+artcache_pb: $(SRC) $(PB_SRC) $(PATHFUNCS) $(OSFILE_UNIX) $(DEPS) $(PB_DEPS) \
+             $(wildcard $(NATDIR)/autoconf.h)
 	@test -f $(NATDIR)/autoconf.h || \
 	  (echo "No simulator build at $(NATDIR) -- run ./build-sim.sh 5g"; false)
 	$(CC) $(OPT) -std=gnu11 $(WARN) $(DEFINES) $(INCLUDES) \
-	      -o artcache_pb $(SRC) $(BITMAPS) $(OSFILE_UNIX) -lm $(LDFLAGS)
+	      $(PATHFUNCS_RENAME) -c $(PATHFUNCS) -o pathfuncs.o
+	$(CC) $(OPT) -std=gnu11 $(WARN) $(DEFINES) $(INCLUDES) \
+	      -o artcache_pb $(SRC) $(PB_SRC) pathfuncs.o $(BITMAPS) \
+	      $(OSFILE_UNIX) -lm $(LDFLAGS)
 
 artcache_pb.exe: BUILD := $(SIMDIR)
-artcache_pb.exe: $(SRC) $(OSFILE_WIN) $(DEPS) $(wildcard $(SIMDIR)/autoconf.h)
+artcache_pb.exe: $(SRC) $(PB_SRC) $(PATHFUNCS) $(OSFILE_WIN) $(DEPS) \
+                 $(PB_DEPS) $(wildcard $(SIMDIR)/autoconf.h)
 	@test -f $(SIMDIR)/autoconf.h || \
 	  (echo "No simulator build at $(SIMDIR) -- run ./build-sim.sh 5g win"; false)
 	$(WINCC) $(OPT) -std=gnu11 $(WINWARN) $(DEFINES) $(INCLUDES) \
-	      -o artcache_pb.exe $(SRC) $(BITMAPS) $(OSFILE_WIN) -lm -static $(LDFLAGS)
+	      $(PATHFUNCS_RENAME) -c $(PATHFUNCS) -o pathfuncs-win.o
+	$(WINCC) $(OPT) -std=gnu11 $(WINWARN) $(DEFINES) $(INCLUDES) \
+	      -o artcache_pb.exe $(SRC) $(PB_SRC) pathfuncs-win.o $(BITMAPS) \
+	      $(OSFILE_WIN) -lm -static $(LDFLAGS)
 
 clean:
-	rm -f artcache_pb artcache_pb.exe
+	rm -f artcache_pb artcache_pb.exe pathfuncs.o pathfuncs-win.o
 
 .PHONY: all native win clean

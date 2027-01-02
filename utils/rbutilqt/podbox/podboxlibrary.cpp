@@ -10,9 +10,11 @@
  * KIND, either express or implied.
  ****************************************************************************/
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
+#include <QProcessEnvironment>
+#include <QTimer>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -22,26 +24,13 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QTabWidget>
-#include <QTemporaryDir>
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include "podboxjobs.h"
 #include "podboxlibrary.h"
 #include "podboxstyle.h"
 #include "rbsettings.h"
-
-static const char database[] = "database_pb";
-static const char artcache[] = "artcache_pb";
-static const char soundscan[] = "soundscan";
-
-static QString toolName(const QString& tool)
-{
-    if(tool == database)
-        return QObject::tr("The database update");
-    if(tool == artcache)
-        return QObject::tr("The art cache update");
-    return QObject::tr("The sound analysis");
-}
 
 /* ---- the page ---------------------------------------------------------- */
 
@@ -55,33 +44,20 @@ PodboxLibrary::PodboxLibrary(QTabWidget* tabs)
                                         "date from this computer"), this);
     QGridLayout* grid = new QGridLayout(tools);
     grid->setColumnStretch(1, 1);
-    struct { const char* tool; QString title; QString about; QString go; }
-    rows[] = {
-        { database, tr("Database"),
-          tr("Adds new music, and what has changed, to the library. The "
-             "player restarts to load it when you eject it."),
-          tr("Update") },
-        { artcache, tr("Art cache"),
-          tr("Makes the covers and artist pictures the player shows, so it "
-             "need not make them itself."),
-          tr("Update") },
-        { soundscan, tr("Sound analysis"),
-          tr("Measures each new track's tempo and loudness, as Analyse "
-             "Library does on the player, about a hundred times faster."),
-          tr("Analyse") },
-    };
+    QStringList all;
     int row = 0;
-    for(const auto& r : rows) {
-        QLabel* title = new QLabel(r.title, tools);
+    for(const PodboxJob& job : podboxJobs()) {
+        QLabel* title = new QLabel(job.title, tools);
         QFont bold = title->font();
         bold.setBold(true);
         title->setFont(bold);
-        QLabel* about = new QLabel(r.about, tools);
+        QLabel* about = new QLabel(job.about, tools);
         about->setWordWrap(true);
-        QPushButton* go = new QPushButton(r.go, tools);
-        QString tool = r.tool;
+        QPushButton* go = new QPushButton(job.action, tools);
+        QString name = job.name;
+        all << name;
         connect(go, &QAbstractButton::clicked,
-                this, [this, tool]() { start({ tool }); });
+                this, [this, name]() { start({ name }); });
         grid->addWidget(title, row, 0, Qt::AlignTop);
         grid->addWidget(about, row, 1);
         grid->addWidget(go, row, 2, Qt::AlignTop);
@@ -122,22 +98,33 @@ PodboxLibrary::PodboxLibrary(QTabWidget* tabs)
     QHBoxLayout* buttons = new QHBoxLayout;
     m_stop = new QPushButton(tr("&Stop"), this);
     m_stop->setEnabled(false);
-    QPushButton* all = new QPushButton(tr("Update &All"), this);
-    PodboxStyle::setPrimary(all);
-    m_buttons << all;
+    QPushButton* update = new QPushButton(tr("Update &All"), this);
+    PodboxStyle::setPrimary(update);
+    m_buttons << update;
     buttons->addWidget(m_stop);
     buttons->addStretch();
-    buttons->addWidget(all);
+    buttons->addWidget(update);
     page->addLayout(buttons);
 
-    connect(all, &QAbstractButton::clicked, this,
-            [this]() { start({ database, artcache, soundscan }); });
-    /* Stopping a tool part-way loses nothing: the database is the one that
-     * cannot be stopped, and Stop is off while it runs */
+    connect(update, &QAbstractButton::clicked, this,
+            [this, all]() { start(all); });
+    /* The job finishes the file in hand, writes what it has done and ends
+     * (pb_stop.h). The database is the one that cannot be stopped, and Stop
+     * is off while it runs. A job that has not ended a minute later is
+     * killed, so a hung one cannot hold the player. */
+    m_stopFile = QDir::temp().filePath(
+        QString("podbox-stop-%1").arg(QCoreApplication::applicationPid()));
     connect(m_stop, &QAbstractButton::clicked, this, [this]() {
         m_queue.clear();
         m_stopped = true;
-        m_process.kill();
+        m_stop->setEnabled(false);
+        QFile f(m_stopFile);
+        f.open(QIODevice::WriteOnly);
+        m_stage->setText(tr("Stopping after the file in hand…"));
+        QTimer::singleShot(60000, this, [this]() {
+            if(m_process.state() != QProcess::NotRunning)
+                m_process.kill();
+        });
     });
     m_process.setProcessChannelMode(QProcess::MergedChannels);
     connect(&m_process, &QProcess::readyRead, this, &PodboxLibrary::readOutput);
@@ -146,7 +133,8 @@ PodboxLibrary::PodboxLibrary(QTabWidget* tabs)
             [this](QProcess::ProcessError error) {
         if(error != QProcess::FailedToStart)
             return;
-        m_stage->setText(tr("%1 could not be started.").arg(toolName(m_tool)));
+        m_stage->setText(tr("%1 could not be started.")
+                         .arg(podboxJob(m_job)->title));
         m_queue.clear();
         setRunning(false);
     });
@@ -162,64 +150,45 @@ QString PodboxLibrary::root(void)
     return mount;
 }
 
-#ifndef Q_OS_WIN
-static bool copyTree(const QString& from, const QString& to)
+/* Whether the player's library is in the layout this installer's jobs
+ * write. Quick: it reads one file's header. */
+QString PodboxLibrary::check(void)
 {
-    if(!QDir().mkpath(to))
-        return false;
-    const QFileInfoList entries = QDir(from).entryInfoList(
-        QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
-    for(const QFileInfo& f : entries) {
-        QString dest = to + "/" + f.fileName();
-        if(f.isDir() ? !copyTree(f.filePath(), dest)
-                     : !QFile::copy(f.filePath(), dest))
-            return false;
-    }
-    return true;
-}
-#endif
-
-/* On Windows the tools run where they are. Elsewhere a player's FAT drive
- * is usually mounted without execute permission, so its folder of tools
- * (soundscan needs its codecs beside it) is copied off and run from the
- * copy. */
-bool PodboxLibrary::locate(const QString& tool, QString* program)
-{
-    QString tools = root() + "/.rockbox/tools";
-#if defined(Q_OS_WIN)
-    *program = tools + "/" + tool + ".exe";
-    return QFileInfo(*program).isFile();
-#else
-#if defined(Q_OS_MACOS)
-    tools += "/macos";
-#else
-    tools += "/linux";
-#endif
-    if(!QFileInfo(tools + "/" + tool).isFile())
-        return false;
-    if(!m_copy) {
-        m_copy = new QTemporaryDir;
-        if(!m_copy->isValid() || !copyTree(tools, m_copy->path()))
-            return false;
-    }
-    *program = m_copy->path() + "/" + tool;
-    QFile::setPermissions(*program, QFile::permissions(*program)
-                          | QFile::ExeOwner | QFile::ReadOwner);
-    return true;
-#endif
+    QProcess p;
+    p.start(QCoreApplication::applicationFilePath(),
+            { "--job", "database", "--check",
+              QDir::toNativeSeparators(root()) });
+    if(!p.waitForFinished(10000))
+        return QString();
+    for(const QString& line : QString::fromUtf8(p.readAll()).split('\n'))
+        if(line.startsWith("@check "))
+            return line.mid(7).trimmed();
+    return QString();
 }
 
-void PodboxLibrary::start(const QStringList& tools)
+void PodboxLibrary::start(const QStringList& jobs)
 {
     if(root().isEmpty()) {
         QMessageBox::information(this, tr("Library"),
             tr("Connect a player with PodBox installed first."));
         return;
     }
-    delete m_copy;
-    m_copy = nullptr;
+    QString layout = check();
+    if(layout == "firmware-older") {
+        QMessageBox::information(this, tr("Library"),
+            tr("This player's PodBox is older than this installer, or has "
+               "not started yet. Update PodBox, start the player once, then "
+               "try again."));
+        return;
+    }
+    if(layout == "firmware-newer") {
+        QMessageBox::information(this, tr("Library"),
+            tr("This player's PodBox is newer than this installer. Update "
+               "the installer, then try again."));
+        return;
+    }
     m_log->clear();
-    m_queue = tools;
+    m_queue = jobs;
     setRunning(true);
     next();
 }
@@ -234,26 +203,22 @@ void PodboxLibrary::next(void)
         setRunning(false);
         return;
     }
-    m_tool = m_queue.takeFirst();
-    QString program;
-    if(!locate(m_tool, &program)) {
-        m_queue.clear();
-        setRunning(false);
-        m_stage->setText(tr("%1 is not on the player.").arg(toolName(m_tool)));
-        QMessageBox::information(this, tr("Library"),
-            tr("This player's PodBox has no library tools for this "
-               "computer. Update PodBox, then try again."));
-        return;
-    }
-    m_oldTools = false;
+    m_job = m_queue.takeFirst();
+    const PodboxJob* job = podboxJob(m_job);
     m_stopped = false;
     m_pending.clear();
     m_stage->setText(tr("Starting…"));
     m_bar->setRange(0, 0);
     m_file->clear();
-    m_stop->setEnabled(m_tool != database);
-    m_log->appendPlainText(QString("== %1 ==").arg(toolName(m_tool)));
-    m_process.start(program, { "--progress", QDir::toNativeSeparators(root()) });
+    m_stop->setEnabled(job->stoppable);
+    m_log->appendPlainText(QString("== %1 ==").arg(job->title));
+    QFile::remove(m_stopFile);
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert("PODBOX_STOP", m_stopFile);
+    m_process.setProcessEnvironment(env);
+    m_process.start(QCoreApplication::applicationFilePath(),
+                    { "--job", m_job, "--progress",
+                      QDir::toNativeSeparators(root()) });
 }
 
 void PodboxLibrary::finished(int code, QProcess::ExitStatus status)
@@ -264,7 +229,8 @@ void PodboxLibrary::finished(int code, QProcess::ExitStatus status)
         m_pending += '\n';
         readOutput();
     }
-    if(status == QProcess::NormalExit && code == 0) {
+    QFile::remove(m_stopFile);
+    if(status == QProcess::NormalExit && code == 0 && !m_stopped) {
         next();
         return;
     }
@@ -272,16 +238,13 @@ void PodboxLibrary::finished(int code, QProcess::ExitStatus status)
     setRunning(false);
     m_bar->setRange(0, 1);
     m_bar->setValue(0);
-    if(!m_stopped && !m_oldTools)
+    if(!m_stopped)
         m_details->setChecked(true);
     if(m_stopped)
         m_stage->setText(tr("Stopped. Run it again to carry on."));
-    else if(m_oldTools)
-        m_stage->setText(tr("This player's tools are older than the "
-                            "installer. Update PodBox, then try again."));
     else
         m_stage->setText(tr("%1 stopped with an error: see below.")
-                         .arg(toolName(m_tool)));
+                         .arg(podboxJob(m_job)->title));
 }
 
 void PodboxLibrary::showDetails(bool show)
@@ -316,11 +279,8 @@ void PodboxLibrary::readOutput(void)
         line = line.section('\r', -1).trimmed();
         if(line.startsWith("@progress "))
             progress(line);
-        else if(!line.isEmpty()) {
-            if(line.contains("[player root]") && !line.contains("--progress"))
-                m_oldTools = true;
+        else if(!line.isEmpty() && !line.startsWith("@summary "))
             m_log->appendPlainText(line);
-        }
     }
 }
 

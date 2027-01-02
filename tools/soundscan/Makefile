@@ -44,7 +44,7 @@ DEFINES += -DUNICODE32
 # The player composes tags to NFC, so genres here must match its.
 DEFINES += -DHAVE_UTF8_NORMALIZE
 
-INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
+INCLUDES = -I. -I$(ROOT)/tools/podboxlib -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
            $(subst $$(FIRMDIR),$(FIRM),$(call build_var,TARGET_INC)) \
            -I$(FIRM) -I$(FIRM)/export -I$(FIRM)/drivers -I$(FIRM)/include \
            -I$(FIRM)/kernel/include -I$(APPS)/api -I$(APPS) \
@@ -53,7 +53,7 @@ INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
 
 # The tool's own, the player's own, and the parts of the firmware that a
 # hosted build of them needs.
-SRC := soundscan.c lc.c stubs.c \
+SRC := soundscan.c lc.c stubs.c $(ROOT)/tools/podboxlib/pb_stop.c \
        $(APPS)/audio/codecs.c \
        $(APPS)/audio/track_decode.c \
        $(APPS)/audio/beat_hops.c \

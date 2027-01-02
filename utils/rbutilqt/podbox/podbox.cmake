@@ -28,6 +28,8 @@ target_sources(RockboxUtility PRIVATE
     ${PODBOX_DIR}/podboxh2.h
     ${PODBOX_DIR}/podboxinstalltab.cpp
     ${PODBOX_DIR}/podboxinstalltab.h
+    ${PODBOX_DIR}/podboxjobs.cpp
+    ${PODBOX_DIR}/podboxjobs.h
     ${PODBOX_DIR}/podboxlibrary.cpp
     ${PODBOX_DIR}/podboxlibrary.h
     ${PODBOX_DIR}/podboxlists.cpp
@@ -46,6 +48,10 @@ target_include_directories(RockboxUtility PRIVATE ${PODBOX_DIR})
 set_property(TARGET RockboxUtility APPEND PROPERTY AUTOUIC_SEARCH_PATHS
     ${RBUTIL_DIR} ${RBUTIL_DIR}/gui)
 target_link_libraries(RockboxUtility h2btfile)
+
+# The library jobs: the desktop tools' code, built in
+include(${RBUTIL_DIR}/../../tools/podboxlib/podboxlib.cmake)
+podbox_jobs(RockboxUtility)
 
 # English with PodBox's names (main.cpp loads it). The qrc is copied next to
 # the generated .qm, as the translations' own qrc is.

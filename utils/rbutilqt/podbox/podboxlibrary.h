@@ -9,14 +9,11 @@
  * This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY
  * KIND, either express or implied.
  *
- * The Library tab: runs the player's own desktop tools against it, the
- * database, art cache and sound analysis, with their progress. The tools
- * ship in the player's .rockbox/tools/ with the firmware they match: the
- * Windows ones there, the Linux and macOS ones in linux/ and macos/ beside
- * them. Parts:
- *   - the page: one row per tool, and Update All
- *   - running: where a tool is, and the run itself
- *   - progress: the tools' "@progress" lines, shown as a bar and a file
+ * The Library tab: runs the library jobs (podboxjobs.h) against the player,
+ * each in a second copy of the installer, with their progress. Parts:
+ *   - the page: one row per job, and Update All
+ *   - running: the queue of jobs, and each run
+ *   - progress: the jobs' "@progress" lines, shown as a bar and a file
  ****************************************************************************/
 
 #ifndef PODBOXLIBRARY_H
@@ -31,7 +28,6 @@ class QProgressBar;
 class QPlainTextEdit;
 class QPushButton;
 class QTabWidget;
-class QTemporaryDir;
 class QToolButton;
 
 class PodboxLibrary : public QWidget
@@ -42,9 +38,9 @@ class PodboxLibrary : public QWidget
         PodboxLibrary(QTabWidget* tabs);
 
     private:
-        void start(const QStringList& tools);
+        QString check(void);
+        void start(const QStringList& jobs);
         void next(void);
-        bool locate(const QString& tool, QString* program);
         void readOutput(void);
         void progress(const QString& line);
         void finished(int code, QProcess::ExitStatus status);
@@ -61,11 +57,10 @@ class PodboxLibrary : public QWidget
         QPlainTextEdit* m_log;
         QToolButton* m_details;
         QProcess m_process;
-        QTemporaryDir* m_copy = nullptr;
         QStringList m_queue;
-        QString m_tool;
+        QString m_job;
+        QString m_stopFile;
         QByteArray m_pending;
-        bool m_oldTools = false;
         bool m_stopped = false;
 };
 

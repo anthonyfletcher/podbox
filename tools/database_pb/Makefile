@@ -23,6 +23,8 @@ APPS   := $(ROOT)/apps-ipod
 FIRM   := $(ROOT)/firmware
 RBC    := $(ROOT)/lib/rbcodec
 
+include $(ROOT)/tools/podboxlib/podboxlib.make
+
 SIMDIR ?= $(ROOT)/build-sim-ipodvideo-win32
 NATDIR ?= $(ROOT)/build-sim-ipodvideo
 
@@ -41,7 +43,7 @@ DEFINES += -DUNICODE32
 # The player composes tags to NFC, so a database written here must too.
 DEFINES += -DHAVE_UTF8_NORMALIZE
 
-INCLUDES = -I. -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
+INCLUDES = -I. $(PB_INC) -I$(APPS)/sim/include -I$(BUILD) -I$(BUILD)/lang \
            $(subst $$(FIRMDIR),$(FIRM),$(call build_var,TARGET_INC)) \
            -I$(FIRM) -I$(FIRM)/export -I$(FIRM)/drivers -I$(FIRM)/include \
            -I$(FIRM)/kernel/include -I$(APPS)/api -I$(APPS) \
@@ -67,7 +69,6 @@ SRC := database_pb.c stubs.c \
        $(ROOT)/lib/fixedpoint/fixedpoint.c \
        $(wildcard $(RBC)/metadata/*.c) \
        $(ROOT)/uisimulator/common/filesystem-sim.c \
-       $(FIRM)/common/pathfuncs.c \
        $(FIRM)/common/strlcpy.c \
        $(FIRM)/common/strmemccpy.c \
        $(FIRM)/common/strcasestr.c \
@@ -103,20 +104,28 @@ native: database_pb
 win: database_pb.exe
 
 database_pb: BUILD := $(NATDIR)
-database_pb: $(SRC) $(OSFILE_UNIX) $(DEPS) $(wildcard $(NATDIR)/autoconf.h)
+database_pb: $(SRC) $(PB_SRC) $(PATHFUNCS) $(OSFILE_UNIX) $(DEPS) \
+             $(PB_DEPS) $(wildcard $(NATDIR)/autoconf.h)
 	@test -f $(NATDIR)/autoconf.h || \
 	  (echo "No simulator build at $(NATDIR) -- run ./build-sim.sh 5g"; false)
 	$(CC) $(OPT) -std=gnu11 $(WARN) $(DEFINES) $(INCLUDES) \
-	      -o database_pb $(SRC) $(OSFILE_UNIX) -lm $(LDFLAGS)
+	      $(PATHFUNCS_RENAME) -c $(PATHFUNCS) -o pathfuncs.o
+	$(CC) $(OPT) -std=gnu11 $(WARN) $(DEFINES) $(INCLUDES) \
+	      -o database_pb $(SRC) $(PB_SRC) pathfuncs.o $(OSFILE_UNIX) -lm \
+	      $(LDFLAGS)
 
 database_pb.exe: BUILD := $(SIMDIR)
-database_pb.exe: $(SRC) $(OSFILE_WIN) $(DEPS) $(wildcard $(SIMDIR)/autoconf.h)
+database_pb.exe: $(SRC) $(PB_SRC) $(PATHFUNCS) $(OSFILE_WIN) $(DEPS) \
+                 $(PB_DEPS) $(wildcard $(SIMDIR)/autoconf.h)
 	@test -f $(SIMDIR)/autoconf.h || \
 	  (echo "No simulator build at $(SIMDIR) -- run ./build-sim.sh 5g win"; false)
 	$(WINCC) $(OPT) -std=gnu11 $(WINWARN) $(DEFINES) $(INCLUDES) \
-	      -o database_pb.exe $(SRC) $(OSFILE_WIN) -lm -static $(LDFLAGS)
+	      $(PATHFUNCS_RENAME) -c $(PATHFUNCS) -o pathfuncs-win.o
+	$(WINCC) $(OPT) -std=gnu11 $(WINWARN) $(DEFINES) $(INCLUDES) \
+	      -o database_pb.exe $(SRC) $(PB_SRC) pathfuncs-win.o $(OSFILE_WIN) \
+	      -lm -static $(LDFLAGS)
 
 clean:
-	rm -f database_pb database_pb.exe
+	rm -f database_pb database_pb.exe pathfuncs.o pathfuncs-win.o
 
 .PHONY: all native win clean

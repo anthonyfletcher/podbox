@@ -34,6 +34,7 @@
 #include "file.h"
 #include "dir.h"
 #include "pathfuncs.h"
+#include "pb_player.h"
 #include "system/library_files.h"
 #include "database/libfile.h"
 #include "database/tagcache.h"
@@ -57,7 +58,8 @@ static void usage(void)
     printf(
 "database_pb -- bring a mounted player's database up to date\n"
 "\n"
-"  database_pb [--rebuild | --export] [-v] [--progress] [player root]\n"
+"  database_pb [--rebuild | --export | --check] [-v] [--progress]\n"
+"              [--target NAME] [player root]\n"
 "\n"
 "  [player root]  where the player is mounted: the folder holding .rockbox.\n"
 "                 Left out, the first drive with a .rockbox folder is used.\n"
@@ -66,7 +68,14 @@ static void usage(void)
 "  --export       write play counts, ratings and play figures to\n"
 "                 /.rockbox/database_changelog.txt, as Export Modifications\n"
 "                 does on the player, and change nothing else. Paths start\n"
-"                 /<HDD0>/, and lastplayed counts plays, not time.\n"
+"                 with the volume, /<HDD0>/ on an iPod, and lastplayed\n"
+"                 counts plays, not time.\n"
+"  --check        say only whether the player's library is in the layout\n"
+"                 this tool writes, for a program to read: \"@check ok\",\n"
+"                 \"@check firmware-older\" or \"@check firmware-newer\".\n"
+"  --target NAME  the player, when its .rockbox/rockbox-info.txt does not\n"
+"                 say: ipod6g, ipodvideo, ipod4g, ipodcolor, ipodmini1g or\n"
+"                 erosqnative.\n"
 "  -v             list each file that is new, changed, gone or unreadable\n"
 "  --progress     report progress for a program to read, a few times a\n"
 "                 second: \"@progress <stage> <done> <total> <folder>\",\n"
@@ -211,6 +220,13 @@ static void report(int tracks, long secs)
     if (s->scan_unreadable > 0)
         printf("%d music files could not be read%s.\n", s->scan_unreadable,
                database_pb_verbose ? "" : "; -v lists them");
+    if (database_pb_progress_lines)
+        printf("@summary tracks=%d added=%d changed=%d removed=%d "
+               "unreadable=%d rebuilt=%d\n", tracks,
+               database_pb_rebuild ? tracks : s->scan_added,
+               database_pb_rebuild ? 0 : s->scan_changed,
+               database_pb_rebuild ? 0 : s->scan_removed,
+               s->scan_unreadable, database_pb_rebuild ? 1 : 0);
 }
 
 /* ------------------------------------------------------------------ *
@@ -220,7 +236,9 @@ static void report(int tracks, long secs)
 int main(int argc, char **argv)
 {
     const char *target = NULL;
+    const char *player = NULL;
     bool export = false;
+    bool check = false;
     time_t t0;
     int tracks;
     bool ok;
@@ -236,8 +254,12 @@ int main(int argc, char **argv)
             database_pb_rebuild = true;
         else if (!strcmp(argv[i], "--export"))
             export = true;
+        else if (!strcmp(argv[i], "--check"))
+            check = true;
         else if (!strcmp(argv[i], "-v"))
             database_pb_verbose = 1;
+        else if (!strcmp(argv[i], "--target") && i + 1 < argc)
+            player = argv[++i];
         else if (!strcmp(argv[i], "--progress"))
             database_pb_progress_lines = true;
         else if (argv[i][0] == '-')
@@ -263,6 +285,26 @@ int main(int argc, char **argv)
         printf("No .rockbox in %s -- is that the player's root?\n", target);
         return 1;
     }
+    if (check)
+    {
+        int l = layout();
+
+        printf("@check %s\n", l == LIBRARY_FORMAT ? "ok"
+                              : l < LIBRARY_FORMAT ? "firmware-older"
+                              : "firmware-newer");
+        return l == LIBRARY_FORMAT ? 0 : 3;
+    }
+    if (!pb_player_set(player))
+    {
+        if (player != NULL)
+            printf("%s is not a player this tool knows. It knows %s.\n",
+                   player, pb_player_targets());
+        else
+            printf("No Target in %s/.rockbox/rockbox-info.txt to say which "
+                   "player this is.\nName it with --target: %s.\n",
+                   target, pb_player_targets());
+        return 1;
+    }
 
     /* A player still on an older layout moves its database at its next
      * boot, over whatever this would write; one on a newer layout keeps its
@@ -274,7 +316,7 @@ int main(int argc, char **argv)
                    "Start it once, then run this again.\n");
         else
             printf("This player runs newer firmware than this tool.\n"
-                   "Use the database_pb.exe from that firmware's zip.\n");
+                   "Update the PodBox Installer.\n");
         return 1;
     }
 

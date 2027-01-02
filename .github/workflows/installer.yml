@@ -1,9 +1,14 @@
 # Builds the PodBox Installer (utils/rbutilqt with PODBOX_INSTALLER on) for
 # Windows, macOS and Linux and publishes it as the `Installer` release.
 #
-# release.sh starts this on the new `latest` tag, with publish on, when the
-# installer's code changed since the last release. Run by hand from the
-# Actions tab, it only builds unless publish is ticked.
+# Each build configures a Classic simulator and makes its codecs first: the
+# library jobs compile against its headers, and soundscan ships its codecs
+# (tools/podboxlib/podboxlib.cmake). Each then runs the jobs on a made-up
+# player (podbox/test/test_jobs.py) before packing.
+#
+# release.sh starts this on the new `latest` tag, with publish on. Run by
+# hand from the Actions tab, or by a push to the podbox-installer branch, it
+# only builds.
 name: PodBox Installer
 
 on:
@@ -13,13 +18,15 @@ on:
         description: Replace the Installer release with this build
         type: boolean
         default: false
+  push:
+    branches: [podbox-installer]
 
 permissions:
   contents: write
 
 # Two runs at once would race to delete and create the release
 concurrency:
-  group: installer
+  group: installer-${{ github.ref }}
 
 jobs:
   windows:
@@ -35,33 +42,48 @@ jobs:
           update: true
           install: >-
             zip
+            make
+            perl
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-zlib
             mingw-w64-ucrt-x86_64-qt6-base
             mingw-w64-ucrt-x86_64-qt6-5compat
             mingw-w64-ucrt-x86_64-qt6-svg
             mingw-w64-ucrt-x86_64-qt6-tools
             mingw-w64-ucrt-x86_64-qt6-translations
+      # A MinGW host builds a native Windows simulator, so the codecs use the
+      # installer's own compiler and C runtime
+      - name: Simulator codecs
+        run: |
+          mkdir build-sim && cd build-sim
+          ../tools/configure --target=ipod6g --type=s --appsdir=apps-ipod
+          make -j"$(nproc)" codecs
       - name: Build
         run: |
-          cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON
+          cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON \
+              -DPODBOX_SIMDIR="$PWD/build-sim"
           cmake --build build --target RockboxUtility test_podboxversion
       - name: Test
-        run: ./build/rbutilqt/test_podboxversion.exe
+        run: |
+          ./build/rbutilqt/test_podboxversion.exe
+          python utils/rbutilqt/podbox/test/test_jobs.py build/rbutilqt/PodBoxInstaller.exe
       - name: Pack
         run: |
           out=out/PodBoxInstaller
           mkdir -p "$out"
           cp build/rbutilqt/PodBoxInstaller.exe "$out/"
+          cp -r build/rbutilqt/codecs "$out/"
           windeployqt6 --release --no-translations "$out/PodBoxInstaller.exe" ||
               windeployqt-qt6 --release --no-translations "$out/PodBoxInstaller.exe"
-          # windeployqt copies Qt; the DLLs Qt and the compiler bring from
-          # MSYS2 are copied from what each binary loads
+          # windeployqt copies Qt; the DLLs Qt, the compiler and the codecs
+          # bring from MSYS2 are copied from what each binary loads
           for i in 1 2 3; do
-              find "$out" -name '*.exe' -o -name '*.dll' |
+              find "$out" -name '*.exe' -o -name '*.dll' -o -name '*.codec' |
                   xargs -n1 ntldd -R 2>/dev/null |
                   sed -n 's#.*=> \(.*[Uu][Cc][Rr][Tt]64.*\.dll\).*#\1#p' |
                   tr '\\' '/' | sort -u |
@@ -71,25 +93,78 @@ jobs:
                   done
           done
           cp docs/COPYING "$out/COPYING.txt"
+          # The packed folder, not the build: proves every DLL made it
+          python utils/rbutilqt/podbox/test/test_jobs.py "$out/PodBoxInstaller.exe"
           cd out && zip -qr PodBoxInstaller-windows.zip PodBoxInstaller
       - uses: actions/upload-artifact@v4
         with:
           name: installer-windows
           path: out/PodBoxInstaller-windows.zip
 
-  macos:
-    runs-on: macos-latest
+  # The Intel half of the Mac's codecs. tools/configure builds a macOS
+  # simulator with GCC, which makes code for its own machine only.
+  macos-intel-codecs:
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - name: Install
-        run: brew install qt cmake ninja
+      - name: Simulator codecs
+        run: |
+          brew install gcc sdl2
+          mkdir -p "$HOME/gccbin"
+          ln -s "$(ls "$(brew --prefix)"/bin/gcc-[0-9]* | sort -V | tail -1)" "$HOME/gccbin/gcc"
+          export PATH="$HOME/gccbin:$PATH"
+          mkdir build-sim && cd build-sim
+          ../tools/configure --target=ipod6g --type=s --appsdir=apps-ipod
+          make -j"$(sysctl -n hw.ncpu)" codecs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codecs-macos-x86_64
+          path: build-sim/lib/rbcodec/codecs/*.codec
+
+  macos:
+    needs: macos-intel-codecs
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      # Qt's own build is universal, as the app must be; Homebrew's is not
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          modules: qt5compat
+      - name: Simulator codecs
+        run: |
+          brew install gcc sdl2 ninja
+          mkdir -p "$HOME/gccbin"
+          ln -s "$(ls "$(brew --prefix)"/bin/gcc-[0-9]* | sort -V | tail -1)" "$HOME/gccbin/gcc"
+          export PATH="$HOME/gccbin:$PATH"
+          mkdir build-sim && cd build-sim
+          ../tools/configure --target=ipod6g --type=s --appsdir=apps-ipod
+          make -j"$(sysctl -n hw.ncpu)" codecs
+      - uses: actions/download-artifact@v4
+        with:
+          name: codecs-macos-x86_64
+          path: codecs-x86_64
+      - name: Join the codecs
+        run: |
+          mkdir codecs-universal
+          for c in build-sim/lib/rbcodec/codecs/*.codec; do
+              n=$(basename "$c")
+              lipo -create "$c" "codecs-x86_64/$n" -output "codecs-universal/$n"
+          done
+          lipo -info codecs-universal/wav.codec
       - name: Build
         run: |
           cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON \
-              -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+              -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+              -DPODBOX_SIMDIR="$PWD/build-sim" -DPODBOX_CODECDIR="$PWD/codecs-universal"
           cmake --build build --target deploy_RockboxUtility test_podboxversion
       - name: Test
-        run: ./build/rbutilqt/test_podboxversion
+        run: |
+          ./build/rbutilqt/test_podboxversion
+          exe=build/rbutilqt/RockboxUtility.app/Contents/MacOS/RockboxUtility
+          lipo -info "$exe"
+          python3 utils/rbutilqt/podbox/test/test_jobs.py "$exe"
+          arch -x86_64 python3 utils/rbutilqt/podbox/test/test_jobs.py "$exe"
       - name: Pack
         run: |
           mkdir -p out
@@ -110,13 +185,23 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update
-          sudo apt-get install -y libusb-1.0-0-dev libgl-dev zlib1g-dev ninja-build libfuse2
+          sudo apt-get install -y libusb-1.0-0-dev libgl-dev zlib1g-dev ninja-build libfuse2 libsdl2-dev
+      - name: Simulator codecs
+        run: |
+          mkdir build-sim && cd build-sim
+          ../tools/configure --target=ipod6g --type=s --appsdir=apps-ipod
+          make -j"$(nproc)" codecs
       - name: Build
         run: |
-          cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON
+          cmake -S utils -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPODBOX_INSTALLER=ON \
+              -DPODBOX_SIMDIR="$PWD/build-sim"
           cmake --build build --target deploy_RockboxUtility test_podboxversion
       - name: Test
-        run: QT_QPA_PLATFORM=offscreen ./build/rbutilqt/test_podboxversion
+        run: |
+          QT_QPA_PLATFORM=offscreen ./build/rbutilqt/test_podboxversion
+          python3 utils/rbutilqt/podbox/test/test_jobs.py build/rbutilqt/PodBoxInstaller
+          # The AppImage, which carries its own codecs
+          python3 utils/rbutilqt/podbox/test/test_jobs.py build/RockboxUtility.AppImage
       - name: Pack
         run: |
           mkdir -p out
@@ -140,12 +225,12 @@ jobs:
       - name: Replace the Installer release
         run: |
           cat > notes.md <<EOF
-          The PodBox Installer, built from ${GITHUB_SHA::10}: it installs PodBox and its bootloader, keeps PodBox up to date, and installs themes and games.
+          The PodBox Installer, built from ${GITHUB_SHA::10}: it installs PodBox and its bootloader, keeps PodBox and your library up to date, and installs themes and games.
 
           | file | computer |
           | --- | --- |
           | \`PodBoxInstaller-windows.zip\` | Windows 10 and 11: unzip, and run \`PodBoxInstaller.exe\` |
-          | \`PodBoxInstaller-macos.dmg\` | macOS |
+          | \`PodBoxInstaller-macos.dmg\` | macOS, Apple silicon and Intel |
           | \`PodBoxInstaller-linux-x86_64.AppImage\` | Linux: make it executable and run it |
 
           It is not signed. Windows may warn that it comes from an unknown publisher: choose **More info**, then **Run anyway**. On a Mac, open it with a right-click and **Open** the first time.

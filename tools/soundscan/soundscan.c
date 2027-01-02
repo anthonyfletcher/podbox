@@ -55,6 +55,7 @@
 #include "database/path_key.h"
 #include "database/scan_skip.h"
 #include "database/sound_index.h"
+#include "pb_stop.h"
 #include "soundscan.h"
 
 #define FILE_WINDOW    (256 * 1024)
@@ -193,6 +194,14 @@ static void on_interrupt(int sig)
 {
     (void)sig;
     stop_asked = 1;
+}
+
+/* Ctrl-C, or the installer asking (pb_stop.h), which stops it the same way */
+static bool stopping(void)
+{
+    if (!stop_asked && pb_stop_requested())
+        stop_asked = 1;
+    return stop_asked;
 }
 
 /* Record a track as faulted, so no run tries it a second time: an update
@@ -392,7 +401,7 @@ static bool walk(const char *dir, bool counting, int *total, int depth)
     if (d == NULL)
         return true;
 
-    while (ok && !stop_asked && (e = readdir(d)) != NULL)
+    while (ok && !stopping() && (e = readdir(d)) != NULL)
     {
         struct dirinfo info;
         char path[MAX_PATH];
@@ -799,6 +808,11 @@ int main(int argc, char **argv)
     printf("%d tracks: %d measured, %d already current, %d too short, "
            "%d spoken word, %d unreadable\n",
            n_seen, n_done, n_current, n_short, n_spoken, n_failed);
+    if (opt_progress)
+        printf("@summary tracks=%d measured=%d current=%d short=%d "
+               "spoken=%d unreadable=%d stopped=%d\n",
+               n_seen, n_done, n_current, n_short, n_spoken, n_failed,
+               stop_asked ? 1 : 0);
 
     if (opt_dry)
     {

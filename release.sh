@@ -120,19 +120,6 @@ asset_name() {
     esac
 }
 
-# The same zip without .rockbox/tools/, for anyone whose browser, network or
-# antivirus will not let a zip holding Windows executables through.
-notools_asset_name() {
-    case "$1" in
-        ipod6g)    echo "rockbox-ipod6g-no-tools.zip" ;;
-        ipodvideo) echo "rockbox-ipodvideo-5g-no-tools.zip" ;;
-        ipod4g)    echo "rockbox-ipod4g-no-tools.zip" ;;
-        ipodcolor) echo "rockbox-ipodcolor-no-tools.zip" ;;
-        ipodmini1g) echo "rockbox-ipodmini1g-no-tools.zip" ;;
-        erosqnative) echo "rockbox-h2-no-tools.zip" ;;
-    esac
-}
-
 # Each build's link map rides with the release rather than in the zip, which
 # is synced onto the player. A panic address resolves only against the build
 # that crashed, and this is the one copy of it kept. Named to sort after the
@@ -449,9 +436,6 @@ trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"' EXIT
     done
     printf '\nUnzip onto the root of the player. The `.map` files resolve a\n'
     printf 'crash address from this build and are not installed.\n\n'
-    printf 'If your browser or antivirus will not download those, take the\n'
-    printf '`-no-tools` zip for your player instead: the same firmware without\n'
-    printf 'the Windows desktop tools in `.rockbox/tools/`.\n\n'
     printf 'Scrim and iClassic come inside the firmware zip, made for your\n'
     printf 'player'"'"'s screen; pick one under Settings > Appearance > Load Theme.\n\n'
     printf '**HiFi Walker H2, AIGO Eros Q and Surfans F20:** take `rockbox-h2.zip`\n'
@@ -604,20 +588,6 @@ for target in $SIM_TARGETS; do
     ssh "$SERVER" "cd '$REMOTE_DIR' && PATH=\$HOME/bin:\$PATH ./build-sim.sh $target win"
 done
 
-# The desktop tools link against the Windows simulator, which is built after
-# the firmware, so they are added here, into zips that already exist, as every
-# bundle script does.
-#
-# Under --no-sim there is no simulator and so no tool, and the check below
-# stops asking for one rather than failing a release that was never going to
-# have it.
-TOOL_WANT=
-for target in $SIM_TARGETS; do
-    say "Adding the desktop tools to $target"
-    ssh "$SERVER" "cd '$REMOTE_DIR' && ./bundle-tools.sh build-hw-$target"
-    TOOL_WANT=".rockbox/tools/soundscan.exe .rockbox/tools/database_pb.exe .rockbox/tools/artcache_pb.exe"
-done
-
 # Made inside each firmware build, whose language strings number them. The
 # clip pool outlives the release directory, so only words that changed since
 # the last release are synthesised again.
@@ -656,10 +626,6 @@ for target in $TARGETS; do
         ipodmini1g) wrong='\.rockbox/themes/(scrim|iclassic_square|scrim160|iclassic160|scrim220|iclassic220)\.cfg' ;;
         *)      wrong='\.rockbox/themes/(scrim160|iclassic160|scrim220|iclassic220|scrim138|iclassic138)\.cfg' ;;
     esac
-    # The H2's Bluetooth file comes from the owner's flash, by this tool
-    btfile=
-    [ "$target" != erosqnative ] || [ -z "$TOOL_WANT" ] ||
-        btfile=.rockbox/tools/h2_btfile.exe
     ssh "$SERVER" "
         set -e
         [ -f '$zip' ] || { echo 'missing: $zip' >&2; exit 1; }
@@ -667,6 +633,10 @@ for target in $TARGETS; do
             { echo 'missing: $target rockbox.map' >&2; exit 1; }
         if unzip -Z1 '$zip' | grep -qE '$wrong'; then
             echo '$target zip carries a theme made for another screen' >&2; exit 1
+        fi
+        # The desktop tools are the PodBox Installer's now
+        if unzip -Z1 '$zip' | grep -q '^\.rockbox/tools/'; then
+            echo '$target zip carries .rockbox/tools/' >&2; exit 1
         fi
         for want in $(theme_want "$target") \
                     .rockbox/docs/settings-help.txt \
@@ -676,7 +646,6 @@ for target in $TARGETS; do
                     $(video_want "$target") \
                     .rockbox/langs/english.vstrings \
                     .rockbox/fonts/LICENSE-Noto.txt \
-                    $TOOL_WANT $btfile \
                     $(firmware_file "$target"); do
             unzip -l '$zip' | grep -q \"\$want\" ||
                 { echo \"$target zip is missing \$want\" >&2; exit 1; }
@@ -709,13 +678,11 @@ LISTS=https://raw.githubusercontent.com/$SLUG/master/installer
 INSTALLER_PAGES=$(mktemp -d)
 trap 'rm -f "$NOTES" "$SIM_NOTES" "$BOOT_NOTES" "$VOICES_NOTES"; rm -rf "$INSTALLER_PAGES"' EXIT
 
-# A new installer is announced only when its code changed since the last
-# release; otherwise the version already published stands.
+# Built with every release: it carries the library jobs, which follow the
+# firmware. Under --no-installer the version already published stands.
 INSTALLER_VERSION=
 INSTALLER_BUILD=
-if [ -n "$WITH_INSTALLER" ] && { [ -z "$PREV" ] ||
-        ! git diff --quiet "$PREV" HEAD -- utils/rbutilqt utils/CMakeLists.txt \
-            utils/cmake tools/h2_btfile; }; then
+if [ -n "$WITH_INSTALLER" ]; then
     INSTALLER_BUILD=1
     INSTALLER_VERSION=$(date -u +%y%m%d)
 else
@@ -771,27 +738,6 @@ cp "$UPGRADE_NOTES" "$INSTALLER_PAGES/upgrade-notes.md"
 printf '%s\n' "$CHANGES" > "$INSTALLER_PAGES/changes.md"
 sed -n '/^\[release\]/,/^$/p' "$INSTALLER_PAGES/build-info" | sed 's/^/  /'
 
-# Cut from the zip just checked, so the two differ by .rockbox/tools/ and
-# nothing else. Under --no-sim there are no tools, and the copy is the same zip.
-say "Packing the zips without the desktop tools"
-for target in $TARGETS; do
-    asset=$(notools_asset_name "$target")
-    ssh "$SERVER" "
-        set -e
-        cd '$REMOTE_DIR'
-        cp build-hw-$target/rockbox.zip '$asset'
-        if unzip -Z1 '$asset' | grep -q '^\.rockbox/tools/'; then
-            zip -dq '$asset' '.rockbox/tools/*'
-        fi
-        if unzip -Z1 '$asset' | grep -qiE '\.(exe|dll)\$|^\.rockbox/tools/'; then
-            echo '$asset still carries the desktop tools' >&2; exit 1
-        fi
-        unzip -l '$asset' | grep -q $(firmware_file "$target") ||
-            { echo '$asset is missing $(firmware_file "$target")' >&2; exit 1; }
-        printf '  %-10s ok  (%s)\n' '$target' \"\$(du -h '$asset' | cut -f1)\"
-    "
-done
-
 # The simulator ships as one file holding both halves: the exe, and the
 # simdisk/ beside it that build-sim.sh has already unpacked this build into.
 # Separating them would let somebody run last month's exe against this month's
@@ -818,8 +764,6 @@ for target in $TARGETS; do
         "dist/$(asset_name "$target")"
     scp "$SERVER:$REMOTE_DIR/build-hw-$target/rockbox.map" \
         "dist/$(map_name "$target")"
-    asset=$(notools_asset_name "$target")
-    scp "$SERVER:$REMOTE_DIR/$asset" "dist/$asset"
 done
 for target in $SIM_TARGETS; do
     asset=$(sim_asset_name "$target")
@@ -949,8 +893,7 @@ for target in $TARGETS; do
         cp build-hw-$target/rockbox.map $(map_name "$target")"
 done
 stage_release "$RELEASE" 'Latest build' "$NOTES" \
-    "$(assets asset_name)" "$(assets notools_asset_name)" \
-    "$(assets map_name)"
+    "$(assets asset_name)" "$(assets map_name)"
 
 if [ -n "$DRAFT" ]; then
     say "Uploaded $COMMIT as drafts; nothing published"
@@ -981,8 +924,7 @@ if [ -n "$WITH_TOOLS" ]; then
     fi
 fi
 
-# The PodBox Installer, the same way, and only when its code changed: an
-# unchanged installer rebuilt would be announced to everyone as new.
+# The PodBox Installer, the same way: its library jobs are this commit's.
 if [ -n "$INSTALLER_BUILD" ]; then
     if ssh "$SERVER" "gh workflow run installer.yml --repo '$SLUG' --ref '$RELEASE' -f publish=true"; then
         echo "  Installer: building on GitHub Actions -- https://github.com/$SLUG/actions/workflows/installer.yml"
