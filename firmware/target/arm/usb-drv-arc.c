@@ -826,7 +826,8 @@ struct ehci_sitd {
  * controller is on. Each slot's buffer is one whole 4 KB page, so every
  * transaction uses page pointer 0: the buffers follow the page-sized frame
  * list. A page a frame is 512 bytes a microframe, which DSD over PCM needs
- * at 352.8 kHz. */
+ * at 352.8 kHz. A headset's interrupt IN endpoint, when polled, is one
+ * queue head every slot's last descriptor links to, asked once a frame. */
 #define ISO_SLOTS       32
 #define ISO_AHEAD       24
 #define ISO_SLOT_BYTES  4096
@@ -838,6 +839,11 @@ struct host_iso_dma {
     struct ehci_itd out[ISO_SLOTS];
     struct ehci_itd fb[ISO_SLOTS];
     uint32_t fbbuf[ISO_SLOTS];
+#ifdef HAVE_USB_HOST_HID
+    struct ehci_qh iqh __attribute__((aligned(32)));
+    struct ehci_qtd iqtd __attribute__((aligned(32)));
+    uint8_t ibuf[64];
+#endif
 } __attribute__((aligned(4096)));
 
 static struct host_iso_dma host_iso_mem;
@@ -955,6 +961,141 @@ static void iso_fill_slot(int slot, unsigned int frame)
     }
 }
 
+#ifdef HAVE_USB_HOST_HID
+/* The interrupt poll: one qTD, armed again once the controller has written
+ * it back, from the stream's tick, so at most one report a tick. The queue
+ * head keeps the data toggle. A full-speed device is reached by a start
+ * split in microframe 0 and complete splits in 2 to 4. A halt with no error
+ * is a STALL, which ends polling; a failed transaction or a missed complete
+ * split may have lost a report, which the caller is told of. */
+#define QH_SMASK(n)     (n)
+#define QH_CMASK(n)     ((n) << 8)
+#define QTD_XACTERR     (1 << 3)
+#define QTD_BABBLE      (1 << 4)
+#define QTD_BUFERR      (1 << 5)
+#define QTD_MISSED      (1 << 2)
+
+static struct usb_drv_host_intr intr_cfg;
+static bool intr_on;
+static unsigned int intr_errors;
+
+static void intr_arm(void)
+{
+    struct ehci_qtd *t = &iso_dma->iqtd;
+
+    t->next = EHCI_T;
+    t->alt_next = EHCI_T;
+    t->buf[0] = (uint32_t)iso_dma->ibuf;
+    for (int k = 1; k < 5; k++)
+        t->buf[k] = 0;
+    t->token = QTD_ACTIVE | QTD_PID_IN | QTD_CERR3 |
+               QTD_BYTES(intr_cfg.mps);
+    iso_dma->iqh.overlay.next = (uint32_t)t;
+}
+
+/* Every slot's last descriptor to the queue head, or to the list's end */
+static void intr_link(bool on)
+{
+    uint32_t link = on ? (uint32_t)&iso_dma->iqh | EHCI_TYP_QH : EHCI_T;
+
+    for (int s = 0; s < ISO_SLOTS; s++)
+    {
+        if (iso_full_speed)
+            iso_dma->sout[s].next = link;
+        else
+            iso_dma->out[s].next = link;
+    }
+}
+
+static void intr_tick(void)
+{
+    uint32_t tok = iso_dma->iqtd.token;
+
+    if (!intr_on || (tok & QTD_ACTIVE))
+        return;
+    if ((tok & QTD_HALTED) &&
+        !(tok & (QTD_XACTERR | QTD_BABBLE | QTD_BUFERR)))
+    {
+        intr_on = false;
+        intr_link(false);
+        usb_log(USB_LOG_HOST_HID, USB_LOG_HOST_HID_STALL, 0, tok & 0xff, 0);
+        intr_cfg.report(NULL, 0);
+        return;
+    }
+    if (tok & (QTD_HALTED | QTD_MISSED))
+    {
+        intr_errors++;
+        if (intr_errors <= 16)
+            usb_log(USB_LOG_HOST_HID, USB_LOG_HOST_HID_ERROR, 0, tok & 0xff,
+                    intr_errors);
+        intr_cfg.report(NULL, 0);
+        /* the halt cleared, the toggle kept */
+        iso_dma->iqh.overlay.token &= QTD_TOGGLE;
+    }
+    else
+    {
+        int got = intr_cfg.mps - (int)((tok >> 16) & 0x7fff);
+
+        if (got > 0)
+            intr_cfg.report(iso_dma->ibuf, got);
+    }
+    intr_arm();
+}
+
+bool usb_drv_host_intr_start(const struct usb_drv_host_intr *intr)
+{
+    const struct usb_drv_host_route *r = host_route(intr->addr);
+    struct ehci_qh *q;
+    int oldlevel;
+
+    if (!iso_stats.running || intr->mps <= 0 ||
+        intr->mps > (int)sizeof iso_dma->ibuf || intr->interval < 1 ||
+        !intr->report)
+        return false;
+    usb_drv_host_intr_stop();
+    q = &iso_dma->iqh;
+    memset(q, 0, sizeof *q);
+    q->link = EHCI_T;
+    if (r->high_speed)
+    {
+        q->chars = intr->addr | (intr->ep & 0xf) << 8 | QH_EPS_HIGH |
+                   QH_MPS(intr->mps);
+        q->caps = QH_MULT1 | QH_SMASK(0x01);
+    }
+    else
+    {
+        q->chars = intr->addr | (intr->ep & 0xf) << 8 | QH_EPS_FULL |
+                   QH_MPS(intr->mps);
+        q->caps = QH_MULT1 | QH_SMASK(0x01) | QH_CMASK(0x1c) |
+                  QH_HUB_ADDR(r->tt_hub) | QH_HUB_PORT(host_tt_port(r));
+    }
+    q->overlay.next = EHCI_T;
+    q->overlay.alt_next = EHCI_T;
+    oldlevel = disable_irq_save();
+    intr_cfg = *intr;
+    intr_errors = 0;
+    intr_arm();
+    intr_on = true;
+    intr_link(true);
+    restore_irq(oldlevel);
+    return true;
+}
+
+/* Unlinked, then two frames for the controller to leave the queue head */
+void usb_drv_host_intr_stop(void)
+{
+    int oldlevel;
+
+    if (!intr_on)
+        return;
+    oldlevel = disable_irq_save();
+    intr_on = false;
+    intr_link(false);
+    restore_irq(oldlevel);
+    udelay(2000);
+}
+#endif /* HAVE_USB_HOST_HID */
+
 static void iso_tick(void)
 {
     unsigned int cur = (REG_FRINDEX >> 3) & 1023;
@@ -970,6 +1111,9 @@ static void iso_tick(void)
         }
         return;
     }
+#ifdef HAVE_USB_HOST_HID
+    intr_tick();
+#endif
     if (iso_cfg.begin && !iso_cfg.begin())
         return;
 
@@ -1034,6 +1178,11 @@ bool usb_drv_host_iso_start(const struct usb_drv_host_iso *iso)
                  ITD_DIR_IN, iso_cfg.mps_fb);
         iso_dma->fb[s].next = (uint32_t)&iso_dma->out[s];
     }
+#ifdef HAVE_USB_HOST_HID
+    /* a stream started again keeps a poll that was running */
+    if (intr_on)
+        intr_link(true);
+#endif
     for (int i = 0; i < 1024; i++)
         iso_dma->framelist[i] = iso_full_speed ?
             (uint32_t)&iso_dma->sout[i % ISO_SLOTS] | EHCI_TYP_SITD :

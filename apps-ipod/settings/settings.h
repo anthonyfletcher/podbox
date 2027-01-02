@@ -1161,8 +1161,8 @@ struct user_settings
     int tv_standard;      /* 0 PAL, 1 NTSC */
 #endif
 #endif
-#ifdef HAVE_MIKEY_REMOTE
-    bool remote_track_skip; /* inline earphone remote: count centre clicks */
+#if defined(HAVE_MIKEY_REMOTE) || defined(HAVE_USB_HOST_HID)
+    bool remote_track_skip; /* a remote's play/pause: count its clicks */
 #endif
 
     bool prevent_skip;

@@ -1094,6 +1094,19 @@ static void speech_voice_changed(int voice)
     talk_speech_changed();
 }
 
+#if defined(HAVE_MIKEY_REMOTE) || defined(HAVE_USB_HOST_HID)
+/* The inline remote's centre button and a USB headset's play/pause alike */
+static void remote_track_skip_set(bool count)
+{
+#ifdef HAVE_MIKEY_REMOTE
+    mikey_set_track_skip(count);
+#endif
+#ifdef HAVE_USB_HOST_HID
+    usb_host_hid_set_track_skip(count);
+#endif
+}
+#endif
+
 const struct settings_list settings[] = {
 /* system_status settings .resume.cfg */
     SYSTEM_STATUS_SOUND(F_NO_WRAP, volume, LANG_VOLUME, "volume", SOUND_VOLUME),
@@ -1412,9 +1425,9 @@ const struct settings_list settings[] = {
                    ID2P(LANG_TV_STANDARD_PAL), ID2P(LANG_TV_STANDARD_NTSC)),
 #endif
 #endif
-#ifdef HAVE_MIKEY_REMOTE
+#if defined(HAVE_MIKEY_REMOTE) || defined(HAVE_USB_HOST_HID)
     OFFON_SETTING(0, remote_track_skip, LANG_REMOTE_TRACK_SKIP,
-                  true, "remote track skip", mikey_set_track_skip),
+                  true, "remote track skip", remote_track_skip_set),
 #endif
 
 

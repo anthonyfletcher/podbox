@@ -1554,8 +1554,10 @@ Lyre prototype 1 */
 #define HAVE_USB_HOST
 #define HAVE_USB_HOST_AUDIO
 #endif
-/* A USB headset's buttons, as the inline remote's multimedia codes */
-#if CONFIG_USBOTG == USBOTG_DESIGNWARE && defined(HAVE_MIKEY_REMOTE)
+/* A USB headset's buttons, as the inline remote's multimedia codes: the
+ * Classic, and the PP iPods' ARC */
+#if (CONFIG_USBOTG == USBOTG_DESIGNWARE && defined(HAVE_MIKEY_REMOTE)) || \
+    CONFIG_USBOTG == USBOTG_ARC
 #define HAVE_USB_HOST_HID
 #endif
 
@@ -1563,11 +1565,12 @@ Lyre prototype 1 */
 
 #endif /* HAVE_USBSTACK */
 
-/* "this target can produce multimedia key codes". Three independent
+/* "this target can produce multimedia key codes". Four independent
  * producers, so this sits outside the USB block: a dock or head unit over USB
- * iAP, the 6G's inline earphone remote, and Bluetooth headphones over AVRCP. */
+ * iAP, the 6G's inline earphone remote, a USB headset on a DAC, and
+ * Bluetooth headphones over AVRCP. */
 #if defined(USB_ENABLE_IAP) || defined(HAVE_MIKEY_REMOTE) \
-    || defined(HAVE_BLUETOOTH)
+    || defined(HAVE_USB_HOST_HID) || defined(HAVE_BLUETOOTH)
 #define HAVE_MULTIMEDIA_KEYS
 #endif
 

@@ -305,7 +305,8 @@ static inline void usb_log_iap_error_args(int unused, ...)
 #define USB_LOG_HOST_HID_ERROR  3 /* a poll failed: b = split stage, 0 not
                                    * split, 1 start, 2 complete, 3 timed out
                                    * and disabled; c = channel interrupts,
-                                   * d = errors so far */
+                                   * or the ARC's qTD status; d = errors so
+                                   * far */
 #define USB_LOG_HOST_HID_STALL  4 /* the endpoint stalled; polling stops:
                                    * b, c as for ERROR */
 

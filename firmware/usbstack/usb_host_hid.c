@@ -24,7 +24,9 @@
  *   - the report descriptor: where each key sits in which report, as a
  *     one-bit variable field or as an array of usage codes
  *   - the reports, from the stream's interrupt: the keys held, and a short
- *     press held long enough for the button driver
+ *     press held long enough for the button driver; with Remote Track Skip,
+ *     a play/pause button that is the device's only skip counted into next
+ *     and previous, as the inline remote's centre button is
  *   - start and stop: the first HID interface whose descriptor has keys,
  *     polled on its interrupt IN endpoint */
 
@@ -48,6 +50,10 @@
 /* Button ticks a press is held for at least: the driver takes a button
  * after two identical reads */
 #define PRESS_TICKS     4
+/* Two clicks are next, three previous, as the inline remote's: a click
+ * waits this long for the next before it is reported */
+#define CLICK_WINDOW    (HZ*36/100)
+#define CLICKS_MAX      3
 
 /* A key that is one bit of a report */
 struct hid_var {
@@ -78,6 +84,11 @@ static volatile int keys_pulsed;        /* pressed and held for the driver */
 static volatile long pulse_end;
 static int reports_logged;
 static bool volume_keys;                /* passed on, or left to the headset */
+static bool track_skip;                 /* Remote Track Skip */
+static bool skip_keys;                  /* the device has next or previous */
+static volatile int clicks;             /* play/pause clicks in the window */
+static volatile long click_tick;        /* when the last was */
+static bool click_down;                 /* play/pause held, as last reported */
 
 /* The key a Consumer page usage is, 0 for none */
 static int consumer_key(unsigned int usage)
@@ -257,6 +268,7 @@ static void hid_report(const uint8_t *data, int len)
     if (!data)
     {
         keys_held = 0;
+        click_down = false;
         return;
     }
     if (reports_logged < 200)
@@ -303,6 +315,21 @@ static void hid_report(const uint8_t *data, int len)
     }
     if (!owned)
         return;
+    /* The window's deadline moves only on a click that counts, so clicking
+     * on past three cannot hold it open */
+    if (track_skip && !skip_keys &&
+        (owned & BUTTON_MULTIMEDIA_PLAYPAUSE & ~BUTTON_MULTIMEDIA))
+    {
+        bool down = keys & BUTTON_MULTIMEDIA_PLAYPAUSE & ~BUTTON_MULTIMEDIA;
+
+        if (down && !click_down && clicks < CLICKS_MAX)
+        {
+            clicks++;
+            click_tick = current_tick;
+        }
+        click_down = down;
+        keys &= ~BUTTON_MULTIMEDIA_PLAYPAUSE;
+    }
     pressed = keys & ~keys_held;
     keys_held = (keys_held & ~owned) | keys;
     if (pressed)
@@ -318,6 +345,14 @@ int usb_host_hid_buttons(void)
 
     if (keys_pulsed && TIME_AFTER(current_tick, pulse_end))
         keys_pulsed = 0;
+    if (clicks && TIME_AFTER(current_tick, click_tick + CLICK_WINDOW))
+    {
+        keys_pulsed |= (clicks >= 3 ? BUTTON_MULTIMEDIA_PREV :
+                        clicks == 2 ? BUTTON_MULTIMEDIA_NEXT :
+                        BUTTON_MULTIMEDIA_PLAYPAUSE) & ~BUTTON_MULTIMEDIA;
+        pulse_end = current_tick + PRESS_TICKS;
+        clicks = 0;
+    }
     keys = keys_held | keys_pulsed;
     if (!volume_keys)
         keys &= ~(BUTTON_MULTIMEDIA_VOLUME_UP | BUTTON_MULTIMEDIA_VOLUME_DOWN);
@@ -327,6 +362,11 @@ int usb_host_hid_buttons(void)
 void usb_host_hid_set_volume_keys(bool pass)
 {
     volume_keys = pass;
+}
+
+void usb_host_hid_set_track_skip(bool count)
+{
+    track_skip = count;
 }
 
 /* The interface's interrupt IN endpoint, as a poll; false if it has none */
@@ -394,6 +434,8 @@ void usb_host_hid_start(void)
         in.addr = e->addr;
         in.report = hid_report;
         reports_logged = 0;
+        skip_keys = keys & (BUTTON_MULTIMEDIA_NEXT | BUTTON_MULTIMEDIA_PREV) &
+                    ~BUTTON_MULTIMEDIA;
         /* the endpoint's toggle back to DATA0, which polling starts from */
         usb_drv_host_control(e->addr, USB_DIR_OUT | USB_RECIP_ENDPOINT,
                              USB_REQ_CLEAR_FEATURE, USB_ENDPOINT_HALT,
@@ -412,4 +454,6 @@ void usb_host_hid_stop(void)
 {
     usb_drv_host_intr_stop();
     keys_held = keys_pulsed = 0;
+    clicks = 0;
+    click_down = false;
 }

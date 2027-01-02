@@ -200,9 +200,10 @@ MENUITEM_SETTING(play_frequency, &global_settings.play_frequency, NULL);
 
 MENUITEM_SETTING(playback_log, &global_settings.playback_log, NULL);
 
-#ifdef HAVE_MIKEY_REMOTE
+#if defined(HAVE_MIKEY_REMOTE) && !defined(HAVE_USB_HOST_HID)
 /* Hidden where the board has no Mikey to read a remote with -- the same
- * units whose poller never starts. */
+ * units whose poller never starts. A USB headset's play/pause counts its
+ * clicks too, so with those the row stays. */
 static int remote_track_skip_callback(int action,
                                       const struct menu_item_ex *this_item,
                                       struct gui_synclist *this_list)
@@ -215,6 +216,8 @@ static int remote_track_skip_callback(int action,
 }
 MENUITEM_SETTING(remote_track_skip, &global_settings.remote_track_skip,
                  remote_track_skip_callback);
+#elif defined(HAVE_MIKEY_REMOTE) || defined(HAVE_USB_HOST_HID)
+MENUITEM_SETTING(remote_track_skip, &global_settings.remote_track_skip, NULL);
 #endif
 
 MAKE_MENU(playback_settings,ID2P(LANG_PLAYBACK),0,
@@ -231,7 +234,7 @@ MAKE_MENU(playback_settings,ID2P(LANG_PLAYBACK),0,
           &next_folder, &cuesheet, &chapter_marks
          ,&unplug_menu
          ,&skip_length, &spoken_skip_length, &spoken_speed, &prevent_skip
-#ifdef HAVE_MIKEY_REMOTE
+#if defined(HAVE_MIKEY_REMOTE) || defined(HAVE_USB_HOST_HID)
          ,&remote_track_skip
 #endif
 #ifdef HAVE_PLAY_FREQ

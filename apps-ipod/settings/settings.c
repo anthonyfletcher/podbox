@@ -1639,6 +1639,9 @@ void settings_apply(bool read_disk)
 #ifdef HAVE_MIKEY_REMOTE
     mikey_set_track_skip(global_settings.remote_track_skip);
 #endif
+#ifdef HAVE_USB_HOST_HID
+    usb_host_hid_set_track_skip(global_settings.remote_track_skip);
+#endif
 #ifdef HAVE_ACCESSORY_SUPPLY
     accessory_supply_set(global_settings.accessory_supply);
 #endif

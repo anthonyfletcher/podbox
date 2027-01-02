@@ -36,4 +36,8 @@ int usb_host_hid_buttons(void);
  * volume as it sends them, so passing them changes both. */
 void usb_host_hid_set_volume_keys(bool pass);
 
+/* Whether a play/pause button, on a device with no skip keys, counts two
+ * clicks as next and three as previous: Remote Track Skip */
+void usb_host_hid_set_track_skip(bool count);
+
 #endif /* USB_HOST_HID_H */
