@@ -427,6 +427,12 @@ Which sound settings reach a USB DAC: the headphones', a set of its own, or
 none. Set up its own with Edit USB DAC Sound, below this. ReplayGain and
 crossfade apply whichever you choose.
 
+[action: Change Connection]
+What the player is over USB just now, changed without unplugging: the ways to
+connect, the current one under the cursor, while a computer, car or dock is
+on the cable, and DAC or Turn Off USB DAC while none is. Not while a computer
+has the disk. Also on Now Playing's context menu.
+
 [action: Edit USB DAC Sound]
 The EQ and effects the USB DAC gets when USB DAC Sound is Own. You can set
 them up with or without the DAC attached, and you hear them on whatever is
@@ -1876,8 +1882,8 @@ answers none, as an iPod does. Changed with something connected over USB,
 the player drops off USB for a moment and comes back with the change, unless a
 computer has the disk: then it waits for the next connection.
 Shown only while Accessory Protocol is on.
-With USB Sound Card on, a car makes the player drop off USB for a moment and come back
-without the sound card.
+With Sound Card with Disk Mode on, a car makes the player drop off USB for a
+moment and come back without the sound card.
 
 [identify as]
 The model a car or dock is told the player is. Try another if an accessory
@@ -1937,52 +1943,69 @@ The video standard the TV expects. Most TVs take either; use the one that
 looks steadier. iPod Video only: an iPod Classic always sends NTSC.
 
 [remote track skip]
-Two clicks on the earphone remote's centre button skip to the next track, and
-three go back to the previous one. The cost is that a single click waits about
-a third of a second to see whether another is coming, so play/pause responds
-that much later.
+Two clicks on the Classic's earphone remote, or on the play/pause button of a
+USB headset on a DAC, skip to the next track, and three go back to the
+previous one. The cost is that a single click waits about a third of a second
+to see whether another is coming, so play/pause responds that much later. A
+headset whose dongle sends its own skips is left as it is.
 
 Off, every click is play/pause and acts at once.
 
-[usb mode]
-What a computer connection becomes. Disk Mode presents the disk, with the
-sound card and accessories; Charge Only charges and leaves playback alone;
-Network presents a network adapter in place of the disk, and the player stays
-in use. Auto is Network for a computer and Disk Mode for anything that does
-not take the network within a few seconds. Ask connects as Auto does and,
-once a computer is found, asks which, keeping the network if nothing is
-chosen.
+[when connected]
+What any USB connection becomes. Automatic works out whether a car is at the
+other end: a car gets In a Car's choice, anything else With a Computer's. Ask
+connects nothing until it is answered: a card lists every way to connect, the
+cursor on the last one chosen, and left alone takes it after ten seconds;
+Menu closes it to charge. It comes up for a wall charger too, and a DAC is
+its DAC row. A dock that plays over USB needs Play from Car or Dock, or Disk
+Mode; one on the dock connector's serial pins is not asked, and charges.
+Charge Only charges from anything and shows it nothing. A change takes effect at once.
 
-USB Drive presents the disk alone, as a plain USB stick rather than an iPod,
-for a car stereo that will not take the player; cars and docks that play over
-USB do not work while it is set. Every choice charges. A change takes effect
-at once.
+[usb mode]
+What a computer, or any other host that is not a car, gets while When
+Connected is Automatic. Disk Mode presents the disk, and the sound card with
+it while Sound Card with Disk Mode is on. Sound Card is the sound card alone,
+and the player stays in use. Charge Only charges and leaves playback alone.
+Network presents a network adapter in place of the disk, and the player stays
+in use. USB Drive presents the disk alone, as a plain USB stick rather than an
+iPod, for a car stereo that will not take the player.
+
+Automatic tries the network, then Disk Mode, then USB Drive, each for Try Each
+Mode For, and stays with the first the computer uses; if it uses none, the
+player only charges. A change takes effect at once.
 
 [in a car]
-What a car that asks for an iPhone gets. Play from Car lets the car browse
-and play from the player, with covers. USB Drive shows it the disk alone, for
-the car's own player to read the files. Charge Only gives it nothing but
-power. Ask starts as Play from Car and asks, so the music starts with nothing
-pressed. Needs Accessory Protocol and Support iPhone Accessories on.
+What a car gets while When Connected is Automatic. Play from Car lets the car
+browse and play from the player, with covers. USB Drive shows it the disk
+alone, for the car's own player to read the files. Charge Only gives it
+nothing but power. Automatic tries Play from Car, then USB Drive, each for Try
+Each Mode For, and only charges if the car uses neither.
+
+A car is known by its request for an iPhone or for Android Auto; one that
+sends neither, such as a stereo that only reads USB sticks, gets With a
+Computer's choice.
+
+[usb step wait]
+How long Automatic, in With a Computer or In a Car, gives each way of
+connecting before it tries the next. The time runs from when the computer or
+car accepts the connection. A slow car may need longer.
 
 [usb hid]
 Presents the player as a keyboard or remote control to the computer, so its
-buttons can drive playback there. On an iPod Video in mass-storage mode, USB
-Sound Card takes its place when both are on.
+buttons can drive playback there. On the iPod Video, 4G, photo and mini,
+Sound Card with Disk Mode leaves it out of Disk Mode: there is room for only
+one of the two beside the disk.
 
 [usb keypad mode]
 What the buttons send while acting as a USB device: media keys, a mouse, or
 presentation controls.
 
 [usb-dac]
-Lets a computer play through the player: it shows up as a sound card, and what
-the computer plays comes out of the headphone socket. The wheel sets the
-player's volume, and so does the computer's volume control where it asks the
-player rather than turning the sound down itself.
-
-Takes effect at the next restart, and while on it keeps about 130K of memory
-back from playback. On an iPod Video in mass-storage mode it takes USB HID's
-place, as there is room for only one of the two beside the disk.
+Disk Mode brings a sound card with the disk, so a computer that has the disk
+can play through the player too, out of the headphone socket; the wheel sets
+the volume. Every Disk Mode follows it: With a Computer's, Automatic's, the
+one chosen when When Connected asks, and the web page's switch from the
+network. Sound Card, in With a Computer, is the sound card without the disk.
 
 [usb dac output]
 On, a USB DAC plugged into the dock connector takes over playback, and
@@ -2022,6 +2045,15 @@ exchanges, over USB or the dock connector's serial pins. For working out why a
 computer, dock or car will not connect. It writes to the disk whenever the log grows, and
 connection steps wait for the log to reach the disk, which can slow them. With
 a car, it also records every five seconds how much audio the car took.
+
+Switches itself off after the time set in Switch Off After.
+
+[debug log network]
+Writes what the player's web page did to network.log in the .rockbox/logs
+folder: each request with its answer, size and time, why one was refused, the
+computer getting its address, and a summary when the link closes. For working
+out why the page will not load or an action on it fails. Lines wait in memory
+until the disk is about to sleep, or until the page reads a log.
 
 Switches itself off after the time set in Switch Off After.
 

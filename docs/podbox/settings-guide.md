@@ -203,6 +203,7 @@ under **Power & Sleep** on the main menu's **System** screen.
 | Spoken Word Skip Length | Skip Length for audiobooks and podcasts alone, so a book can skip 30 seconds while music skips whole tracks. Same as Music uses Skip Length. | Same as Music | **Adv** |
 | Spoken Word Speed | Plays audiobooks and podcasts faster or slower without changing the voice's pitch; music always plays at its own speed. Also in Now Playing's menu while spoken word plays. The first change from 100% restarts the playing track once. | 100% |  |
 | Prevent Track Skipping | Disables skipping entirely. For handing the player to someone else, or a pocket that presses buttons. | No | **Adv** |
+| Remote Track Skip | Two clicks on the Classic's earphone remote, or on the play/pause button of a USB headset on a DAC, skip to the next track, and three go back to the previous one. The cost is that a single click waits about a third of a second to see whether another is coming, so play/pause responds that much later. A headset whose dongle sends its own skips is left as it is. Off, every click is play/pause and acts at once. | Yes |  |
 | Output Sample Rate | The sample rate the output runs at. Auto follows the file and is right almost always; forcing a rate resamples everything. | Auto | **Adv** |
 | Logging | Records what was played and when. On feeds the listening statistics; On + Last.fm also writes a scrobble log a computer can upload, and an uploader that empties it after sending leaves the Playback Report's totals and streaks as they were. | On | **Adv** |
 
@@ -731,6 +732,10 @@ and **Reset to Default**. Holding Select on a row in the menu itself offers
 
 ### System
 
+**Change Connection**, which changes what the player is over USB without
+unplugging or turns a USB DAC on or off, is under About in the main menu's
+System, and on Now Playing's context menu.
+
 | Setting | What it does | Default | |
 |---|---|---|---|
 | Quick Screen | Whether a long press opens the quick screen or the shortcuts menu. | On |  |
@@ -739,45 +744,55 @@ and **Reset to Default**. Holding Select on a row in the menu itself offers
 | Number of Volume Steps | How many steps Perceptual mode divides the range into, up to Maximum Volume Limit. More steps mean finer control and more presses to cross the range. Used only in Perceptual mode. | 50 | **Adv** |
 | Show Debug Menu | Reveals the debug screens under System. They read hardware and internal state; nothing there is needed in normal use. | No | **Adv** |
 
-### System — USB and Accessories
+### System — Connections
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| When Connected | What a computer connection becomes. Disk Mode presents the disk, with the sound card and accessories; Charge Only charges and leaves playback alone; Network presents a network adapter in place of the disk, and the player stays in use. Auto is Network for a computer and Disk Mode for anything that does not take the network within a few seconds. Ask connects as Auto does and, once a computer is found, asks which, keeping the network if nothing is chosen. USB Drive presents the disk alone, as a plain USB stick rather than an iPod, for a car stereo that will not take the player; cars and docks that play over USB do not work while it is set. Every choice charges. A change takes effect at once. | Disk Mode (Ask on a new player) |  |
-| In a Car | What a car that asks for an iPhone gets. Play from Car lets the car browse and play from the player, with covers. USB Drive shows it the disk alone, for the car's own player to read the files. Charge Only gives it nothing but power. Ask starts as Play from Car and asks, so the music starts with nothing pressed. Needs Accessory Protocol and Support iPhone Accessories on. | Play from Car (Ask on a new player) |  |
-| Charge During USB Connection | Whether the player charges from a USB connection. Force charges even from a port that does not advertise enough current, which not every port tolerates. On an iPod Classic, Force also tops up a nearly full battery from a plain charger, which it otherwise leaves alone. | Yes (iPod Classic), Force (iPod Video) |  |
-| USB HID | Presents the player as a keyboard or remote control to the computer, so its buttons can drive playback there. On an iPod Video in mass-storage mode, USB Sound Card takes its place when both are on. | No | **Adv** |
-| USB Keypad Mode | What the buttons send while acting as a USB device: media keys, a mouse, or presentation controls. | Multimedia | **Adv** |
-| USB Sound Card | Lets a computer play through the player: it shows up as a sound card, and what the computer plays comes out of the headphone socket. The wheel sets the player's volume, and so does the computer's volume control where it asks the player rather than turning the sound down itself. Takes effect at the next restart, and while on it keeps about 130K of memory back from playback. On an iPod Video in mass-storage mode it takes USB HID's place, as there is room for only one of the two beside the disk. | No |  |
+| When Connected | What any USB connection becomes. Automatic works out whether a car is at the other end: a car gets In a Car's choice, anything else With a Computer's. Ask connects nothing until it is answered: a card lists every way to connect, the cursor on the last one chosen, and left alone takes it after ten seconds; Menu closes it to charge. It comes up for a wall charger too, and a DAC is its DAC row. A dock that plays over USB needs Play from Car or Dock, or Disk Mode; one on the dock connector's serial pins is not asked, and charges. Charge Only charges from anything and shows it nothing. A change takes effect at once. | Automatic |  |
+| With a Computer | What a computer, or any other host that is not a car, gets while When Connected is Automatic. Disk Mode presents the disk, and the sound card with it while Sound Card with Disk Mode is on. Sound Card is the sound card alone, and the player stays in use. Charge Only charges and leaves playback alone. Network presents a network adapter in place of the disk, and the player stays in use. USB Drive presents the disk alone, as a plain USB stick rather than an iPod, for a car stereo that will not take the player. Automatic tries the network, then Disk Mode, then USB Drive, each for Try Each Mode For, and stays with the first the computer uses; if it uses none, the player only charges. A change takes effect at once. | Disk Mode |  |
+| In a Car | What a car gets while When Connected is Automatic. Play from Car lets the car browse and play from the player, with covers. USB Drive shows it the disk alone, for the car's own player to read the files. Charge Only gives it nothing but power. Automatic tries Play from Car, then USB Drive, each for Try Each Mode For, and only charges if the car uses neither. A car is known by its request for an iPhone or for Android Auto; one that sends neither, such as a stereo that only reads USB sticks, gets With a Computer's choice. | Play from Car |  |
+| Try Each Mode For | How long Automatic, in With a Computer or In a Car, gives each way of connecting before it tries the next. The time runs from when the computer or car accepts the connection. A slow car may need longer. | 2 s | **Adv** |
+| Charge from USB | Whether the player charges from a USB connection. Force charges even from a port that does not advertise enough current, which not every port tolerates. On an iPod Classic, Force also tops up a nearly full battery from a plain charger, which it otherwise leaves alone. | Yes (iPod Classic), Force (iPod Video) |  |
 
-### System — USB and Accessories — USB DAC Output
+With a Computer and In a Car are listed only while When Connected is
+Automatic, and Try Each Mode For only while one of them is Automatic.
 
-| Setting | What it does | Default | |
-|---|---|---|---|
-| Start Automatically | On, a USB DAC plugged into the dock connector takes over playback, and unplugging it hands playback back to the headphone socket, paused as Pause on Unplug says. It is looked for only when no computer answers within two seconds, and not while a dock is talking to the player. The check needs a charger's power, such as a USB-C splitter with a charger in it. A DAC that goes unnoticed, such as one on its own supply with nothing else on the cable, starts with Turn On, below this, once no computer or dock is connected. Off leaves every cable to the computer and charging. | Yes |  |
-| Send DSD to DAC | On, a DSD track playing to a USB DAC goes to it as DSD, instead of being converted to PCM on the player: natively where the DAC has a DSD setting, otherwise by DSD over PCM (DoP). A DAC that plays static does not take DSD that way: choose another way in System > Debug > DSD Output (Show Debug Menu on), which the player then keeps for that DAC. Where the DAC has no volume control the player can set, the player's volume does not apply: use the DAC's own knob. While DSD plays, keyclicks and spoken menus are silent and the sound settings do not apply. It needs the DAC connected without a hub, and a change restarts a DAC that is playing. | No | **Adv** |
-| Headset Volume Keys (iPod Classic) | On, a headset's volume presses or swipes change the player's volume, through a USB DAC's Bluetooth dongle or a USB headset's own buttons. A Bluetooth headset also changes its own volume, so both change at once. Off, a Bluetooth headset sets only its own volume, and a wired USB headset's volume buttons do nothing. Play, pause and skip work either way. | Off |  |
-
-### System — USB and Accessories — Cars and Docks
+### System — Connections — Computer
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Line Out | Enables the dock's line output, which bypasses the volume control and feeds an amplifier at a fixed level. | Yes | **Adv** |
-| Accessory Protocol | Answers docks, car kits and remotes that speak Apple's accessory protocol, over the dock connector or USB. Off, they get no reply: a dock charges but will not play or take its remote. Changed with something connected over USB, the player drops off USB for a moment and comes back with the change, unless a computer has the disk: then it waits for the next connection. | Yes | **Adv** |
-| Support iPhone Accessories | Answers cars and other accessories that expect an iPhone, over USB. Auto knows a car by a request of Apple's that a car sends and a computer does not, and waits a second before handing a computer the disk, so a car never takes it. On answers any accessory that asks and never offers the disk: a computer gets none, and may retry the connection for a moment first. Off answers none, as an iPod does. Changed with something connected over USB, the player drops off USB for a moment and comes back with the change, unless a computer has the disk: then it waits for the next connection. Shown only while Accessory Protocol is on. With USB Sound Card on, a car makes the player drop off USB for a moment and come back without the sound card. | Auto | **Adv** |
+| Sound Card with Disk Mode | Disk Mode brings a sound card with the disk, so a computer that has the disk can play through the player too, out of the headphone socket; the wheel sets the volume. Every Disk Mode follows it: With a Computer's, Automatic's, the one chosen when When Connected asks, and the web page's switch from the network. Sound Card, in With a Computer, is the sound card without the disk. | No |  |
+| Act as Keyboard | Presents the player as a keyboard or remote control to the computer, so its buttons can drive playback there. On the iPod Video, 4G, photo and mini, Sound Card with Disk Mode leaves it out of Disk Mode: there is room for only one of the two beside the disk. | No | **Adv** |
+| Keyboard Keys | What the buttons send while acting as a USB device: media keys, a mouse, or presentation controls. | Multimedia | **Adv** |
+
+### System — Connections — Car
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Library in Car | Lets a receiver, car or dock browse artists, albums, genres, composers and audiobooks, up to this many songs in a list; a dock or receiver can also play Playlist Engine moods. Its memory is taken when browsing starts, or with a car's first cover, briefly rebuffering playback, and given back on unplugging. Needs the database in RAM. Off offers only the Queue and saved playlists, and a car no library at all; a car connected while it was Off sees one only once plugged in again. | 10000 | **Adv** |
+| Cover Art in Car | The cover a car shows with each track, sent over Apple's accessory protocol. Prefer Cache sends the art cache's 300-pixel cover, which appears at once, and the album's image while the cache has not reached it. The other choices send the image itself: sharper on a large screen, but a large one takes seconds to arrive; only a JPEG is sent as it is, and none over 512 KB. As Album Art follows the Now Playing Art Source setting. Off sends none, and a car that looks covers up itself shows its own. An older car or a dock gets the art cache's cover whichever is chosen, and none with Off. | Prefer Cache |  |
+| Follow Ignition | Pauses when external power is cut and resumes when it returns, so the player follows the car's ignition. | No | **Adv** |
+| Delay Before Resume | How long to wait after power returns before resuming, so a stall or a restart does not start the music. | 5 s | **Adv** |
 | Identify As | The model a car or dock is told the player is. Try another if an accessory takes control but plays nothing: some judge what a player can do by its model. Changed with something connected over USB, the player drops off USB for a moment and comes back with the change, unless a computer has the disk: then it waits for the next connection. A computer with Apple's drivers may not show the disk with iPhone 4 or iPhone 5 or later. iPhone 5 or later is for head units that accept only Lightning iPhones, such as Uconnect 5. Any model but This Player also gives Apple's maker and product names, so a computer shows an iPod or iPhone rather than PodBox; some head units look for them to find the player's sound card. The HiFi Walker H2 has no This Player: it is an iPod Classic unless you choose another. Shown only while Accessory Protocol is on. | This Player | **Adv** |
-| Accessory Power Supply | Powers the accessory pin on the dock connector. Needed by some adapters, and a constant drain if nothing is attached. | Yes | **Adv** |
-| Accessory Browsing | Lets a receiver, car or dock browse artists, albums, genres, composers and audiobooks, up to this many songs in a list; a dock or receiver can also play Playlist Engine moods. Its memory is taken when browsing starts, or with a car's first cover, briefly rebuffering playback, and given back on unplugging. Needs the database in RAM. Off offers only the Queue and saved playlists, and a car no library at all; a car connected while it was Off sees one only once plugged in again. | 10000 | **Adv** |
-| Accessory Artwork | The cover a car shows with each track, sent over Apple's accessory protocol. Prefer Cache sends the art cache's 300-pixel cover, which appears at once, and the album's image while the cache has not reached it. The other choices send the image itself: sharper on a large screen, but a large one takes seconds to arrive; only a JPEG is sent as it is, and none over 512 KB. As Album Art follows the Now Playing Art Source setting. Off sends none, and a car that looks covers up itself shows its own. An older car or a dock gets the art cache's cover whichever is chosen, and none with Off. | Prefer Cache |  |
+| Support iPhone Accessories | Answers cars and other accessories that expect an iPhone, over USB. Auto knows a car by a request of Apple's that a car sends and a computer does not, and waits a second before handing a computer the disk, so a car never takes it. On answers any accessory that asks and never offers the disk: a computer gets none, and may retry the connection for a moment first. Off answers none, as an iPod does. Changed with something connected over USB, the player drops off USB for a moment and comes back with the change, unless a computer has the disk: then it waits for the next connection. Shown only while Accessory Protocol is on. With Sound Card with Disk Mode on, a car makes the player drop off USB for a moment and come back without the sound card. | Auto | **Adv** |
+
+A car is not offered Playlist Engine moods through **Library in Car**.
+
+Library in Car, Cover Art in Car, Identify As and Support iPhone
+Accessories are listed only while Accessory Protocol, under Dock, is On.
+
+### System — Connections — Dock
+
+| Setting | What it does | Default | |
+|---|---|---|---|
+| Accessory Protocol | Answers docks, car kits and remotes that speak Apple's accessory protocol, over the dock connector or USB. Off, they get no reply: a dock charges but will not play or take its remote. Changed with something connected over USB, the player drops off USB for a moment and comes back with the change, unless a computer has the disk: then it waits for the next connection. | Yes | **Adv** |
+| Line Out | Enables the dock's line output, which bypasses the volume control and feeds an amplifier at a fixed level. | Yes | **Adv** |
+| Accessory Power | Powers the accessory pin on the dock connector. Needed by some adapters, and a constant drain if nothing is attached. | Yes | **Adv** |
 | Serial Bitrate | The speed of the dock connector's serial line. Auto suits every accessory that follows the standard. | Auto | **Adv** |
-| Remote Track Skip (iPod Classic) | Two clicks on the earphone remote's centre button skip to the next track, and three go back to the previous one. The cost is that a single click waits about a third of a second to see whether another is coming, so play/pause responds that much later. Off, every click is play/pause and acts at once. | Yes |  |
 
-A car is not offered Playlist Engine moods through **Accessory Browsing**.
+Serial Bitrate is listed only while Accessory Protocol is On.
 
-Support iPhone Accessories, Identify As, Accessory Browsing, Accessory Artwork and Serial
-Bitrate are listed only while Accessory Protocol is On.
-
-### System — USB and Accessories — Cars and Docks — TV Out
+### System — Connections — Dock — TV Out
 
 **Turn On** shows the screen on a TV through a dock's video output, and
 **Turn Off** stops it. On an iPod Video the player's own screen goes black
@@ -792,12 +807,13 @@ restart, which costs battery life: restart the player afterwards.
 | Size | How large the screen is on the TV. 1x shows it pixel for pixel, sharp but small in the middle. 2x fills most of the TV; on an iPod Video it is slower to follow the screen, and on an iPod Classic it is softer. | 1x |  |
 | Standard | The video standard the TV expects. Most TVs take either; use the one that looks steadier. iPod Video only: an iPod Classic always sends NTSC. | NTSC | **Adv** |
 
-### System — USB and Accessories — Cars and Docks — Car Adapter
+### System — Connections — USB DAC Output
 
 | Setting | What it does | Default | |
 |---|---|---|---|
-| Car Adapter Mode | Pauses when external power is cut and resumes when it returns, so the player follows the car's ignition. | No | **Adv** |
-| Delay Before Resume | How long to wait after power returns before resuming, so a stall or a restart does not start the music. | 5 s | **Adv** |
+| Start Automatically | On, a USB DAC plugged into the dock connector takes over playback, and unplugging it hands playback back to the headphone socket, paused as Pause on Unplug says. It is looked for only when no computer answers within two seconds, and not while a dock is talking to the player. The check needs a charger's power, such as a USB-C splitter with a charger in it. A DAC that goes unnoticed, such as one on its own supply with nothing else on the cable, starts with Turn On, below this, once no computer or dock is connected. Off leaves every cable to the computer and charging. | Yes |  |
+| Send DSD to DAC | On, a DSD track playing to a USB DAC goes to it as DSD, instead of being converted to PCM on the player: natively where the DAC has a DSD setting, otherwise by DSD over PCM (DoP). A DAC that plays static does not take DSD that way: choose another way in System > Debug > DSD Output (Show Debug Menu on), which the player then keeps for that DAC. Where the DAC has no volume control the player can set, the player's volume does not apply: use the DAC's own knob. While DSD plays, keyclicks and spoken menus are silent and the sound settings do not apply. It needs the DAC connected without a hub, and a change restarts a DAC that is playing. | No | **Adv** |
+| Headset Volume Keys | On, a headset's volume presses or swipes change the player's volume, through a USB DAC's Bluetooth dongle or a USB headset's own buttons. A Bluetooth headset also changes its own volume, so both change at once. Off, a Bluetooth headset sets only its own volume, and a wired USB headset's volume buttons do nothing. Play, pause and skip work either way. | Off |  |
 
 ### System — Bluetooth
 
@@ -882,6 +898,7 @@ On the HiFi Walker H2.
 | Database Log | Writes the database's loads, scans and rebuilds to tagcache.log in the .rockbox/logs folder, with each file a scan could not read and its path. For working out why the database will not load or a track is missing from it. Lines wait in memory until the disk is about to sleep, so a crash can lose the last few. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Album Art Log | Writes thumbnail generation to art.log in the .rockbox/logs folder, with a line for each album or artist left without art and the reason. For working out why a particular album has no art. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | USB and Accessory Log | Writes every USB connection step to usb.log in the .rockbox/logs folder, without the USB Log debug screen open, and every message a dock or car exchanges, over USB or the dock connector's serial pins. For working out why a computer, dock or car will not connect. It writes to the disk whenever the log grows, and connection steps wait for the log to reach the disk, which can slow them. With a car, it also records every five seconds how much audio the car took. Switches itself off after the time set in Switch Off After. | No | **Adv** |
+| Network Log | Writes what the player's web page did to network.log in the .rockbox/logs folder: each request with its answer, size and time, why one was refused, the computer getting its address, and a summary when the link closes. For working out why the page will not load or an action on it fails. Lines wait in memory until the disk is about to sleep, or until the page reads a log. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Bluetooth Log | Writes Bluetooth's steps, and the radio's own errors and warnings, to bluetooth.log in the .rockbox/logs folder, and each start's radio traffic to bt_hci.pcap in the .rockbox folder, for Wireshark. For working out why headphones will not pair, connect or play. Each line reaches the disk at once. Switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Battery Log | Writes a line a minute to battery.csv in the .rockbox/logs folder: the battery voltage and level, and how much of the minute was spent playing, boosted, with the backlight or screen on, and with the disk running. For working out what a fast drain was spent on. The log waits until the disk is about to sleep, so it never spins the disk up itself. It costs a little CPU every tick, and switches itself off after the time set in Switch Off After. | No | **Adv** |
 | Playback Error Log | Writes a line to playback_errors.log in the .rockbox/logs folder for every track playback skips or cannot finish, saying why: the file would not open, had no codec, or the codec failed. For working out why tracks skip. Also each cover Now Playing loads, written before it is decoded, so a cover that never appears, or a freeze while one loads, is the last line. Switches itself off after the time set in Switch Off After. | No | **Adv** |

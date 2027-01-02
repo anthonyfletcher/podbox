@@ -1548,7 +1548,7 @@ tags describe the tuner and its stations rather than a tuner chip:
 | `%tt` | a station is tuned in: within half a MHz its music plays under the static, and clear once the needle locks on it |
 | `%tm` | never: the radio does not scan |
 | `%ts` | the station tuned in is playing: the stereo light |
-| `%Ti`, `%Tn`, `%Tf`, `%Tc` | the station tuned: its number, name and frequency, and how many there are. In `%Vp(n, ...)` they are the station `n` on from it |
+| `%Ti`, `%Tn`, `%Tf`, `%Tc` | the station tuned: its number, name and frequency, and how many there are. In `%Vp(n, ...)` they are the station `n` on from it, and a `%Vp` on the `.fms` has a row for each station, up to its height: ten rows of `%Vp(-3, ...)` list ten stations, the one tuned fourth |
 | `%ty`, `%tz` | the station's name, and what it is playing as title - artist |
 | `%tp`, `%tx` | always true |
 
@@ -1564,6 +1564,13 @@ on any screen.
 
 Between stations `%tt`, `%ts`, `%Ti`, `%Tn`, `%Tf`,
 `%ty` and `%tz` are empty.
+
+Outside the tuner, while a station is on, playing or paused, the same tags
+read that station as if the needle were locked on it, so a `.sbs` can show
+the radio: `%tt` is true, `%tf`, `%Ti`, `%Tn`, `%Tf`, `%Tc`, `%ty` and `%tz`
+give the station, `%tr` is at its top and `%ts` lights while it plays.
+`%pb` is the track's progress there, and `%tP` draws nothing. With no
+station on they are empty.
 
 `%St(force fm mono)` is always off, and `%Sx(Preset)` and `%Sx(Station:)`
 are translated, so a theme made for a player with a tuner draws as it is.

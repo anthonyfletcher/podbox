@@ -109,7 +109,7 @@ All under `Settings > Library > Playlist Engine`.
 | Playlist Length | How many tracks a playlist holds, 5 to 100. | 40 |
 | Track Playlist | How much Play Similar varies between runs. | Predictable |
 | Mood Playlist | The same, for moods and journeys. | Weekly |
-| Play Selected First | Whether Play Similar and Wind Down play the track you chose them from first. Off, it is left out, and the playlist starts with the nearest match to it. | On |
+| Play Chosen Track First | Whether Play Similar and Wind Down play the track you chose them from first. Off, it is left out, and the playlist starts with the nearest match to it. | On |
 | Continue Playing | Keeps the music going when a playlist runs out. | Off |
 | Library Sound | What the analysis found across your library. | |
 

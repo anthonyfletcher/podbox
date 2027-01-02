@@ -86,13 +86,13 @@ Features include: **dynamic colours, menus you arrange yourself, a choice of art
 - Choose what Select, Menu, a long press of Play, and Select and Play together do on the Now
   Playing screen: go back to where the music was started, open the queue, the lyrics, Music or
   Album Covers, go to the playing album, add the track to a playlist, stop, and more
-  - `Settings > Playback > Now Playing Screen > Select Action`, `Menu Action`,
+  - `Settings > Playback Settings > Now Playing Screen > Select Action`, `Menu Action`,
     `Long Press Play Action` and `Select + Play Action`
   - For Apple's scrubbing, set `Select Action` to `Scrub`: press `Select` and the wheel moves
     through the song
   - `Go to Album Via` chooses whether the album opens on its own or inside Music
   - What Now Playing shows is under `Settings > Appearance > Now Playing Screen`, and what its
-    buttons do under `Settings > Playback > Now Playing Screen`
+    buttons do under `Settings > Playback Settings > Now Playing Screen`
 - Start a sleep timer from the Now Playing screen, with your usual length already chosen
   - Hold `Select` and select `Power`, then `Sleep Timer`. `Sleep` and `Shut Down` are there too
 - Message, input, confirmation, search, colour, date and time and folder dialogs share one
@@ -186,7 +186,7 @@ random and shuffled albums, playback history, and listening progress**
   - Choosing the track that is already playing goes to Now Playing, without starting it again
 - See your most played, most recently played and forgotten albums and artists
   - `Music > Playback History`
-- Scrobble to Last.fm: set `Settings > Playback > Logging` to `On + Last.fm`, and it also
+- Scrobble to Last.fm: set `Settings > Playback Settings > Logging` to `On + Last.fm`, and it also
   writes a scrobble log a computer can upload
 - See how much of an album or artist you have listened to
   - Hold `Select` on the album or artist and select `Listening Progress`
@@ -270,16 +270,16 @@ their own, a rewind when you resume and a sleep timer that stops at the end of a
     you hold `Select` on the book. Choosing one plays the book from there; hold `Select` on one to
     delete it
 - See the chapters of a book held in a single file
-  - On by default for audiobooks and podcasts. `Settings > Playback > Chapter Marks`
+  - On by default for audiobooks and podcasts. `Settings > Playback Settings > Chapter Marks`
   - Reads the chapter marks in `.m4b` and `.m4a` books, the chapter frames in `.mp3` ones and
     the chapter comments in Ogg and Opus ones
   - While a book plays, hold `Select` on the Now Playing screen and choose `Browse Chapters`
 - Play audiobooks and podcasts faster or slower without changing the voice, and leave music as it is
-  - `Settings > Playback > Spoken Word Speed`, or hold `Select` on the Now Playing screen
+  - `Settings > Playback Settings > Spoken Word Speed`, or hold `Select` on the Now Playing screen
 - Skip a fixed time in a book rather than a whole track
-  - `Settings > Playback > Spoken Word Skip Length`. Follows `Skip Length` until you set it
+  - `Settings > Playback Settings > Spoken Word Skip Length`. Follows `Skip Length` until you set it
 - Hear a few seconds again when you come back to a book, and leave music where it stopped
-  - `Settings > Playback > Fast-Forward/Rewind > Spoken Word Rewind Before Resume` and
+  - `Settings > Playback Settings > Fast-Forward/Rewind > Spoken Word Rewind Before Resume` and
     `Spoken Word Rewind on Pause`. Each follows its music setting until you set it
 - Fall asleep at the end of a chapter
   - While a book plays, hold `Select` on the Now Playing screen, choose `Power`, `Sleep Timer`
@@ -409,7 +409,7 @@ discographies made from your library**
   - Off by default. `Settings > Library > Music > Liner Notes and Biographies > Enabled`
 - Read the notes for what is playing, opened at the playing track
   - Hold `Select` on the Now Playing screen and select `Liner Notes`
-  - Or set a Now Playing button to `Liner Notes`: `Settings > Playback > Now Playing Screen`
+  - Or set a Now Playing button to `Liner Notes`: `Settings > Playback Settings > Now Playing Screen`
 - Open a page from the library
   - Hold `Select` on an album for `Liner Notes`, or on an artist for `Biography` or `Mentions`
 - Write your own pages as Markdown files in `/Notes`, or beside the music as `bio.md` and
@@ -545,7 +545,7 @@ albums, the songs you skip, and earned achievements**
 <summary>Details</summary>
 
 - `Playback Report` on the main menu
-  - It reads the log that `Settings > Playback > Logging` writes, on by default, whichever
+  - It reads the log that `Settings > Playback Settings > Logging` writes, on by default, whichever
     logging choice is set
   - It opens on All Time, your whole history from the first entry of the log
 - The report is a row of cards in sections. The wheel scrolls along a section, and `Left`/`Right`
@@ -613,6 +613,7 @@ what a track, an album or your whole library sounds like**
     stations and Around the Clock, and Decades and Genres an order where each track leads into
     the next; everything else below needs it
 - Listen to your library as radio: `Radio` on the Playlists screen
+  - Or on the main menu: add it with `Settings > Appearance > Menus > Edit Menus > Main Menu`
   - Twelve stations to start with, chosen from what your library has most of: All Music, your
     biggest decades, genres and - with the Playlist Engine on - moods and Around the Clock, a
     mood that follows the time of day
@@ -638,7 +639,7 @@ what a track, an album or your whole library sounds like**
     with it
   - Or hold `Select` on a decade, genre, mood or one of your playlists in Playlists and select
     `Add as Station` or `Remove Station`
-  - `Settings > Playback > Playlists > Station Memory` keeps what a station has played off the
+  - `Settings > Playback Settings > Playlists > Station Memory` keeps what a station has played off the
     air for a while, a week by default
   - Scrim and iClassic draw their own tuner dial on every player, coloured from the album
     playing (iClassic's Dark and Light keep theirs grey);
@@ -654,16 +655,16 @@ what a track, an album or your whole library sounds like**
   - No more than two tracks by one artist where there are artists enough, never two within
     three tracks of each other, and nothing under 90 seconds
   - With the Playlist Engine on, the tracks are put in an order where each leads into the next
-  - `Settings > Playback > Playlists > Decades and Genres` picks whether they change every
+  - `Settings > Playback Settings > Playlists > Decades and Genres` picks whether they change every
     time, every week or not at all, and `Decades and Genres Length` how many tracks they hold
   - Hold `Select` on one and select `Save as Playlist` to keep the list it plays as a playlist
     named after it. Not offered when they change every time
 - Play what you have had on repeat: your most played tracks of last week, last month or the
   last seven days
   - `On Repeat` on the Playlists screen, once there is something in it
-  - `Settings > Playback > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
+  - `Settings > Playback Settings > Playlists > On Repeat` picks the span, and `On Repeat Length` how many
     tracks it holds, 30 by default
-  - It counts the plays `Settings > Playback > Logging` records
+  - It counts the plays `Settings > Playback Settings > Logging` records
 - Build a playlist from rules: `Playlists > Build a Playlist`
   - Match by genre, artist, album artist, album, composer, work, decade, year, rating, play
     count, length or when it was added; all the rules or any of them, with groups to mix the
@@ -687,7 +688,7 @@ what a track, an album or your whole library sounds like**
   of the same
   - `Settings > Library > Playlist Engine > Continue Playing`
 - Choose whether Play Similar and Wind Down start with the track you chose
-  - `Settings > Library > Playlist Engine > Play Selected First`
+  - `Settings > Library > Playlist Engine > Play Chosen Track First`
 - Order a playlist so each track leads into the next
   - Hold `Select` in the playlist viewer and select `More... > Order by Sound`
 - See what a track sounds like, in words - its moods, energy, pace, tone, key and more
@@ -717,33 +718,33 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
 <summary>Details</summary>
 
 - Hear the music on a pair of speakers in front of you rather than inside your head
-  - `Settings > Sound > Effects > Spatial > Crossfeed > Type` on `Virtual Speakers`, and
+  - `Settings > Sound Settings > Effects > Spatial > Crossfeed > Type` on `Virtual Speakers`, and
     `Speaker Angle` for how wide they stand
-  - `Settings > Sound > Effects > Spatial > Room` adds the reflections of a small room
+  - `Settings > Sound Settings > Effects > Spatial > Room` adds the reflections of a small room
     around them, so the music sounds in front and at a distance
 - Keep the bass when you turn the volume down: Loudness Compensation lifts it by as much as
   your ears lose below the volume you usually play loud at
-  - Off by default. `Settings > Sound > Loudness Compensation` and `Reference Volume`
+  - Off by default. `Settings > Sound Settings > Loudness Compensation` and `Reference Volume`
 - Give the music the warmth of a valve amplifier, or the sound of a record with its surface
   noise
-  - `Settings > Sound > Effects > Valve Amp` and `Effects > Vinyl`, both off by default
+  - `Settings > Sound Settings > Effects > Valve Amp` and `Effects > Vinyl`, both off by default
 - Sound Profiles save the whole sound setup except the volume, one per pair of headphones, and a
   Now Playing button switches between them
-  - `Settings > Sound > Sound Profiles`
+  - `Settings > Sound Settings > Sound Profiles`
 - Give a USB DAC, or a dock or car, the same sound as your headphones, a setup of its own, or
   none
-  - `Settings > Sound > Outputs > USB DAC Sound` and `Dock and Car Sound`
+  - `Settings > Sound Settings > Outputs > USB DAC Sound` and `Dock and Car Sound`
   - A dock or car gets the music flat by default, so its own EQ is not stacked on yours
 - Shape the equalizer as a curve, the sound it really makes, while the music plays: ten bands
   to raise and lower in Simple mode, and each band's frequency, Q and type in Enhanced mode
-  - `Settings > Sound > Equalizer > Edit EQ`. The wheel sets a band's gain, `Left`/`Right`
+  - `Settings > Sound Settings > Equalizer > Edit EQ`. The wheel sets a band's gain, `Left`/`Right`
     choose the band, and in Enhanced mode `Select` moves between gain, frequency, Q and type
   - Hold `Play` to hear the music without the EQ, and let go to hear it again; a headphone
     correction stays on, so you hear what your own bands add
   - Hold `Menu` for presets, saving, resetting, Auto Headroom and Enhanced Mode
   - Nine built-in presets - Flat, Neutral, Warm, Vivid, Bright, Bass Boost, Sub Bass, Late
     Night and Spoken Word - each played as you scroll past it, then any you have saved:
-    `Settings > Sound > Equalizer > EQ Presets`
+    `Settings > Sound Settings > Equalizer > EQ Presets`
   - Boosting does not clip: Auto Headroom (on by default) turns the equalizer down by its
     highest boost, and shows by how much
   - `Fewer Filters` and `Light Rounding`, under `Equalizer`, make a curve cheaper to play
@@ -753,19 +754,19 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
   than a full EQ curve
   - Download your model's file from autoeq.app (equaliser: Rockbox), or AutoEq's
     `ParametricEQ.txt`, into `.rockbox/eqs/headphones`, then choose it in
-    `Settings > Sound > Equalizer > Headphone Correction`
+    `Settings > Sound Settings > Equalizer > Headphone Correction`
   - A Sound Profile per pair of headphones carries its correction
 - Correct for your own ears: a three-minute hearing test plays quiet tones to each ear, and
   Hearing Correction then boosts, ear by ear, what each hears less well
-  - `Settings > Sound > Hearing > Take Hearing Test`, then choose Light, Medium or Strong on
+  - `Settings > Sound Settings > Hearing > Take Hearing Test`, then choose Light, Medium or Strong on
     the result. It compares your ears with each other; it is not a medical test
 - Pause when headphones, a USB DAC, a dock or a car is unplugged, and carry on when it is
   plugged back in
-  - `Settings > Playback > Pause on Unplug`
-- The volume bar ends at `Settings > Sound > Maximum Volume Limit`, 0 dB by default, so all of
+  - `Settings > Playback Settings > Pause on Unplug`
+- The volume bar ends at `Settings > Sound Settings > Maximum Volume Limit`, 0 dB by default, so all of
   it is usable. Raise the limit for headphones that need more power
-- Play 16-bit files bit for bit: with `Settings > Sound > Output Quality > Dithering` on
-  `Auto` and `Settings > Playback > Replaygain > Replaygain Type` on `Off` (both the default
+- Play 16-bit files bit for bit: with `Settings > Sound Settings > Output Quality > Dithering` on
+  `Auto` and `Settings > Playback Settings > Replaygain > Replaygain Type` on `Off` (both the default
   on a new install), a 16-bit file reaches the DAC exactly as it is in the file
 - Hi-res files at 88.2, 96, 176.4 and 192 kHz are brought down to 44.1 or 48 kHz through a
   proper filter, instead of by dropping samples, which would let ultrasonic noise fold back
@@ -775,9 +776,9 @@ profiles, bit-perfect playback, and an equalizer you shape as a curve while the 
   for as long as the track is still bit for bit. Turn the wheel to travel along it
 - On the iPod Video, power the audio chip at 3.0 V as Apple's firmware does, for a little less
   hiss and a little more headroom
-  - Off by default. `Settings > Sound > Output Quality > Full Codec Voltage`
-- On the iPod Video, `Settings > Sound > Output Quality > Codec Reference` set to `Normal`
-  may lower hiss a little; on the iPod Classic, `Settings > Sound > Output Quality > Headphone
+  - Off by default. `Settings > Sound Settings > Output Quality > Full Codec Voltage`
+- On the iPod Video, `Settings > Sound Settings > Output Quality > Codec Reference` set to `Normal`
+  may lower hiss a little; on the iPod Classic, `Settings > Sound Settings > Output Quality > Headphone
   Amp Supply` set to `Full` keeps the headphone amplifier on its high supply, for some
   battery - compare each by ear
 - `Output Quality` is hidden until `Settings > Settings Mode` is set to `Everything`
@@ -1005,7 +1006,7 @@ lists where it differs.
 - **Settings have moved.** Use `Settings > Search` to find one
 - **Rockbox's bookmarks are replaced** by each audiobook's own. The bookmarks you had in
   audiobooks are carried over the first time; those in music are not
-- **Last.fm scrobbling** is `Settings > Playback > Logging` set to `On + Last.fm`
+- **Last.fm scrobbling** is `Settings > Playback Settings > Logging` set to `On + Last.fm`
 - **A player synced by iTunes** keeps the click-wheel games' sounds out of the library, with
   `Settings > Library > Database > Skip iPod Games` (on by default)
 
@@ -1079,7 +1080,7 @@ What makes a book or a podcast is its tags, not its folder:
   date), else its full release date or a date in its file name, else its track number if no
   other episode of the show has the same one, else when the file arrived
 - a book in one file (`.m4b`, or `.mp3` with chapter frames) shows its chapters, with
-  `Settings > Playback > Chapter Marks` on
+  `Settings > Playback Settings > Chapter Marks` on
 
 EPUB, FB2 and MOBI books can be anywhere on the disk, and their title and author come from the book
 itself. An image named after a book is its cover, in place of the one inside it:
@@ -1261,6 +1262,18 @@ testing, please follow [this guide](docs/podbox/connectivity-testing-guide.md).
 The USB and accessory settings below are under `Settings > System`, and some are shown only with
 `Settings > Settings Mode` set to `Everything`.
 
+What happens when you plug the iPod in is set by `Settings > System > Connections > When Connected`:
+- `Automatic`, the default: a car plays from the iPod, and a computer gets `With a Computer`'s choice,
+  Disk Mode unless you change it. Set `With a Computer` to `Automatic` and the iPod tries the
+  network, then Disk Mode, then a plain USB drive, and keeps whichever the computer uses
+- `Ask`: the iPod asks on its screen each time you plug it into USB - Disk Mode, Sound Card,
+  Network, USB Drive, Charge Only, `Play from Car or Dock` for a car or a dock, or `DAC` - and
+  connects nothing until you answer. Leave it alone for 10 seconds and it takes the highlighted choice, which is
+  the one you picked last time. A dock that does not use USB plays without asking
+- `Charge Only`: the iPod charges and nothing else connects
+- To change your mind without unplugging, use `System > Change Connection`, or hold `Select` in
+  Now Playing and choose `Change Connection`
+
 ### Web App
 
 <img src="docs/podbox/images/ss_web_app.png" alt="The PodBox web app in a browser: albums in a grid, with Now Playing and Up Next beside them"/>
@@ -1268,10 +1281,9 @@ The USB and accessory settings below are under `Settings > System`, and some are
 Plug your iPod into a computer and open [podbox.local](http://podbox.local) in a browser: your
 library and what is playing, on the computer's screen, while the iPod carries on playing and
 charging.
-- `Settings > System > USB and Accessories > When Connected` set to `Network`, `Auto` or `Ask` -
-  `Ask` on a new installation; an updated iPod keeps `Disk Mode` until you change it. `Auto`
-  joins the network for a computer and goes to Disk Mode for anything else; `Ask` does the same,
-  then asks on the iPod's screen whether you want the network, Disk Mode or Charge Only
+- `Settings > System > Connections > With a Computer` set to `Network`, or to `Automatic`, which
+  tries the network first, then Disk Mode, and keeps whichever the computer uses. Or set
+  `When Connected` to `Ask` and choose `Network` on the iPod's screen
 - Albums, artists, songs, playlists and search; play anything, or add it to the queue
 - Now Playing with the controls, the volume and what is up next, which you can jump to or remove from
 - Liner notes and biographies under an album or artist, where you have them
@@ -1288,7 +1300,8 @@ charging.
 
 Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays through the iPod, out of its headphone socket, using the iPod's hardware.
 - Tested on Windows, macOS, Ubuntu and iOS
-- `Settings > System > USB and Accessories > USB Sound Card` - off by default; turning it on can need a restart
+- `Settings > System > Connections > With a Computer` set to `Sound Card`, and the iPod stays in use;
+  or `Settings > System > Connections > Computer > Sound Card with Disk Mode` to have it with the disk
 - The click wheel sets the iPod's volume while the computer plays through it
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
@@ -1298,17 +1311,26 @@ Your iPod can act as a sound card (a USB DAC) - a computer or iPhone plays throu
 
 Your iPod can output to a USB DAC - the iPod sends its audio digitally over USB to a
 headphone amp or DAC, which does the conversion instead of the iPod.
-- `Settings > System > USB and Accessories > USB DAC Output > Start Automatically` - on by default - or `Turn On`
+- `Settings > System > Connections > USB DAC Output > Start Automatically` - on by default - or `Turn On`
   for a DAC with its own power supply that doesn't power the iPod
 - The iPod supplies no power over USB, so the DAC needs its own supply - or you can use a
   USB splitter with a charger connected
+- The HiFi Walker H2 powers the DAC itself: plug it in and choose `Turn On`. With a charger
+  through a splitter, `Start Automatically` works as on the iPods. Only the H2's hardware
+  revision 4 has been tried
 - Most USB audio DACs should work; one that offers neither 44.1 nor 48 kHz will not
 - A DAC also works through a USB hub; the iPod uses the first device it finds on the hub
 - Where the DAC has its own volume control, the iPod's volume sets it, so the music reaches
   the DAC bit for bit at any volume
 - DSD can go to the DAC as DSD, natively or as DSD over PCM (DoP), instead of being converted
-  on the iPod: `Settings > System > USB and Accessories > USB DAC Output > Send DSD to DAC`, off by default
-- Turn the DAC on or off from Now Playing too: hold `Select` and select `Turn On USB DAC`
+  on the iPod: `Settings > System > Connections > USB DAC Output > Send DSD to DAC`, off by default
+- Turn the DAC on or off from `System > Change Connection`, or from Now Playing: hold `Select`
+  and select `Change Connection`
+- A headset's buttons work through a DAC or Bluetooth dongle that passes them on, such as
+  Apple's USB-C headphone adapter: play/pause, and on a headset with only that button, two
+  clicks for the next track and three for the previous one, as on an earphone remote
+- Its volume buttons change the iPod's volume once
+  `Settings > System > Connections > USB DAC Output > Headset Volume Keys` is on; off by default
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, HiFi Walker H2
 
 ### Docks and Receivers
@@ -1317,24 +1339,24 @@ headphone amp or DAC, which does the conversion instead of the iPod.
 
 Your iPod can send digital audio to a dock that takes it over the USB pins of the dock
 connector.
-- On by default, through `Settings > System > USB and Accessories > Cars and Docks > Accessory Protocol`
-- Works with `Settings > System > USB and Accessories > When Connected` set to `Disk Mode`, `Charge Only`, `Auto` or `Ask`
+- On by default, through `Settings > System > Connections > Dock > Accessory Protocol`
+- Works with `Settings > System > Connections > With a Computer` set to `Disk Mode`, `Charge Only` or `Automatic`
 - A dock's remote does what the click wheel would
 - If an accessory takes control but plays nothing, try another model under
-  `Settings > System > USB and Accessories > Cars and Docks > Identify As` - some judge what a player can do by its model
+  `Settings > System > Connections > Car > Identify As` - some judge what a player can do by its model
 
 A receiver or dock that browses an iPod shows what is playing, and lets you browse and play
 your library from its own screen and remote:
 - Artist, album and title of the playing track
 - Playlists (On Repeat among them), Artists, Albums, Genres, Composers and Songs, as far as
   the accessory offers them, sorted the way the Music menu sorts them
-- `Settings > System > USB and Accessories > Cars and Docks > Accessory Browsing` sets how many songs a list can hold -
+- `Settings > System > Connections > Car > Library in Car` sets how many songs a list can hold -
   10,000 by default
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini, and the
   HiFi Walker H2 on a receiver's USB socket
 
 Your iPod can mirror its screen on a TV - through a dock with a video output
-- `Settings > System > USB and Accessories > Cars and Docks > TV Out > Turn On` - always off after a restart
+- `Settings > System > Connections > Dock > TV Out > Turn On` - always off after a restart
 - `Size` - `1x` (sharp, in the middle of the TV) or `2x` (fills most of it)
 - `Standard` - PAL or NTSC, iPod Video only
 - On an iPod Video, the iPod's own screen goes black while TV out is on
@@ -1351,23 +1373,25 @@ speaks iAP2, the protocol an iPhone uses, and the car plays it as a USB media so
 - Title, artist, album, cover art and a moving progress bar on the car's screen
 - Your whole library in the car's own browser - pick an artist, album, playlist or song there and the iPod
   plays it
-- `Settings > System > USB and Accessories > Cars and Docks > Support iPhone Accessories` - `Auto` by default. Auto recognises a car,
+- `Settings > System > Connections > Car > Support iPhone Accessories` - `Auto` by default. Auto recognises a car,
   and a computer still mounts the iPod as a disk, about a second later than it otherwise would.
   Shown only while `Accessory Protocol` is on
-- `Settings > System > USB and Accessories > Cars and Docks > Accessory Artwork` specifies where the cover comes from.
+- `Settings > System > Connections > Car > Cover Art in Car` specifies where the cover comes from.
   `Prefer Cache` by default, which appears almost at once. `As Album Art`, `Prefer Embedded` and
   `Prefer Image File` send the original image - sharper, but slower to appear and more work for an iPod Video.
   Only JPEGs under 512 KB are sent as they are. A dock or older car gets the art cache's cover
   whichever is chosen; `Off` sends no cover to anything
-- `Settings > System > USB and Accessories > In a Car` chooses what the car gets: `Play from Car`,
-  `USB Drive` for the car's own player to read the files, `Charge Only`, or `Ask` - on a new
-  installation - which starts playing from the car and asks on the iPod's screen
+- `Settings > System > Connections > In a Car` chooses what the car gets: `Play from Car` by
+  default, `USB Drive` for the car's own player to read the files, `Charge Only`, or `Automatic`,
+  which tries Play from Car, then USB Drive. `When Connected` set to `Ask` asks on the iPod's
+  screen instead
 - Compatible with: iPod Classic, iPod Video, iPod 4G, iPod photo, iPod mini,
   HiFi Walker H2
 
 A car stereo that plays music from USB drives, but does not see the iPod, may read it with
-`Settings > System > USB and Accessories > When Connected` set to `USB Drive`. Docks and cars that play from the iPod
-over USB do not work until it is set back.
+`Settings > System > Connections > With a Computer` set to `USB Drive`, or to `Automatic`, which
+tries USB Drive after the network and Disk Mode. Docks that play from the iPod over USB do not
+work while it is set to `USB Drive`.
 
 ### Headphones
 
@@ -1377,9 +1401,11 @@ Some iPod Classic models can be controlled from an earphone remote.
 - Works with any headphones that have a remote, not just Apple's EarPods
 - Click for play/pause, two clicks for the next track, three for the previous
   one, and the volume buttons
-- Always on. The multi-click skips are `Settings > System > USB and Accessories > Cars and Docks > Remote Track Skip`, on
+- Always on. The multi-click skips are `Settings > Playback Settings > Remote Track Skip`, on
   by default; turning it off makes play/pause react quicker
 - Compatible with: iPod Classic 120GB (Late 2008) and 160GB (Late 2009)
+
+A USB headset's buttons work on every iPod and the H2, through a USB DAC - see [USB Host](#usb-host).
 
 ---
 
@@ -1584,7 +1610,7 @@ numbers, layouts and behaviour - that the iAP2 support is built on. Which fact c
 - lwIP, the lightweight TCP/IP stack (https://savannah.nongnu.org/projects/lwip/)
   - Copyright Swedish Institute of Computer Science
   - Licensed under the BSD 3-Clause License — [full text](lib/lwip/COPYING)
-  - The network stack behind When Connected's Network choice, in `lib/lwip/`
+  - The network stack behind the Network way of connecting, in `lib/lwip/`
 
 ### The Arcade IDE and the Theme IDE
 
@@ -1753,3 +1779,5 @@ licences of everything inside it in full, in `LICENSES.txt`.
   - Artwork: Christine Messersmith
 - Vampire Weekend - Contra - [Website](http://vampireweekend.com/)
   - Artwork: Complicated  
+
+(syi-59e807fb6708)

@@ -1,7 +1,8 @@
 # The web API
 
-While a PodBox player is plugged in with **When Connected** set to **Network**, **Auto**
-or **Ask**, it is a small network of its own, and serves its library, playback,
+While a PodBox player is plugged in as **Network** -- chosen in **With a Computer**,
+reached by its **Automatic**, or chosen when **When Connected** asks -- it is a small
+network of its own, and serves its library, playback,
 playlists and files over HTTP. Its own web page at http://podbox.local is
 built on this API; anything else can be too.
 

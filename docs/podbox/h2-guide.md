@@ -140,9 +140,18 @@ iPods. On the H2 it is the same PodBox, with these differences.
 - **Output Quality** has **DAC filter roll-off** and **Output Select**
   (headphones or line out) in place of the iPods' chip settings
 
+**USB DAC:** the H2 powers a DAC from its own battery, which the iPods
+cannot. Plug the DAC in and choose **DAC** under **System > Change
+Connection**, or **Turn On** under **System > Connections > USB DAC Output**.
+The battery does not charge while it powers the DAC. With a charger on a USB
+splitter, the DAC starts by itself as on the iPods. A headset's buttons work
+through the DAC, as on the iPods. Only hardware revision 4 has been tried; on
+revisions 1 to 3 the H2 may not power the DAC, and a DAC with its own supply
+or a charger on a splitter is the safe way.
+
 **Cars:** over USB a car or dock sees the player as an iPod Classic. If one
 takes control but plays nothing, try another model under
-**System > USB and Accessories > Cars and Docks > Identify As**.
+**System > Connections > Car > Identify As**.
 
 ## Updating
 
