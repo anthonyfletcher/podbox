@@ -559,6 +559,16 @@ static void ss_result(const char *msg)
     while (button == ACTION_NONE || IS_SYSEVENT(button));
 }
 
+/* Charging without the disk, a dock's or a car's accessory protocol kept;
+ * or the settings back. In a Car is held at Play from Car, since its
+ * Automatic steps on to the disk and its USB Drive is the disk. */
+static void ss_usb_charge(bool on)
+{
+    usb_set_connect(on ? USB_CONNECT_AUTO : global_settings.usb_connect);
+    usb_set_mode(on ? USB_MODE_CHARGE : global_settings.usb_mode);
+    usb_set_car_mode(on ? USB_CAR_PLAY : global_settings.car_connect);
+}
+
 static void ss_run(bool fresh)
 {
     struct tagcache_search tcs;
@@ -577,7 +587,7 @@ static void ss_run(bool fresh)
      * including the setup failures below: a mode left behind is a player that
      * charges from a computer and never appears on it, with nothing on screen
      * to say why and a reboot the only way back. */
-    usb_set_connect(USB_CONNECT_CHARGE);
+    ss_usb_charge(true);
 
     /* Nothing else clears what the explanation dialog left behind: the run
      * draws a box, and a box leaves whatever was around it. */
@@ -621,7 +631,7 @@ static void ss_run(bool fresh)
     ss_handle = core_alloc_ex(SS_WINDOW_BYTES, &buflib_ops_locked);
     if (ss_handle <= 0)
     {
-        usb_set_connect(global_settings.usb_connect);
+        ss_usb_charge(false);
         splash(HZ * 3, ID2P(LANG_OUT_OF_MEMORY));
         return;
     }
@@ -630,7 +640,7 @@ static void ss_run(bool fresh)
     if (rc != SOUND_OK)
     {
         core_free(ss_handle);
-        usb_set_connect(global_settings.usb_connect);
+        ss_usb_charge(false);
         splash(HZ * 3, ID2P(LANG_SOUND_SCAN_OPEN_FAILED));
         return;
     }
@@ -643,7 +653,7 @@ static void ss_run(bool fresh)
     {
         sound_index_close();
         core_free(ss_handle);
-        usb_set_connect(global_settings.usb_connect);
+        ss_usb_charge(false);
         if (ss_event)
             default_event_handler(ss_event);
         return;
@@ -655,7 +665,7 @@ static void ss_run(bool fresh)
     {
         sound_index_close();
         core_free(ss_handle);
-        usb_set_connect(global_settings.usb_connect);
+        ss_usb_charge(false);
         splash(HZ * 3, ID2P(LANG_TAGCACHE_BUSY));
         return;
     }
@@ -722,7 +732,7 @@ static void ss_run(bool fresh)
 
     tagcache_search_finish(&tcs);
     core_free(ss_handle);
-    usb_set_connect(global_settings.usb_connect);
+    ss_usb_charge(false);
 
     /* Whether the walk reached every track the database holds, which is what
      * lets finish() drop the records of tracks that have left the player.
